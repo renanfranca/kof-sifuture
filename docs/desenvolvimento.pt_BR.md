@@ -209,10 +209,10 @@ a máquina sobrecarregada pode levar um comando a passar do timeout.
 `fastJvmCommands: true` faz o KofMut colocar `-XX:TieredStopAtLevel=1` em
 `JAVA_TOOL_OPTIONS` de cada comando de check e de teste, para que esses
 processos JVM curtos fiquem no primeiro nível do compilador, que é mais rápido.
-Os estados dos mutantes não mudam, e no
-[registro de aceite](../.agent/validation/fast-jvm-commands.md) a rodada mediana
-levou cerca de 44% do tempo padrão numa máquina ocupada; o ganho depende da
-carga e do aquecimento da máquina. Cada log de
+Os estados dos mutantes não mudam. No
+[registro de aceite](../.agent/validation/fast-jvm-commands.md), as rodadas com
+a chave levaram de 44% a 74% do tempo padrão numa máquina ocupada; a medição do
+KofMut numa máquina quieta encontrou cerca de 62%. Cada log de
 stderr de comando ganha o aviso `Picked up JAVA_TOOL_OPTIONS`. A chave exige um
 KofMut instalado a partir do merge `1234290` (renanfranca/kof-mut#8) ou
 posterior: um KofMut antigo a ignora sem erro. O escopo explícito atual em

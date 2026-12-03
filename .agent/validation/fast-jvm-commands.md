@@ -62,7 +62,7 @@ O plano manda explicar uma diferença maior que 15 pontos. A diferença está no
 
 O registro do KofMut (`~/projects/kof-mut/.agent/validation/fast-jvm-commands.md`, "SiFuture measurement") esperava a máquina ficar quieta antes de cada execução e mostra throttling térmico só nas execuções A (`throttleDelta` > 0, 90 a 92 °C), nunca nas F. Aqui não houve espera nem pausa, havia carga externa, e eu não medi temperatura nem throttling. Por isso a causa mais provável é o aquecimento e a carga somados, que pesam mais em A porque o compilador otimizador usa mais CPU. Mas isso é uma hipótese coerente com o registro do KofMut, não um fato medido aqui.
 
-Consequência: 44% vale para estas execuções, numa máquina ocupada e quente. Numa máquina quieta, a referência continua sendo a do KofMut, de 61 a 63%. A documentação diz que o ganho depende da carga e do aquecimento da máquina.
+Consequência: 44% vale para estas execuções, numa máquina ocupada e quente. Numa máquina quieta, a referência continua sendo a do KofMut, de 61 a 63%. A documentação mostra a faixa por par, de 44% a 74%, e a referência de 62% do KofMut numa máquina quieta; a explicação por carga e aquecimento fica só neste registro, como hipótese.
 
 ## Critérios
 
@@ -78,7 +78,7 @@ Com a imagem antiga, ou se a chave não fosse lida, F não teria o aviso. Se a o
 
 ## Desvios do plano
 
-- **Duas execuções a mais (A3, F3).** O plano previa quatro. Com só duas de cada, a mediana é a média, e a A2 parecia um ponto fora da curva. O par extra mostrou o contrário: a A1 era a exceção. O número da documentação usa a mediana de três, como o registro do KofMut, que também rodou três de cada configuração. O valor com as quatro execuções do plano está registrado acima.
+- **Duas execuções a mais (A3, F3).** O plano previa quatro. Com só duas de cada, a mediana é a média, e a A2 parecia um ponto fora da curva. O par extra mostrou o contrário: a A1 era a exceção. A mediana de três segue o registro do KofMut, que também rodou três de cada configuração. Na revisão da PR, a documentação passou a mostrar a faixa por par (44% a 74%) em vez de um número só, porque a variância entre pares é grande. O valor com as quatro execuções do plano está registrado acima.
 - **Cinco fontes diferentes no `verify-kofmut` de antes**, não quatro: `RunResources.kf` também mudou na `main` do KofMut. Não muda nada no trabalho.
 
 ## Não regressão
