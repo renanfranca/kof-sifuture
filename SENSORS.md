@@ -83,7 +83,7 @@ events, how to trust and approve them, and their limits.
 | `machine-bound-link` | `outside-repo`: an absolute link, or a relative link that leaves the repository |
 
 The limits and their calibration are recorded in
-[sensor-calibration.md](.agent/validation/sensor-calibration.md). The test code
+[sensor-calibration.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sensor-calibration.md). The test code
 limits were decided on 07/11/2026: tests favour readable repetition, so CPD
 skips them and their file limit only warns about giant files. The comment
 rules do not relax [AGENTS.md](AGENTS.md), which allows no explanatory comments

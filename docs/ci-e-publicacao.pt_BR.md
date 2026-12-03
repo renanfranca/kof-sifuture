@@ -137,50 +137,23 @@ Execute esses comandos num checkout desse mesmo SHA. Alternativamente, passe `--
 
 ### Verificações locais de infraestrutura
 
-As verificações locais de infraestrutura ficam em [`tests/ci-contract.sh`](../tests/ci-contract.sh), com fixtures JSON e executáveis Bash para as APIs e downloads. Execute `bash tests/ci-contract.sh` com `yq` v4 disponível. Elas não fazem parte do workflow. O [registro de validação](../.agent/validation/kof-ci-and-pages.md) distingue simulações locais, execução real do compilador e pendências de produção.
+As verificações locais de infraestrutura ficam em [`tests/ci-contract.sh`](../tests/ci-contract.sh), com fixtures JSON e executáveis Bash para as APIs e downloads. Execute `bash tests/ci-contract.sh` com `yq` v4 disponível. Elas não fazem parte do workflow. O [registro de validação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md) distingue simulações locais, execução real do compilador e pendências de produção.
 
-O aceite de uma revisão publicada precisa identificar a execução, o SHA e o navegador, e verificar carregamento, módulos/runtimes, sprites, início, movimento, pausa/continuação e retorno. Automação e aceite manual devem ser registrados separadamente. Os resultados públicos já documentados estão abaixo; eles pertencem às revisões indicadas e não validam automaticamente uma publicação posterior.
+O aceite de uma revisão publicada precisa identificar a execução, o SHA e o navegador, e verificar carregamento, módulos/runtimes, sprites, início, movimento, pausa/continuação e retorno. Registre automação e aceite manual separadamente, na descrição do pull request. Os resultados anteriores listados abaixo pertencem às revisões indicadas e não validam automaticamente uma publicação posterior.
 
 ## Evidência da revisão publicada
 
-O [registro inicial do CI](../.agent/validation/kof-ci-and-pages.md) associa
-os testes e a primeira publicação de 03/10/2026 ao SHA
-`f812999ebbbabb1677f5b114401ab311cf04fda2`, com comparação de 34 arquivos.
-Naquele registro, o aceite interativo permaneceu pendente. Essa lacuna não
-apaga as provas de navegador obtidas depois em outras revisões.
+As publicações anteriores têm registros de aceite preservados na tag
+`agent-records-2026-12`: o [registro inicial do CI](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md)
+(primeira publicação, 03/10/2026), o [registro do boss](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/boss-pages-publication.md)
+(06/10/2026), o [registro de créditos](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md) (08/10/2026) e o
+[registro de controles](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sifuture-controls.md). Neste último, o
+[workflow 37949665153](https://github.com/renanfranca/kof-sifuture/actions/runs/37949665153) publicou
+`5609febbc76cc2dd5d0f52c90349dae3ef1f5057` em 09/10/2026, e o site publicado
+conferiu com o artefato do CI nos 113 arquivos. Cada registro pertence à sua
+revisão e conserva suas próprias lacunas.
 
-O [registro do boss](../.agent/validation/boss-pages-publication.md) documenta
-`81d420afe8020cdae4e4468882da7002310298e2` em 06/10/2026: 109 arquivos
-comparados e Chrome 139.0.7258.154 na URL real em 320/1200 px. O combate
-completo foi verificado pela fixture local, sem atribuí-lo à conferência
-remota dessa publicação.
-
-O [registro de créditos](../.agent/validation/controls-guide.md)
-documenta `e649066885e3b3fd6513bebf8629c29d46f835b3` em 08/10/2026 e o
-comando `python3 tests/browser.py https://renanfranca.github.io/kof-sifuture/`,
-saída zero. Chrome 139.0.7258.154 verificou abertura, textos, guia e navegação
-em 320/1200 px e densidades 1/2. O cenário determinístico de resultado usou
-uma fixture servida localmente pelo mesmo script.
-
-Em 09/10/2026, o [workflow 37949665153](https://github.com/renanfranca/kof-sifuture/actions/runs/37949665153)
-publicou `5609febbc76cc2dd5d0f52c90349dae3ef1f5057`. O
-[registro de controles](../.agent/validation/sifuture-controls.md)
-conserva o resultado:
-
-```text
-PASS published Pages matches CI artifact: 113 files
-```
-
-Essa comparação verifica os bytes de HTML, módulos/runtime e assets contra o
-artefato dessa execução. O registro também descreve percurso do menu público
-em Chrome 155.0.8059.39, 320/1200 px: composição, fonte, posição, hover/foco,
-seleção, início e pausa, inclusive sob uma cor nativa imposta no teste.
-O relato manual “Resolvido” do usuário encerra a confirmação específica do
-problema dos receptores do menu, sem representar um teste automatizado do Windows.
-
-Cada evidência tem seu alcance. Testes JS do CI usam o engine embarcado;
-eles não abrem um navegador. Um HTTP 200 ou uma comparação de arquivos não
-prova interação. Um percurso automatizado público não substitui aprovação
-visual humana ainda pendente para outra revisão ou apresentação, nem aceite
-em Android físico. Os resumos versionados devem permitir entender a prova
-sem os logs e capturas opcionais em `.agent/tmp/`.
+Cada evidência tem seu alcance. Testes JS do CI usam o engine embarcado; eles
+não abrem um navegador. Um HTTP 200 ou uma comparação de arquivos não prova
+interação. Um percurso automatizado público não substitui aprovação visual
+humana, nem aceite em Android físico.

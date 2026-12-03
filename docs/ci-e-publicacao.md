@@ -213,56 +213,30 @@ an old site: `main` still has to be updated.
 Local publishing-infrastructure checks live in [`tests/ci-contract.sh`](../tests/ci-contract.sh),
 with JSON fixtures and Bash executables for APIs and downloads. Run
 `bash tests/ci-contract.sh` with `yq` v4 available. They are not part of the
-workflow. The [validation record](../.agent/validation/kof-ci-and-pages.md)
+workflow. The [validation record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md)
 distinguishes local simulations, real compiler runs, and production gaps.
 
 Acceptance of a published revision must identify the run, SHA, and browser,
 and check loading, modules/runtimes, sprites, start, movement, pause/resume,
-and return. Automation and manual acceptance should be recorded separately.
-The public results already documented below belong to the revisions named;
-they do not automatically validate a later publication.
+and return. Record automation and manual acceptance separately, in the pull
+request description. The earlier results listed below belong to the revisions
+named; they do not automatically validate a later publication.
 
 <a id="evidência-da-revisão-publicada"></a>
 
 ## Published revision evidence
 
-The [initial CI record](../.agent/validation/kof-ci-and-pages.md) associates
-tests and the first publication on 2026-10-03 with SHA
-`f812999ebbbabb1677f5b114401ab311cf04fda2`, comparing 34 files. Interactive
-acceptance remained pending in that record. That gap does not erase browser
-evidence obtained later on other revisions.
-
-The [boss record](../.agent/validation/boss-pages-publication.md) documents
-`81d420afe8020cdae4e4468882da7002310298e2` on 2026-10-06: 109 files compared
-and Chrome 139.0.7258.154 at the real URL at 320/1200 px. The full combat was
-checked with the local fixture; it is not attributed to the remote review of
-that publication.
-
-The [credits record](../.agent/validation/controls-guide.md) documents
-`e649066885e3b3fd6513bebf8629c29d46f835b3` on 2026-10-08 and the command
-`python3 tests/browser.py https://renanfranca.github.io/kof-sifuture/`, which
-exited zero. Chrome 139.0.7258.154 checked opening, text, guide, and navigation
-at 320/1200 px and densities 1/2. The deterministic result scenario used a
-fixture served locally by the same script.
-
-On 2026-10-09, [workflow run 37949665153](https://github.com/renanfranca/kof-sifuture/actions/runs/37949665153)
-published `5609febbc76cc2dd5d0f52c90349dae3ef1f5057`. The [controls record](../.agent/validation/sifuture-controls.md)
-preserves the result:
-
-```text
-PASS published Pages matches CI artifact: 113 files
-```
-
-This comparison checks the HTML, module/runtime, and asset bytes against that
-run's artifact. The record also describes the public menu journey in Chrome
-155.0.8059.39 at 320/1200 px: composition, font, position, hover/focus,
-selection, start, and pause, including under a native color imposed by the
-test. The user's manual “Resolved” report closes the specific menu receiver
-issue; it is not an automated Windows test.
+Earlier publications have acceptance records preserved in the tag
+`agent-records-2026-12`: the [initial CI record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md)
+(first publication, 2026-10-03), the [boss record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/boss-pages-publication.md)
+(2026-10-06), the [credits record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md) (2026-10-08), and the
+[controls record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sifuture-controls.md). In the last one,
+[workflow run 37949665153](https://github.com/renanfranca/kof-sifuture/actions/runs/37949665153) published
+`5609febbc76cc2dd5d0f52c90349dae3ef1f5057` on 2026-10-09 and the published
+site matched the CI artifact in all 113 files. Each record belongs to its
+revision and keeps its own gaps.
 
 Each kind of evidence has limits. CI JS tests use the embedded engine; they do
 not open a browser. An HTTP 200 or file comparison does not prove interaction.
-A public automated journey does not replace pending human visual approval for
-another revision or presentation, nor acceptance on a physical Android device.
-Tracked summaries should explain the evidence without requiring logs and
-captures in `.agent/tmp/`.
+A public automated journey does not replace human visual approval, nor
+acceptance on a physical Android device.

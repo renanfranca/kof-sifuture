@@ -151,7 +151,7 @@ immediately. If the beams end before release and a charge remains, opacity
 returns to `1`, but another attempt still requires release and a new press.
 
 Releasing **1**, Enter, or Space on any game control clears the special
-attack's lock. Releasing outside preserves it. The [regression record](../.agent/validation/special-key-release.md)
+attack's lock. Releasing outside preserves it. The [regression record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/special-key-release.md)
 contains checks for focus, simultaneous keys, and key release.
 
 <a id="recuperar-comandos-depois-de-sair-dos-controles"></a>
@@ -169,7 +169,7 @@ the controls, that memory can continue to block a new press.
 | An arrow was pressed on another control; return with Tab | Release the arrow inside the controls before pressing it again to move. |
 | The directional pad was released while a keyboard arrow was held | Release and press the keyboard arrow again. |
 
-These cases preserve the contract in the [delivered-slice specification](../.agent/specifications/port-sifuture-to-kof.md#implemented-browser-slice-issue-3):
+These cases preserve the contract in the [delivered-slice specification](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md#implemented-browser-slice-issue-3):
 
 > A pointer press on the canvas overlay clears remembered arrow presses and effective keyboard movement without ending any held pad direction.
 
@@ -201,14 +201,13 @@ cross is 168 × 168, with no gap between arrows.
 
 Automated journeys checked diagonals, opposing directions, dragging, release,
 cancellation, pause, and two fingers on the directional pad with a third on
-Special. The [controls record](../.agent/validation/sifuture-controls.md)
-distinguishes revisions: the `cedf4875abe101d8fd85012dbfb30ef20bf5406c`
-gate records seven complete journeys in Chrome 155.0.8059.39; touch is
-simulated through CDP, the browser automation interface.
+Special. Touch in these journeys is simulated through CDP, the browser
+automation interface; the [controls record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sifuture-controls.md) keeps
+the earlier acceptance.
 
 Comfort, finger reach, and a miniboss fight on a physical Android device
-still require manual acceptance. The [APK attempt](../.agent/validation/android-apk-blockers.md)
-on 2026-10-06 failed without producing an artifact. Opening a narrow browser
+still require manual acceptance. No APK has been produced yet;
+[issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) tracks the blockers. Opening a narrow browser
 window on a computer does not prove that the game was installed or run on
 Android.
 
