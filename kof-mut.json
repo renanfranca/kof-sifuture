@@ -12,5 +12,6 @@
   ],
   "commandTimeoutMs": 30000,
   "budgetMs": 0,
-  "maxParallelMutants": 4
+  "maxParallelMutants": 4,
+  "fastJvmCommands": true
 }
