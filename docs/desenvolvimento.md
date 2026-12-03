@@ -215,7 +215,16 @@ through the wrapper and the tests through `scripts/kof-tests.mjs`, with the
 test command has a timeout of 30 seconds; `budgetMs: 0` removes only the
 overall evaluation budget. `maxParallelMutants: 4`, the KofMut maximum,
 evaluates up to four mutants at a time; avoid other heavy work during a run,
-because an overloaded machine can push a command past the timeout. The current explicit scope in
+because an overloaded machine can push a command past the timeout.
+`fastJvmCommands: true` makes KofMut add `-XX:TieredStopAtLevel=1` to
+`JAVA_TOOL_OPTIONS` of every check and test command, so these short JVM
+processes stay on the fast first compiler tier. Mutant states do not change.
+In the [acceptance record](../.agent/validation/fast-jvm-commands.md), runs
+with the key took 44% to 74% of the default time on a busy machine; the
+KofMut measurement on a quiet machine found about 62%. Each command
+stderr log gains the notice `Picked up JAVA_TOOL_OPTIONS`. The key needs a
+KofMut installed from merge `1234290` (renanfranca/kof-mut#8) or later: an
+older KofMut ignores it without an error. The current explicit scope in
 [`kof-mut-scope.json`](../kof-mut-scope.json) selects the whole `Background.kf` and `Meteor.kf` files. Edit this JSON array to select other
 production `.kf` paths; entries are explicit paths, not globs. KofMut copies
 the configured inputs and evaluates this scope in isolated project copies.
