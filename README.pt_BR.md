@@ -72,7 +72,8 @@ Continuam pendentes Opções/Música, áudio com os MIDIs originais, pausa
 automática, escala adaptável, entrada fora da árvore de controles, execução e
 conforto em Android físico e comparação visual com o vídeo histórico. Toque
 simulado no navegador não encerra o aceite em aparelho. O [guia de jogo](docs/jogar.pt_BR.md#android-e-limites-do-aceite)
-explica esse limite.
+explica esse limite; a
+[issue #50](https://github.com/renanfranca/kof-sifuture/issues/50) acompanha os itens restantes da v1.
 
 ## Documentação
 

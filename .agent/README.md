@@ -19,7 +19,7 @@ Check the active tools with `kof version` and `command -v kof-mut`. Do not copy 
 
 ## Open work
 
-Pending work is tracked in [GitHub issues](https://github.com/renanfranca/kof-sifuture/issues), not here. The v1 goals that remain open (Options and music, Android, adaptive scaling, comparison with the historical video) are listed in the [README](../README.md#project-status).
+Pending work is tracked in [GitHub issues](https://github.com/renanfranca/kof-sifuture/issues), not here. The v1 goals that remain open are listed in [issue #50](https://github.com/renanfranca/kof-sifuture/issues/50).
 
 ## Records and history
 

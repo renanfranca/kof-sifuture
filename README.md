@@ -81,7 +81,8 @@ Options/Music, audio with the original MIDI files, automatic pause, adaptive
 scaling, input outside the control tree, operation and comfort on a physical
 Android device, and visual comparison with the historical video remain open.
 Simulated touch in a browser does not complete acceptance on a device. The
-[gameplay guide](docs/jogar.md#android-acceptance-limits) explains this limit.
+[gameplay guide](docs/jogar.md#android-acceptance-limits) explains this limit;
+[issue #50](https://github.com/renanfranca/kof-sifuture/issues/50) tracks the remaining v1 items.
 
 <a id="documentação"></a>
 
