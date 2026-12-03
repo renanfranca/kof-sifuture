@@ -143,7 +143,7 @@ ainda houver carga, o botão volta à opacidade `1`, mas outra tentativa ainda
 exige soltar e pressionar.
 
 Soltar **1**, Enter ou Espaço em qualquer controle do jogo libera o bloqueio
-do especial. Soltar fora conserva-o. O [registro dessa regressão](../.agent/validation/special-key-release.md)
+do especial. Soltar fora conserva-o. O [registro dessa regressão](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/special-key-release.md)
 conserva as verificações de foco, teclas simultâneas e solturas.
 
 ## Recuperar comandos depois de sair dos controles
@@ -159,7 +159,7 @@ fora dos controles, essa memória pode continuar bloqueando uma nova pressão.
 | Uma seta foi pressionada em outro controle; retorno por Tab | Solte a seta dentro dos controles antes da próxima pressão para mover. |
 | O direcional foi solto enquanto uma seta do teclado estava mantida | Solte e pressione novamente a seta do teclado. |
 
-Esses casos preservam o contrato da [especificação do recorte entregue](../.agent/specifications/port-sifuture-to-kof.md#implemented-browser-slice-issue-3):
+Esses casos preservam o contrato da [especificação do recorte entregue](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md#implemented-browser-slice-issue-3):
 
 > A pointer press on the canvas overlay clears remembered arrow presses and effective keyboard movement without ending any held pad direction.
 
@@ -189,14 +189,13 @@ O jogo continua com área de 176 × 220; o conjunto com Especial mede
 
 Os percursos automatizados verificaram diagonais, direções opostas, arrasto,
 soltura, cancelamento, pausa e dois dedos no direcional com um terceiro no
-especial. O [registro de controles](../.agent/validation/sifuture-controls.md)
-distingue as revisões: o gate de `cedf4875abe101d8fd85012dbfb30ef20bf5406c`
-registra sete percursos completos em Chrome 155.0.8059.39; o toque é simulado
-por CDP, a interface de automação do navegador.
+especial. Nesses percursos, o toque é simulado por CDP, a interface de
+automação do navegador; o [registro de controles](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sifuture-controls.md)
+conserva o aceite anterior.
 
 Conforto, alcance dos dedos e combate com subchefe em um Android físico ainda
-exigem aceite manual. A [tentativa de APK](../.agent/validation/android-apk-blockers.md)
-de 06/10/2026 falhou sem gerar artefato. Abrir uma largura pequena no Chrome
+exigem aceite manual. Nenhum APK foi gerado até agora; a
+[issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) acompanha os bloqueios. Abrir uma largura pequena no Chrome
 do computador não prova que o jogo foi instalado ou executado em Android.
 
 Para reproduzir as verificações automatizadas, use o [guia de desenvolvimento](desenvolvimento.pt_BR.md#verificar-o-navegador).

@@ -9,7 +9,7 @@
 [Development and verification](desenvolvimento.md)
 
 This guide describes the delivered behavior and approved differences from the
-original. The [port specification](../.agent/specifications/port-sifuture-to-kof.md)
+original. The [port specification](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md)
 keeps the v1 requirements and unfinished cycles.
 
 <a id="mundo-lógico-e-passo"></a>
@@ -137,7 +137,7 @@ if (item.collect(ship)) {
 `collect` returns true only for the first pickup. The reward and benefit are
 therefore granted together, once. `ship.lives + 1` does not cap lives at three;
 recorded journeys observed a change from 3 to 4 on JVM, JS, and Chrome, as
-shown in [background-items-weapons.md](../.agent/validation/background-items-weapons.md).
+shown in [background-items-weapons.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/background-items-weapons.md).
 
 This assignment changes a field on a mutable class. The [class training](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/language/classes.md#L11)
 says:
@@ -199,7 +199,7 @@ and the journeys in [browser_meteor.py](../tests/browser_meteor.py) and
 
 Vertical meteors reset between −153 and 0 when created or after impact; after
 leaving through the bottom, they use the historical range −171 to 0 and keep
-the pair wait. Regressions are recorded in [ship-meteor-reset.md](../.agent/validation/ship-meteor-reset.md).
+the pair wait. Regressions are recorded in [ship-meteor-reset.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md).
 
 <a id="subchefe"></a>
 
@@ -268,7 +268,7 @@ The thresholds choose one reward on the fatal hit. [browser_boss.py](../tests/br
 checks entry, phases, attacks, contacts, indicators, explosion, pause,
 redraws, ending, and repeat play with the same seed at 320/1200 pixels. The
 fourteen assets added in that cycle are byte-for-byte copies of historical
-assets, as recorded in the [boss acceptance record](../.agent/validation/stage-hud-result.md).
+assets, as recorded in the [boss acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
 
 ## HUD
 
@@ -278,7 +278,7 @@ more lives, score at the right, a life counter below, and the special icon at
 `(50, 21)`. Indicators are drawn after entities so they stay visible over
 beams. The world remains 176 × 220 and the ship keeps the `y = 30` limit. The
 [renderer](../src/main/kof/sifuture/GameView.kf) reads the model; the [stage
-and result acceptance record](../.agent/validation/stage-hud-result.md)
+and result acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md)
 contains sprite comparisons.
 
 <a id="resultado"></a>
@@ -322,7 +322,7 @@ Score and rating are centered over the scene.
 
 ## Approved differences and historical fixes
 
-In addition to modern controls and score boundaries, the [specification](../.agent/specifications/port-sifuture-to-kof.md#historical-gameplay)
+In addition to modern controls and score boundaries, the [specification](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md#historical-gameplay)
 approves using `Middle2.png` only while the effective horizontal direction
 is right. Releasing restores `Middle.png` on the next logical step, including
 while moving vertically. Pause, result, and loss of focus clear commands and

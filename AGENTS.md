@@ -99,21 +99,34 @@ facts, future plans, and hypotheses.
 - Each red must fail for the reason of the behavior under test. Order
   assertions so that an incidental check, such as a schema version, cannot
   stop the test first, and record the expected and observed failure in the
-  acceptance record.
+  ExecPlan or the pull request description.
 - Keep one behavior per cycle. When an existing test must change with the
   same contract, record that choice explicitly.
 - The comment rules in "Code readability" take precedence over the skill:
   do not write `[TEST]` intent comments. Keep pending intents outside the
   code, in the execution plan or the session task list.
-- Quiet output applies during cycles. Final summaries and acceptance records
+- Quiet output applies during cycles. Final summaries and pull request descriptions
   still follow "Explain with visible evidence and teach the concept".
 
-## Validation records and local evidence
+## Maintainer notes, plans and local evidence
 
-- Keep concise acceptance records in `.agent/validation/` under version
-  control. Record the tested or published commit SHA, commands, relevant
-  results, workflow links, and remaining acceptance gaps. For manual browser
-  acceptance, record the browser/version and the interactions checked.
+- Maintainer notes start at `.agent/README.md`: the current state,
+  rewritten when it changes, not a log.
+- An ExecPlan for large work lives in `.agent/execplans/` only while its
+  branch is open. The pull request that completes the work removes it; the
+  pull request description summarizes what changed, why, and how it was
+  validated: the tested commit SHA, commands, relevant results, workflow
+  links, and remaining acceptance gaps. For manual browser acceptance, name
+  the browser/version and the interactions checked.
+- Keep a versioned record only for evidence that cannot be regenerated, such
+  as measurements. Fold it into the relevant `.agent/` note in at most about
+  100 lines: what was measured, the command, the numbers, and the gaps. Tests
+  that pass need no record.
+- Do not copy facts about the environment, such as the active Kof version,
+  into plans or notes; name the command that checks them.
+- Pending work is tracked in GitHub issues, not in this repository.
+- Older plans, specifications, and validation records are preserved in the
+  tag `agent-records-2026-12`.
 - Store generated local evidence in `.agent/tmp/`: raw logs, screenshots,
   downloaded artifacts, generated checksum inventories, and intermediate
   reports. Keep these files out of commits.
@@ -121,13 +134,8 @@ facts, future plans, and hypotheses.
   `git rev-parse --git-path info/exclude`, contains `/.agent/tmp/` exactly
   once. This exclusion applies to the local checkout and is not shared
   through Git.
-- Git exclusions do not hide changes to tracked files. Keep the acceptance
-  summary tracked; moving an existing tracked artifact out of version control
-  requires an explicit, reviewed change rather than adding an exclude rule.
-- Make versioned summaries understandable without the local evidence files.
-  Include essential excerpts and persistent workflow links. Mention local
-  evidence paths as optional supporting material, without making them
-  required links for readers of the repository.
+- Make pull request descriptions and notes understandable without the local
+  evidence files. Include essential excerpts and persistent workflow links.
 
 ## Explain with visible evidence and teach the concept
 

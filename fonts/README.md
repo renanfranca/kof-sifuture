@@ -33,4 +33,4 @@ old font; they do not describe the browser's current sans-serif.
 areas, Canvas restoration, and animation in Chrome at widths 320/1200px and
 densities 1/2, with 100% zoom. Captures and the agent's visual inspection are
 recorded separately from the user's visual approval in
-[controls-guide.md](../.agent/validation/controls-guide.md).
+[controls-guide.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md).

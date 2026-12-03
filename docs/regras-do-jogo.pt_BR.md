@@ -7,7 +7,7 @@
 [Desenvolvimento e verificação](desenvolvimento.pt_BR.md)
 
 Este guia explica o comportamento entregue e as diferenças aprovadas em
-relação ao original. A [especificação do port](../.agent/specifications/port-sifuture-to-kof.md)
+relação ao original. A [especificação do port](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md)
 conserva os requisitos da v1 e os ciclos ainda pendentes.
 
 ## Mundo lógico e passo
@@ -125,7 +125,7 @@ if (item.collect(ship)) {
 `collect` retorna verdadeiro somente na primeira coleta. Assim, o prêmio e o
 benefício são concedidos juntos uma vez. `ship.lives + 1` não limita a vida a
 três; os percursos registrados observaram a passagem de 3 para 4 em JVM, JS
-e Chrome, conforme [background-items-weapons.md](../.agent/validation/background-items-weapons.md).
+e Chrome, conforme [background-items-weapons.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/background-items-weapons.md).
 
 Essa escrita altera um campo de uma classe mutável. O [training de classes](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/language/classes.md#L11)
 orienta:
@@ -184,7 +184,7 @@ durante três quadros de dois passos. Consulte a ordem em
 
 Os verticais reiniciam entre −153 e 0 na criação ou após impacto; depois de
 sair pelo fundo, usam a faixa histórica de −171 até 0, mantendo a espera pelo
-par. As regressões estão em [ship-meteor-reset.md](../.agent/validation/ship-meteor-reset.md).
+par. As regressões estão em [ship-meteor-reset.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md).
 
 ## Subchefe
 
@@ -248,7 +248,7 @@ Os limites escolhem a recompensa uma vez no golpe fatal;
 contatos, indicadores, explosão, pausa, redesenhos, encerramento e repetição com
 a mesma semente em 320/1200 pixels. Os quatorze assets adicionados nesse ciclo
 são cópias byte a byte dos históricos, conforme o
-[aceite do boss](../.agent/validation/stage-hud-result.md).
+[aceite do boss](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
 
 ## HUD
 
@@ -258,7 +258,7 @@ pontuação à direita, contador de vidas abaixo e ícone de especial em `(50, 2
 Os indicadores são desenhados depois das entidades para permanecerem visíveis
 sobre os feixes. O mundo continua 176 × 220 e a nave conserva o limite `y = 30`.
 O [renderizador](../src/main/kof/sifuture/GameView.kf) consulta o modelo;
-o [aceite de fase e resultado](../.agent/validation/stage-hud-result.md)
+o [aceite de fase e resultado](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md)
 registra as comparações de sprites.
 
 ## Resultado
@@ -299,7 +299,7 @@ o quadro de índice 10. Pontuação e avaliação ficam centralizadas sobre a ce
 ## Diferenças aprovadas e correções históricas
 
 Além dos controles modernos e das fronteiras de pontuação, a
-[especificação](../.agent/specifications/port-sifuture-to-kof.md#historical-gameplay)
+[especificação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md#historical-gameplay)
 aprova o sprite `Middle2.png` somente enquanto a direção horizontal efetiva
 é direita. Soltar restaura `Middle.png` no próximo passo, inclusive com
 movimento vertical. Pausa, resultado e perda de foco limpam comandos e

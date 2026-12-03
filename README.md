@@ -63,28 +63,17 @@ is skipped. See the [CI and publishing guide](docs/ci-e-publicacao.md#site-updat
 The delivered slice includes credits, a menu with New Game and Controls, a
 game session, pause with Continue/Restart/Main Menu, background, items, weapon
 upgrades, meteors, miniboss, final boss, indicators, and results. Full v1 is
-still open. The [port specification](.agent/specifications/port-sifuture-to-kof.md)
+still open. The [port specification](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md)
 distinguishes those delivered features from the goal:
 
 > Full v1 remains open.
 
 | Environment | Demonstrated result and limit |
 | --- | --- |
-| Browser | The game is published at the URL above. On 2026-10-09, revision `5609febbc76cc2dd5d0f52c90349dae3ef1f5057` was published, all 113 files were compared, and the menu journey was checked in Chrome 155.0.8059.39 at 320/1200 px, as recorded in the [publication record](.agent/validation/sifuture-controls.md). |
-| JVM and JS model | Checkpoint `cedf4875abe101d8fd85012dbfb30ef20bf5406c` records 114 tests per target and seven complete Chrome journeys. These are different kinds of evidence: model tests do not demonstrate graphical rendering or interaction on the JVM. See [verification results and limits](docs/desenvolvimento.md#what-the-checks-demonstrate). |
-| Android | A v1 goal, to run on an emulator or device. The 2026-10-06 attempt at revision `8edf5ebbb28391b5e7de5a905513c5e9a55e5ccd`, using Kof 0.5.0-beta, failed with `RNG001` and produced no APK. The SDK was not configured in that environment; see the [blocker record](.agent/validation/android-apk-blockers.md). |
-| Graphical JVM and Native | Portability research targets. The specification does not require graphical ports on these targets for v1 acceptance. The cited records contain no graphical acceptance for the game in these environments. |
-
-The [2026-10-09 record](.agent/validation/sifuture-controls.md) contains the
-published revision's delivery evidence:
-
-```text
-PASS published Pages matches CI artifact: 113 files
-```
-
-This result compares files. The same record describes the menu journey in
-Chrome; it does not claim that a full game session was played in that
-publication based on those 113 files.
+| Browser | The game is published at the URL above, and each merge into `main` updates it. The [CI and publishing guide](docs/ci-e-publicacao.md#published-revision-evidence) lists the publication records. |
+| JVM and JS model | Kof tests run on both targets in CI and locally; seven browser journeys run locally in Chromium. These are different kinds of evidence: model tests do not demonstrate graphical rendering or interaction on the JVM. See [verification results and limits](docs/desenvolvimento.md#what-the-checks-demonstrate). |
+| Android | A v1 goal, to run on an emulator or device. No APK has been produced yet; [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) tracks the blockers in compilation and packaging. |
+| Graphical JVM and Native | Portability research targets. The specification does not require graphical ports on these targets for v1 acceptance, and there is no graphical acceptance of the game in these environments. |
 
 <a id="aceite-dos-controles-no-chrome-do-android"></a>
 
@@ -92,10 +81,7 @@ Options/Music, audio with the original MIDI files, automatic pause, adaptive
 scaling, input outside the control tree, operation and comfort on a physical
 Android device, and visual comparison with the historical video remain open.
 Simulated touch in a browser does not complete acceptance on a device. The
-[gameplay guide](docs/jogar.md#android-acceptance-limits) explains this limit;
-[issue #4](https://github.com/renanfranca/kof-sifuture/issues/4) tracks the
-remaining work. Each revision's records retain their own gaps, including
-pending human visual approval where applicable.
+[gameplay guide](docs/jogar.md#android-acceptance-limits) explains this limit.
 
 <a id="documentação"></a>
 
@@ -137,9 +123,10 @@ To maintain delivery, see [checks](docs/ci-e-publicacao.md#checks),
 [site updates](docs/ci-e-publicacao.md#site-updates), and
 [diagnosis, reproduction, and reruns](docs/ci-e-publicacao.md#diagnosis-reproduction-and-reruns).
 
-[Typography](fonts/README.md) has its own guide. Specifications,
-[EXECPLAN.md](EXECPLAN.md), and [validation records](.agent/validation/)
-preserve requirements, decisions, and evidence for their respective revisions.
+[Typography](fonts/README.md) has its own guide. Maintainer notes start at
+[.agent/README.md](.agent/README.md). Earlier specifications, plans, and
+validation records are preserved in the tag
+[`agent-records-2026-12`](https://github.com/renanfranca/kof-sifuture/tree/agent-records-2026-12/.agent).
 
 <a id="projeto-original-e-recursos"></a>
 

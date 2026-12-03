@@ -22,14 +22,6 @@ Use Python 3 and a Kof installation available on `PATH`. Check it with:
 kof version
 ```
 
-The environment examined on 2026-10-09 reports `kof 0.5.0-beta`, Linux
-x86_64, Eclipse Adoptium 25.0.4.1, and an embedded JDK. The version identifies
-the distribution; it does not identify its source commit by itself. The Kof
-checkout consulted for language sources is
-`317d9f6b1c3e27032cc955a05f859f6c627d9338`; we do not assume this SHA is
-metadata for the installation on `PATH`. Previous results remain in
-[EXECPLAN.md](../EXECPLAN.md) and the validation records.
-
 The [installation training](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/distribution/install.md#L13)
 describes the package:
 
@@ -107,12 +99,12 @@ under `src/test/kof`, with no list to maintain, writes a temporary entry
 by the discovery), runs `kof test` once on it and deletes it, also on failure.
 Placed at the test root, the entry needs no `--module-root`, so the script
 works with Kof 0.6.4 and 0.7.0. A failing test fails the run, and so does a run
-in which no test executed. The full run currently reports 114 tests. The last
+in which no test executed. The last
 command runs one file alone (`--module-root` needs Kof 0.7.0 or later).
 
 **Temporary bridge:** `kof test <dir>` compiles each file as its own program.
 Measured on 07/11/2026, that was about three times slower and made KofMut
-time out ([acceptance record](../.agent/validation/sensor-debt-payoff.md)).
+time out ([acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sensor-debt-payoff.md)).
 The script groups the suites into one program until Kof offers this natively;
 then the script gives way to the Kof option. Because all suites share one
 program, state left by one suite could reach another; the `mystery-guest`
@@ -219,7 +211,7 @@ because an overloaded machine can push a command past the timeout.
 `fastJvmCommands: true` makes KofMut add `-XX:TieredStopAtLevel=1` to
 `JAVA_TOOL_OPTIONS` of every check and test command, so these short JVM
 processes stay on the fast first compiler tier. Mutant states do not change.
-In the [acceptance record](../.agent/validation/fast-jvm-commands.md), runs
+In the [acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md), runs
 with the key took 44% to 74% of the default time on a busy machine; the
 KofMut measurement on a quiet machine found about 62%. Each command
 stderr log gains the notice `Picked up JAVA_TOOL_OPTIONS`. The key needs a
@@ -305,32 +297,21 @@ unavailable/rejected; `incomplete`, `no_scope` or `no_mutants` with exit 3
 does not approve quality. Inspect survivors on their merits; do not invent a
 requirement or add an artificial test just to eliminate one.
 
-The [Meteor acceptance record](../.agent/validation/sensors-adoption.md#meteor-survivor-acceptance)
-classifies every previously surviving mutant. Initial `active` and `collided`
-values are equivalent only in the `Game` flow that resets meteors before use;
-two vertical boundary changes preserve contact for the game's dimensions.
-These four mutants remain raw `Survived` results: the broader scope therefore
-returns `complete` with exit 1 even after the identified coverage gaps are
-closed. The documented equivalences do not suppress mutants or change this
-process result into `complete/0`.
+Earlier survivors in `Meteor.kf` were equivalent mutants. Refactoring removed
+the constructions that produced them instead of annotating them, and in the
+[last recorded run](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md)
+of the current scope every mutant was `Killed`, with `complete` and exit 0.
 
-The permanent catalog currently contains one Kof suite. Compatibility with
-two independent suite files and all 115 cases was verified in disposable
-copies using the KofMut sources identified in the
-[acceptance record](../.agent/validation/sensors-adoption.md#kofmut-timeout-acceptance).
-KofMut validates each complete invocation and accumulates cases and failures
-across files. Keep all suite files in the test command; incomplete or
-contradictory output cannot approve the baseline or detect a mutation.
-
-A failed case does not stop other cases within a Kof invocation; the Python
-loop also keeps suite files independent. The [CLI training](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/tooling/cli.md)
+`scripts/kof-tests.mjs` runs every suite under `src/test/kof` in one Kof
+invocation, and a failed case does not stop the other cases. Incomplete or
+contradictory output cannot approve the baseline or detect a mutation. The
+[CLI training](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/tooling/cli.md)
 documents `kof test` and `--target`; the wrapper prepares sources before
 calling that tool.
 
 **Preserved teaching experiment:** temporarily change `SHIP_SPEED` from `5`
 to `4` in a validation copy of `Rules.kf`, observe the movement test fail,
-then restore `5`. [EXECPLAN.md](../EXECPLAN.md) records this type of proof;
-this guide does not claim that the experiment was rerun. A controlled change
+then restore `5`. This guide does not claim that the experiment was rerun. A controlled change
 that makes the test fail demonstrates that the test observes the expected
 speed, beyond merely accepting a process that exits without error.
 
@@ -358,8 +339,7 @@ declares `package sifuture.game` and imports each rules module by name, such
 as `import sifuture.game.Game`; `import sifuture.game.*` would import its own
 package (`PKG007`).
 
-**Build/source-root WORKAROUND:** with the examined 0.5.0-beta installation,
-project commands prepare a disposable tree outside the checkout and without
+**Build/source-root WORKAROUND:** the build and type check prepare a disposable tree outside the checkout and without
 an ancestor `kof.toml`. They copy canonical source bytes, generate a small
 import entry, and invoke the official CLI. The build includes only the app,
 with entry `import sifuture.*`. The type check, without `--fixture`, writes one
@@ -388,7 +368,7 @@ explains why this preparation is not a language rule:
 
 > The detour is legitimate — but it is **not an idiom**.
 
-The [source investigation](../.agent/specifications/reorganizar-fontes-e-testes-kof.md)
+The [source investigation](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/reorganizar-fontes-e-testes-kof.md)
 preserves reproducers run on JVM/JS. In that snapshot's distribution, a direct
 build could report `no .kf/.kof files found`, return zero, and produce no
 module. Tests with an unsuitable root failed with `PKG004`; an unresolved
@@ -426,28 +406,12 @@ in commit `0e6a02f23d295d89e2ce4975b6d8b177240f5222` says:
 
 > **State:** DECIDED (maintainer) + IMPLEMENTED (30/09) — tracker `#708` (case `renanfranca`/SiFuture #2).
 
-The [upstream test](https://github.com/KofLang/Kof4j/blob/0e6a02f23d295d89e2ce4975b6d8b177240f5222/kof-cli/src/test/java/dev/kof/cli/TwoRootsCliE2ETest.java#L45)
-declares this in its test project manifest:
-
-```toml
-[sources]
-app = "src/main/kof"
-test = "src/test/kof"
-```
-
-This excerpt is from upstream test configuration, not configuration already
-applied to SiFuture. The test calls `kof build`/`kof test` without a positional
-argument and verifies JVM, Native, and JS targets. That upstream test was
-consulted, not run in this documentation update. The consulted local Kof
-checkout remains at `317d9f6`; it did not have the newer object, which was
-read from the fixed public revision above.
-
-The game's current manifest still does not declare `[sources]`. These recipes
-keep the preparation proven with the examined installation. Migrating this
-flow requires checking a distribution with the new support and validating
-builds, tests, and browser entry points before removing the wrapper; this
-documentation update does not perform that migration. Checking produced
-artifacts remains necessary after any compiler update.
+[kof.toml](../kof.toml) now declares `[sources]` with the `app` and `test`
+roots, and the Kof tests use it. The build and type check still go through
+the prepared tree described above. Removing the wrapper requires checking a
+distribution with two-root support and validating builds, tests, and browser
+entry points; checking produced artifacts remains necessary after any compiler
+update.
 
 <a id="modelo-desenho-e-controles"></a>
 
@@ -553,7 +517,7 @@ pixels wide, with 16-pixel internal margins and 216 pixels of content,
 44-pixel header replaces the drawing area; the directional pad and Special
 are collapsed. The Special section precedes More details. The window follows
 its content and has no fixed footer instruction. The [panel commands](jogar.md)
-and [presentation evidence](../.agent/validation/controls-guide.md) follow the
+and [presentation evidence](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md) follow the
 same rules; this guide does not duplicate their recipes.
 
 <a id="classes-e-estados-em-kof"></a>
@@ -708,24 +672,17 @@ The local publishing-infrastructure contract is in the [CI guide](ci-e-publicaca
 
 ## What the checks demonstrate
 
-The [controls record](../.agent/validation/sifuture-controls.md) associates
-checkpoint `cedf4875abe101d8fd85012dbfb30ef20bf5406c` with a gate of 114 tests
-per target, eight Python tests, seven complete browser journeys, and the CI
-contract. The journeys exercised JS in Chrome 155.0.8059.39; Vivaldi
-8.2.4133.84 had specific presentation and navigation checks, but did not run
-all seven journeys. The record also distinguishes the user's manual “Resolved”
-report from an automated Windows control.
+Each check demonstrates something different. Kof tests on JVM and JS exercise
+the model; they do not demonstrate graphical UI on JVM/Native. The browser
+journeys exercise JS in Playwright's Chromium; touch through CDP does not
+complete [Android acceptance](jogar.md#android-acceptance-limits). Comparison
+with the historical video and human visual approval remain separate from agent
+inspection and automation.
 
-The [stage records](../.agent/validation/stage-hud-result.md), [weapons](../.agent/validation/background-items-weapons.md), [special-key release](../.agent/validation/special-key-release.md), [sprite restart](../.agent/validation/ship-meteor-reset.md), and [credits and guide](../.agent/validation/controls-guide.md)
-preserve earlier evidence and their revisions. Actual publication and the
-differences between the remote app and local fixtures are in the [CI guide](ci-e-publicacao.md#published-revision-evidence).
-
-Model tests do not demonstrate graphical UI on JVM/Native. Touch through CDP
-does not complete [Android acceptance](jogar.md#android-acceptance-limits).
-Comparison with the historical video and human visual approvals still pending
-in the relevant records remain separate from agent inspection and automation.
-
-The [validation record for this documentation update](../.agent/validation/documentacao.md)
-tracks repeated commands and evidence only consulted. Logs, captures, and
-intermediate local files stay in `.agent/tmp/`; tracked summaries contain the
-essential results without depending on those files.
+Acceptance records of earlier revisions are preserved in the tag
+`agent-records-2026-12`: [controls](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sifuture-controls.md),
+[stage](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md), [weapons](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/background-items-weapons.md),
+[special-key release](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/special-key-release.md),
+[sprite restart](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md), and
+[credits and guide](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md). Each one belongs to its revision.
+Publication evidence is in the [CI guide](ci-e-publicacao.md#published-revision-evidence).

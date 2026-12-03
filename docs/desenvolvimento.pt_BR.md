@@ -18,13 +18,6 @@ Use Python 3 e uma instalação de Kof acessível no `PATH`. Confirme:
 kof version
 ```
 
-O ambiente examinado em 09/10/2026 informa `kof 0.5.0-beta`, Linux x86_64,
-Eclipse Adoptium 25.0.4.1 e JDK embarcado. A versão identifica a distribuição;
-não identifica sozinha seu commit de origem. O checkout consultado para a
-linguagem é `317d9f6b1c3e27032cc955a05f859f6c627d9338`; não se presume que esse
-SHA seja metadado da instalação no `PATH`. Os resultados anteriores permanecem
-em [EXECPLAN.md](../EXECPLAN.md) e nos registros de validação.
-
 O [training de instalação](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/distribution/install.md#L13)
 descreve o pacote:
 
@@ -95,14 +88,13 @@ entrada temporária `src/test/kof/KofTestsEntry*.kf` que importa todos (ignorada
 pelo Git e pela descoberta), roda `kof test` uma vez sobre ela e a apaga,
 inclusive em falha. Na raiz dos testes, a entrada dispensa o `--module-root`,
 então o script funciona com o Kof 0.6.4 e o 0.7.0. Um teste que falha reprova a
-execução, e uma execução em que nenhum teste rodou também. A execução completa
-mostra hoje 114 testes. O último comando roda um arquivo sozinho (o
+execução, e uma execução em que nenhum teste rodou também. O último comando roda um arquivo sozinho (o
 `--module-root` exige Kof 0.7.0 ou mais novo).
 
 **Ponte temporária:** o `kof test <pasta>` compila cada arquivo como um
 programa separado. Medido em 07/11/2026, isso ficou cerca de três vezes mais
 lento e fez o KofMut estourar o tempo
-([registro de aceite](../.agent/validation/sensor-debt-payoff.md)). O script
+([registro de aceite](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sensor-debt-payoff.md)). O script
 junta as suítes num só programa até o Kof oferecer isso de forma nativa; então
 o script dá lugar à opção do Kof. Como todas as suítes dividem um programa,
 estado deixado por uma poderia chegar a outra; a regra `mystery-guest` vigia
@@ -210,7 +202,7 @@ a máquina sobrecarregada pode levar um comando a passar do timeout.
 `JAVA_TOOL_OPTIONS` de cada comando de check e de teste, para que esses
 processos JVM curtos fiquem no primeiro nível do compilador, que é mais rápido.
 Os estados dos mutantes não mudam. No
-[registro de aceite](../.agent/validation/fast-jvm-commands.md), as rodadas com
+[registro de aceite](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md), as rodadas com
 a chave levaram de 44% a 74% do tempo padrão numa máquina ocupada; a medição do
 KofMut numa máquina quieta encontrou cerca de 62%. Cada log de
 stderr de comando ganha o aviso `Picked up JAVA_TOOL_OPTIONS`. A chave exige um
@@ -297,32 +289,20 @@ significa que pelo menos uma sobreviveu e reprova a aceitação de qualidade.
 Analise sobreviventes pelo mérito; não invente requisito nem adicione teste
 artificial apenas para eliminá-los.
 
-O [aceite de Meteor](../.agent/validation/sensors-adoption.md#meteor-survivor-acceptance)
-classifica cada sobrevivente anterior. Os valores iniciais de `active` e
-`collided` são equivalentes somente no fluxo de `Game` que reinicia meteoros
-antes do uso; duas alterações de limite vertical preservam o contato com as
-dimensões do jogo. Esses quatro mutantes continuam como `Survived` no relatório
-bruto: o escopo ampliado retorna `complete` com código 1 mesmo após fechar as
-lacunas de cobertura identificadas. As equivalências documentadas não suprimem
-mutantes nem convertem esse resultado do processo em `complete/0`.
+Os sobreviventes anteriores em `Meteor.kf` eram mutantes equivalentes. A
+refatoração removeu as construções que os geravam, em vez de anotá-los, e na
+[última rodada registrada](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md)
+do escopo atual todos os mutantes ficaram `Killed`, com `complete` e código 0.
 
-O catálogo permanente atualmente contém uma suíte Kof. A compatibilidade
-com dois arquivos independentes e todos os 115 casos foi verificada em
-cópias descartáveis usando as fontes do KofMut identificadas no
-[registro de aceite](../.agent/validation/sensors-adoption.md#kofmut-timeout-acceptance).
-O KofMut valida cada invocação completa e acumula casos e falhas entre os
-arquivos. Mantenha todos os arquivos de suíte no comando de teste; saída
-incompleta ou contraditória não aprova a baseline nem detecta uma mutação.
-
-Uma falha em um caso não interrompe os outros casos da mesma invocação Kof;
-o laço Python conserva também a independência entre arquivos. O [training do CLI](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/tooling/cli.md)
+O `scripts/kof-tests.mjs` roda todas as suítes de `src/test/kof` em uma única
+invocação Kof, e a falha de um caso não interrompe os outros. Saída incompleta
+ou contraditória não aprova a baseline nem detecta uma mutação. O [training do CLI](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/tooling/cli.md)
 documenta `kof test` e `--target`; o wrapper organiza as fontes antes de chamar
 essa ferramenta.
 
 **Experimento didático preservado:** altere temporariamente `SHIP_SPEED` de
 `5` para `4` em uma cópia de validação de `Rules.kf`, observe o teste de
-movimento falhar e restaure `5`. O histórico em [EXECPLAN.md](../EXECPLAN.md)
-registra esse tipo de prova; este guia não atribui uma execução nova ao
+movimento falhar e restaure `5`. Este guia não atribui uma execução nova ao
 experimento. Uma mudança controlada que faz o teste falhar demonstra que ele
 observa a velocidade esperada, além de simplesmente aceitar um processo sem erro.
 
@@ -348,8 +328,7 @@ suíte declara `package sifuture.game` e importa cada módulo das regras pelo
 nome, como `import sifuture.game.Game`; `import sifuture.game.*` importaria o
 próprio pacote (`PKG007`).
 
-**WORKAROUND de organização/build:** na instalação 0.5.0-beta examinada, os
-comandos do projeto preparam uma árvore descartável fora do checkout e sem
+**WORKAROUND de organização/build:** o build e a checagem de tipos preparam uma árvore descartável fora do checkout e sem
 `kof.toml` ancestral. Copiam os bytes das fontes canônicas, geram uma pequena
 entrada de import e chamam o CLI oficial. O build inclui somente a aplicação,
 com entrada `import sifuture.*`. O check de tipos, sem `--fixture`, escreve uma
@@ -377,7 +356,7 @@ explica por que a preparação não é uma regra da linguagem:
 
 > The detour is legitimate — but it is **not an idiom**.
 
-A [investigação das fontes](../.agent/specifications/reorganizar-fontes-e-testes-kof.md)
+A [investigação das fontes](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/reorganizar-fontes-e-testes-kof.md)
 conserva os reproduzers executados em JVM/JS. Na distribuição daquele snapshot,
 o build direto podia informar `no .kf/.kof files found`, retornar zero e não
 gerar o módulo. Testes com raiz inadequada falhavam com `PKG004`; um import
@@ -412,28 +391,12 @@ no commit `0e6a02f23d295d89e2ce4975b6d8b177240f5222` registra:
 
 > **State:** DECIDED (maintainer) + IMPLEMENTED (30/09) — tracker `#708` (case `renanfranca`/SiFuture #2).
 
-O [teste upstream](https://github.com/KofLang/Kof4j/blob/0e6a02f23d295d89e2ce4975b6d8b177240f5222/kof-cli/src/test/java/dev/kof/cli/TwoRootsCliE2ETest.java#L45)
-declara, dentro do manifesto do projeto de teste:
-
-```toml
-[sources]
-app = "src/main/kof"
-test = "src/test/kof"
-```
-
-Esse é um excerto da configuração do teste upstream, não uma configuração já
-aplicada a SiFuture. O teste chama `kof build`/`kof test` sem argumento
-posicional e verifica os alvos JVM, Native e JS. As fontes dessa revisão
-upstream foram consultadas; esse teste não foi executado nesta reorganização.
-O checkout Kof local consultado permanece em `317d9f6`; o objeto mais novo
-não estava disponível nele e foi lido na revisão pública fixada acima.
-
-O manifesto atual do jogo ainda não declara `[sources]`. Os comandos deste
-guia conservam a preparação comprovada com a instalação examinada. Migrar
-esse fluxo requer verificar a distribuição com o suporte novo e validar
-build, testes e entradas de navegador antes de retirar o wrapper; a reorganização da
-documentação não realiza essa migração. Verificar os artefatos produzidos
-continua necessário após qualquer atualização do compilador.
+O [kof.toml](../kof.toml) agora declara `[sources]` com as raízes `app` e
+`test`, e os testes Kof usam essa declaração. O build e a checagem de tipos
+ainda passam pela árvore preparada descrita acima. Retirar o wrapper requer
+verificar uma distribuição com suporte a duas raízes e validar build, testes e
+entradas de navegador; verificar os artefatos produzidos continua necessário
+após qualquer atualização do compilador.
 
 ## Modelo, desenho e controles
 
@@ -534,7 +497,7 @@ de largura, margem interna de 16 e conteúdo de 216, texto sans-serif de 14,
 entrelinha de 20 e títulos de 16. Seu cabeçalho de 44 pixels substitui a área
 desenhada; direcional e Especial ficam recolhidos. A seção Especial precede
 Mais detalhes. A janela acompanha o conteúdo, sem instrução fixa no rodapé.
-Os [comandos do painel](jogar.pt_BR.md) e a [prova de apresentação](../.agent/validation/controls-guide.md)
+Os [comandos do painel](jogar.pt_BR.md) e a [prova de apresentação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md)
 ficam vinculados às mesmas regras, sem duplicar suas receitas neste guia.
 
 ### Classes e estados em Kof
@@ -684,28 +647,17 @@ O contrato local de infraestrutura de publicação fica no
 
 ## O que as verificações demonstram
 
-O [registro de controles](../.agent/validation/sifuture-controls.md)
-associa o checkpoint `cedf4875abe101d8fd85012dbfb30ef20bf5406c` ao gate com
-114 testes por alvo, oito testes Python, sete percursos completos de navegador
-e contrato CI. No Chrome 155.0.8059.39, os percursos exercitaram o alvo JS;
-Vivaldi 8.2.4133.84 teve verificações específicas de apresentação e navegação,
-sem executar os sete percursos completos. O registro também distingue o
-relato manual “Resolvido” do usuário de um controle automatizado do Windows.
+Cada verificação demonstra uma coisa diferente. Os testes Kof em JVM e JS
+exercitam o modelo; não demonstram UI gráfica em JVM/Native. Os percursos de
+navegador exercitam o alvo JS no Chromium do Playwright; toque via CDP não
+encerra o [aceite Android](jogar.pt_BR.md#android-e-limites-do-aceite). A
+comparação com o vídeo histórico e a aprovação visual humana continuam
+separadas da inspeção do agente e da automação.
 
-Os [registros de fase](../.agent/validation/stage-hud-result.md),
-[armas](../.agent/validation/background-items-weapons.md),
-[soltura do especial](../.agent/validation/special-key-release.md),
-[reinício de sprites](../.agent/validation/ship-meteor-reset.md) e
-[créditos e guia](../.agent/validation/controls-guide.md) preservam provas
-anteriores e suas revisões. Publicação real e diferenças entre a aplicação
-remota e fixtures locais estão no [guia de CI](ci-e-publicacao.pt_BR.md#evidência-da-revisão-publicada).
-
-Testes do modelo não demonstram UI gráfica em JVM/Native. Toque via CDP não
-encerra o [aceite Android](jogar.pt_BR.md#android-e-limites-do-aceite). Comparação
-com o vídeo histórico e aprovações visuais humanas ainda pendentes nos
-respectivos registros continuam separadas de inspeção do agente e automação.
-
-A [validação desta reorganização](../.agent/validation/documentacao.md)
-registra os comandos repetidos e as provas apenas consultadas. Logs,
-capturas e arquivos intermediários locais ficam em `.agent/tmp/`; os resumos
-versionados contêm os resultados essenciais sem depender desses arquivos.
+Os registros de aceite de revisões anteriores estão preservados na tag
+`agent-records-2026-12`: [controles](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sifuture-controls.md),
+[fase](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md), [armas](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/background-items-weapons.md),
+[soltura do especial](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/special-key-release.md),
+[reinício de sprites](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md) e
+[créditos e guia](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md). Cada um pertence à sua revisão. A
+evidência de publicação está no [guia de CI](ci-e-publicacao.pt_BR.md#evidência-da-revisão-publicada).
