@@ -195,7 +195,7 @@ conserva o aceite anterior.
 
 Conforto, alcance dos dedos e combate com subchefe em um Android físico ainda
 exigem aceite manual. Nenhum APK foi gerado até agora; a
-[issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) acompanha os bloqueios. Abrir uma largura pequena no Chrome
+[issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) descreve os bloqueios. Abrir uma largura pequena no Chrome
 do computador não prova que o jogo foi instalado ou executado em Android.
 
 Para reproduzir as verificações automatizadas, use o [guia de desenvolvimento](desenvolvimento.pt_BR.md#verificar-o-navegador).

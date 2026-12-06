@@ -72,7 +72,7 @@ distinguishes those delivered features from the goal:
 | --- | --- |
 | Browser | The game is published at the URL above, and each merge into `main` updates it. The [CI and publishing guide](docs/ci-e-publicacao.md#published-revision-evidence) lists the publication records. |
 | JVM and JS model | Kof tests run on both targets in CI and locally; seven browser journeys run locally in Chromium. These are different kinds of evidence: model tests do not demonstrate graphical rendering or interaction on the JVM. See [verification results and limits](docs/desenvolvimento.md#what-the-checks-demonstrate). |
-| Android | A v1 goal, to run on an emulator or device. No APK has been produced yet; [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) tracks the blockers in compilation and packaging. |
+| Android | A v1 goal, to run on an emulator or device. No APK has been produced yet; [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) describes the blockers in compilation and packaging. |
 | Graphical JVM and Native | Portability research targets. The specification does not require graphical ports on these targets for v1 acceptance, and there is no graphical acceptance of the game in these environments. |
 
 <a id="aceite-dos-controles-no-chrome-do-android"></a>
@@ -82,7 +82,7 @@ scaling, input outside the control tree, operation and comfort on a physical
 Android device, and visual comparison with the historical video remain open.
 Simulated touch in a browser does not complete acceptance on a device. The
 [gameplay guide](docs/jogar.md#android-acceptance-limits) explains this limit;
-[issue #50](https://github.com/renanfranca/kof-sifuture/issues/50) tracks the remaining v1 items.
+[issue #50](https://github.com/renanfranca/kof-sifuture/issues/50) lists the remaining v1 items as of December 2026.
 
 <a id="documentação"></a>
 

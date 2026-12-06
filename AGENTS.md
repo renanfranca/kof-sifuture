@@ -124,7 +124,9 @@ facts, future plans, and hypotheses.
   that pass need no record.
 - Do not copy facts about the environment, such as the active Kof version,
   into plans or notes; name the command that checks them.
-- Pending work is tracked in GitHub issues, not in this repository.
+- Pending work is tracked in the maintainer's Notion page "Pendências de
+  desenvolvimento", not in this repository and not in GitHub issues. Do not
+  open an issue for pending work unless the user asks for one.
 - Older plans, specifications, and validation records are preserved in the
   tag `agent-records-2026-12`.
 - Store generated local evidence in `.agent/tmp/`: raw logs, screenshots,
