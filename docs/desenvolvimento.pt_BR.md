@@ -204,7 +204,11 @@ processos JVM curtos fiquem no primeiro nível do compilador, que é mais rápid
 Os estados dos mutantes não mudam. No
 [registro de aceite](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md), as rodadas com
 a chave levaram de 44% a 74% do tempo padrão numa máquina ocupada; a medição do
-KofMut numa máquina quieta encontrou cerca de 62%. Cada log de
+KofMut numa máquina quieta encontrou cerca de 62%. Nos 27 arquivos de
+`src/main/kof/sifuture/game/` ([nota da medição](../.agent/mutation-performance.md)),
+os 630 mutantes foram `Killed` com e sem a chave, nenhum mutante deu
+`Timeout` só com a chave, e o mutante mais lento levou 7,1 s com a chave,
+contra o timeout de 30 s (17 s sem ela). Cada log de
 stderr de comando ganha o aviso `Picked up JAVA_TOOL_OPTIONS`. A chave exige um
 KofMut instalado a partir do merge `1234290` (renanfranca/kof-mut#8) ou
 posterior: um KofMut antigo a ignora sem erro. O escopo explícito atual em
