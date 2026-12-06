@@ -19,7 +19,7 @@ Check the active tools with `kof version` and `command -v kof-mut`. Do not copy 
 
 ## Open work
 
-Pending work is tracked in [GitHub issues](https://github.com/renanfranca/kof-sifuture/issues), not here. The v1 goals that remain open are listed in [issue #50](https://github.com/renanfranca/kof-sifuture/issues/50).
+Pending work is tracked in the maintainer's Notion page "Pendências de desenvolvimento", not here and not in GitHub issues. The open v1 goals and the Android APK blocker moved there from issues #50 and #15, which stay closed as history.
 
 ## Records and history
 

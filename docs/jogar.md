@@ -207,7 +207,7 @@ the earlier acceptance.
 
 Comfort, finger reach, and a miniboss fight on a physical Android device
 still require manual acceptance. No APK has been produced yet;
-[issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) tracks the blockers. Opening a narrow browser
+[issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) describes the blockers. Opening a narrow browser
 window on a computer does not prove that the game was installed or run on
 Android.
 
