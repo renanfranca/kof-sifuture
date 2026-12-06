@@ -213,7 +213,11 @@ because an overloaded machine can push a command past the timeout.
 processes stay on the fast first compiler tier. Mutant states do not change.
 In the [acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md), runs
 with the key took 44% to 74% of the default time on a busy machine; the
-KofMut measurement on a quiet machine found about 62%. Each command
+KofMut measurement on a quiet machine found about 62%. On the 27 files of
+`src/main/kof/sifuture/game/` ([measurement note](../.agent/mutation-performance.md)),
+all 630 mutants were `Killed` with and without the key, no mutant hit
+`Timeout` only with the key, and the slowest mutant with the key took 7.1 s
+against the 30 s timeout (17 s without it). Each command
 stderr log gains the notice `Picked up JAVA_TOOL_OPTIONS`. The key needs a
 KofMut installed from merge `1234290` (renanfranca/kof-mut#8) or later: an
 older KofMut ignores it without an error. The current explicit scope in
