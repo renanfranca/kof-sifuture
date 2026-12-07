@@ -67,15 +67,38 @@ function foreignIdentity(report, runId, scope) {
   return undefined;
 }
 
-function exitThreeVerdict(stdout, runId, scope) {
+const tooSlow = (limits) => ({ state: 'FAIL', detail: `scope-too-large: mutation did not finish within ${limits.timeoutMs / 1000} s; split this commit` });
+
+function outOfBudget(report, limits) {
+  return Boolean(limits) && report.status === 'incomplete' && Number.isInteger(report.durationMs) && report.durationMs >= limits.budgetMs;
+}
+
+function exitThreeVerdict(stdout, runId, scope, limits) {
   const { report, unreadable } = readAnnounced(stdout);
   if (unreadable) return notApproved(`KofMut exit 3 report unreadable: ${unreadable}`);
   const foreign = foreignIdentity(report, runId, scope);
   if (foreign) return notApproved(`KofMut exit 3 report is not from this run: ${foreign}`);
+  if (outOfBudget(report, limits)) return tooSlow(limits);
   return unapprovedVerdict(report);
 }
 
-export function mutate(root, scope) {
+const CONFIG = 'kof-mut.json';
+
+function configWithin(root, workspace, limits) {
+  if (!limits) return CONFIG;
+
+  const config = path.join(workspace, CONFIG);
+  const project = JSON.parse(readFileSync(path.join(root, CONFIG), 'utf8'));
+  writeFileSync(config, JSON.stringify({ ...project, budgetMs: limits.budgetMs }));
+  return config;
+}
+
+function outerTimeout(limits) {
+  if (!limits) return undefined;
+  return Number(process.env.SIFUTURE_MUTATION_TIMEOUT_MS ?? limits.timeoutMs);
+}
+
+export function mutate(root, scope, limits) {
   const runId = randomUUID();
   const workspace = mkdtempSync(path.join(tmpdir(), 'sifuture-mutation-'));
   const scopeFile = path.join(workspace, 'scope.json');
@@ -83,15 +106,17 @@ export function mutate(root, scope) {
   try {
     writeFileSync(scopeFile, JSON.stringify(scope));
     mkdirSync(reports, { recursive: true });
-    const args = ['run', '--project', root, '--files', scopeFile, '--config', 'kof-mut.json', '--report-dir', reports, '--run-id', runId];
+    const config = configWithin(root, workspace, limits);
+    const args = ['run', '--project', root, '--files', scopeFile, '--config', config, '--report-dir', reports, '--run-id', runId];
     process.stdout.write(`\n> kof-mut ${args.join(' ')}\n`);
-    const result = spawnSync('kof-mut', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const result = spawnSync('kof-mut', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: outerTimeout(limits) });
     process.stdout.write(result.stdout ?? '');
     process.stderr.write(result.stderr ?? '');
+    if (result.error?.code === 'ETIMEDOUT') return tooSlow(limits);
     if (result.error) return { state: 'FAIL', detail: `kof-mut did not run: ${result.error.code}; unavailable` };
 
     evidence(root, runId, result);
-    if (result.status === 3) return exitThreeVerdict(result.stdout ?? '', runId, scope);
+    if (result.status === 3) return exitThreeVerdict(result.stdout ?? '', runId, scope, limits);
     return VERDICTS[result.status] ?? { state: 'FAIL', detail: `KofMut exit ${result.status}: unexpected` };
   } finally {
     rmSync(workspace, { recursive: true, force: true });

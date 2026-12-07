@@ -119,12 +119,23 @@ teaches:
 
 ## Quality sensors
 
-`package.json` holds only scripts, with no npm dependencies. `npm run check`
-is the local gate: secrets, JVM and JS type checks, Python tests, Kof tests on
+Run `npm install` once after cloning. It installs husky, the only npm
+dependency, which sets up the pre-commit hook; `npm run sensors:doctor` shows
+whether it is installed. `npm run check` is the local gate: secrets, JVM and JS type checks, Python tests, Kof tests on
 JVM and JS, the cheap Kof sensors, documentation links, and mutation of the
 production `.kf` files changed against `main`. It stops at the first failure,
 so mutation never runs on a red baseline. `npm run check:task` adds the seven
 browser journeys.
+
+Each `git commit` runs `npm run check -- --since HEAD`: the same gate, with
+lint, duplication and mutation on what is not committed yet, at most 25
+production `.kf` files and 90 s of mutation. It refuses the commit when the
+working tree has anything outside it, a change without `git add` or a new file
+not added, and lists those files. Add them to the commit, or set them aside
+with `git stash --include-untracked`, commit, and run `git stash pop`. A
+`scope-too-large` refusal asks for smaller commits. Run `npm run check`
+against `main` before opening a pull request; `--no-verify`, rebases and
+merges without conflicts skip the hook.
 
 ```bash
 npm run check

@@ -98,6 +98,15 @@ function examineHooks(root) {
   return [{ label: 'manifest', detail: MANIFEST, ok: true }, ...scripts, ...HOOK_EVENTS.map((event) => lastFired(root, event)), hookNode()];
 }
 
+const HUSKY_HOOKS = '.husky/_';
+const PRE_COMMIT = '.husky/pre-commit';
+
+function examineGitHooks(root) {
+  const hooksPath = spawnSync('git', ['config', 'core.hooksPath'], { cwd: root, encoding: 'utf8' }).stdout?.trim();
+  const installed = hooksPath === HUSKY_HOOKS && existsSync(path.join(root, HUSKY_HOOKS, 'pre-commit')) && existsSync(path.join(root, PRE_COMMIT));
+  return [installed ? { label: 'pre-commit', detail: PRE_COMMIT, ok: true } : { label: 'pre-commit', detail: 'run npm install', ok: false }];
+}
+
 function row(entry, width) {
   const where = entry.where ? `  ${entry.where}` : '';
   return `    ${entry.label.padEnd(width)}  ${entry.detail}${where}  ${entry.state ?? (entry.ok ? 'ok' : 'MISSING')}`;
@@ -112,7 +121,8 @@ const { root } = sensorArguments();
 const toolStates = tools.map(examineTool);
 const commandStates = examineCommands(root);
 const hookStates = examineHooks(root);
-const broken = [...toolStates, ...commandStates, ...hookStates].filter((entry) => !entry.ok);
+const gitHookStates = examineGitHooks(root);
+const broken = [...toolStates, ...commandStates, ...hookStates, ...gitHookStates].filter((entry) => !entry.ok);
 
 process.stdout.write(
   [
@@ -123,6 +133,8 @@ process.stdout.write(
     section('Commands', commandStates),
     '',
     section('Codex hooks', hookStates),
+    '',
+    section('Git hooks', gitHookStates),
     '',
     '  This report checks configuration and liveness; it is not a quality certificate.',
     '',

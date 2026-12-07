@@ -2,9 +2,18 @@ import path from 'node:path';
 
 export const repositoryRoot = path.resolve(import.meta.dirname, '..');
 
-export function sensorArguments(argv = process.argv.slice(2)) {
-  const at = argv.indexOf('--root');
-  if (at === -1) return { root: repositoryRoot, paths: argv };
+const OPTIONS = new Set(['--root', '--since']);
 
-  return { root: path.resolve(argv[at + 1]), paths: argv.filter((_, index) => index !== at && index !== at + 1) };
+export function sensorArguments(argv = process.argv.slice(2)) {
+  const options = {};
+  const paths = [];
+  for (let at = 0; at < argv.length; at += 1) {
+    if (OPTIONS.has(argv[at])) {
+      options[argv[at].slice(2)] = argv[at + 1];
+      at += 1;
+    } else {
+      paths.push(argv[at]);
+    }
+  }
+  return { root: options.root ? path.resolve(options.root) : repositoryRoot, since: options.since, paths };
 }

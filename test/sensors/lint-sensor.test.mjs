@@ -48,6 +48,26 @@ test('lint sensor says it skipped when no Kof file changed against main, instead
   assert.equal(report.out, 'SENSOR lint: SKIP (no Kof files changed against main)\n');
 });
 
+test('lint sensor since HEAD analyses only Kof files not committed yet', () => {
+  const root = aProject({ 'src/main/kof/Old.kf': 'Int old() { return 1 }\n', 'src/main/kof/Touched.kf': 'Int touched() { return 1 }\n' });
+  git(root, 'commit', '-q', '-m', 'base');
+  git(root, 'switch', '-q', '-c', 'feature');
+  writeInto(root, 'src/main/kof/Old.kf', `Int old() { return 1 }\n${deciding('committed', 10)}`);
+  git(root, 'commit', '-q', '-am', 'committed on the branch');
+  writeInto(root, 'src/main/kof/Touched.kf', `Int touched() { return 1 }\n${deciding('pending', 10)}`);
+  ['Old.kf', 'Touched.kf'].forEach((name) => assertKofChecks(root, `src/main/kof/${name}`));
+
+  const sinceHead = runSensor('lint-sensor.mjs', root, '--since', 'HEAD');
+  git(root, 'commit', '-q', '-am', 'everything committed');
+  const nothingPending = runSensor('lint-sensor.mjs', root, '--since', 'HEAD');
+
+  assert.equal(sinceHead.code, 1, sinceHead.err);
+  assert.match(sinceHead.out, /^SENSOR lint: FAIL \(1 finding\)/);
+  assert.match(sinceHead.out, /src\/main\/kof\/Touched\.kf:2:1 ERROR high-complexity/);
+  assert.doesNotMatch(sinceHead.out, /Old\.kf/);
+  assert.equal(nothingPending.out, 'SENSOR lint: SKIP (no Kof files changed against HEAD)\n');
+});
+
 const careless = `class Fixture {
     static Int shared = 0
 }
