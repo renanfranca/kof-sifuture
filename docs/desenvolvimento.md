@@ -122,9 +122,28 @@ teaches:
 `package.json` holds only scripts, with no npm dependencies. `npm run check`
 is the local gate: secrets, JVM and JS type checks, Python tests, Kof tests on
 JVM and JS, the cheap Kof sensors, documentation links, and mutation of the
-production `.kf` files changed against `main`. It stops at the first failure,
-so mutation never runs on a red baseline. `npm run check:task` adds the seven
-browser journeys.
+lines added or changed in the production `.kf` files changed against `main`.
+It stops at the first failure, so mutation never runs on a red baseline.
+`npm run check:task` adds the seven browser journeys.
+
+The mutation step sends KofMut only the lines added or changed in each
+production file, numbered as the file is now, so its cost follows the size of
+the change. For example, rewriting line 40 of `Meteor.kf` sends
+`{"path": "src/main/kof/sifuture/game/Meteor.kf", "lines": [[40, 40]]}`, and
+the report lists that line under `lineRanges` and mutants of that line only.
+A new file, untracked or added on the branch, goes whole. A file that only
+lost lines, was only renamed or only changed mode stays out, and when none is
+left the step prints `SKIP (changed production Kof files add no lines: ...)`.
+A PASS covers only the lines sent: changing one line can alter the behavior of
+another whose mutants did not run; to mutate whole files, use the manual
+recipe below. Line ranges need KofMut 0.2.0 or newer. `npm run
+sensors:doctor` marks an older KofMut `OUTDATED`, and a KofMut that refuses
+the scope with exit 2 makes the step name the installed version. Reinstall
+with:
+
+```bash
+cd ~/projects/kof-mut && ./install.sh
+```
 
 ```bash
 npm run check
@@ -213,14 +232,16 @@ because an overloaded machine can push a command past the timeout.
 processes stay on the fast first compiler tier. Mutant states do not change.
 In the [acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md), runs
 with the key took 44% to 74% of the default time on a busy machine; the
-KofMut measurement on a quiet machine found about 62%. On the 27 files of
-`src/main/kof/sifuture/game/` ([measurement note](../.agent/mutation-performance.md)),
+KofMut measurement on a quiet machine found about 62%. On the 27 whole files
+of `src/main/kof/sifuture/game/` ([measurement note](../.agent/mutation-performance.md)),
 all 630 mutants were `Killed` with and without the key, no mutant hit
 `Timeout` only with the key, and the slowest mutant with the key took 7.1 s
 against the 30 s timeout (17 s without it). Each command
-stderr log gains the notice `Picked up JAVA_TOOL_OPTIONS`. The key needs a
-KofMut installed from merge `1234290` (renanfranca/kof-mut#8) or later: an
-older KofMut ignores it without an error. The current explicit scope in
+stderr log gains the notice `Picked up JAVA_TOOL_OPTIONS`. KofMut 0.2.0,
+which `npm run check` requires, has the key; a KofMut older than merge
+`1234290` (renanfranca/kof-mut#8) ignores it without an error. The whole
+file timings above are what this manual recipe pays; `npm run check` pays for
+the changed lines only. The current explicit scope in
 [`kof-mut-scope.json`](../kof-mut-scope.json) selects the whole `Background.kf` and `Meteor.kf` files. Edit this JSON array to select other
 production `.kf` paths; entries are explicit paths, not globs. KofMut copies
 the configured inputs and evaluates this scope in isolated project copies.

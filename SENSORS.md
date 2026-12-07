@@ -38,17 +38,31 @@ Python tests, the Kof tests on JVM and JS, `lint:sensor`, `dup:sensor`,
 checks use an entry that imports every production directory, which puts the
 files of one directory in the same unit and hides a missing `import` between
 them, while the browser journeys build from each fixture; it stops at the first failing fixture
-and names it, and prints SKIP when `tests` has no fixture. Mutation runs KofMut with `kof-mut.json` on the production `.kf` files
-changed against `main`; without such a file it prints SKIP and claims nothing.
-KofMut exit 1 (a survivor) or 2 fails the check. On exit 3 the check reads the
-report announced on the `reportPath=` line, which counts only when it is from
-this run: the path is absolute, `runId` is the one the check passed and `scope`
-is the requested scope, deduplicated and sorted. `no_mutants` without
-limitations prints SKIP, which, like the case without changed files, approves
-nothing; when KofMut discarded candidates that the compiler rejected, the SKIP
-shows how many (`, N discarded`). `incomplete`, `no_scope`, a report that
-contradicts exit 3, one from another run, or one that cannot be read fails the
-check.
+and names it, and prints SKIP when `tests` has no fixture. Mutation runs KofMut with `kof-mut.json` on the lines added or changed
+in each production `.kf` file changed against `main`, numbered as the file is
+now: `git diff -U0 -M` against the merge base gives the ranges, sent as
+`{"path": "...", "lines": [[first, last]]}`. A new file, untracked or added on
+the branch, goes whole, as a plain path. A file that only lost lines, was only
+renamed or only changed mode adds no line and stays out; when no file is left,
+the step prints `SKIP (changed production Kof files add no lines: <paths>)`.
+Without a changed production file it prints `SKIP (no production Kof file
+changed against main)`. Neither SKIP claims anything. A PASS covers only the
+lines sent: a change on one line can alter the behavior of another line whose
+mutants did not run. The step needs KofMut 0.2.0 or newer; `npm run
+sensors:doctor` marks an older one `OUTDATED`, and when KofMut refuses the
+scope with exit 2 the step asks `kof-mut --version` and, for an older or
+unreadable version, says so and how to reinstall it
+(`cd ~/projects/kof-mut && ./install.sh`). KofMut exit 1 (a survivor) or 2
+fails the check. On exit 3 the check reads the report announced on the
+`reportPath=` line, which counts only when it is from this run: the path is
+absolute, `runId` is the one the check passed, `scope` is the requested paths,
+deduplicated and sorted, and `lineRanges` maps each restricted path to the
+ranges sent (`{}` when every file went whole); a report without `lineRanges`
+does not count. `no_mutants` without limitations prints SKIP, which, like the
+case without changed files, approves nothing; when KofMut discarded candidates
+that the compiler rejected, the SKIP shows how many (`, N discarded`).
+`incomplete`, `no_scope`, a report that contradicts exit 3, one from another
+run, or one that cannot be read fails the check.
 
 The Codex CLI hooks in [.codex/hooks.json](.codex/hooks.json) run the same
 sensors during a Codex session. After each `Bash` or `apply_patch`, they run

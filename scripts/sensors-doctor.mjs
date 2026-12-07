@@ -3,6 +3,7 @@ import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync
 import { homedir } from 'node:os';
 import path from 'node:path';
 
+import { kofMutVersion, kofMutVersionLine, MINIMUM_KOF_MUT, REINSTALL_KOF_MUT } from './kof-mut-version.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 import { HOOK_EVENTS, lastSeen } from './sensor-liveness.mjs';
 
@@ -26,16 +27,20 @@ function firstLine(command, args, pattern = /./) {
   return `${run.stdout}\n${run.stderr}`.split('\n').find((line) => pattern.test(line))?.trim() ?? null;
 }
 
-function kofMutVersion(executable) {
-  const version = firstLine(executable, ['--version']);
+function kofMutDetail(executable) {
+  const version = kofMutVersionLine(executable);
+  if (!version) return null;
+
   const image = path.join(path.dirname(realpathSync(executable)), 'image.json');
   const id = existsSync(image) ? JSON.parse(readFileSync(image, 'utf8')).id?.slice(0, 12) : null;
-  return version && `${version} image ${id ?? 'MISSING'}`;
+  const detail = `${version} image ${id ?? 'MISSING'}`;
+  if (kofMutVersion(version).sufficient) return detail;
+  return { detail: `${detail}; needs KofMut ${MINIMUM_KOF_MUT} or newer; reinstall with ${REINSTALL_KOF_MUT}`, ok: false, state: 'OUTDATED' };
 }
 
 const tools = [
   { name: 'kof', version: (bin) => firstLine(bin, ['version']) },
-  { name: 'kof-mut', version: kofMutVersion },
+  { name: 'kof-mut', version: kofMutDetail },
   { name: 'node', version: (bin) => firstLine(bin, ['--version']) },
   { name: 'mvn', version: (bin) => firstLine(bin, ['-v'], /Apache Maven/) },
   { name: 'java', version: (bin) => firstLine(bin, ['-version'], /version/) },
@@ -46,6 +51,7 @@ const tools = [
 function examineTool(tool) {
   const executable = located(tool.name);
   const version = executable && tool.version(executable);
+  if (typeof version === 'object' && version !== null) return { label: tool.name, where: executable, ...version };
   return { label: tool.name, detail: version ?? '—', where: executable ?? '—', ok: Boolean(version) };
 }
 

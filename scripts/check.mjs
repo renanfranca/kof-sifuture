@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { changedKofFiles } from './git-changes.mjs';
+import { changedKofFiles, changedLineScope } from './git-changes.mjs';
 import { mutate } from './mutation-step.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 
@@ -57,10 +57,14 @@ function mutationStep(root) {
   const changes = changedKofFiles(root);
   if (changes.unavailable) return { state: 'FAIL', detail: changes.unavailable.join(' ') };
 
-  const scope = changes.files.filter((file) => file.startsWith(PRODUCTION));
-  if (scope.length === 0) return { state: 'SKIP', detail: 'no production Kof file changed against main' };
+  const production = changes.files.filter((file) => file.startsWith(PRODUCTION));
+  if (production.length === 0) return { state: 'SKIP', detail: 'no production Kof file changed against main' };
 
-  return mutate(root, scope);
+  const scope = changedLineScope(root, PRODUCTION, production);
+  if (scope.unavailable) return { state: 'FAIL', detail: scope.unavailable.join(' ') };
+  if (scope.entries.length === 0) return { state: 'SKIP', detail: `changed production Kof files add no lines: ${scope.addNoLines.join(', ')}` };
+
+  return mutate(root, scope.entries);
 }
 
 export function runSteps(root, steps) {

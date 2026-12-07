@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { kofMutVersion, kofMutVersionLine, MINIMUM_KOF_MUT, REINSTALL_KOF_MUT } from './kof-mut-version.mjs';
+
 const VERDICTS = {
   0: { state: 'PASS' },
   1: { state: 'FAIL', detail: 'KofMut exit 1: at least one mutant survived' },
@@ -16,6 +18,15 @@ function evidence(root, runId, result) {
   writeFileSync(path.join(runs, `${runId}.stdout`), result.stdout ?? '');
   writeFileSync(path.join(runs, `${runId}.stderr`), result.stderr ?? '');
   writeFileSync(path.join(runs, `${runId}.exit`), `${result.status}\n`);
+}
+
+function refusedVerdict() {
+  const line = kofMutVersionLine();
+  const version = kofMutVersion(line);
+  const reinstall = `reinstall with ${REINSTALL_KOF_MUT}; unavailable`;
+  if (!version.readable) return { state: 'FAIL', detail: `KofMut version unreadable: ${line ?? 'no output'}; needs ${MINIMUM_KOF_MUT} or newer; ${reinstall}` };
+  if (!version.sufficient) return { state: 'FAIL', detail: `${version.name} is older than ${MINIMUM_KOF_MUT}; ${reinstall}` };
+  return VERDICTS[2];
 }
 
 const REPORT_PATH = 'reportPath=';
@@ -59,11 +70,25 @@ function readAnnounced(stdout) {
   }
 }
 
+const pathOf = (entry) => (typeof entry === 'string' ? entry : entry.path);
+
 function foreignIdentity(report, runId, scope) {
   if (report.runId !== runId) return `runId ${report.runId} instead of ${runId}`;
-  const expected = JSON.stringify([...new Set(scope)].sort());
+  const expected = JSON.stringify([...new Set(scope.map(pathOf))].sort());
   const reported = JSON.stringify(report.scope);
   if (reported !== expected) return `scope ${reported} instead of ${expected}`;
+  return foreignLineRanges(report, scope);
+}
+
+const sortedByPath = (ranges) => JSON.stringify(Object.keys(ranges).sort().map((file) => [file, ranges[file]]));
+
+function foreignLineRanges(report, scope) {
+  if (report.lineRanges === undefined) return 'lineRanges missing';
+  const expected = Object.fromEntries(scope.filter((entry) => typeof entry !== 'string').map((entry) => [entry.path, entry.lines]));
+  const reported = report.lineRanges;
+  if (reported === null || typeof reported !== 'object' || Array.isArray(reported) || sortedByPath(reported) !== sortedByPath(expected)) {
+    return `lineRanges ${JSON.stringify(reported)} instead of ${JSON.stringify(expected)}`;
+  }
   return undefined;
 }
 
@@ -91,6 +116,7 @@ export function mutate(root, scope) {
     if (result.error) return { state: 'FAIL', detail: `kof-mut did not run: ${result.error.code}; unavailable` };
 
     evidence(root, runId, result);
+    if (result.status === 2) return refusedVerdict();
     if (result.status === 3) return exitThreeVerdict(result.stdout ?? '', runId, scope);
     return VERDICTS[result.status] ?? { state: 'FAIL', detail: `KofMut exit ${result.status}: unexpected` };
   } finally {

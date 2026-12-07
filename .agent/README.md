@@ -4,14 +4,15 @@ Current state for maintainers and agents. Product documentation starts at [READM
 
 ## Validate
 
-`npm run check` is the local gate: secrets, JVM and JS type checks, Python tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links and mutation of the production `.kf` files changed against `main`. `npm run check:task` adds the seven browser journeys. [SENSORS.md](../SENSORS.md) lists every command and rule; the [development guide](../docs/desenvolvimento.md) has the recipes.
+`npm run check` is the local gate: secrets, JVM and JS type checks, Python tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links and mutation of the lines added or changed in the production `.kf` files changed against `main` (new files whole). `npm run check:task` adds the seven browser journeys. [SENSORS.md](../SENSORS.md) lists every command and rule; the [development guide](../docs/desenvolvimento.md) has the recipes.
 
 Check the active tools with `kof version` and `command -v kof-mut`. Do not copy their versions into notes.
 
 ## Things that are easy to get wrong
 
-- **The installed `kof-mut` is a separate copy.** It changes only when `./install.sh` runs again in an updated KofMut checkout, and it ignores configuration keys it does not know. `fastJvmCommands` needs a KofMut installed from merge `1234290` or later.
-- **Mutation is sensitive to machine load.** `kof-mut.json` gives each command 30 s and evaluates four mutants at a time. Heavy work in parallel can turn a mutant into `Timeout`. On the 27 files of `game/`, the slowest mutant took 7.1 s with `fastJvmCommands` and 17 s without it; see [mutation-performance.md](mutation-performance.md).
+- **The installed `kof-mut` is a separate copy and must be 0.2.0 or newer.** It changes only when `./install.sh` runs again in an updated KofMut checkout (`cd ~/projects/kof-mut && ./install.sh`), and it ignores configuration keys it does not know. The mutation step sends line ranges, which only KofMut 0.2.0 accepts (0.2.0 also has `fastJvmCommands`); `npm run sensors:doctor` marks an older copy `OUTDATED`.
+- **A mutation PASS covers only the changed lines.** Changing one line can alter the behavior of another whose mutants did not run. To mutate whole files, use the manual recipe with `kof-mut-scope.json` in the [development guide](../docs/desenvolvimento.md).
+- **Mutation is sensitive to machine load.** `kof-mut.json` gives each command 30 s and evaluates four mutants at a time. Heavy work in parallel can turn a mutant into `Timeout`. On the 27 whole files of `game/` (630 mutants), the slowest mutant took 7.1 s with `fastJvmCommands` and 17 s without it; see [mutation-performance.md](mutation-performance.md).
 - **`kof test <dir>` is not used.** It compiles each file as its own program and was about three times slower. `scripts/kof-tests.mjs` groups the suites into one program, so state left by one suite can reach another; the `mystery-guest` rule guards that.
 - **Build and type check go through a prepared tree.** `scripts/kof_project.py` copies the sources to a temporary tree outside any Kof project. Set `TMPDIR` outside the checkout if it complains.
 - **Journey captures are not a test.** Two runs are not promised identical pixels (see [issue #42](https://github.com/renanfranca/kof-sifuture/issues/42)); the journeys' assertions are what count.
