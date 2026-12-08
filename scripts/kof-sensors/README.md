@@ -14,6 +14,8 @@ scripts/kof-sensors/verify-kofmut /home/renanfranca/projects/kof-mut .agent/tmp/
 
 `run` resolve `KOF` ou PATH, encontra `lib/kof.jar` ao lado do launcher real e registra versão, caminho e SHA-256. `KOF_JAR` permite selecionar explicitamente outro jar; a versão informada vem do launcher, enquanto caminho/hash identificam os bytes efetivamente carregados. É responsabilidade do operador selecionar um par compatível. A medição registrada neste M1 usa o par oficial da mesma instalação. O JSON sai em stdout; mensagens Maven vão para stderr. `target/` é descartável e fica ignorado pelo Git.
 
+`run` só compila o analisador quando `src/main`, `pom.xml` ou o jar do Kof mudam, pelo conteúdo, não pela data dos arquivos. Depois de compilar, publica `target/analyser.jar` por substituição atômica e o reutiliza sem chamar o Maven; por isso várias análises podem rodar ao mesmo tempo, e uma análise em andamento continua com o jar que abriu mesmo que outra publique um jar novo. Execuções simultâneas depois de uma mudança compilam uma vez só. O runner compila em `target/runner/`, separado do `target/classes` usado por `test`, então rodar os testes Java nunca atrapalha uma análise. Se uma dependência Maven sumir de `~/.m2`, a análise falha por classe ausente; apague `scripts/kof-sensors/target/` e rode de novo.
+
 Argumentos: raiz do projeto, seguida opcionalmente pelos caminhos relativos explícitos de arquivos ou diretórios. O escopo padrão é `src/main/kof` e `src/test/kof`, sem limitar quantidade. Exemplo de escopo controlado:
 
 ```bash
