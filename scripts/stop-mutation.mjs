@@ -33,8 +33,11 @@ function exhausted(result) {
   return { name: 'mutation', status: 'FAIL', output, findings: [...survivorFindings(result.survivors ?? []), TOO_LARGE] };
 }
 
-function unavailableMutation(detail) {
-  const output = `mutation-unavailable: ${detail}. A mutation run that could not conclude has not passed; KofMut's output is kept in .agent/tmp/kof-mut-runs/.`;
+const KEPT_OUTPUT = "KofMut's output is kept in .agent/tmp/kof-mut-runs/.";
+const NOT_STARTED = 'KofMut did not start; check that it is installed with `command -v kof-mut`.';
+
+function unavailableMutation(detail, started) {
+  const output = `mutation-unavailable: ${detail}. A mutation run that could not conclude has not passed; ${started ? KEPT_OUTPUT : NOT_STARTED}`;
   return { name: 'mutation', status: 'FAIL', output, findings: [{ rule: 'mutation-unavailable', where: 'kof-mut' }] };
 }
 
@@ -45,7 +48,7 @@ function mutationTier(root, targets) {
   if (result.state !== 'FAIL') return { name: 'mutation', status: result.state, output: result.detail ?? '' };
   if (result.exhausted) return exhausted(result);
   if (result.survivors) return survived(result.survivors);
-  return unavailableMutation(result.unavailable ?? result.detail);
+  return unavailableMutation(result.unavailable ?? result.detail, result.started !== false);
 }
 
 export const stopMutation = { name: 'mutation', targets: (files) => files.filter((file) => file.endsWith('.kf') && file.startsWith(PRODUCTION)), run: mutationTier };

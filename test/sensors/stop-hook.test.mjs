@@ -233,7 +233,23 @@ test('a mutation run with no usable result is unavailable and never passes', () 
 
     assert.deepEqual(verdict.findings, [{ rule: 'mutation-unavailable', where: 'kof-mut' }], name);
     assert.equal(verdict.passed, false, name);
+    assert.match(verdict.report, /KofMut's output is kept in \.agent\/tmp\/kof-mut-runs\//, name);
+    assert.equal(existsSync(path.join(root, '.agent', 'tmp', 'kof-mut-runs')), true, name);
   }
+});
+
+test('a kof-mut that cannot start is unavailable and does not point at output it never wrote', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+  writeInto(root, 'empty-bin/.keep', '');
+  const tiers = { ...recordingTiers(root), mutation: stopTiers.mutation };
+
+  const verdict = withEnvironment({ PATH: path.join(root, 'empty-bin') }, () => verdictFor(root, ['src/main/kof/A.kf'], tiers));
+
+  assert.deepEqual(verdict.findings, [{ rule: 'mutation-unavailable', where: 'kof-mut' }]);
+  assert.equal(verdict.passed, false);
+  assert.match(verdict.report, /kof-mut did not run: ENOENT/);
+  assert.match(verdict.report, /command -v kof-mut/);
+  assert.doesNotMatch(verdict.report, /kof-mut-runs/);
 });
 
 test('a budget that runs out shows the survivors already known and how many mutants stayed pending', () => {

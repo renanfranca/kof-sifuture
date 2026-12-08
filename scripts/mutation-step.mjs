@@ -138,7 +138,7 @@ export function mutate(root, scope, limits, { stdout = process.stdout, stderr = 
     stdout.write(result.stdout ?? '');
     stderr.write(result.stderr ?? '');
     if (result.error?.code === 'ETIMEDOUT') return tooSlow(limits);
-    if (result.error) return { state: 'FAIL', detail: `kof-mut did not run: ${result.error.code}; unavailable` };
+    if (result.error) return { state: 'FAIL', detail: `kof-mut did not run: ${result.error.code}; unavailable`, started: false };
 
     evidence(root, runId, result);
     if (result.status === 1) return exitOneVerdict(result.stdout ?? '', runId, scope);
