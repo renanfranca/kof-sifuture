@@ -12,18 +12,34 @@ function paths(result) {
   return (result.stdout ?? '').split('\0').filter(Boolean);
 }
 
-export function changedAgainstBase(root, base = BASE) {
+export function comparedWith(base = BASE, mergeHead) {
+  return mergeHead ? `${base} and ${mergeHead}` : base;
+}
+
+function changedSince(root, base, mergeHead) {
   const mergeBase = git(root, 'merge-base', base, 'HEAD');
   if (mergeBase.status !== 0) return { unavailable: [`cannot compare with \`${base}\`: ${mergeBase.stderr.trim()}`] };
 
   const changed = paths(git(root, 'diff', '--name-only', '-z', '--diff-filter=d', mergeBase.stdout.trim()));
-  const untracked = paths(git(root, 'ls-files', '--others', '--exclude-standard', '-z'));
+  if (!mergeHead) return { files: changed };
 
-  return { files: [...new Set([...changed, ...untracked])].filter((file) => existsSync(path.join(root, file))).sort() };
+  const fromMergeHead = git(root, 'diff', '--name-only', '-z', '--diff-filter=d', mergeHead);
+  if (fromMergeHead.status !== 0) return { unavailable: [`cannot compare with \`${mergeHead}\`: ${fromMergeHead.stderr.trim()}`] };
+  const differsFromMergeHead = new Set(paths(fromMergeHead));
+  return { files: changed.filter((file) => differsFromMergeHead.has(file)) };
 }
 
-export function changedKofFiles(root, base = BASE) {
-  const changes = changedAgainstBase(root, base);
+export function changedAgainstBase(root, base = BASE, mergeHead) {
+  const tracked = changedSince(root, base, mergeHead);
+  if (tracked.unavailable) return tracked;
+
+  const untracked = paths(git(root, 'ls-files', '--others', '--exclude-standard', '-z'));
+
+  return { files: [...new Set([...tracked.files, ...untracked])].filter((file) => existsSync(path.join(root, file))).sort() };
+}
+
+export function changedKofFiles(root, base = BASE, mergeHead) {
+  const changes = changedAgainstBase(root, base, mergeHead);
   if (changes.unavailable) return changes;
 
   return { files: changes.files.filter((file) => file.endsWith('.kf')) };

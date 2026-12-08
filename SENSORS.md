@@ -8,27 +8,30 @@ parser of the installed distribution through
 [scripts/kof-sensors](scripts/kof-sensors/README.md); no second grammar exists.
 
 Requirements: Node 24, Python 3, Java 25, Maven 3.9, Gitleaks 8.30.1, and
-`kof` and `kof-mut` on `PATH`. `npm run sensors:doctor` shows the versions and
-paths it finds; it does not certify quality.
+`kof` and `kof-mut` on `PATH`. Run `npm install` once after cloning: it
+installs husky, the only npm dependency, which sets up the
+[pre-commit hook](#pre-commit). `npm run sensors:doctor` shows the versions and
+paths it finds, and whether the hook is installed; it does not certify quality.
 
 ## Commands
 
 ```bash
-npm run lint:sensor      # structural, test and comment rules on .kf files changed against main
+npm run lint:sensor      # structural, test and comment rules on .kf files changed against main (or --since <ref>)
 npm run dup:sensor       # PMD CPD 7.17.0 on the same files, except test code (50 tokens, 5 lines)
 npm run secret:sensor    # Gitleaks on the files Git would publish
 npm run docs:sensor      # npm scripts named in Markdown exist; links resolve inside the repository
 npm run sensors:debt     # all rules on every .kf file, report only (exit 0)
-npm run sensors:doctor   # tools, versions and command files
+npm run sensors:doctor   # tools, versions, command files and hooks
 npm run check            # the full gate, in order, stopping at the first failure
+npm run check -- --since HEAD  # the same gate on what is not committed yet, with size limits
 npm run check:task       # check, then the seven browser journeys
 npm run test:sensors     # behaviour tests of these commands
 ```
 
 `lint:sensor` and `dup:sensor` accept explicit paths, for example
 `npm run lint:sensor -- src/main/kof/sifuture/game/Meteor.kf`. Without paths
-they analyse whole files changed against `main`, new ones included; with none
-they print SKIP. A file that cannot be read or tokenized makes the sensor
+they analyse whole files changed against `main`, new ones included, or against
+the commit given with `--since <ref>`; with none they print SKIP. A file that cannot be read or tokenized makes the sensor
 UNAVAILABLE, never PASS. No suppression comments or baselines exist.
 
 `check` runs `secret:sensor`, the JVM and JS type checks, the JS type check of
@@ -49,6 +52,79 @@ nothing; when KofMut discarded candidates that the compiler rejected, the SKIP
 shows how many (`, N discarded`). `incomplete`, `no_scope`, a report that
 contradicts exit 3, one from another run, or one that cannot be read fails the
 check.
+
+`--since <ref>` changes the base of `lint:sensor`, `dup:sensor` and mutation
+from `main` to that commit; the type checks and the tests still cover the whole
+project. `npm run check -- --since HEAD` looks only at what is not committed
+yet, and its SKIP lines name that base (`against HEAD`). With a base other
+than `main` the check also limits the size of the change, as the
+[pre-commit hook](#pre-commit) needs:
+
+- more than 25 production `.kf` files fail mutation without running KofMut:
+  `scope-too-large: 26 production Kof files changed since HEAD, more than 25; split this commit`;
+- KofMut gets a copy of `kof-mut.json` with `budgetMs` 85000 and is stopped
+  after 90 s. A report `incomplete` whose `durationMs` reached the budget, or a
+  stopped KofMut, fails with
+  `scope-too-large: mutation did not finish within 90 s; split this commit`.
+  An `incomplete` for another reason, such as a single command timing out,
+  keeps the message above.
+
+`npm run check` without the option has neither limit: it is the closing check
+of a branch before its pull request.
+
+`--merge-head <ref>`, used with `--since`, narrows lint, duplication and
+mutation to the files that differ from both the base and that commit, plus new
+files not yet added. The pre-commit hook passes `--merge-head MERGE_HEAD` when a
+commit closes a merge (see [Pre-commit](#pre-commit)); its SKIP lines then say
+`against HEAD and MERGE_HEAD`. `--root`, `--since` and `--merge-head` need a
+value: `npm run check -- --since` prints `--since needs a value` and exits 2
+before running any step, so a usage error is not mistaken for a failed check
+(exit 1).
+
+## Pre-commit
+
+After `npm install`, every `git commit` runs
+[scripts/pre-commit.mjs](scripts/pre-commit.mjs) through husky. The type checks,
+the tests and KofMut read the files on disk, so the working tree must be what
+the commit will contain. When a file is changed without `git add`, part of a
+file was left out with `git add -p`, or a new file is not added, the hook
+refuses the commit before running anything and lists them:
+
+```text
+pre-commit: the working tree has changes outside this commit, and check would test them too:
+  src/main/kof/Other.kf (changes not staged)
+  notes.txt (new file not added)
+Add them to the commit, or set them aside with `git stash --include-untracked` and commit again.
+```
+
+Files ignored by Git do not count. When the tree matches the commit, the hook
+runs `npm run check -- --since HEAD`, and a failure refuses the commit. To
+commit only part of the work, set the rest aside with
+`git stash --include-untracked`, commit, and bring it back with
+`git stash pop`. A `scope-too-large` refusal asks for smaller commits.
+
+A commit that closes a merge with conflicts runs the hook while `HEAD` is still
+the branch tip, so everything that came from the other branch looks
+uncommitted. The hook then runs
+`npm run check -- --since HEAD --merge-head MERGE_HEAD`: lint, duplication and
+mutation look only at files that differ from both parents, which are the
+conflict resolutions and the files changed on both sides. A file identical to
+one parent was already checked where it came from. For example, when `main`
+brings 30 changed production `.kf` files and one of them conflicts with the
+branch, mutation receives only that resolved file, instead of refusing the
+commit with `scope-too-large`.
+
+If Git cannot answer what is staged, what is not, or whether a merge is in
+progress, the hook refuses the commit without running the check, with the
+first line of Git's error:
+
+```text
+pre-commit: cannot inspect the working tree: warning: Not a git repository. Use --no-index to compare two paths outside a working tree
+```
+
+The hook does not run on `git commit --no-verify`, on rebases, or on merges
+without conflicts. `npm run check` against `main` before the pull request
+covers what passed that way.
 
 The Codex CLI hooks in [.codex/hooks.json](.codex/hooks.json) run the same
 sensors during a Codex session. After each `Bash` or `apply_patch`, they run

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import path from 'node:path';
 
 import { stamp } from '../../scripts/sensor-liveness.mjs';
-import { aProject, runSensor, runSensorWith } from './project.mjs';
+import { aProject, git, runSensor, runSensorWith } from './project.mjs';
 
 const healthy = JSON.stringify({ scripts: { 'docs:sensor': 'node scripts/docs-sensor.mjs' } });
 
@@ -12,9 +12,15 @@ const hook = (script) => ({ hooks: [{ type: 'command', command: `node "$(git rev
 const manifest = (stopScript) =>
   JSON.stringify({ hooks: { SessionStart: [hook('scripts/worktree-baseline.mjs')], PostToolUse: [hook('.codex/hooks/post-edit-sensor.mjs')], Stop: [hook(stopScript)] } });
 const hookScripts = { 'scripts/worktree-baseline.mjs': '', '.codex/hooks/post-edit-sensor.mjs': '', 'scripts/stop-sensor.mjs': '' };
+const huskyFiles = { '.husky/pre-commit': 'node scripts/pre-commit.mjs\n', '.husky/_/pre-commit': '' };
+
+function withHuskyInstalled(root) {
+  git(root, 'config', 'core.hooksPath', '.husky/_');
+  return root;
+}
 
 test('sensors doctor lists every tool with its version and path, and says it is not a quality certificate', () => {
-  const root = aProject({ 'package.json': healthy, 'scripts/docs-sensor.mjs': '', '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'), ...hookScripts });
+  const root = withHuskyInstalled(aProject({ 'package.json': healthy, 'scripts/docs-sensor.mjs': '', '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'), ...hookScripts, ...huskyFiles }));
 
   const report = runSensor('sensors-doctor.mjs', root);
 
@@ -42,7 +48,7 @@ test('sensors doctor fails and names what is missing when a command file is gone
 });
 
 test('sensors doctor lists the Codex hooks, the scripts they name, when each event last fired and the node the app would use', () => {
-  const root = aProject({ 'package.json': healthy, 'scripts/docs-sensor.mjs': '', '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'), ...hookScripts });
+  const root = withHuskyInstalled(aProject({ 'package.json': healthy, 'scripts/docs-sensor.mjs': '', '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'), ...hookScripts, ...huskyFiles }));
   stamp(root, 'Stop', Date.parse('2026-11-21T12:00:00Z'));
 
   const report = runSensor('sensors-doctor.mjs', root);
@@ -62,4 +68,18 @@ test('sensors doctor fails when the Codex manifest names a hook script that does
 
   assert.equal(report.code, 1, report.err);
   assert.match(report.out, /\n {4}Stop +scripts\/gone\.mjs +MISSING\n/);
+});
+
+test('sensors doctor shows the pre-commit hook as installed only after npm install configured husky', () => {
+  const files = { 'package.json': healthy, 'scripts/docs-sensor.mjs': '', '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'), ...hookScripts, '.husky/pre-commit': 'node scripts/pre-commit.mjs\n' };
+  const freshClone = aProject(files);
+  const installed = withHuskyInstalled(aProject({ ...files, '.husky/_/pre-commit': '' }));
+
+  const missing = runSensor('sensors-doctor.mjs', freshClone);
+  const ok = runSensor('sensors-doctor.mjs', installed);
+
+  assert.equal(missing.code, 1, missing.err);
+  assert.match(missing.out, /\n {2}Git hooks\n {4}pre-commit +run npm install +MISSING\n/);
+  assert.equal(ok.code, 0, ok.out + ok.err);
+  assert.match(ok.out, /\n {2}Git hooks\n {4}pre-commit +\.husky\/pre-commit +ok\n/);
 });

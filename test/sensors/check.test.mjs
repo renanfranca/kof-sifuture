@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { aProject, git, runSensorWith, writeInto } from './project.mjs';
 
-const nodeStub = (name) => `import { appendFileSync } from 'node:fs';\nappendFileSync('calls.log', '${name}\\n');\nprocess.exitCode = Number(process.env['FAIL_${name.replace(/\W/g, '_')}'] ?? 0);\n`;
+const nodeStub = (name) => `import { appendFileSync } from 'node:fs';\nappendFileSync('calls.log', ['${name}', ...process.argv.slice(2)].join(' ') + '\\n');\nprocess.exitCode = Number(process.env['FAIL_${name.replace(/\W/g, '_')}'] ?? 0);\n`;
 
 const kofProjectStub = `import os, sys
 step = 'kof_project ' + ' '.join(a for a in sys.argv[1:] if not a.startswith('--kof'))
@@ -27,6 +27,8 @@ class Stub(unittest.TestCase):
         open('calls.log', 'a').write('unittest\\n')
 `;
 
+const kofMutConfig = { schemaVersion: 1, sourceRoots: ['src/main/kof'], commandTimeoutMs: 30000, budgetMs: 0, maxParallelMutants: 4 };
+
 function aCheckedProject() {
   const root = aProject({
     'scripts/gitleaks-sensor.mjs': nodeStub('secret'),
@@ -37,7 +39,8 @@ function aCheckedProject() {
     'scripts/kof-tests.mjs': kofTestsStub,
     'tests/test_stub.py': unittestStub,
     'src/main/kof/Game.kf': 'main() {\n}\n',
-    '.gitignore': 'calls.log\n__pycache__/\n',
+    'kof-mut.json': JSON.stringify(kofMutConfig),
+    '.gitignore': 'calls.log\nreceived-config.json\n__pycache__/\n',
   });
   git(root, 'commit', '-q', '-m', 'base');
   return root;
@@ -145,7 +148,7 @@ function withScopeEchoingKofMut(root) {
   writeInto(
     root,
     'stub-bin/kof-mut',
-    `#!/bin/sh\nlog="${path.join(root, 'calls.log')}"\necho "kof-mut $1" >> "$log"\nwhile [ $# -gt 0 ]; do\n  case "$1" in\n    --files) cat "$2" >> "$log"; echo >> "$log";;\n    --config) echo "config $2" >> "$log";;\n  esac\n  shift\ndone\nexit \${KOF_MUT_EXIT:-0}\n`,
+    `#!/bin/sh\nlog="${path.join(root, 'calls.log')}"\necho "kof-mut $1" >> "$log"\nwhile [ $# -gt 0 ]; do\n  case "$1" in\n    --files) cat "$2" >> "$log"; echo >> "$log";;\n    --config) echo "config $2" >> "$log"; cp "$2" "${path.join(root, 'received-config.json')}";;\n  esac\n  shift\ndone\nexit \${KOF_MUT_EXIT:-0}\n`,
   );
   return env;
 }
@@ -210,11 +213,11 @@ function withReportingKofMut(root) {
   return env;
 }
 
-function checkWithKofMutReport(report, overrides = {}, production = { 'src/main/kof/Game.kf': 'main() {\n    println(1)\n}\n' }) {
+function checkWithKofMutReport(report, overrides = {}, production = { 'src/main/kof/Game.kf': 'main() {\n    println(1)\n}\n' }, ...args) {
   const root = aCheckedProject();
   Object.entries(production).forEach(([name, content]) => writeInto(root, name, content));
   const env = { ...withReportingKofMut(root), KOF_MUT_EXIT: '3', KOF_MUT_REPORT: JSON.stringify(report), ...overrides };
-  return runSensorWith(env, 'check.mjs', root);
+  return runSensorWith(env, 'check.mjs', root, ...args);
 }
 
 test('KofMut no_mutants without limitations skips mutation without failing check', () => {
@@ -344,4 +347,191 @@ test('check reports a sensor that skipped as SKIP with its reason, not as PASS',
   assert.equal(report.code, 0, report.out + report.err);
   assert.match(report.out, /\n {2}lint:sensor +SKIP \(no Kof files changed against main\)\n/);
   assert.match(report.out, /\n {2}dup:sensor +PASS\n/);
+});
+
+function withCommittedAndPendingProductionChanges(root) {
+  writeInto(root, 'src/main/kof/Committed.kf', 'main() {\n}\n');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'on main');
+  git(root, 'switch', '-q', '-c', 'feature');
+  writeInto(root, 'src/main/kof/Committed.kf', 'main() {\n    println(1)\n}\n');
+  git(root, 'commit', '-q', '-am', 'committed on the branch');
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(2)\n}\n');
+  return root;
+}
+
+test('check since HEAD sends KofMut only what is not committed yet, while check alone still compares with main', () => {
+  const root = withCommittedAndPendingProductionChanges(aCheckedProject());
+  const env = withScopeEchoingKofMut(root);
+
+  const sinceHead = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+  const sinceHeadCalls = calls(root);
+  const againstMain = runSensorWith(env, 'check.mjs', root);
+
+  assert.equal(sinceHead.code, 0, sinceHead.out + sinceHead.err);
+  assert.deepEqual(sinceHeadCalls.slice(-3, -1), ['kof-mut run', '["src/main/kof/Game.kf"]']);
+  assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
+  assert.deepEqual(calls(root).slice(-2), ['["src/main/kof/Committed.kf","src/main/kof/Game.kf"]', 'config kof-mut.json']);
+});
+
+test('check since HEAD hands the same base to lint and dup, and skips mutation when nothing changed since HEAD', () => {
+  const root = withCommittedAndPendingProductionChanges(aCheckedProject());
+  git(root, 'commit', '-q', '-am', 'everything committed');
+  const env = withScopeEchoingKofMut(root);
+
+  const report = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.deepEqual(calls(root).slice(-3), ['lint --since HEAD', 'dup --since HEAD', 'docs']);
+  assert.match(report.out, /\n {2}mutation +SKIP \(no production Kof file changed against HEAD\)\n/);
+});
+
+function withPendingProductionFiles(root, count) {
+  for (let index = 1; index <= count; index += 1) writeInto(root, `src/main/kof/F${index}.kf`, 'main() {\n}\n');
+  return root;
+}
+
+test('check since HEAD refuses more than 25 production Kof files without running KofMut, while check alone has no ceiling', () => {
+  const root = withPendingProductionFiles(aCheckedProject(), 26);
+  const env = withScopeEchoingKofMut(root);
+
+  const sinceHead = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+  const sinceHeadCalls = calls(root);
+  const againstMain = runSensorWith(env, 'check.mjs', root);
+
+  assert.equal(sinceHead.code, 1);
+  assert.doesNotMatch(sinceHead.out, /\n> kof-mut /);
+  assert.ok(!sinceHeadCalls.some((call) => call.startsWith('kof-mut')));
+  assert.match(sinceHead.out, /\n {2}mutation +FAIL \(scope-too-large: 26 production Kof files changed since HEAD, more than 25; split this commit\)\n/);
+  assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
+  assert.equal(JSON.parse(calls(root).at(-2)).length, 26);
+});
+
+test('check since HEAD still runs KofMut on exactly 25 production Kof files', () => {
+  const root = withPendingProductionFiles(aCheckedProject(), 25);
+  const env = withScopeEchoingKofMut(root);
+
+  const report = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(JSON.parse(calls(root).at(-2)).length, 25);
+});
+
+function receivedConfig(root) {
+  return JSON.parse(readFileSync(path.join(root, 'received-config.json'), 'utf8'));
+}
+
+test('check since HEAD gives KofMut an 85 s budget in a copy of kof-mut.json, while check alone keeps the project file', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(1)\n}\n');
+  const env = withScopeEchoingKofMut(root);
+
+  const sinceHead = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+  const sinceHeadConfig = calls(root).at(-1).slice('config '.length);
+  const sinceHeadReceived = receivedConfig(root);
+  const againstMain = runSensorWith(env, 'check.mjs', root);
+
+  assert.equal(sinceHead.code, 0, sinceHead.out + sinceHead.err);
+  assert.ok(path.isAbsolute(sinceHeadConfig), sinceHeadConfig);
+  assert.deepEqual(sinceHeadReceived, { ...kofMutConfig, budgetMs: 85000 });
+  assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
+  assert.equal(calls(root).at(-1), 'config kof-mut.json');
+  assert.deepEqual(receivedConfig(root), kofMutConfig);
+});
+
+const timedOut = { id: 'src/main/kof/Game.kf:20:-', status: 'Timeout', phase: 'test', durationMs: 30000, evidence: 'test interrupted at its deadline' };
+
+test('check since HEAD tells to split the commit when KofMut ran out of its 85 s budget, and only then', () => {
+  const pending = { ...timedOut, status: 'Pending', durationMs: 0 };
+  const sinceHead = (report) => checkWithKofMutReport(report, {}, undefined, '--since', 'HEAD');
+
+  const outOfBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 85012 });
+  const commandTimeout = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 31000 });
+  const againstMain = checkWithKofMutReport({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 95000 });
+
+  assert.match(outOfBudget.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 90 s; split this commit\)\n/);
+  assert.equal(outOfBudget.code, 1);
+  assert.match(commandTimeout.out, /\n {2}mutation +FAIL \(KofMut incomplete; quality not approved\)\n/);
+  assert.equal(commandTimeout.code, 1);
+  assert.match(againstMain.out, /\n {2}mutation +FAIL \(KofMut incomplete; quality not approved\)\n/);
+});
+
+test('check since HEAD stops a KofMut that outlives the outer time limit and tells to split the commit; check alone waits for it', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(1)\n}\n');
+  const env = { ...withKofMutStub(root), SIFUTURE_MUTATION_TIMEOUT_MS: '300' };
+  writeInto(root, 'stub-bin/kof-mut', '#!/bin/sh\nexec sleep 1\n');
+
+  const sinceHead = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+  const againstMain = runSensorWith(env, 'check.mjs', root);
+
+  assert.equal(sinceHead.code, 1);
+  assert.match(sinceHead.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 90 s; split this commit\)\n/);
+  assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
+  assert.match(againstMain.out, /\n {2}mutation +PASS\n/);
+});
+
+function inAMergeWithAConflictResolved(root, resolution = 'main() {\n    println(3)\n}\n') {
+  git(root, 'branch', 'feature');
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(1)\n}\n');
+  writeInto(root, 'src/main/kof/Incoming.kf', 'main() {\n}\n');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'on main');
+  git(root, 'switch', '-q', 'feature');
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(2)\n}\n');
+  git(root, 'commit', '-q', '-am', 'on the branch');
+  git(root, 'merge', '-q', 'main');
+  writeInto(root, 'src/main/kof/Game.kf', resolution);
+  git(root, 'add', '-A');
+  return root;
+}
+
+test('during a merge, check with the merge head sends KofMut only what differs from both parents, while since HEAD alone also sends what came from main', () => {
+  const root = inAMergeWithAConflictResolved(aCheckedProject());
+  const env = withScopeEchoingKofMut(root);
+
+  const merging = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD', '--merge-head', 'MERGE_HEAD');
+  const mergingCalls = calls(root);
+  const sinceHead = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+
+  assert.equal(merging.code, 0, merging.out + merging.err);
+  assert.deepEqual(mergingCalls.slice(-6), [
+    'lint --since HEAD --merge-head MERGE_HEAD',
+    'dup --since HEAD --merge-head MERGE_HEAD',
+    'docs',
+    'kof-mut run',
+    '["src/main/kof/Game.kf"]',
+    'config ' + mergingCalls.at(-1).slice('config '.length),
+  ]);
+  assert.equal(sinceHead.code, 0, sinceHead.out + sinceHead.err);
+  assert.equal(calls(root).at(-2), '["src/main/kof/Game.kf","src/main/kof/Incoming.kf"]');
+});
+
+test('during a merge resolved as main had it, with nothing changed on both sides, check with the merge head skips mutation', () => {
+  const root = inAMergeWithAConflictResolved(aCheckedProject(), 'main() {\n    println(1)\n}\n');
+  const env = withScopeEchoingKofMut(root);
+
+  const report = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD', '--merge-head', 'MERGE_HEAD');
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.ok(!calls(root).some((call) => call.startsWith('kof-mut')));
+  assert.match(report.out, /\n {2}mutation +SKIP \(no production Kof file changed against HEAD and MERGE_HEAD\)\n/);
+});
+
+test('an option without its value is a usage error that stops check before any step', () => {
+  const cases = {
+    'since at the end': [['--since'], '--since'],
+    'since followed by another option': [['--since', '--merge-head', 'MERGE_HEAD'], '--since'],
+    'merge head at the end': [['--since', 'HEAD', '--merge-head'], '--merge-head'],
+  };
+
+  for (const [name, [args, option]] of Object.entries(cases)) {
+    const root = aCheckedProject();
+
+    const report = runSensorWith(process.env, 'check.mjs', root, ...args);
+
+    assert.equal(report.err, `${option} needs a value\n`, name);
+    assert.equal(report.code, 2, name);
+    assert.equal(existsSync(path.join(root, 'calls.log')), false, name);
+  }
 });

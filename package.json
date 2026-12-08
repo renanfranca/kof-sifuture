@@ -11,6 +11,10 @@
     "secret:sensor": "node scripts/gitleaks-sensor.mjs",
     "sensors:debt": "node scripts/sensors-debt.mjs",
     "sensors:doctor": "node scripts/sensors-doctor.mjs",
-    "test:sensors": "node --test test/sensors/*.test.mjs"
+    "test:sensors": "node --test test/sensors/*.test.mjs",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
   }
 }

@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 /src/test/kof/KofTestsEntry*.kf
 .sensors/
+node_modules/
+/.agent/tmp/

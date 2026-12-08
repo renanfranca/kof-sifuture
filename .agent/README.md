@@ -4,7 +4,7 @@ Current state for maintainers and agents. Product documentation starts at [READM
 
 ## Validate
 
-`npm run check` is the local gate: secrets, JVM and JS type checks, Python tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links and mutation of the production `.kf` files changed against `main`. `npm run check:task` adds the seven browser journeys. [SENSORS.md](../SENSORS.md) lists every command and rule; the [development guide](../docs/desenvolvimento.md) has the recipes.
+`npm run check` is the local gate: secrets, JVM and JS type checks, Python tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links and mutation of the production `.kf` files changed against `main`. `npm run check:task` adds the seven browser journeys. Each `git commit` runs `npm run check -- --since HEAD` through husky (after `npm install`): the same gate on what is not committed yet, refused when the working tree has anything outside the commit or the change is too large; the manual `npm run check` still compares with `main` and closes the work before the pull request. [SENSORS.md](../SENSORS.md) lists every command and rule; the [development guide](../docs/desenvolvimento.md) has the recipes.
 
 Check the active tools with `kof version` and `command -v kof-mut`. Do not copy their versions into notes.
 
@@ -15,7 +15,7 @@ Check the active tools with `kof version` and `command -v kof-mut`. Do not copy 
 - **`kof test <dir>` is not used.** It compiles each file as its own program and was about three times slower. `scripts/kof-tests.mjs` groups the suites into one program, so state left by one suite can reach another; the `mystery-guest` rule guards that.
 - **Build and type check go through a prepared tree.** `scripts/kof_project.py` copies the sources to a temporary tree outside any Kof project. Set `TMPDIR` outside the checkout if it complains.
 - **Journey captures are not a test.** Two runs are not promised identical pixels (see [issue #42](https://github.com/renanfranca/kof-sifuture/issues/42)); the journeys' assertions are what count.
-- **Local evidence stays out of Git.** Logs, captures and KofMut reports go to `.agent/tmp/`, which the repository-local Git exclusion hides.
+- **Local evidence stays out of Git.** Logs, captures and KofMut reports go to `.agent/tmp/`, which `.gitignore` hides, so they never keep the pre-commit hook from running.
 
 ## Open work
 
