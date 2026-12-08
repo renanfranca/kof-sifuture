@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
+import fcntl
+import hashlib
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import zipfile
 
 module = Path(__file__).resolve().parent
 kof = shutil.which(os.environ.get('KOF', 'kof'))
@@ -13,9 +16,56 @@ jar = Path(os.environ.get('KOF_JAR', str(Path(kof).resolve().parent.parent / 'li
 if not jar.is_file():
     raise SystemExit(f'Official Kof jar unavailable: {jar}')
 version = subprocess.check_output([kof, 'version'], text=True).strip()
-subprocess.run(['mvn', '-q', '-f', str(module / 'pom.xml'), f'-Dkof.jar={jar}',
-                'compile', 'dependency:build-classpath', '-Dmdep.outputFile=target/classpath.txt'],
-               stdout=sys.stderr, check=True)
-classpath = os.pathsep.join([str(module / 'target/classes'), (module / 'target/classpath.txt').read_text().strip(), str(jar)])
+
+target = module / 'target'
+runner_build = target / 'runner'
+analyser_jar = target / 'analyser.jar'
+analyser_classpath = target / 'analyser.classpath'
+analyser_stamp = target / 'analyser.stamp'
+
+
+def analyser_fingerprint():
+    digest = hashlib.sha256(str(jar).encode())
+    sources = [module / 'pom.xml', *(path for path in (module / 'src/main').rglob('*') if path.is_file())]
+    for relative in sorted(source.relative_to(module).as_posix() for source in sources):
+        digest.update(relative.encode() + b'\0' + (module / relative).read_bytes())
+    return digest.hexdigest()
+
+
+def is_current(fingerprint):
+    return (analyser_jar.is_file() and analyser_classpath.is_file() and analyser_stamp.is_file()
+            and analyser_stamp.read_text() == fingerprint)
+
+
+def publish(destination, write):
+    temporary = destination.with_name(f'{destination.name}.{os.getpid()}')
+    write(temporary)
+    os.replace(temporary, destination)
+
+
+def archive_classes(destination):
+    classes = runner_build / 'classes'
+    with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for relative in sorted(path.relative_to(classes).as_posix() for path in classes.rglob('*') if path.is_file()):
+            archive.write(classes / relative, relative)
+
+
+def build_analyser(fingerprint):
+    subprocess.run(['mvn', '-q', '-f', str(module / 'pom.xml'), f'-Dkof.jar={jar}', f'-Dsensors.build={runner_build}',
+                    'compile', 'dependency:build-classpath', f'-Dmdep.outputFile={runner_build / "classpath.txt"}'],
+                   stdout=sys.stderr, check=True)
+    publish(analyser_jar, archive_classes)
+    publish(analyser_classpath, lambda destination: shutil.copyfile(runner_build / 'classpath.txt', destination))
+    publish(analyser_stamp, lambda destination: destination.write_text(fingerprint))
+
+
+fingerprint = analyser_fingerprint()
+if not is_current(fingerprint):
+    target.mkdir(exist_ok=True)
+    with open(target / 'analyser.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not is_current(fingerprint):
+            build_analyser(fingerprint)
+classpath = os.pathsep.join([str(analyser_jar), analyser_classpath.read_text().strip(), str(jar)])
 raise SystemExit(subprocess.call(['java', f'-Dkof.version={version}', '-cp', classpath,
                                  'sifuture.sensors.Main', *sys.argv[1:]]))
