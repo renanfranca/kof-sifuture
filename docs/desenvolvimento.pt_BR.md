@@ -173,10 +173,9 @@ de uma sessão do Codex CLI: o `codex` do terminal, o app desktop e o
   devolvem uma vez e depois só reportam; nunca passam. Quando o orçamento
   acaba e o KofMut publicou um relatório desta execução, o Stop lista os
   sobreviventes já conhecidos e quantos mutantes ficaram pendentes. Se algo
-  falha, o Stop
-  devolve o turno ao agente com os achados, no máximo uma vez por conjunto de
-  achados e três vezes por sessão. Depois disso, ou quando o Codex avisa
-  `stop_hook_active`, ele só reporta. Cada veredicto fica em
+  falha, o Stop devolve o turno ao agente com os achados, no máximo uma vez por
+  conjunto de achados e três vezes por sessão. Depois disso, ou quando o Codex
+  avisa `stop_hook_active`, ele só reporta. Cada veredicto fica em
   `.sensors/ledger/<sessão>.stop.log`, porque o Codex nem sempre mostra a
   mensagem do Stop.
 
