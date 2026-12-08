@@ -130,7 +130,9 @@ The Codex CLI hooks in [.codex/hooks.json](.codex/hooks.json) run the same
 sensors during a Codex session. After each `Bash` or `apply_patch`, they run
 `lint`, `dup` and Gitleaks on the files that changed. At the end of a turn,
 they run the cheap sensors, then the JVM and JS type checks, then the Kof
-tests, without mutation. `SENSORS=git` turns them off.
+tests, then mutation of the production Kof files that the session changed and
+that are still uncommitted, at most 25 files and 90 s. `SENSORS=git` turns
+them off.
 [docs/desenvolvimento.md](docs/desenvolvimento.md#codex-hooks) explains the
 events, how to trust and approve them, and their limits.
 

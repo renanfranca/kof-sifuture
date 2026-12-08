@@ -3,12 +3,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { BASE, changedKofFiles, comparedWith } from './git-changes.mjs';
-import { mutate } from './mutation-step.mjs';
+import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
-
-const PRODUCTION = 'src/main/kof/';
-const MOST_FILES = 25;
-const COMMIT_LIMITS = { budgetMs: 85_000, timeoutMs: 90_000 };
 
 const command = (name, program, args) => ({ name, run: (root) => spawned(root, program, args) });
 const comparisonArguments = ({ since, mergeHead }) => [...(since ? ['--since', since] : []), ...(mergeHead ? ['--merge-head', mergeHead] : [])];
