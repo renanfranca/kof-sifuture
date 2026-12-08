@@ -170,10 +170,20 @@ of a Codex CLI session: `codex` in a terminal, the desktop app, and
 - **Stop**, at the end of the turn, looks at the ledger files that are still
   dirty. With an empty ledger it looks at the whole dirty worktree. It runs
   the cheap sensors, then JVM and JS type checks, then the Kof tests on JVM
-  and JS, and stops at the first group that fails. The tests have a 120 s
-  budget. The type check is the normal project check, which already imports
-  every production directory, so a new file that nothing imports yet is still
-  checked.
+  and JS, then mutation, and stops at the first group that fails. The tests
+  have a 120 s budget. The type check is the normal project check, which
+  already imports every production directory, so a new file that nothing
+  imports yet is still checked.
+  Mutation runs only when the tests passed, on the whole production `.kf`
+  files (under `src/main/kof/`) in that scope, so a change to tests alone does
+  not mutate anything. It takes at most 25 files, and KofMut gets an 85 s
+  budget inside a 90 s limit. A surviving mutant hands the turn back with
+  `file:line:column ERROR mutant-survived` and the replacement that survived.
+  More than 25 files, a run out of time and a run with no usable result
+  (`scope-too-large` or `mutation-unavailable`) also hand it back once and
+  then only report; they never pass. When the budget runs out and KofMut
+  published a report for this run, the Stop lists the survivors already
+  known and how many mutants were still pending.
   When something fails, the Stop hands the turn back to the agent with the
   findings, at most once per set of findings and three times per session.
   After that, or when Codex sets `stop_hook_active`, it only reports. Each

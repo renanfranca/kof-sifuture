@@ -159,10 +159,21 @@ de uma sessão do Codex CLI: o `codex` do terminal, o app desktop e o
   sessão.
 - **Stop**, no fim do turno, olha os arquivos do ledger que continuam
   sujos. Se o ledger estiver vazio, olha todo o worktree sujo. Ele roda
-  baratos, depois tipos em JVM e JS, depois testes Kof em JVM e JS, e para no
-  primeiro grupo que falhar. O orçamento dos testes é de 120 s. O tipo usa o
-  check normal do projeto, que já importa cada pasta de produção, então um
-  arquivo novo que ninguém importa ainda é checado. Se algo falha, o Stop
+  baratos, depois tipos em JVM e JS, depois testes Kof em JVM e JS, depois
+  mutação, e para no primeiro grupo que falhar. O orçamento dos testes é de
+  120 s. O tipo usa o check normal do projeto, que já importa cada pasta de
+  produção, então um arquivo novo que ninguém importa ainda é checado. A
+  mutação só roda com os testes verdes, nos arquivos `.kf` de produção
+  inteiros (em `src/main/kof/`) desse escopo, então mudar só testes não muta
+  nada. Ela aceita no máximo 25 arquivos, e o KofMut recebe 85 s de orçamento
+  dentro de um limite de 90 s. Um mutante sobrevivente devolve o turno com
+  `arquivo:linha:coluna ERROR mutant-survived` e a substituição que
+  sobreviveu. Mais de 25 arquivos, uma execução sem tempo e uma execução sem
+  resultado utilizável (`scope-too-large` ou `mutation-unavailable`) também
+  devolvem uma vez e depois só reportam; nunca passam. Quando o orçamento
+  acaba e o KofMut publicou um relatório desta execução, o Stop lista os
+  sobreviventes já conhecidos e quantos mutantes ficaram pendentes. Se algo
+  falha, o Stop
   devolve o turno ao agente com os achados, no máximo uma vez por conjunto de
   achados e três vezes por sessão. Depois disso, ou quando o Codex avisa
   `stop_hook_active`, ele só reporta. Cada veredicto fica em

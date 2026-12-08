@@ -4,6 +4,7 @@ import path from 'node:path';
 import { cheapSensors, rollCall, runStep, scopedFiles } from './edit-sensors.mjs';
 import { repositoryRoot } from './sensor-arguments.mjs';
 import { changedThisSession } from './session-ledger.mjs';
+import { stopMutation } from './stop-mutation.mjs';
 import { worktreeChanges } from './worktree-watch.mjs';
 
 const isKof = (file) => file.endsWith('.kf');
@@ -15,6 +16,7 @@ export const stopTiers = {
   cheap: cheapSensors,
   types: ['jvm', 'js'].map((target) => wholeProject(`types:${target}`, 'python3', [script('kof_project.py'), 'check', '--target', target])),
   tests: ['jvm', 'js'].map((target) => wholeProject(`tests:${target}`, process.execPath, [script('kof-tests.mjs'), '--target', target])),
+  mutation: [stopMutation],
 };
 
 export function requestedScope(root, session) {
@@ -34,6 +36,7 @@ function outOfTime(name, budgetMs, output = '') {
 }
 
 function timed(root, step, targets, budget) {
+  if (step.run) return step.run(root, targets);
   if (!budget) return runStep(root, step, targets);
 
   const remaining = budget.endsAt - Date.now();
@@ -102,14 +105,16 @@ export function verdictFor(root, scope, tiers = stopTiers, { testBudgetMs = TEST
   stage(root, tiers.cheap, scopedFiles(root, scope), results);
   stage(root, tiers.types, scope, results);
   stage(root, tiers.tests, scope, results, { ms: testBudgetMs, endsAt: Date.now() + testBudgetMs });
+  stage(root, tiers.mutation, scopedFiles(root, scope), results);
 
   const failures = results.filter((result) => result.status === 'FAIL');
-  const report = [rollCall('STOP SENSORS', results), '', ...failures.map((failure) => failure.output)].join('\n');
+  const explained = results.filter((result) => result.status === 'FAIL' || (result.status === 'SKIP' && result.output));
+  const report = [rollCall('STOP SENSORS', results), '', ...explained.map((result) => result.output)].join('\n');
 
   return {
     passed: failures.length === 0,
     outcome: failures.length === 0 ? 'pass' : 'fail',
     report,
-    findings: distinct(failures.flatMap(findingsIn)),
+    findings: distinct(failures.flatMap((failure) => failure.findings ?? findingsIn(failure))),
   };
 }

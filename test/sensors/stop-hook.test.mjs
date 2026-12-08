@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -56,7 +56,7 @@ function calls(root) {
 
 function recordingTiers(root, failing = '') {
   const step = (name) => aRecordingStep(root, name, name === failing ? 1 : 0);
-  return { cheap: [step('cheap')], types: [step('types:jvm'), step('types:js')], tests: [step('tests:jvm'), step('tests:js')] };
+  return { cheap: [step('cheap')], types: [step('types:jvm'), step('types:js')], tests: [step('tests:jvm'), step('tests:js')], mutation: [step('mutation')] };
 }
 
 function changedKof() {
@@ -84,13 +84,203 @@ test('a type failure stops the Stop before the tests', () => {
   assert.match(verdict.report, /STOP SENSORS: cheap PASS · types:jvm PASS · types:js FAIL · tests:jvm NOT RUN · tests:js NOT RUN/);
 });
 
-test('when everything passes the Stop runs cheap, types and tests in that order', () => {
+test('when everything passes the Stop runs cheap, types, tests and then mutation, in that order', () => {
   const root = changedKof();
 
   const verdict = verdictFor(root, ['src/main/kof/A.kf'], recordingTiers(root));
 
   assert.equal(verdict.passed, true);
-  assert.deepEqual(calls(root), ['cheap', 'types:jvm', 'types:js', 'tests:jvm', 'tests:js']);
+  assert.deepEqual(calls(root), ['cheap', 'types:jvm', 'types:js', 'tests:jvm', 'tests:js', 'mutation']);
+});
+
+test('red tests keep mutation from running', () => {
+  const root = changedKof();
+
+  const verdict = verdictFor(root, ['src/main/kof/A.kf'], recordingTiers(root, 'tests:js'));
+
+  assert.equal(verdict.passed, false);
+  assert.ok(!calls(root).includes('mutation'));
+  assert.match(verdict.report, /tests:js FAIL · mutation NOT RUN/);
+});
+
+const stubKofMut = `#!/usr/bin/env node
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const argument = (name) => process.argv[process.argv.indexOf(name) + 1];
+const files = JSON.parse(readFileSync(argument('--files'), 'utf8'));
+appendFileSync(path.join(process.cwd(), 'calls.log'), \`kof-mut \${JSON.stringify(files)}\\n\`);
+const dir = path.join(argument('--report-dir'), 'stub', argument('--run-id'));
+const file = path.join(dir, 'report.json');
+const report = {
+  runId: argument('--run-id'),
+  scope: [...new Set(files)].sort(),
+  status: 'complete',
+  limitations: [],
+  discardedCandidates: [],
+  mutants: [],
+  ...JSON.parse(process.env.KOF_MUT_REPORT ?? '{}'),
+};
+process.stdout.write(\`reportPath=\${JSON.stringify(file)}\\n\`);
+setTimeout(() => {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, JSON.stringify(report));
+  process.stdout.write('src/main/kof/A.kf: 2 mutants\\n');
+  process.exitCode = Number(process.env.KOF_MUT_EXIT ?? 0);
+}, Number(process.env.KOF_MUT_SLEEP_MS ?? 0));
+`;
+
+function withStubKofMut(root) {
+  writeInto(root, 'stub-bin/kof-mut', stubKofMut);
+  chmodSync(path.join(root, 'stub-bin', 'kof-mut'), 0o755);
+  return `${path.join(root, 'stub-bin')}${path.delimiter}${process.env.PATH}`;
+}
+
+function withEnvironment(variables, action) {
+  const saved = Object.fromEntries(Object.keys(variables).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, variables);
+  try {
+    return action();
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
+
+function aMutableProject(files) {
+  return committed({ 'kof-mut.json': '{}\n', 'src/test/kof/ATest.kf': 'test "a" {\n    assert(true)\n}\n', ...files });
+}
+
+function mutatedVerdict(root, scope, kofMut = {}) {
+  const tiers = { ...recordingTiers(root), mutation: stopTiers.mutation };
+  return withEnvironment({ PATH: withStubKofMut(root), ...kofMut }, () => verdictFor(root, scope, tiers));
+}
+
+const kofMutCalls = (root) => calls(root).filter((call) => call.startsWith('kof-mut ')).map((call) => JSON.parse(call.slice('kof-mut '.length)));
+
+test('only the production Kof files of the scope are mutated', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf', 'src/test/kof/ATest.kf']);
+
+  assert.deepEqual(kofMutCalls(root), [['src/main/kof/A.kf']]);
+  assert.match(verdict.report, /mutation PASS/);
+  assert.equal(verdict.passed, true);
+});
+
+test('a change to tests alone does not mutate the unchanged production', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+  const verdict = mutatedVerdict(root, ['src/test/kof/ATest.kf']);
+
+  assert.deepEqual(kofMutCalls(root), []);
+  assert.match(verdict.report, /mutation SKIP/);
+});
+
+function productionFiles(count) {
+  return Object.fromEntries(Array.from({ length: count }, (_, i) => [`src/main/kof/P${String(i).padStart(2, '0')}.kf`, `Int p${i}() { return ${i} }\n`]));
+}
+
+test('more than 25 production files fail mutation as too large without running KofMut', () => {
+  const files = productionFiles(26);
+  const root = aMutableProject(files);
+
+  const verdict = mutatedVerdict(root, Object.keys(files));
+
+  assert.deepEqual(kofMutCalls(root), []);
+  assert.deepEqual(verdict.findings, [{ rule: 'scope-too-large', where: 'mutation' }]);
+  assert.equal(verdict.passed, false);
+});
+
+test('exactly 25 production files are still mutated', () => {
+  const files = productionFiles(25);
+  const root = aMutableProject(files);
+
+  const verdict = mutatedVerdict(root, Object.keys(files));
+
+  assert.equal(kofMutCalls(root)[0].length, 25);
+  assert.equal(verdict.passed, true, verdict.report);
+});
+
+const aMutant = (status, line, column, original, replacement) => ({ file: 'src/main/kof/A.kf', operator: 'boundary', original, replacement, location: { line, column }, status });
+
+test('a surviving mutant hands the turn back at its location with the replacement that survived', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+  const report = { status: 'complete', mutants: [aMutant('Survived', 12, 9, '<', '<='), aMutant('Killed', 14, 5, '>', '>=')] };
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '1', KOF_MUT_REPORT: JSON.stringify(report) });
+  const answer = stopAnswer(root, { session_id: 'survivor', stop_hook_active: false }, verdict);
+
+  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9' }]);
+  assert.match(verdict.report, /^src\/main\/kof\/A\.kf:12:9 ERROR mutant-survived\n {2}boundary: < → <=$/m);
+  assert.match(verdict.report, /mutation FAIL/);
+  assert.equal(answer.decision, 'block');
+});
+
+test('a mutation run with no usable result is unavailable and never passes', () => {
+  const survivorReport = JSON.stringify({ status: 'complete', mutants: [aMutant('Survived', 12, 9, '<', '<=')] });
+  const unusable = {
+    failed: { KOF_MUT_EXIT: '2' },
+    foreign: { KOF_MUT_EXIT: '1', KOF_MUT_REPORT: JSON.stringify({ ...JSON.parse(survivorReport), runId: '6f1c2a54-0b8e-4c1e-9d3a-2b7e5f4a9c10' }) },
+  };
+
+  for (const [name, kofMut] of Object.entries(unusable)) {
+    const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+    const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], kofMut);
+
+    assert.deepEqual(verdict.findings, [{ rule: 'mutation-unavailable', where: 'kof-mut' }], name);
+    assert.equal(verdict.passed, false, name);
+  }
+});
+
+test('a budget that runs out shows the survivors already known and how many mutants stayed pending', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+  const pending = Array.from({ length: 4 }, (_, i) => aMutant('Pending', 20 + i, 5, '+', '-'));
+  const report = { status: 'incomplete', durationMs: 85_000, limitations: ['budget exhausted'], counts: { pending: 4 }, mutants: [aMutant('Survived', 12, 9, '<', '<='), ...pending] };
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '3', KOF_MUT_REPORT: JSON.stringify(report) });
+
+  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9' }, { rule: 'scope-too-large', where: 'mutation' }]);
+  assert.match(verdict.report, /4 mutants were still pending/);
+  assert.equal(verdict.passed, false);
+});
+
+test('a run stopped by the outer limit says no report was produced and never reads an older one', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+  const older = { runId: 'older-run', scope: ['src/main/kof/A.kf'], status: 'complete', limitations: [], discardedCandidates: [], mutants: [aMutant('Survived', 3, 3, '<', '<=')] };
+  writeInto(root, '.agent/tmp/kof-mut-reports/stub/older-run/report.json', JSON.stringify(older));
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_SLEEP_MS: '5000', KOF_MUT_EXIT: '1', SIFUTURE_MUTATION_TIMEOUT_MS: '1000' });
+
+  assert.deepEqual(verdict.findings, [{ rule: 'scope-too-large', where: 'mutation' }]);
+  assert.match(verdict.report, /stopped before it published a report for this run/);
+  assert.equal(verdict.passed, false);
+});
+
+test('an inconclusive mutation hands the turn back once and then only reports', () => {
+  const files = productionFiles(26);
+  const root = aMutableProject(files);
+  const verdict = mutatedVerdict(root, Object.keys(files));
+
+  const first = stopAnswer(root, { session_id: 'too-large', stop_hook_active: false }, verdict);
+  const second = stopAnswer(root, { session_id: 'too-large', stop_hook_active: false }, verdict);
+
+  assert.equal(first.decision, 'block');
+  assert.equal(second.decision, undefined);
+  assert.match(second.systemMessage, /scope-too-large/);
+});
+
+test('a scope with no applicable mutant skips mutation and says why', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '3', KOF_MUT_REPORT: JSON.stringify({ status: 'no_mutants' }) });
+
+  assert.match(verdict.report, /mutation SKIP/);
+  assert.match(verdict.report, /KofMut no_mutants: no applicable mutants/);
+  assert.equal(verdict.passed, true);
 });
 
 function slowTests(root) {
@@ -193,6 +383,22 @@ test('the Stop hook pushes back on a long function the session wrote, before any
   assert.equal(response.decision, 'block');
   assert.match(response.reason, /STOP SENSORS: lint FAIL · dup PASS · gitleaks PASS · types:jvm NOT RUN · types:js NOT RUN · tests:jvm NOT RUN · tests:js NOT RUN/);
   assert.match(response.reason, /src\/main\/kof\/Probe\.kf:1:1 ERROR long-function/);
+});
+
+test('the Stop hook keeps KofMut output out of its answer and hands a survivor back as one JSON object', () => {
+  const root = committed({ 'README.md': '# probe\n', 'kof-mut.json': '{}\n' });
+  writeInto(root, 'src/main/kof/Probe.kf', 'Int a() { return 1 }\n');
+  record(root, 'mutated', ['src/main/kof/Probe.kf']);
+  const report = { status: 'complete', mutants: [{ ...aMutant('Survived', 1, 20, '1', '0'), file: 'src/main/kof/Probe.kf', operator: 'literal' }] };
+  const kofMut = { PATH: withStubKofMut(root), KOF_MUT_EXIT: '1', KOF_MUT_REPORT: JSON.stringify(report) };
+
+  const answer = fireHook(STOP, root, { hook_event_name: 'Stop', session_id: 'mutated', stop_hook_active: false }, kofMut);
+
+  assert.doesNotMatch(answer.out, /reportPath=/);
+  const response = JSON.parse(answer.out);
+  assert.equal(response.decision, 'block', response.systemMessage);
+  assert.match(response.reason, /tests:js PASS · mutation FAIL/);
+  assert.match(response.reason, /src\/main\/kof\/Probe\.kf:1:20 ERROR mutant-survived/);
 });
 
 test('SENSORS=git turns the Stop hook off and says so on stderr', () => {

@@ -4,6 +4,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+export const PRODUCTION = 'src/main/kof/';
+export const MOST_FILES = 25;
+export const COMMIT_LIMITS = { budgetMs: 85_000, timeoutMs: 90_000 };
+
 const VERDICTS = {
   0: { state: 'PASS' },
   1: { state: 'FAIL', detail: 'KofMut exit 1: at least one mutant survived' },
@@ -67,19 +71,40 @@ function foreignIdentity(report, runId, scope) {
   return undefined;
 }
 
-const tooSlow = (limits) => ({ state: 'FAIL', detail: `scope-too-large: mutation did not finish within ${limits.timeoutMs / 1000} s; split this commit` });
+const tooSlow = (limits, known = {}) => ({ state: 'FAIL', detail: `scope-too-large: mutation did not finish within ${limits.timeoutMs / 1000} s; split this commit`, exhausted: true, ...known });
 
 function outOfBudget(report, limits) {
   return Boolean(limits) && report.status === 'incomplete' && Number.isInteger(report.durationMs) && report.durationMs >= limits.budgetMs;
 }
 
-function exitThreeVerdict(stdout, runId, scope, limits) {
+function survivorsIn(report) {
+  if (!Array.isArray(report.mutants)) return [];
+  return report.mutants
+    .filter((mutant) => mutant?.status === 'Survived')
+    .map(({ file, operator, original, replacement, location }) => ({ file, line: location?.line, column: location?.column, operator, original, replacement }));
+}
+
+function thisRunReport(stdout, runId, scope) {
   const { report, unreadable } = readAnnounced(stdout);
-  if (unreadable) return notApproved(`KofMut exit 3 report unreadable: ${unreadable}`);
+  if (unreadable) return { problem: `report unreadable: ${unreadable}` };
   const foreign = foreignIdentity(report, runId, scope);
-  if (foreign) return notApproved(`KofMut exit 3 report is not from this run: ${foreign}`);
-  if (outOfBudget(report, limits)) return tooSlow(limits);
+  if (foreign) return { problem: `report is not from this run: ${foreign}` };
+  return { report };
+}
+
+function exitThreeVerdict(stdout, runId, scope, limits) {
+  const { report, problem } = thisRunReport(stdout, runId, scope);
+  if (problem) return notApproved(`KofMut exit 3 ${problem}`);
+  if (outOfBudget(report, limits)) return tooSlow(limits, { survivors: survivorsIn(report), pending: report.counts?.pending ?? 0 });
   return unapprovedVerdict(report);
+}
+
+function exitOneVerdict(stdout, runId, scope) {
+  const { report, problem } = thisRunReport(stdout, runId, scope);
+  if (problem) return { ...VERDICTS[1], unavailable: `KofMut exit 1 ${problem}` };
+  const survivors = survivorsIn(report);
+  if (survivors.length === 0) return { ...VERDICTS[1], unavailable: 'KofMut exit 1 report lists no surviving mutant' };
+  return { ...VERDICTS[1], survivors };
 }
 
 const CONFIG = 'kof-mut.json';
@@ -98,7 +123,7 @@ function outerTimeout(limits) {
   return Number(process.env.SIFUTURE_MUTATION_TIMEOUT_MS ?? limits.timeoutMs);
 }
 
-export function mutate(root, scope, limits) {
+export function mutate(root, scope, limits, { stdout = process.stdout, stderr = process.stderr } = {}) {
   const runId = randomUUID();
   const workspace = mkdtempSync(path.join(tmpdir(), 'sifuture-mutation-'));
   const scopeFile = path.join(workspace, 'scope.json');
@@ -108,14 +133,15 @@ export function mutate(root, scope, limits) {
     mkdirSync(reports, { recursive: true });
     const config = configWithin(root, workspace, limits);
     const args = ['run', '--project', root, '--files', scopeFile, '--config', config, '--report-dir', reports, '--run-id', runId];
-    process.stdout.write(`\n> kof-mut ${args.join(' ')}\n`);
+    stdout.write(`\n> kof-mut ${args.join(' ')}\n`);
     const result = spawnSync('kof-mut', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: outerTimeout(limits) });
-    process.stdout.write(result.stdout ?? '');
-    process.stderr.write(result.stderr ?? '');
+    stdout.write(result.stdout ?? '');
+    stderr.write(result.stderr ?? '');
     if (result.error?.code === 'ETIMEDOUT') return tooSlow(limits);
     if (result.error) return { state: 'FAIL', detail: `kof-mut did not run: ${result.error.code}; unavailable` };
 
     evidence(root, runId, result);
+    if (result.status === 1) return exitOneVerdict(result.stdout ?? '', runId, scope);
     if (result.status === 3) return exitThreeVerdict(result.stdout ?? '', runId, scope, limits);
     return VERDICTS[result.status] ?? { state: 'FAIL', detail: `KofMut exit ${result.status}: unexpected` };
   } finally {

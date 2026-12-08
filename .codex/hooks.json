@@ -31,7 +31,7 @@
             "type": "command",
             "command": "node \"$(git rev-parse --show-toplevel)/scripts/stop-sensor.mjs\"",
             "timeout": 300,
-            "statusMessage": "Running the cheap sensors, the type checks and the Kof tests"
+            "statusMessage": "Running the cheap sensors, the type checks, the Kof tests and mutation"
           }
         ]
       }

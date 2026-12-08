@@ -1,0 +1,51 @@
+import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
+
+const discarded = { write: () => true };
+
+const TOO_LARGE = { rule: 'scope-too-large', where: 'mutation' };
+
+function tooManyFiles(targets) {
+  const output = `scope-too-large: this session changed ${targets.length} production Kof files, more than ${MOST_FILES}, so mutation did not run. Commit part of the work or split it, then finish again.`;
+  return { name: 'mutation', status: 'FAIL', output, findings: [TOO_LARGE] };
+}
+
+const SURVIVOR_GUIDE = 'A test whose result changes under that replacement kills the mutant. Survival alone proves neither that the mutant is equivalent nor that coverage is missing.';
+
+const survivorAt = (survivor) => `${survivor.file}:${survivor.line}:${survivor.column}`;
+
+const survivorLines = (survivors) => survivors.flatMap((survivor) => [`${survivorAt(survivor)} ERROR mutant-survived`, `  ${survivor.operator}: ${survivor.original} → ${survivor.replacement}`]);
+const survivorFindings = (survivors) => survivors.map((survivor) => ({ rule: 'mutant-survived', where: survivorAt(survivor) }));
+
+function survived(survivors) {
+  const output = [`Mutation: ${survivors.length} mutant(s) survived in the files this session changed.`, '', ...survivorLines(survivors), '', SURVIVOR_GUIDE].join('\n');
+  return { name: 'mutation', status: 'FAIL', output, findings: survivorFindings(survivors) };
+}
+
+function knownBeforeTheEnd({ survivors, pending }) {
+  if (pending === undefined) return ['KofMut was stopped before it published a report for this run, so no mutation result is known.'];
+  const known = survivors.length > 0 ? ['Results known before the budget ran out:', '', ...survivorLines(survivors), '', SURVIVOR_GUIDE, ''] : [];
+  return [...known, `${pending} mutants were still pending.`];
+}
+
+function exhausted(result) {
+  const said = `scope-too-large: mutation did not finish within the ${COMMIT_LIMITS.timeoutMs / 1000} s the Stop gives it. Commit part of the work or split it, then finish again.`;
+  const output = [said, '', ...knownBeforeTheEnd(result)].join('\n');
+  return { name: 'mutation', status: 'FAIL', output, findings: [...survivorFindings(result.survivors ?? []), TOO_LARGE] };
+}
+
+function unavailableMutation(detail) {
+  const output = `mutation-unavailable: ${detail}. A mutation run that could not conclude has not passed; KofMut's output is kept in .agent/tmp/kof-mut-runs/.`;
+  return { name: 'mutation', status: 'FAIL', output, findings: [{ rule: 'mutation-unavailable', where: 'kof-mut' }] };
+}
+
+function mutationTier(root, targets) {
+  if (targets.length > MOST_FILES) return tooManyFiles(targets);
+
+  const result = mutate(root, targets, COMMIT_LIMITS, { stdout: discarded, stderr: discarded });
+  if (result.state !== 'FAIL') return { name: 'mutation', status: result.state, output: result.detail ?? '' };
+  if (result.exhausted) return exhausted(result);
+  if (result.survivors) return survived(result.survivors);
+  return unavailableMutation(result.unavailable ?? result.detail);
+}
+
+export const stopMutation = { name: 'mutation', targets: (files) => files.filter((file) => file.endsWith('.kf') && file.startsWith(PRODUCTION)), run: mutationTier };
