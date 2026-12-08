@@ -133,7 +133,10 @@ production `.kf` files and 90 s of mutation. It refuses the commit when the
 working tree has anything outside it, a change without `git add` or a new file
 not added, and lists those files. Add them to the commit, or set them aside
 with `git stash --include-untracked`, commit, and run `git stash pop`. A
-`scope-too-large` refusal asks for smaller commits. Run `npm run check`
+`scope-too-large` refusal asks for smaller commits. When the commit closes a
+merge with conflicts, lint, duplication and mutation look only at the files
+that differ from both parents, so what came from `main` unchanged is not
+checked again. Run `npm run check`
 against `main` before opening a pull request; `--no-verify`, rebases and
 merges without conflicts skip the hook.
 

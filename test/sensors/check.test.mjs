@@ -470,3 +470,68 @@ test('check since HEAD stops a KofMut that outlives the outer time limit and tel
   assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
   assert.match(againstMain.out, /\n {2}mutation +PASS\n/);
 });
+
+function inAMergeWithAConflictResolved(root, resolution = 'main() {\n    println(3)\n}\n') {
+  git(root, 'branch', 'feature');
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(1)\n}\n');
+  writeInto(root, 'src/main/kof/Incoming.kf', 'main() {\n}\n');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'on main');
+  git(root, 'switch', '-q', 'feature');
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(2)\n}\n');
+  git(root, 'commit', '-q', '-am', 'on the branch');
+  git(root, 'merge', '-q', 'main');
+  writeInto(root, 'src/main/kof/Game.kf', resolution);
+  git(root, 'add', '-A');
+  return root;
+}
+
+test('during a merge, check with the merge head sends KofMut only what differs from both parents, while since HEAD alone also sends what came from main', () => {
+  const root = inAMergeWithAConflictResolved(aCheckedProject());
+  const env = withScopeEchoingKofMut(root);
+
+  const merging = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD', '--merge-head', 'MERGE_HEAD');
+  const mergingCalls = calls(root);
+  const sinceHead = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+
+  assert.equal(merging.code, 0, merging.out + merging.err);
+  assert.deepEqual(mergingCalls.slice(-6), [
+    'lint --since HEAD --merge-head MERGE_HEAD',
+    'dup --since HEAD --merge-head MERGE_HEAD',
+    'docs',
+    'kof-mut run',
+    '["src/main/kof/Game.kf"]',
+    'config ' + mergingCalls.at(-1).slice('config '.length),
+  ]);
+  assert.equal(sinceHead.code, 0, sinceHead.out + sinceHead.err);
+  assert.equal(calls(root).at(-2), '["src/main/kof/Game.kf","src/main/kof/Incoming.kf"]');
+});
+
+test('during a merge resolved as main had it, with nothing changed on both sides, check with the merge head skips mutation', () => {
+  const root = inAMergeWithAConflictResolved(aCheckedProject(), 'main() {\n    println(1)\n}\n');
+  const env = withScopeEchoingKofMut(root);
+
+  const report = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD', '--merge-head', 'MERGE_HEAD');
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.ok(!calls(root).some((call) => call.startsWith('kof-mut')));
+  assert.match(report.out, /\n {2}mutation +SKIP \(no production Kof file changed against HEAD and MERGE_HEAD\)\n/);
+});
+
+test('an option without its value is a usage error that stops check before any step', () => {
+  const cases = {
+    'since at the end': [['--since'], '--since'],
+    'since followed by another option': [['--since', '--merge-head', 'MERGE_HEAD'], '--since'],
+    'merge head at the end': [['--since', 'HEAD', '--merge-head'], '--merge-head'],
+  };
+
+  for (const [name, [args, option]] of Object.entries(cases)) {
+    const root = aCheckedProject();
+
+    const report = runSensorWith(process.env, 'check.mjs', root, ...args);
+
+    assert.equal(report.err, `${option} needs a value\n`, name);
+    assert.equal(report.code, 2, name);
+    assert.equal(existsSync(path.join(root, 'calls.log')), false, name);
+  }
+});

@@ -72,6 +72,15 @@ than `main` the check also limits the size of the change, as the
 `npm run check` without the option has neither limit: it is the closing check
 of a branch before its pull request.
 
+`--merge-head <ref>`, used with `--since`, narrows lint, duplication and
+mutation to the files that differ from both the base and that commit, plus new
+files not yet added. The pre-commit hook passes `--merge-head MERGE_HEAD` when a
+commit closes a merge (see [Pre-commit](#pre-commit)); its SKIP lines then say
+`against HEAD and MERGE_HEAD`. `--root`, `--since` and `--merge-head` need a
+value: `npm run check -- --since` prints `--since needs a value` and exits 2
+before running any step, so a usage error is not mistaken for a failed check
+(exit 1).
+
 ## Pre-commit
 
 After `npm install`, every `git commit` runs
@@ -93,6 +102,25 @@ runs `npm run check -- --since HEAD`, and a failure refuses the commit. To
 commit only part of the work, set the rest aside with
 `git stash --include-untracked`, commit, and bring it back with
 `git stash pop`. A `scope-too-large` refusal asks for smaller commits.
+
+A commit that closes a merge with conflicts runs the hook while `HEAD` is still
+the branch tip, so everything that came from the other branch looks
+uncommitted. The hook then runs
+`npm run check -- --since HEAD --merge-head MERGE_HEAD`: lint, duplication and
+mutation look only at files that differ from both parents, which are the
+conflict resolutions and the files changed on both sides. A file identical to
+one parent was already checked where it came from. For example, when `main`
+brings 30 changed production `.kf` files and one of them conflicts with the
+branch, mutation receives only that resolved file, instead of refusing the
+commit with `scope-too-large`.
+
+If Git cannot answer what is staged, what is not, or whether a merge is in
+progress, the hook refuses the commit without running the check, with the
+first line of Git's error:
+
+```text
+pre-commit: cannot inspect the working tree: warning: Not a git repository. Use --no-index to compare two paths outside a working tree
+```
 
 The hook does not run on `git commit --no-verify`, on rebases, or on merges
 without conflicts. `npm run check` against `main` before the pull request

@@ -68,6 +68,29 @@ test('lint sensor since HEAD analyses only Kof files not committed yet', () => {
   assert.equal(nothingPending.out, 'SENSOR lint: SKIP (no Kof files changed against HEAD)\n');
 });
 
+test('lint sensor during a merge with the merge head leaves out a finding that only came from main', () => {
+  const root = aProject({ 'src/main/kof/Old.kf': 'Int old() { return 1 }\n', 'src/main/kof/Touched.kf': 'Int touched() { return 1 }\n' });
+  git(root, 'commit', '-q', '-m', 'base');
+  git(root, 'branch', 'feature');
+  writeInto(root, 'src/main/kof/Old.kf', `Int old() { return 1 }\n${deciding('fromMain', 10)}`);
+  writeInto(root, 'src/main/kof/Touched.kf', 'Int touched() { return 2 }\n');
+  git(root, 'commit', '-q', '-am', 'on main');
+  git(root, 'switch', '-q', 'feature');
+  writeInto(root, 'src/main/kof/Touched.kf', 'Int touched() { return 3 }\n');
+  git(root, 'commit', '-q', '-am', 'on the branch');
+  git(root, 'merge', '-q', 'main');
+  writeInto(root, 'src/main/kof/Touched.kf', `Int touched() { return 2 }\n${deciding('resolved', 10)}`);
+  git(root, 'add', '-A');
+  ['Old.kf', 'Touched.kf'].forEach((name) => assertKofChecks(root, `src/main/kof/${name}`));
+
+  const merging = runSensor('lint-sensor.mjs', root, '--since', 'HEAD', '--merge-head', 'MERGE_HEAD');
+
+  assert.equal(merging.code, 1, merging.err);
+  assert.match(merging.out, /^SENSOR lint: FAIL \(1 finding\)/);
+  assert.match(merging.out, /src\/main\/kof\/Touched\.kf:2:1 ERROR high-complexity/);
+  assert.doesNotMatch(merging.out, /Old\.kf/);
+});
+
 const careless = `class Fixture {
     static Int shared = 0
 }

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { BASE, changedKofFiles } from './git-changes.mjs';
+import { BASE, changedKofFiles, comparedWith } from './git-changes.mjs';
 import { mutate } from './mutation-step.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 
@@ -11,7 +11,8 @@ const MOST_FILES = 25;
 const COMMIT_LIMITS = { budgetMs: 85_000, timeoutMs: 90_000 };
 
 const command = (name, program, args) => ({ name, run: (root) => spawned(root, program, args) });
-const scoped = (name, program, args) => ({ name, run: (root, since) => spawned(root, program, since ? [...args, '--since', since] : args) });
+const comparisonArguments = ({ since, mergeHead }) => [...(since ? ['--since', since] : []), ...(mergeHead ? ['--merge-head', mergeHead] : [])];
+const scoped = (name, program, args) => ({ name, run: (root, comparison) => spawned(root, program, [...args, ...comparisonArguments(comparison)]) });
 
 export const checkSteps = [
   command('secret:sensor', 'node', ['scripts/gitleaks-sensor.mjs']),
@@ -56,12 +57,12 @@ function fixturesStep(root) {
   return { state: 'PASS' };
 }
 
-function mutationStep(root, since = BASE) {
-  const changes = changedKofFiles(root, since);
+function mutationStep(root, { since = BASE, mergeHead } = {}) {
+  const changes = changedKofFiles(root, since, mergeHead);
   if (changes.unavailable) return { state: 'FAIL', detail: changes.unavailable.join(' ') };
 
   const scope = changes.files.filter((file) => file.startsWith(PRODUCTION));
-  if (scope.length === 0) return { state: 'SKIP', detail: `no production Kof file changed against ${since}` };
+  if (scope.length === 0) return { state: 'SKIP', detail: `no production Kof file changed against ${comparedWith(since, mergeHead)}` };
   if (since === BASE) return mutate(root, scope);
 
   if (scope.length > MOST_FILES) {
@@ -70,14 +71,14 @@ function mutationStep(root, since = BASE) {
   return mutate(root, scope, COMMIT_LIMITS);
 }
 
-export function runSteps(root, steps, since) {
+export function runSteps(root, steps, comparison = {}) {
   const results = [];
   for (const step of steps) {
     if (results.some((result) => result.state === 'FAIL')) {
       results.push({ name: step.name, state: 'NOT RUN', detail: 'an earlier step failed' });
       continue;
     }
-    results.push({ name: step.name, ...step.run(root, since) });
+    results.push({ name: step.name, ...step.run(root, comparison) });
   }
   return results;
 }
@@ -91,8 +92,8 @@ export function summary(title, results) {
 }
 
 if (import.meta.main) {
-  const { root, since } = sensorArguments();
-  const { text, failed } = summary('CHECK', runSteps(root, checkSteps, since));
+  const { root, since, mergeHead } = sensorArguments();
+  const { text, failed } = summary('CHECK', runSteps(root, checkSteps, { since, mergeHead }));
   process.stdout.write(text);
   process.exitCode = failed ? 1 : 0;
 }

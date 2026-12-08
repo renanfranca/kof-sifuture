@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -82,4 +83,38 @@ test('files ignored by .gitignore do not keep the commit from running check', ()
 
   assert.equal(report.code, 0, report.out + report.err);
   assert.deepEqual(checkCalls(root), ['--since HEAD']);
+});
+
+function inAMergeWithAConflictResolved(root) {
+  git(root, 'branch', 'feature');
+  writeInto(root, 'src/main/kof/sifuture/game/Meteor.kf', 'main() {\n    println(1)\n}\n');
+  writeInto(root, 'src/main/kof/sifuture/game/Background.kf', 'main() {\n    println(1)\n}\n');
+  git(root, 'commit', '-q', '-am', 'on main');
+  git(root, 'switch', '-q', 'feature');
+  writeInto(root, 'src/main/kof/sifuture/game/Meteor.kf', 'main() {\n    println(2)\n}\n');
+  git(root, 'commit', '-q', '-am', 'on the branch');
+  git(root, 'merge', '-q', 'main');
+  writeInto(root, 'src/main/kof/sifuture/game/Meteor.kf', 'main() {\n    println(3)\n}\n');
+  git(root, 'add', '-A');
+  return root;
+}
+
+test('committing a merge with a resolved conflict runs check since HEAD and against the merge head', () => {
+  const root = inAMergeWithAConflictResolved(aCommittingProject());
+
+  const report = runSensorWith(process.env, 'pre-commit.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.deepEqual(checkCalls(root), ['--since HEAD --merge-head MERGE_HEAD']);
+});
+
+test('when git cannot inspect the working tree, the commit is refused with the git error and check does not run', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'sifuture-no-git-'));
+  writeInto(root, 'scripts/check.mjs', checkStub);
+
+  const report = runSensorWith(process.env, 'pre-commit.mjs', root);
+
+  assert.equal(report.code, 1, report.out + report.err);
+  assert.match(report.err, /^pre-commit: cannot inspect the working tree: \S/);
+  assert.deepEqual(checkCalls(root), []);
 });

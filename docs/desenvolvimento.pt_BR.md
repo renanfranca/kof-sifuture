@@ -124,8 +124,10 @@ com lint, duplicação e mutação sobre o que ainda não foi commitado, no máx
 worktree tem algo fora dele, mudança sem `git add` ou arquivo novo não
 adicionado, e lista esses arquivos. Acrescente-os ao commit, ou guarde-os com
 `git stash --include-untracked`, commite e rode `git stash pop`. Uma recusa
-`scope-too-large` pede commits menores. Rode `npm run check` contra a `main`
-antes de abrir o pull request; `--no-verify`, rebase e merge sem conflito não
+`scope-too-large` pede commits menores. Quando o commit fecha um merge com
+conflito, lint, duplicação e mutação olham só os arquivos que diferem dos dois
+pais, então o que veio da `main` sem mudança não é verificado de novo. Rode
+`npm run check` contra a `main` antes de abrir o pull request; `--no-verify`, rebase e merge sem conflito não
 passam pelo hook.
 
 ```bash
