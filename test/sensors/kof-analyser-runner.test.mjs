@@ -136,7 +136,7 @@ describe('Kof analyser runner', { concurrency: true }, () => {
     assertAnalysed(rebuilt);
   });
 
-  test('Kof analyser uses a changed analyser on the next analysis and never reuses a failed build', async () => {
+  test('Kof analyser fails while its sources are broken and recovers once they are restored', async () => {
     const analyser = anAnalyserCopy();
     assertAnalysed(await analyser.analyse());
     const main = path.join(analyser.sources, 'Main.java');
@@ -158,14 +158,20 @@ describe('Kof analyser runner', { concurrency: true }, () => {
 
   test('Kof analyser compiles once when simultaneous analyses find a changed analyser', async () => {
     const analyser = anAnalyserCopy();
-    assertAnalysed(await analyser.analyse());
-    const analyzer = path.join(analyser.sources, 'Analyzer.java');
-    writeFileSync(analyzer, `${readFileSync(analyzer, 'utf8')}// changed\n`);
+    const before = await analyser.analyse();
+    assertAnalysed(before);
+    assert.equal(report(before).schemaVersion, 1);
+    const findings = path.join(analyser.sources, 'Findings.java');
+    const original = readFileSync(findings, 'utf8');
+    const changed = original.replace('report.put("schemaVersion", 1);', 'report.put("schemaVersion", 2);');
+    assert.notEqual(changed, original, 'Findings.java no longer writes schemaVersion 1');
+    writeFileSync(findings, changed);
     analyser.forgetMavenCalls();
 
     const runs = await Promise.all([1, 2, 3, 4].map(() => analyser.analyse()));
 
     runs.forEach(assertAnalysed);
     assert.equal(analyser.mavenCalls(), 1);
+    runs.forEach((run) => assert.equal(report(run).schemaVersion, 2, run.out));
   });
 });
