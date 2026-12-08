@@ -132,10 +132,9 @@ facts, future plans, and hypotheses.
 - Store generated local evidence in `.agent/tmp/`: raw logs, screenshots,
   downloaded artifacts, generated checksum inventories, and intermediate
   reports. Keep these files out of commits.
-- Ensure the repository-local Git exclusion file, obtained with
-  `git rev-parse --git-path info/exclude`, contains `/.agent/tmp/` exactly
-  once. This exclusion applies to the local checkout and is not shared
-  through Git.
+- `.gitignore` ignores `/.agent/tmp/`, so this evidence stays out of Git in
+  every clone and never keeps the pre-commit hook from running. The rest of
+  `.agent/` is versioned: notes and ExecPlans must show up in `git status`.
 - Make pull request descriptions and notes understandable without the local
   evidence files. Include essential excerpts and persistent workflow links.
 
