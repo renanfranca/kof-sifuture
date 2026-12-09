@@ -25,6 +25,9 @@ npm run sensors:doctor   # tools, versions, command files and hooks
 npm run check            # the full gate, in order, stopping at the first failure
 npm run check -- --since HEAD  # the same gate on what is not committed yet, with size limits
 npm run check:task       # check, then the seven browser journeys
+npm run design:scope     # the brief for a design review: changed source and prose
+npm run design:review -- -   # record a design review given as JSON on stdin
+npm run design:report    # the last recorded design review
 npm run test:sensors     # behaviour tests of these commands
 ```
 
@@ -131,8 +134,16 @@ sensors during a Codex session. After each `Bash` or `apply_patch`, they run
 `lint`, `dup` and Gitleaks on the files that changed. At the end of a turn,
 they run the cheap sensors, then the JVM and JS type checks, then the Kof
 tests, then mutation of the production Kof files that the session changed and
-that are still uncommitted, at most 25 files and 90 s. `SENSORS=git` turns
-them off.
+that are still uncommitted, at most 25 files and 90 s. When all of that
+passes and the session changed source that no recorded design review covers,
+the Stop hands the turn back with `SENSOR design: DUE`, also right after a
+push back, at most twice until a review is recorded. The agent answers the
+twelve questions of
+[.agents/skills/design-sensor/SKILL.md](.agents/skills/design-sensor/SKILL.md)
+and records them with `npm run design:review -- -`. This is a nudge, not a
+guarantee: the recorder checks the shape of the review, not the quality of the
+judgment, and design findings never block. `npm run check`, the pre-commit
+hook and CI run no design review. `SENSORS=git` turns the hooks off.
 [docs/desenvolvimento.md](docs/desenvolvimento.md#codex-hooks) explains the
 events, how to trust and approve them, and their limits.
 
