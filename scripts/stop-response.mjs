@@ -1,3 +1,4 @@
+import { designDue } from './design-due.mjs';
 import { shouldPushBack } from './stop-continuation.mjs';
 
 const OUTPUT_LIMIT = 6_000;
@@ -27,8 +28,18 @@ export function stopResponse(verdict, pushBack) {
   return { continue: true, systemMessage: `The Stop sensors still have findings; this session will not be pushed back again for them.\n\n${message}` };
 }
 
-export function stopAnswer(root, payload, verdict) {
-  const pushBack = !verdict.passed && !payload.stop_hook_active && shouldPushBack(root, payload.session_id, verdict.findings);
+function withDesign(root, payload, verdict, scope, answer) {
+  const design = designDue(root, payload.session_id, scope, verdict.passed, new Date().toISOString());
+  if (design.fires) return { decision: 'block', reason: `${design.reason}\n\n${verdict.report.trim()}` };
+  if (!design.note) return answer;
 
-  return stopResponse(verdict, pushBack);
+  return { ...answer, systemMessage: [answer.systemMessage, design.note].filter(Boolean).join('\n\n') };
+}
+
+export function stopAnswer(root, payload, verdict, scope = []) {
+  const pushBack = !verdict.passed && !payload.stop_hook_active && shouldPushBack(root, payload.session_id, verdict.findings);
+  const answer = stopResponse(verdict, pushBack);
+  if (answer.decision) return answer;
+
+  return withDesign(root, payload, verdict, scope, answer);
 }

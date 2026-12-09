@@ -46,9 +46,13 @@ export function syntheticToken() {
 }
 
 export function fireHook(script, root, payload, env = {}) {
-  const result = spawnSync(process.execPath, [path.join(repositoryRoot, script), '--root', root], {
+  return fireHookText(script, root, JSON.stringify(payload), [], env);
+}
+
+export function fireHookText(script, root, input, args = [], env = {}) {
+  const result = spawnSync(process.execPath, [path.join(repositoryRoot, script), '--root', root, ...args], {
     encoding: 'utf8',
-    input: JSON.stringify(payload),
+    input,
     env: { ...process.env, ...env },
   });
   return { code: result.status, out: result.stdout, err: result.stderr };

@@ -42,8 +42,9 @@ if (!agentTierFires()) {
 } else {
   const { root } = sensorArguments();
   const payload = await readHookPayload();
-  const verdict = verdictOn(root, requestedScope(root, payload.session_id));
-  const response = stopAnswer(root, payload, verdict);
+  const scope = requestedScope(root, payload.session_id);
+  const verdict = verdictOn(root, scope);
+  const response = stopAnswer(root, payload, verdict, scope);
 
   keep(root, payload, verdict, response);
   stamp(root, 'Stop');

@@ -7,7 +7,7 @@ import { changedThisSession, record } from '../../scripts/session-ledger.mjs';
 import { stopAnswer } from '../../scripts/stop-response.mjs';
 import { requestedScope, stopTiers, verdictFor } from '../../scripts/stop-verdict.mjs';
 import { lastSeen } from '../../scripts/sensor-liveness.mjs';
-import { aProject, fireHook, git, writeInto } from './project.mjs';
+import { aProject, fireHook, fireHookText, git, writeInto } from './project.mjs';
 
 function committed(files) {
   const root = aProject(files);
@@ -499,4 +499,161 @@ test('the same failing test on both targets is one finding named after the test'
   const verdict = verdictFor(root, ['src/main/kof/A.kf'], tiers);
 
   assert.deepEqual(verdict.findings, [{ rule: 'failing-test', where: 'probe total sums the operands' }]);
+});
+
+const green = { passed: true, outcome: 'pass', report: 'STOP SENSORS: lint PASS · types:jvm PASS', findings: [] };
+
+function withSource(...names) {
+  return committed(Object.fromEntries(['README.md', ...names].map((name) => [name, name.endsWith('.md') ? '# probe\n' : 'Int a() { return 1 }\n'])));
+}
+
+function designCommand(script, root, input = '', ...args) {
+  return fireHookText(`scripts/${script}`, root, input, args);
+}
+
+test('green sensors with source nobody reviewed hand the turn back for a design review', () => {
+  const root = withSource('src/main/kof/A.kf');
+
+  const answer = stopAnswer(root, { session_id: 'design', stop_hook_active: false }, green, ['src/main/kof/A.kf']);
+
+  assert.equal(answer.decision, 'block');
+  assert.match(answer.reason, /^SENSOR design: DUE/);
+  assert.match(answer.reason, /^ {2}src\/main\/kof\/A\.kf$/m);
+  assert.match(answer.reason, /npm run design:scope/);
+  assert.match(answer.reason, /npm run design:review -- -/);
+  assert.match(answer.reason, /\.agents\/skills\/design-sensor\/SKILL\.md/);
+  assert.match(answer.reason, /\n\nSTOP SENSORS: lint PASS · types:jvm PASS$/);
+  const brief = designCommand('design-brief.mjs', root);
+  assert.match(brief.out, /DESIGN REVIEW · session design\nAsked for at /);
+  assert.match(brief.out, /^ {2}src\/main\/kof\/A\.kf$/m);
+});
+
+test('the design review is asked for even in a Stop that continues after a push back', () => {
+  const root = withSource('src/main/kof/A.kf');
+
+  const answer = stopAnswer(root, { session_id: 'recursing', stop_hook_active: true }, green, ['src/main/kof/A.kf']);
+
+  assert.equal(answer.decision, 'block');
+  assert.match(answer.reason, /^SENSOR design: DUE/);
+});
+
+test('a sensor push back stays as it was and does not ask for a design review', () => {
+  const root = withSource('src/main/kof/A.kf');
+
+  const answer = stopAnswer(root, { session_id: 'red', stop_hook_active: false }, failingOn('src/main/kof/A.kf:1:1'), ['src/main/kof/A.kf']);
+
+  assert.equal(answer.decision, 'block');
+  assert.doesNotMatch(answer.reason, /SENSOR design/);
+  assert.match(designCommand('design-brief.mjs', root).out, /Not asked for by a hook/);
+});
+
+test('sensor findings the Stop only reports do not turn into a design review', () => {
+  const root = withSource('src/main/kof/A.kf');
+
+  const answer = stopAnswer(root, { session_id: 'released', stop_hook_active: true }, failingOn('src/main/kof/A.kf:1:1'), ['src/main/kof/A.kf']);
+
+  assert.equal(answer.decision, undefined);
+  assert.match(answer.systemMessage, /still have findings/);
+  assert.doesNotMatch(answer.systemMessage, /SENSOR design/);
+});
+
+function reviewed(root, files, findings = []) {
+  return designCommand('design-review.mjs', root, JSON.stringify({ files, findings }), '-');
+}
+
+test('a recorded review that covers the source lets the turn end and says it was reviewed', () => {
+  const root = withSource('src/main/kof/A.kf');
+  const session = { session_id: 'covered', stop_hook_active: true };
+  stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+  reviewed(root, ['src/main/kof/A.kf']);
+
+  const answer = stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+
+  assert.equal(answer.continue, true);
+  assert.match(answer.systemMessage, /^STOP SENSORS: lint PASS · types:jvm PASS\n\ndesign: reviewed at \d{4}-\d\d-\d\dT[\d:.]+Z, no findings\. npm run design:report$/);
+});
+
+test('source that no recorded review covered is asked for again, alone', () => {
+  const root = withSource('src/main/kof/A.kf', 'src/main/kof/B.kf');
+  const session = { session_id: 'grown', stop_hook_active: false };
+  stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+  reviewed(root, ['src/main/kof/A.kf']);
+
+  const answer = stopAnswer(root, session, green, ['src/main/kof/A.kf', 'src/main/kof/B.kf']);
+
+  assert.equal(answer.decision, 'block');
+  assert.match(answer.reason, /^ {2}src\/main\/kof\/B\.kf$/m);
+  assert.doesNotMatch(answer.reason, /^ {2}src\/main\/kof\/A\.kf$/m);
+});
+
+test('after two unanswered requests the Stop lets the turn end and says the review was not recorded', () => {
+  const root = withSource('src/main/kof/A.kf');
+  const session = { session_id: 'ignored', stop_hook_active: true };
+  const asked = [1, 2].map(() => stopAnswer(root, session, green, ['src/main/kof/A.kf']));
+
+  const answer = stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+
+  assert.deepEqual(asked.map((each) => each.decision), ['block', 'block']);
+  assert.equal(answer.continue, true);
+  assert.match(answer.systemMessage, /^STOP SENSORS: lint PASS · types:jvm PASS\n\nThe design review was asked for 2 times and not recorded/);
+});
+
+test('a recorded review lets the Stop ask again for source that appears after it', () => {
+  const root = withSource('src/main/kof/A.kf', 'src/main/kof/C.kf');
+  const session = { session_id: 'reset', stop_hook_active: true };
+  [1, 2, 3].forEach(() => stopAnswer(root, session, green, ['src/main/kof/A.kf']));
+  reviewed(root, ['src/main/kof/A.kf']);
+
+  const answer = stopAnswer(root, session, green, ['src/main/kof/A.kf', 'src/main/kof/C.kf']);
+
+  assert.equal(answer.decision, 'block');
+  assert.match(answer.reason, /^ {2}src\/main\/kof\/C\.kf$/m);
+});
+
+test('a change to prose alone does not ask for a design review', () => {
+  const root = withSource('docs/notes.md');
+
+  const answer = stopAnswer(root, { session_id: 'prose', stop_hook_active: false }, green, ['README.md', 'docs/notes.md']);
+
+  assert.deepEqual(answer, { continue: true, systemMessage: 'STOP SENSORS: lint PASS · types:jvm PASS' });
+});
+
+test('a refused review records nothing, so the Stop asks again', () => {
+  const root = withSource('src/main/kof/A.kf');
+  const session = { session_id: 'refused', stop_hook_active: false };
+  stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+  reviewed(root, []);
+
+  const answer = stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+
+  assert.equal(answer.decision, 'block');
+  assert.match(answer.reason, /^SENSOR design: DUE/);
+});
+
+test('a review with findings satisfies the Stop, because design findings never block', () => {
+  const root = withSource('src/main/kof/A.kf');
+  const session = { session_id: 'found', stop_hook_active: false };
+  stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+  const finding = { question: 5, where: 'src/main/kof/A.kf:1', what: 'The function a returns a fixed one.', why: 'Its name says nothing about the one it returns.', instead: 'Name it after the value it stands for.' };
+  reviewed(root, ['src/main/kof/A.kf'], [finding]);
+
+  const answer = stopAnswer(root, session, green, ['src/main/kof/A.kf']);
+
+  assert.equal(answer.continue, true);
+  assert.match(answer.systemMessage, /design: reviewed at [^,]+, 1 finding\. npm run design:report$/);
+});
+
+test('the Stop hook asks for the design review as one JSON object and logs the block', () => {
+  const root = committed({ 'README.md': '# probe\n' });
+  writeInto(root, 'scripts/probe.mjs', 'export const probe = 1;\n');
+
+  const answer = fireHook(STOP, root, { hook_event_name: 'Stop', session_id: 'whole', stop_hook_active: true });
+
+  assert.equal(answer.code, 0, answer.err);
+  const response = JSON.parse(answer.out);
+  assert.equal(response.decision, 'block', response.systemMessage);
+  assert.match(response.reason, /^SENSOR design: DUE/);
+  assert.match(response.reason, /^ {2}scripts\/probe\.mjs$/m);
+  const log = readFileSync(path.join(root, '.sensors', 'ledger', 'whole.stop.log'), 'utf8');
+  assert.match(log, /stop_hook_active=true answer=block\n/);
 });

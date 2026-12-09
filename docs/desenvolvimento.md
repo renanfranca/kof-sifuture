@@ -189,6 +189,25 @@ of a Codex CLI session: `codex` in a terminal, the desktop app, and
   After that, or when Codex sets `stop_hook_active`, it only reports. Each
   verdict is kept in `.sensors/ledger/<session>.stop.log`, because Codex does
   not always show the Stop message.
+- **Design review**, at the end of the same Stop. When every sensor passed
+  and the scope has source files (under `src/`, `test/`, `tests/` or
+  `scripts/`) that no recorded review of this session covers, the Stop hands
+  the turn back with `SENSOR design: DUE` and lists those files. It asks even
+  when Codex sets `stop_hook_active`, right after a push back, because a
+  `codex exec` session has a single turn. The agent runs
+  `npm run design:scope`, answers the twelve questions of
+  [`.agents/skills/design-sensor/SKILL.md`](../.agents/skills/design-sensor/SKILL.md)
+  and records the answer with `npm run design:review -- -`. The recorder
+  refuses a review that skips a listed file, has more than five findings,
+  cites a question outside 1 to 12, points at a path that does not exist, or
+  leaves `what`, `why` or `instead` too short. Findings never block: the
+  next Stop lets the turn end with `design: reviewed at <time>`, and
+  `npm run design:report` shows the report kept in `.sensors/design/`.
+  Source that appears after a review is asked for again, alone. Without a
+  recorded review the Stop asks at most twice, then ends the turn with a note
+  that the review was not recorded, until a review is recorded. Codex lists
+  the skill from `.agents/skills/` without being told, and the Stop message
+  names the file anyway.
 
 Turning them on takes two steps, both yours:
 
@@ -213,6 +232,11 @@ Known limits:
   is open, even one made by another editor.
 - When the same test stays red after a hand back, the Stop only reports and
   the agent can end its turn.
+- The design review is a nudge, not a guarantee. The recorder checks the
+  shape of the review, not the quality of the judgment, so an agent can
+  record `"findings": []` without reading anything. A file already reviewed
+  and edited again later is not asked for again. `npm run check`, the
+  pre-commit hook and CI run no design review.
 
 ## Check and mutate a source file manually
 

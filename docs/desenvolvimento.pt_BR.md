@@ -178,6 +178,25 @@ de uma sessão do Codex CLI: o `codex` do terminal, o app desktop e o
   avisa `stop_hook_active`, ele só reporta. Cada veredicto fica em
   `.sensors/ledger/<sessão>.stop.log`, porque o Codex nem sempre mostra a
   mensagem do Stop.
+- **Revisão de design**, no fim do mesmo Stop. Quando todos os sensores
+  passaram e o escopo tem arquivos de código (em `src/`, `test/`, `tests/` ou
+  `scripts/`) que nenhuma revisão gravada nesta sessão cobre, o Stop devolve
+  o turno com `SENSOR design: DUE` e lista esses arquivos. Ele pede mesmo
+  quando o Codex avisa `stop_hook_active`, logo depois de uma devolução,
+  porque uma sessão `codex exec` tem um turno só. O agente roda
+  `npm run design:scope`, responde às doze perguntas de
+  [`.agents/skills/design-sensor/SKILL.md`](../.agents/skills/design-sensor/SKILL.md)
+  e grava a resposta com `npm run design:review -- -`. O gravador recusa uma
+  revisão que pula um arquivo listado, tem mais de cinco achados, cita uma
+  pergunta fora de 1 a 12, aponta um caminho que não existe ou deixa `what`,
+  `why` ou `instead` curtos demais. Os achados nunca bloqueiam: o Stop
+  seguinte deixa o turno terminar com `design: reviewed at <hora>`, e
+  `npm run design:report` mostra o relatório guardado em `.sensors/design/`.
+  Código que aparece depois de uma revisão é pedido de novo, sozinho. Sem
+  revisão gravada, o Stop pede no máximo duas vezes e depois termina o turno
+  com um aviso de que a revisão não foi gravada, até que uma seja gravada. O
+  Codex lista a skill de `.agents/skills/` sem que ninguém a indique, e a
+  mensagem do Stop cita o arquivo mesmo assim.
 
 Para ativar, são dois passos, ambos seus:
 
@@ -203,6 +222,11 @@ Limites conhecidos:
   aberta, mesmo que venha de outro editor.
 - Quando o mesmo teste continua vermelho depois de uma devolução, o Stop só
   reporta, e o agente pode terminar o turno.
+- A revisão de design é um empurrão, não uma garantia. O gravador confere a
+  forma da revisão, não a qualidade do julgamento, então um agente pode gravar
+  `"findings": []` sem ler nada. Um arquivo já revisado e editado de novo
+  depois não é pedido outra vez. O `npm run check`, o hook de pre-commit e a
+  CI não rodam revisão de design.
 
 ## Conferir e mutar um arquivo manualmente
 
