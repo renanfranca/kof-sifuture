@@ -134,7 +134,8 @@ sensors during a Codex session. After each `Bash` or `apply_patch`, they run
 `lint`, `dup` and Gitleaks on the files that changed. At the end of a turn,
 they run the cheap sensors, then the JVM and JS type checks, then the Kof
 tests, then mutation of the production Kof files that the session changed and
-that are still uncommitted, at most 25 files and 90 s. When all of that
+that are still uncommitted, at most 25 files and 90 s. A passing verdict is
+reused while HEAD and every changed file stay the same. When all of that
 passes and the session changed source that no recorded design review covers,
 the Stop hands the turn back with `SENSOR design: DUE`, also right after a
 push back, at most twice until a review is recorded. The agent answers the

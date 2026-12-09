@@ -4,7 +4,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { changedThisSession, record } from '../../scripts/session-ledger.mjs';
+import { fingerprint } from '../../scripts/stop-continuation.mjs';
 import { stopAnswer } from '../../scripts/stop-response.mjs';
+import { keptOrRun } from '../../scripts/stop-reuse.mjs';
 import { requestedScope, stopTiers, verdictFor } from '../../scripts/stop-verdict.mjs';
 import { lastSeen } from '../../scripts/sensor-liveness.mjs';
 import { aProject, fireHook, fireHookText, git, writeInto } from './project.mjs';
@@ -213,10 +215,22 @@ test('a surviving mutant hands the turn back at its location with the replacemen
   const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '1', KOF_MUT_REPORT: JSON.stringify(report) });
   const answer = stopAnswer(root, { session_id: 'survivor', stop_hook_active: false }, verdict);
 
-  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9' }]);
+  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9 < → <=' }]);
   assert.match(verdict.report, /^src\/main\/kof\/A\.kf:12:9 ERROR mutant-survived\n {2}boundary: < → <=$/m);
   assert.match(verdict.report, /mutation FAIL/);
   assert.equal(answer.decision, 'block');
+});
+
+test('a different mutant that survives at the same location hands the turn back again', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Bool belowTwo(Int value) {\n    return value < 2\n}\n' });
+  const survivorOf = (original, replacement) => ({ KOF_MUT_EXIT: '1', KOF_MUT_REPORT: JSON.stringify({ status: 'complete', mutants: [aMutant('Survived', 4, 18, original, replacement)] }) });
+  stopAnswer(root, { session_id: 'moved', stop_hook_active: false }, mutatedVerdict(root, ['src/main/kof/A.kf'], survivorOf('<', '<=')));
+  writeInto(root, 'src/main/kof/A.kf', 'Bool belowTwo(Int value) {\n    return value <= 1\n}\n');
+
+  const answer = stopAnswer(root, { session_id: 'moved', stop_hook_active: true }, mutatedVerdict(root, ['src/main/kof/A.kf'], survivorOf('<=', '<')));
+
+  assert.equal(answer.decision, 'block', answer.systemMessage);
+  assert.match(answer.reason, /src\/main\/kof\/A\.kf:4:18 ERROR mutant-survived\n {2}boundary: <= → <$/m);
 });
 
 test('a mutation run with no usable result is unavailable and never passes', () => {
@@ -259,7 +273,7 @@ test('a budget that runs out shows the survivors already known and how many muta
 
   const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '3', KOF_MUT_REPORT: JSON.stringify(report) });
 
-  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9' }, { rule: 'scope-too-large', where: 'mutation' }]);
+  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9 < → <=' }, { rule: 'scope-too-large', where: 'mutation' }]);
   assert.match(verdict.report, /4 mutants were still pending/);
   assert.equal(verdict.passed, false);
 });
@@ -343,6 +357,51 @@ test('a type error from the project check is a finding at its location', () => {
   assert.deepEqual(verdict.findings, [{ rule: 'TYPE001', where: 'src/main/kof/A.kf:2:9' }]);
 });
 
+const undefinedInTest = (entry) => [
+  `FAIL /home/probe/kof-sifuture/src/test/kof/KofTestsEntry${entry}.kf`,
+  "src/test/kof/sifuture/game/LunaProbeJourney.kf:4:25: error: Undefined function: 'isBelowTwo' [SEM015]",
+  "src/test/kof/sifuture/game/LunaProbeJourney.kf:5:26: error: Undefined function: 'isBelowTwo' [SEM015]",
+  '0 passed, 1 failed',
+  `time: 460ms total, slowest /home/probe/kof-sifuture/src/test/kof/KofTestsEntry${entry}.kf (460ms)`,
+].join('\n');
+
+test('a compile error inside a Kof test file is a finding at its location', () => {
+  const root = changedKof();
+  const tiers = { ...recordingTiers(root), tests: [aPrintingStep('tests:jvm', undefinedInTest('cb668cc0f44e'))] };
+
+  const verdict = verdictFor(root, ['src/main/kof/A.kf'], tiers);
+
+  assert.deepEqual(verdict.findings, [
+    { rule: 'SEM015', where: 'src/test/kof/sifuture/game/LunaProbeJourney.kf:4:25' },
+    { rule: 'SEM015', where: 'src/test/kof/sifuture/game/LunaProbeJourney.kf:5:26' },
+  ]);
+});
+
+test('the same compile error inside a Kof test on both targets is one finding', () => {
+  const root = changedKof();
+  const tiers = { ...recordingTiers(root), tests: [aPrintingStep('tests:jvm', undefinedInTest('cb668cc0f44e')), aPrintingStep('tests:js', undefinedInTest('1c8942175668'))] };
+
+  const verdict = verdictFor(root, ['src/main/kof/A.kf'], tiers);
+
+  assert.deepEqual(verdict.findings, [
+    { rule: 'SEM015', where: 'src/test/kof/sifuture/game/LunaProbeJourney.kf:4:25' },
+    { rule: 'SEM015', where: 'src/test/kof/sifuture/game/LunaProbeJourney.kf:5:26' },
+  ]);
+});
+
+test('an unrecognized test failure keeps its fingerprint when only the generated entry name changes', () => {
+  const crashIn = (entry) => `FAIL /home/probe/kof-sifuture/src/test/kof/KofTestsEntry${entry}.kf\nthe runner crashed before any test ran`;
+  const verdictOn = (entry) => {
+    const root = changedKof();
+    return verdictFor(root, ['src/main/kof/A.kf'], { ...recordingTiers(root), tests: [aPrintingStep('tests:jvm', crashIn(entry))] });
+  };
+
+  const first = verdictOn('cb668cc0f44e');
+  const second = verdictOn('1c894217566a');
+
+  assert.equal(fingerprint(second.findings), fingerprint(first.findings));
+});
+
 const failingOn = (where) => ({ passed: false, outcome: 'fail', report: `STOP SENSORS: lint FAIL\n\n${where} ERROR long-function`, findings: [{ rule: 'long-function', where }] });
 
 test('the Stop pushes back once per set of findings and at most three times per session', () => {
@@ -356,13 +415,40 @@ test('the Stop pushes back once per set of findings and at most three times per 
   assert.match(answers[4].systemMessage, /d\.kf:1:1 ERROR long-function/);
 });
 
-test('a Stop that is already continuing after a push back only reports, even a new finding', () => {
-  const root = committed({ 'README.md': '# probe\n' });
+const failingWith = (rule, where) => ({ passed: false, outcome: 'fail', report: `STOP SENSORS: tests:jvm FAIL\n\n${where} ERROR ${rule}`, findings: [{ rule, where }] });
+const brokenTest = failingWith('SEM015', 'src/test/kof/sifuture/game/LunaProbeJourney.kf:4:25');
 
-  const answer = stopAnswer(root, { session_id: 'active', stop_hook_active: true }, failingOn('a.kf:1:1'));
+test('a new finding right after a push back hands the turn back again', () => {
+  const root = committed({ 'README.md': '# probe\n' });
+  stopAnswer(root, { session_id: 'active', stop_hook_active: false }, failingWith('mutant-survived', 'src/main/kof/A.kf:3:43'));
+
+  const answer = stopAnswer(root, { session_id: 'active', stop_hook_active: true }, brokenTest);
+
+  assert.equal(answer.decision, 'block', answer.systemMessage);
+  assert.match(answer.reason, /src\/test\/kof\/sifuture\/game\/LunaProbeJourney\.kf:4:25 ERROR SEM015/);
+});
+
+test('the same finding after a push back that was already continuing is only reported', () => {
+  const root = committed({ 'README.md': '# probe\n' });
+  stopAnswer(root, { session_id: 'repeated', stop_hook_active: false }, failingWith('mutant-survived', 'src/main/kof/A.kf:3:43'));
+  stopAnswer(root, { session_id: 'repeated', stop_hook_active: true }, brokenTest);
+
+  const answer = stopAnswer(root, { session_id: 'repeated', stop_hook_active: true }, brokenTest);
 
   assert.equal(answer.decision, undefined);
-  assert.match(answer.systemMessage, /a\.kf:1:1 ERROR long-function/);
+  assert.match(answer.systemMessage, /still have findings/);
+  assert.match(answer.systemMessage, /LunaProbeJourney\.kf:4:25 ERROR SEM015/);
+});
+
+test('a fourth new finding in a session that continues after push backs is only reported', () => {
+  const root = committed({ 'README.md': '# probe\n' });
+  ['a.kf:1:1', 'b.kf:1:1', 'c.kf:1:1'].forEach((where, i) => stopAnswer(root, { session_id: 'capped', stop_hook_active: i > 0 }, failingOn(where)));
+
+  const answer = stopAnswer(root, { session_id: 'capped', stop_hook_active: true }, failingOn('d.kf:1:1'));
+
+  assert.equal(answer.decision, undefined);
+  assert.match(answer.systemMessage, /still have findings/);
+  assert.match(answer.systemMessage, /d\.kf:1:1 ERROR long-function/);
 });
 
 test('a passing Stop lets the turn end and says what it checked', () => {
@@ -372,6 +458,84 @@ test('a passing Stop lets the turn end and says what it checked', () => {
   const answer = stopAnswer(root, { session_id: 'green' }, passing);
 
   assert.deepEqual(answer, { continue: true, systemMessage: 'STOP SENSORS: lint PASS · types:jvm PASS' });
+});
+
+function changedKofWithIgnoredCalls() {
+  const root = committed({ '.gitignore': 'calls.log\n', 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+  writeInto(root, 'src/main/kof/A.kf', 'Int a() { return 2 }\n');
+  return root;
+}
+
+function stopOnce(root, session, tiers = recordingTiers(root)) {
+  const scope = ['src/main/kof/A.kf'];
+  return keptOrRun(root, session, scope, () => verdictFor(root, scope, tiers));
+}
+
+test('a second Stop with nothing changed reuses the passing verdict without running a sensor', () => {
+  const root = changedKofWithIgnoredCalls();
+  const first = stopOnce(root, 'unchanged');
+  const ran = calls(root);
+
+  const second = stopOnce(root, 'unchanged');
+
+  assert.deepEqual(calls(root), ran);
+  assert.equal(second.reused, true);
+  assert.equal(second.verdict.passed, true);
+  assert.ok(second.verdict.report.startsWith(first.verdict.report.trim()), second.verdict.report);
+  assert.match(second.verdict.report, /Reused the passing verdict of \d{4}-\d\d-\d\dT[\d:.]+Z/);
+});
+
+function rerunsAfter(change, { session = 'changing', tiers } = {}) {
+  const root = changedKofWithIgnoredCalls();
+  stopOnce(root, 'changing', tiers?.(root));
+  change(root);
+  const ran = calls(root).length;
+
+  const again = stopOnce(root, session, tiers?.(root));
+
+  return { root, again, newCalls: calls(root).slice(ran) };
+}
+
+const everyTier = ['cheap', 'types:jvm', 'types:js', 'tests:jvm', 'tests:js', 'mutation'];
+
+test('a write under .sensors/, such as a recorded design review, still reuses the verdict', () => {
+  const { again, newCalls } = rerunsAfter((root) => writeInto(root, '.sensors/design/changing.md', 'SENSOR design: PASS (0 findings)\n'));
+
+  assert.deepEqual(newCalls, []);
+  assert.equal(again.reused, true);
+});
+
+test('a change to the content of a scope file runs every tier again', () => {
+  const { again, newCalls } = rerunsAfter((root) => writeInto(root, 'src/main/kof/A.kf', 'Int a() { return 3 }\n'));
+
+  assert.deepEqual(newCalls, everyTier);
+  assert.equal(again.reused, false);
+});
+
+test('a change to a dirty file outside the scope runs again, because types and tests read the whole project', () => {
+  const { newCalls } = rerunsAfter((root) => writeInto(root, 'src/main/kof/B.kf', 'Int b() { return 2 }\n'));
+
+  assert.deepEqual(newCalls, everyTier);
+});
+
+test('a commit that moves HEAD runs again', () => {
+  const { newCalls } = rerunsAfter((root) => git(root, 'commit', '-q', '--allow-empty', '-m', 'moved'));
+
+  assert.deepEqual(newCalls, everyTier);
+});
+
+test('a failing verdict is never reused, even when nothing changed', () => {
+  const { again, newCalls } = rerunsAfter(() => {}, { tiers: (root) => recordingTiers(root, 'tests:js') });
+
+  assert.deepEqual(newCalls, ['cheap', 'types:jvm', 'types:js', 'tests:jvm', 'tests:js']);
+  assert.equal(again.verdict.passed, false);
+});
+
+test("another session does not reuse this session's verdict", () => {
+  const { again, newCalls } = rerunsAfter(() => {}, { session: 'other' });
+
+  assert.deepEqual(newCalls, everyTier);
+  assert.equal(again.reused, false);
 });
 
 const STOP = 'scripts/stop-sensor.mjs';
@@ -470,7 +634,7 @@ test('the Stop hook keeps each verdict and answer in the session log, so a run t
   fireHook(STOP, root, { hook_event_name: 'Stop', session_id: 'logged', stop_hook_active: false });
 
   const log = readFileSync(path.join(root, '.sensors', 'ledger', 'logged.stop.log'), 'utf8');
-  assert.match(log, /^\d{4}-\d\d-\d\dT[\d:.]+Z stop_hook_active=false answer=continue\nSTOP SENSORS: SKIP \(nothing changed in this session\)\n/);
+  assert.match(log, /^\d{4}-\d\d-\d\dT[\d:.]+Z stop_hook_active=false answer=continue verdict=ran took=\d+\.\d+s\nSTOP SENSORS: SKIP \(nothing changed in this session\)\n/);
 });
 
 const suiteOutput = [
@@ -522,6 +686,7 @@ test('green sensors with source nobody reviewed hand the turn back for a design 
   assert.match(answer.reason, /npm run design:scope/);
   assert.match(answer.reason, /npm run design:review -- -/);
   assert.match(answer.reason, /\.agents\/skills\/design-sensor\/SKILL\.md/);
+  assert.match(answer.reason, /^ {2}\{"files": \[\.\.\.every file below\], "findings": \[\]\}$/m);
   assert.match(answer.reason, /\n\nSTOP SENSORS: lint PASS · types:jvm PASS$/);
   const brief = designCommand('design-brief.mjs', root);
   assert.match(brief.out, /DESIGN REVIEW · session design\nAsked for at /);
@@ -549,8 +714,10 @@ test('a sensor push back stays as it was and does not ask for a design review', 
 
 test('sensor findings the Stop only reports do not turn into a design review', () => {
   const root = withSource('src/main/kof/A.kf');
+  const session = { session_id: 'released', stop_hook_active: true };
+  stopAnswer(root, session, failingOn('src/main/kof/A.kf:1:1'), ['src/main/kof/A.kf']);
 
-  const answer = stopAnswer(root, { session_id: 'released', stop_hook_active: true }, failingOn('src/main/kof/A.kf:1:1'), ['src/main/kof/A.kf']);
+  const answer = stopAnswer(root, session, failingOn('src/main/kof/A.kf:1:1'), ['src/main/kof/A.kf']);
 
   assert.equal(answer.decision, undefined);
   assert.match(answer.systemMessage, /still have findings/);
@@ -655,5 +822,25 @@ test('the Stop hook asks for the design review as one JSON object and logs the b
   assert.match(response.reason, /^SENSOR design: DUE/);
   assert.match(response.reason, /^ {2}scripts\/probe\.mjs$/m);
   const log = readFileSync(path.join(root, '.sensors', 'ledger', 'whole.stop.log'), 'utf8');
-  assert.match(log, /stop_hook_active=true answer=block\n/);
+  assert.match(log, /stop_hook_active=true answer=block verdict=ran took=\d+\.\d+s\n/);
+});
+
+test('after a recorded design review the Stop hook answers from the kept verdict and logs that it reused it', () => {
+  const root = committed({ 'README.md': '# probe\n' });
+  writeInto(root, 'scripts/probe.mjs', 'export const probe = 1;\n');
+  const payload = { hook_event_name: 'Stop', session_id: 'kept', stop_hook_active: false };
+  fireHook(STOP, root, payload);
+  reviewed(root, ['scripts/probe.mjs']);
+
+  const answer = fireHook(STOP, root, payload);
+
+  const response = JSON.parse(answer.out);
+  assert.equal(response.continue, true, answer.out);
+  assert.match(response.systemMessage, /Reused the passing verdict of /);
+  assert.match(response.systemMessage, /design: reviewed at [^,]+, no findings\./);
+  const log = readFileSync(path.join(root, '.sensors', 'ledger', 'kept.stop.log'), 'utf8');
+  const heads = log.split('\n').filter((line) => /^\d{4}-/.test(line));
+  assert.equal(heads.length, 2, log);
+  assert.match(heads[0], / stop_hook_active=false answer=block verdict=ran took=\d+\.\d+s$/);
+  assert.match(heads[1], / stop_hook_active=false answer=continue verdict=reused took=\d+\.\d+s$/);
 });

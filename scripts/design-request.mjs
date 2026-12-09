@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { reviewScope } from './design-scope.mjs';
@@ -16,6 +16,10 @@ export function requestReview(root, session, scope, at) {
   } catch {
     return;
   }
+}
+
+export function answerRequest(root) {
+  rmSync(requestPath(root), { force: true });
 }
 
 function pendingRequest(root) {

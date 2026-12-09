@@ -146,6 +146,27 @@ test('outside a hook the brief takes the changed source and prose from git and s
   assert.match(brief.out, /Prose changed this session[^\n]*\n {2}README\.md\n\n/);
 });
 
+test('an accepted review answers the request, so the next brief takes its scope from git again', () => {
+  const root = askedFor(['src/main/kof/A.kf']);
+  design('design-review.mjs', root, review({ files: ['src/main/kof/A.kf'], findings: [] }), '-');
+  writeInto(root, 'src/main/kof/B.kf', 'Int b() { return 2 }\n');
+
+  const brief = design('design-brief.mjs', root, '');
+
+  assert.match(brief.out, /Not asked for by a hook/);
+  assert.match(brief.out, /Source changed this session[^\n]*\n {2}src\/main\/kof\/B\.kf\n\n/);
+});
+
+test('a refused review leaves the request pending', () => {
+  const root = askedFor(['src/main/kof/A.kf']);
+  design('design-review.mjs', root, review({ files: [], findings: [] }), '-');
+
+  const brief = design('design-brief.mjs', root, '');
+
+  assert.match(brief.out, /^DESIGN REVIEW · session asked\nAsked for at 2026-12-08T10:00:00\.000Z/);
+  assert.match(brief.out, /Source changed this session[^\n]*\n {2}src\/main\/kof\/A\.kf\n\n/);
+});
+
 test('the report command shows where the last review was kept and what it said', () => {
   const root = askedFor(['src/main/kof/A.kf']);
   design('design-review.mjs', root, review({ files: ['src/main/kof/A.kf'], findings: [] }), '-');

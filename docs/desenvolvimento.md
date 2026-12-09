@@ -179,6 +179,8 @@ of a Codex CLI session: `codex` in a terminal, the desktop app, and
   not mutate anything. It takes at most 25 files, and KofMut gets an 85 s
   budget inside a 90 s limit. A surviving mutant hands the turn back with
   `file:line:column ERROR mutant-survived` and the replacement that survived.
+  A survivor is known by its location and its replacement, so another
+  mutant that survives at the same place is a new finding.
   More than 25 files, a run out of time and a run with no usable result
   (`scope-too-large` or `mutation-unavailable`) also hand it back once and
   then only report; they never pass. When the budget runs out and KofMut
@@ -186,9 +188,18 @@ of a Codex CLI session: `codex` in a terminal, the desktop app, and
   known and how many mutants were still pending.
   When something fails, the Stop hands the turn back to the agent with the
   findings, at most once per set of findings and three times per session.
-  After that, or when Codex sets `stop_hook_active`, it only reports. Each
+  A new set is handed back even right after a push back, when Codex sets
+  `stop_hook_active`, because a `codex exec` session has a single turn. A
+  repeated set, or a fourth one in the session, is only reported. Each
   verdict is kept in `.sensors/ledger/<session>.stop.log`, because Codex does
-  not always show the Stop message.
+  not always show the Stop message, with `verdict=ran` or `verdict=reused`
+  and the time the Stop took (`took=`). A passing verdict is reused while
+  HEAD, the scope and the content of every changed file stay the same, so
+  the Stop after a recorded design review, which only writes under
+  `.sensors/`, answers at once. A failing verdict always runs again. Known
+  limit: the key leaves out tool versions, so a KofMut, Kof or Node upgrade
+  between two Stops of one session, with no file change, reuses the verdict
+  of the old tool.
 - **Design review**, at the end of the same Stop. When every sensor passed
   and the scope has source files (under `src/`, `test/`, `tests/` or
   `scripts/`) that no recorded review of this session covers, the Stop hands

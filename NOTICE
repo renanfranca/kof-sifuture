@@ -85,7 +85,9 @@ Kof lint and duplication sensors and Gitleaks, without automatic formatting;
 the Stop runs the cheap sensors, then kof_project.py check on JVM and JS,
 then kof-tests.mjs on JVM and JS within a 120 s budget, then KofMut mutation
 of the changed production Kof files; the Stop scope and the Stop answer are
-folded into stop-verdict.mjs and stop-response.mjs; liveness is stamped per
+folded into stop-verdict.mjs and stop-response.mjs; the Stop hands a new set
+of findings back even when Codex sets stop_hook_active, and reuses a passing
+verdict while HEAD and every changed file stay the same; liveness is stamped per
 hook event; the PostToolUse answer says the command already ran, because
 Codex shows a block to the agent as a tool error; code comments were removed.
 

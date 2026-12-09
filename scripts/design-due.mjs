@@ -17,6 +17,10 @@ function blockReason(source) {
     '  npm run design:scope',
     '  npm run design:review -- -   (the review as JSON on stdin)',
     '',
+    'The review has this shape; each finding\'s fields are under "The shape the recorder takes" in the skill:',
+    '',
+    '  {"files": [...every file below], "findings": []}',
+    '',
     ...source.map((file) => `  ${file}`),
   ].join('\n');
 }
