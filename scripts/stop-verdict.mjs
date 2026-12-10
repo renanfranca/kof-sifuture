@@ -90,13 +90,15 @@ function stage(root, steps, files, results, budget) {
 
 const LOCATED = /^(\S+?:\d+(?::\d+)?):? ERROR ([^\s:]+)/gm;
 const FAILING_TEST = /^FAIL (.+?): /gm;
+const COMPILER_ERROR = /^(\S+?:\d+:\d+): error: .*\[([A-Z]+\d+)\]$/gm;
 
 function findingsIn(failure) {
   const located = [...failure.output.matchAll(LOCATED)].map(([, where, rule]) => ({ rule, where }));
+  const compiled = [...failure.output.matchAll(COMPILER_ERROR)].map(([, where, rule]) => ({ rule, where }));
   const failingTests = [...failure.output.matchAll(FAILING_TEST)].map(([, name]) => ({ rule: 'failing-test', where: name }));
-  if (located.length + failingTests.length > 0) return [...located, ...failingTests];
+  if (located.length + compiled.length + failingTests.length > 0) return [...located, ...compiled, ...failingTests];
 
-  const steady = failure.output.replace(/\d+(\.\d+)?/g, '#');
+  const steady = failure.output.replace(/KofTestsEntry[0-9a-f]+/g, 'KofTestsEntry').replace(/\d+(\.\d+)?/g, '#');
   return [{ rule: failure.name, where: createHash('sha256').update(steady).digest('hex').slice(0, 12) }];
 }
 

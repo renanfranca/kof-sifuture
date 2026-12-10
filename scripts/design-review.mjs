@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 import { designReport, validate } from './design-findings.mjs';
 import { recordReview } from './design-ledger.mjs';
-import { currentRequest } from './design-request.mjs';
+import { answerRequest, currentRequest } from './design-request.mjs';
 import { keepReport } from './design-store.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 
@@ -36,6 +36,7 @@ function record(root, target) {
   const review = { ...given, prose: request.prose, at: new Date().toISOString() };
   const report = designReport(review);
   recordReview(root, request.session, review.files, { at: review.at, findings: review.findings.length });
+  answerRequest(root);
   process.stdout.write(`${report}\n  Kept at ${keepReport(root, request.session, report)}\n`);
   process.exitCode = review.findings.length === 0 ? 0 : 1;
 }

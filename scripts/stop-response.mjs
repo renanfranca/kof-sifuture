@@ -37,7 +37,7 @@ function withDesign(root, payload, verdict, scope, answer) {
 }
 
 export function stopAnswer(root, payload, verdict, scope = []) {
-  const pushBack = !verdict.passed && !payload.stop_hook_active && shouldPushBack(root, payload.session_id, verdict.findings);
+  const pushBack = !verdict.passed && shouldPushBack(root, payload.session_id, verdict.findings);
   const answer = stopResponse(verdict, pushBack);
   if (answer.decision) return answer;
 

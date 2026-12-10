@@ -14,7 +14,7 @@ const SURVIVOR_GUIDE = 'A test whose result changes under that replacement kills
 const survivorAt = (survivor) => `${survivor.file}:${survivor.line}:${survivor.column}`;
 
 const survivorLines = (survivors) => survivors.flatMap((survivor) => [`${survivorAt(survivor)} ERROR mutant-survived`, `  ${survivor.operator}: ${survivor.original} → ${survivor.replacement}`]);
-const survivorFindings = (survivors) => survivors.map((survivor) => ({ rule: 'mutant-survived', where: survivorAt(survivor) }));
+const survivorFindings = (survivors) => survivors.map((survivor) => ({ rule: 'mutant-survived', where: `${survivorAt(survivor)} ${survivor.original} → ${survivor.replacement}` }));
 
 function survived(survivors) {
   const output = [`Mutation: ${survivors.length} mutant(s) survived in the files this session changed.`, '', ...survivorLines(survivors), '', SURVIVOR_GUIDE].join('\n');

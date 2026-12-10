@@ -7,6 +7,7 @@ import { sensorArguments } from './sensor-arguments.mjs';
 import { stamp } from './sensor-liveness.mjs';
 import { agentTierFires } from './sensor-tier.mjs';
 import { stopAnswer } from './stop-response.mjs';
+import { keptOrRun } from './stop-reuse.mjs';
 import { requestedScope, verdictFor } from './stop-verdict.mjs';
 
 const DISABLED = 'sensors: SENSORS=git turns the agent tier off, so the Stop sensors did not run. `npm run check` still runs them.\n';
@@ -17,18 +18,20 @@ function unavailable(error) {
   return { passed: false, outcome: 'unavailable', report, findings: [{ rule: 'unavailable', where: String(error?.message ?? error) }] };
 }
 
-function verdictOn(root, scope) {
-  if (scope.length === 0) return SKIPPED;
+function verdictOn(root, session, scope) {
+  if (scope.length === 0) return { verdict: SKIPPED, reused: false };
 
   try {
-    return verdictFor(root, scope);
+    return keptOrRun(root, session, scope, () => verdictFor(root, scope));
   } catch (error) {
-    return unavailable(error);
+    return { verdict: unavailable(error), reused: false };
   }
 }
 
-function keep(root, payload, verdict, response) {
-  const entry = `${new Date().toISOString()} stop_hook_active=${Boolean(payload.stop_hook_active)} answer=${response.decision ?? 'continue'}\n${verdict.report.trim()}\n\n`;
+function keep(root, payload, { verdict, reused }, response, startedAt) {
+  const took = ((performance.now() - startedAt) / 1000).toFixed(1);
+  const said = `stop_hook_active=${Boolean(payload.stop_hook_active)} answer=${response.decision ?? 'continue'} verdict=${reused ? 'reused' : 'ran'} took=${took}s`;
+  const entry = `${new Date().toISOString()} ${said}\n${verdict.report.trim()}\n\n`;
   try {
     mkdirSync(ledgerRoot(root), { recursive: true });
     appendFileSync(ledgerFile(root, payload.session_id, '.stop.log'), entry);
@@ -40,13 +43,15 @@ function keep(root, payload, verdict, response) {
 if (!agentTierFires()) {
   process.stderr.write(DISABLED);
 } else {
+  const startedAt = performance.now();
   const { root } = sensorArguments();
   const payload = await readHookPayload();
   const scope = requestedScope(root, payload.session_id);
-  const verdict = verdictOn(root, scope);
+  const outcome = verdictOn(root, payload.session_id, scope);
+  const { verdict } = outcome;
   const response = stopAnswer(root, payload, verdict, scope);
 
-  keep(root, payload, verdict, response);
+  keep(root, payload, outcome, response, startedAt);
   stamp(root, 'Stop');
   if (!response.decision) process.stderr.write(`${verdict.report}\n`);
   answer(response);

@@ -168,16 +168,27 @@ de uma sessão do Codex CLI: o `codex` do terminal, o app desktop e o
   nada. Ela aceita no máximo 25 arquivos, e o KofMut recebe 85 s de orçamento
   dentro de um limite de 90 s. Um mutante sobrevivente devolve o turno com
   `arquivo:linha:coluna ERROR mutant-survived` e a substituição que
-  sobreviveu. Mais de 25 arquivos, uma execução sem tempo e uma execução sem
-  resultado utilizável (`scope-too-large` ou `mutation-unavailable`) também
-  devolvem uma vez e depois só reportam; nunca passam. Quando o orçamento
+  sobreviveu. Um sobrevivente é identificado pelo local e pela substituição,
+  então outro mutante que sobrevive no mesmo lugar é um achado novo. Mais de
+  25 arquivos, uma execução sem tempo e uma execução sem resultado
+  utilizável (`scope-too-large` ou `mutation-unavailable`) também devolvem
+  uma vez e depois só reportam; nunca passam. Quando o orçamento
   acaba e o KofMut publicou um relatório desta execução, o Stop lista os
   sobreviventes já conhecidos e quantos mutantes ficaram pendentes. Se algo
   falha, o Stop devolve o turno ao agente com os achados, no máximo uma vez por
-  conjunto de achados e três vezes por sessão. Depois disso, ou quando o Codex
-  avisa `stop_hook_active`, ele só reporta. Cada veredicto fica em
-  `.sensors/ledger/<sessão>.stop.log`, porque o Codex nem sempre mostra a
-  mensagem do Stop.
+  conjunto de achados e três vezes por sessão. Um conjunto novo é devolvido
+  mesmo logo depois de uma devolução, quando o Codex avisa
+  `stop_hook_active`, porque uma sessão `codex exec` tem um turno só. Um
+  conjunto repetido, ou um quarto na sessão, só é reportado. Cada veredicto
+  fica em `.sensors/ledger/<sessão>.stop.log`, porque o Codex nem sempre
+  mostra a mensagem do Stop, com `verdict=ran` ou `verdict=reused` e o tempo
+  que o Stop levou (`took=`). Um veredicto verde é reaproveitado enquanto o
+  HEAD, o escopo e o conteúdo de cada arquivo alterado continuam iguais,
+  então o Stop depois de uma revisão de design gravada, que só escreve em
+  `.sensors/`, responde na hora. Um veredicto vermelho sempre roda de novo.
+  Limite conhecido: a chave não inclui versões de ferramentas, então uma
+  atualização do KofMut, do Kof ou do Node entre dois Stops da mesma sessão,
+  sem mudança de arquivo, reaproveita o veredicto da ferramenta antiga.
 - **Revisão de design**, no fim do mesmo Stop. Quando todos os sensores
   passaram e o escopo tem arquivos de código (em `src/`, `test/`, `tests/` ou
   `scripts/`) que nenhuma revisão gravada nesta sessão cobre, o Stop devolve
