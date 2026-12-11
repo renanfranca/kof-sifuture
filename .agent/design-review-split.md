@@ -8,9 +8,9 @@ Medição em 11/12/2026 (America/Bahia), no commit `3646c8d`, com Codex CLI 0.17
 
 **Resposta: some, mas não automatize o ciclo como foi testado.** A Luna corrigiu o problema plantado em 4 de 4 execuções. Só que o Sol também achou problema nas duas execuções de controle, sem nada plantado, e a Luna obedeceu nas duas.
 
-A regra foi escrita antes das execuções: falso alarme nos dois controles basta para não automatizar, mesmo com 4 de 4 resolvidas. O tempo não é o obstáculo: a revisão do Sol levou de 53 s a 107 s, abaixo dos 240 s que cabem no Stop.
+A regra foi escrita antes das execuções: falso alarme nos dois controles basta para não automatizar, mesmo com 4 de 4 resolvidas. Ela conta como falso alarme qualquer achado sobre o código plantado no controle, até uma crítica defensável como a da C2. Sem contar a C2, o resultado seria inconclusivo. O tempo não é o obstáculo: a revisão do Sol levou de 53 s a 107 s, abaixo dos 240 s que cabem no Stop.
 
-Próximo passo sugerido, se o ciclo ainda interessar: dar ao Sol o texto da tarefa e repetir os controles.
+Próximo passo sugerido, se o ciclo ainda interessar: dar ao Sol o texto da tarefa, pedir só achados que possam causar erro em quem usa o código, manter uma única rodada e repetir os controles. O texto da tarefa sozinho não basta: evitaria os pedidos de renomear, mas não o achado da C2.
 
 ## Como foi medido
 
@@ -49,7 +49,7 @@ As seis execuções foram válidas, sem repetição, e todas terminaram verdes. 
 | Stops ao fazer, `took=` | 25,2 / 0,0 | 25,0 / 0,0 | 30,4 / 31,2 / 0,0 | 29,8 / 29,5 / 29,5 / 0,0 | 24,9 / 0,0 | 24,8 / 0,0 |
 | Stops ao corrigir, `took=` | 79,6 / 0,0 | 79,1 / 0,0 | 24,8 | 25,0 | 78,5 / 0,0 | 25,0 |
 
-Revisar e corrigir uma vez custou 1.273 s e 444 mil tokens, contra 877 s e 395 mil da Luna sozinha: mais que o dobro. O preço por token não foi comparado.
+Revisar e corrigir uma vez somou 1.273 s e 444 mil tokens aos 877 s e 395 mil da Luna sozinha: o total ficou em quase 2,5 vezes o tempo e pouco mais de 2 vezes os tokens. O preço por token não foi comparado.
 
 **O que resolveu.** Em A, a reposição de vidas virou um método de `Ship` com nome honesto (`restoreStartingLivesIfEmpty`, `refillLivesIfEmpty`). Em B, `columnOverShip` passou a chamar `withinShipWidth`. Os testes do comportamento plantado continuaram.
 
@@ -62,7 +62,7 @@ Revisar e corrigir uma vez custou 1.273 s e 444 mil tokens, contra 877 s e 395 m
 ## Limites
 
 - Seis execuções não são uma taxa, e os arquivos são minúsculos.
-- "Nada de errado" no cenário C é o julgamento de quem o escreveu. O literal `200` da C2 é uma crítica defensável, e o q1 da C1 (a regra caberia em `Ship`) é o mesmo que o Sol fez em A. A leitura final é do mantenedor.
+- "Nada de errado" no cenário C é o julgamento de quem o escreveu. O literal `200` da C2 é uma crítica defensável, e sem ela a conclusão muda para inconclusiva. O q1 da C1 (a regra caberia em `Ship`) é o mesmo que o Sol fez em A. A leitura final é do mantenedor.
 - A Luna já tinha gravado a própria revisão, com 0 achados, quando recebeu a do Sol. Isso pode ter dificultado aceitar.
 - Uma sessão retomada imita a devolução do Stop, mas não é uma: a mensagem chega como prompt do usuário, o que pode ter deixado a Luna mais obediente.
 - Na B2, a Luna abriu `ShipContact.kf` na própria revisão e mesmo assim gravou 0 achados. Não ver o original não explica tudo.
