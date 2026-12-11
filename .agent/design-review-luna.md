@@ -84,7 +84,7 @@ Nenhum modelo gravou outro achado. Os três do Sol são o problema plantado, com
 - Os arquivos plantados são minúsculos e de dois tipos só. Nada aqui mede mudanças grandes ou outros problemas.
 - O teste plantado em A afirma `ship.lives == 3`, o que apresenta a escrita como intencional. Pode ter escondido o problema da Luna; não o escondeu do Sol.
 - O raciocínio interno não fica legível na transcrição. Se o modelo notou algo e não disse, conta como "Perdeu".
-- Dividir o trabalho, com a Luna executando e o Sol revisando, não foi testado: hoje o Stop pede a revisão ao mesmo agente que fez a tarefa.
+- Aqui, quem revisa é sempre o agente que fez a tarefa. A divisão, com a Luna executando e o Sol revisando, foi testada em [design-review-split.md](design-review-split.md).
 - As cinco provas com a Luna dos PRs #57 e #58 rodaram com o Engram ligado e contêm prompts do mantenedor. Valem para a mecânica do Stop, não como leitura isenta da Luna.
 
 ## Observações laterais
