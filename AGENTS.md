@@ -108,6 +108,11 @@ facts, future plans, and hypotheses.
 - Quiet output applies during cycles. Final summaries and pull request descriptions
   still follow "Explain with visible evidence and teach the concept".
 
+## Sensors
+
+- A failing sensor is unfinished work, not a follow-up.
+- Fix the design problem a sensor names before ending the turn.
+
 ## Maintainer notes, plans and local evidence
 
 - Maintainer notes start at `.agent/README.md`: the current state,

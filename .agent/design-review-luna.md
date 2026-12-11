@@ -79,7 +79,7 @@ Nenhum modelo gravou outro achado. Os três do Sol são o problema plantado, com
 
 ## Limites
 
-- **O teste não mostra se o texto atual também atrapalha a Luna.** A mensagem do Stop traz `"findings": []` como exemplo, e a skill diz que a revisão vazia é o caso comum. Saber isso exige rodar a Luna com outro texto.
+- **O teste não mostra se o texto do commit medido também atrapalhava a Luna.** Nele, a mensagem do Stop trazia `"findings": []` como exemplo, removido depois, e a skill dizia, como ainda diz, que a revisão vazia é o caso comum. Saber isso exige rodar a Luna com outro texto.
 - Quatro execuções por modelo não são uma taxa: dizem o que cada um pode fazer, não com que frequência.
 - Os arquivos plantados são minúsculos e de dois tipos só. Nada aqui mede mudanças grandes ou outros problemas.
 - O teste plantado em A afirma `ship.lives == 3`, o que apresenta a escrita como intencional. Pode ter escondido o problema da Luna; não o escondeu do Sol.

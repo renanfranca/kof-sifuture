@@ -148,5 +148,4 @@ A refused review records nothing, so the Stop asks again.
 
 `{"files": [...], "findings": []}` is the common case on a small change. Do not invent a finding to
 look thorough. Correctness, style, security and performance are out of scope: other tiers own them,
-or nothing does on purpose. Findings never block the turn; they are kept for whoever reads
-`npm run design:report`.
+or nothing does on purpose.
