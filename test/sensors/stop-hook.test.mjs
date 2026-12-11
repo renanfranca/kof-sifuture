@@ -686,7 +686,8 @@ test('green sensors with source nobody reviewed hand the turn back for a design 
   assert.match(answer.reason, /npm run design:scope/);
   assert.match(answer.reason, /npm run design:review -- -/);
   assert.match(answer.reason, /\.agents\/skills\/design-sensor\/SKILL\.md/);
-  assert.match(answer.reason, /^ {2}\{"files": \[\.\.\.every file below\], "findings": \[\]\}$/m);
+  assert.match(answer.reason, /"The shape the recorder takes"/);
+  assert.doesNotMatch(answer.reason, /"findings"/);
   assert.match(answer.reason, /\n\nSTOP SENSORS: lint PASS · types:jvm PASS$/);
   const brief = designCommand('design-brief.mjs', root);
   assert.match(brief.out, /DESIGN REVIEW · session design\nAsked for at /);

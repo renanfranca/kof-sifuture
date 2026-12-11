@@ -200,7 +200,8 @@ de uma sessão do Codex CLI: o `codex` do terminal, o app desktop e o
   e grava a resposta com `npm run design:review -- -`. O gravador recusa uma
   revisão que pula um arquivo listado, tem mais de cinco achados, cita uma
   pergunta fora de 1 a 12, aponta um caminho que não existe ou deixa `what`,
-  `why` ou `instead` curtos demais. Os achados nunca bloqueiam: o Stop
+  `why` ou `instead` curtos demais. O Stop não confere se os achados foram
+  corrigidos, embora o `AGENTS.md` mande o agente corrigi-los: o Stop
   seguinte deixa o turno terminar com `design: reviewed at <hora>`, e
   `npm run design:report` mostra o relatório guardado em `.sensors/design/`.
   Código que aparece depois de uma revisão é pedido de novo, sozinho. Sem

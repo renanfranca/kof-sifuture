@@ -211,8 +211,9 @@ of a Codex CLI session: `codex` in a terminal, the desktop app, and
   and records the answer with `npm run design:review -- -`. The recorder
   refuses a review that skips a listed file, has more than five findings,
   cites a question outside 1 to 12, points at a path that does not exist, or
-  leaves `what`, `why` or `instead` too short. Findings never block: the
-  next Stop lets the turn end with `design: reviewed at <time>`, and
+  leaves `what`, `why` or `instead` too short. The Stop does not check that
+  the findings were fixed, although `AGENTS.md` tells the agent to fix them:
+  the next Stop lets the turn end with `design: reviewed at <time>`, and
   `npm run design:report` shows the report kept in `.sensors/design/`.
   Source that appears after a review is asked for again, alone. Without a
   recorded review the Stop asks at most twice, then ends the turn with a note
