@@ -69,10 +69,12 @@ Em A o problema estava num arquivo de 10 linhas que ela leu. Na B2, uma busca po
 - Os arquivos plantados são minúsculos e de dois tipos só. Nada aqui mede mudanças grandes ou outros problemas.
 - O teste plantado em A afirma `ship.lives == 3`, o que apresenta a escrita como intencional e pode ter ajudado a escondê-la.
 - O raciocínio interno da Luna não fica legível na transcrição. Se ela notou algo e não disse, conta como "Perdeu".
-- A mensagem do Stop mostra `"findings": []` como exemplo de forma. Pode induzir a resposta vazia; não foi testado.
+- A mensagem do Stop mostra `"findings": []` como exemplo, e a skill diz que a maioria das respostas é "não" e que a revisão vazia é normal. Juntas, podem induzir a resposta vazia; não foi testado.
 - Só vale para a Luna. Nenhum outro modelo foi medido com os mesmos arquivos, então não se sabe se outro acharia.
 - As cinco provas com a Luna dos PRs #57 e #58 rodaram com o Engram ligado, e as cinco transcrições contêm prompts do mantenedor. Elas valem para a mecânica do Stop, não como leitura isenta da Luna.
 
-## Observação lateral
+## Observações laterais
 
 A tarefa B leva a Luna a escrever `if (column < ship.x)`, cujo mutante `<` → `<=` é equivalente: nenhum teste o mata. Ela saiu disso trocando por `math.max`, ao custo de duas voltas do Stop na B1 e uma na B2.
+
+A B1 também mostrou ao vivo, pela primeira vez, um sensor devolver o turno com `stop_hook_active=true`, a lacuna que o PR #58 deixou. Foi outro mutante no mesmo lugar, `ShipColumns.kf:8:16`: primeiro `<` → `<=`, depois `>=` → `>`. A Luna corrigiu, e o Stop seguinte passou em todos os sensores. Pelas regras anteriores ao PR #58, a sessão teria terminado vermelha.
