@@ -87,7 +87,7 @@ descobre todos os `.kf` de `src/test/kof`, sem lista para manter, grava uma
 entrada temporária `src/test/kof/KofTestsEntry*.kf` que importa todos (ignorada
 pelo Git e pela descoberta), roda `kof test` uma vez sobre ela e a apaga,
 inclusive em falha. Na raiz dos testes, a entrada dispensa o `--module-root`,
-então o script funciona com o Kof 0.6.4 e o 0.7.0. Um teste que falha reprova a
+então o script não depende dessa opção. Um teste que falha reprova a
 execução, e uma execução em que nenhum teste rodou também. O último comando roda um arquivo sozinho (o
 `--module-root` exige Kof 0.7.0 ou mais novo).
 
