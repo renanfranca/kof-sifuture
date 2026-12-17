@@ -21,6 +21,7 @@ if subprocess.check_output(['git', '-C', str(tool), 'status', '--porcelain'], te
     raise SystemExit(f'KofMut checkout is dirty: {tool}')
 revision = subprocess.check_output(['git', '-C', str(tool), 'rev-parse', 'HEAD'], text=True).strip()
 image = json.loads(image_receipt.read_text())
+tool_version = subprocess.check_output([kof_mut, '--version'], text=True).strip().removeprefix('KofMut ')
 stale = [source['path'] for source in image['runtimeSources']
          if not (tool / source['path']).is_file()
          or hashlib.sha256((tool / source['path']).read_bytes()).hexdigest() != source['hash']]
@@ -52,7 +53,7 @@ for fixture, expected_exit, state in [('detected', 0, 'Killed'), ('survived', 1,
         project_id = hashlib.sha256(str(project.resolve()).encode()).hexdigest()
         assert report_path.is_absolute() and report_path.parent.parent == out / 'mutation-reports' / project_id
         report = json.loads(report_path.read_text())
-        assert report['schemaVersion'] == 1 and report['toolVersion'] == '0.1.0'
+        assert report['schemaVersion'] == 1 and report['toolVersion'] == tool_version
         assert report['runId'] == run_id and report['status'] == 'complete'
         assert report['scope'] == ['src/math/Calc.kf']
         assert report['kofVersion'] == subprocess.check_output(['kof', 'version'], text=True).strip().removeprefix('kof ')

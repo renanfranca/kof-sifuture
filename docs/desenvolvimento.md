@@ -98,7 +98,7 @@ under `src/test/kof`, with no list to maintain, writes a temporary entry
 `src/test/kof/KofTestsEntry*.kf` that imports all of them (ignored by Git and
 by the discovery), runs `kof test` once on it and deletes it, also on failure.
 Placed at the test root, the entry needs no `--module-root`, so the script
-works with Kof 0.6.4 and 0.7.0. A failing test fails the run, and so does a run
+does not depend on that option. A failing test fails the run, and so does a run
 in which no test executed. The last
 command runs one file alone (`--module-root` needs Kof 0.7.0 or later).
 
