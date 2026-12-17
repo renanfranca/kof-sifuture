@@ -7,10 +7,11 @@ from Katacombs (see [NOTICE](NOTICE)). Kof is read with the official lexer and
 parser of the installed distribution through
 [scripts/kof-sensors](scripts/kof-sensors/README.md); no second grammar exists.
 
-Requirements: Node 24, Python 3, Java 25, Maven 3.9, Gitleaks 8.30.1, and
-`kof` and `kof-mut` on `PATH`. Run `npm install` once after cloning: it
-installs husky, the only npm dependency, which sets up the
-[pre-commit hook](#pre-commit). `npm run sensors:doctor` shows the versions and
+Requirements: Node 24, Python 3 (for the browser journeys and their tests),
+Java 25, Maven 3.9, Gitleaks 8.30.1, and `kof` and `kof-mut` on `PATH`. Run
+`npm install` once after cloning: it installs the development dependencies,
+husky, which sets up the [pre-commit hook](#pre-commit), and TypeScript with
+the Node types, which check the support code written in TypeScript. `npm run sensors:doctor` shows the versions and
 paths it finds, and whether the hook is installed; it does not certify quality.
 
 ## Commands
@@ -29,6 +30,8 @@ npm run design:scope     # the brief for a design review: changed source and pro
 npm run design:review -- -   # record a design review given as JSON on stdin
 npm run design:report    # the last recorded design review
 npm run test:sensors     # behaviour tests of these commands
+npm run types:tooling    # tsc --noEmit in strict mode over every .ts file
+npm run test:tooling     # behaviour tests of the TypeScript tooling (project command, sensor launchers)
 ```
 
 `lint:sensor` and `dup:sensor` accept explicit paths, for example
@@ -37,9 +40,10 @@ they analyse whole files changed against `main`, new ones included, or against
 the commit given with `--since <ref>`; with none they print SKIP. A file that cannot be read or tokenized makes the sensor
 UNAVAILABLE, never PASS. No suppression comments or baselines exist.
 
-`check` runs `secret:sensor`, the JVM and JS type checks, the JS type check of
-each browser fixture `tests/*.kf` as its own entry (`types:fixtures`), the
-Python tests, the Kof tests on JVM and JS, `lint:sensor`, `dup:sensor`,
+`check` runs `secret:sensor`, the TypeScript type check (`types:tooling`), the
+JVM and JS type checks, the JS type check of each browser fixture `tests/*.kf`
+as its own entry (`types:fixtures`), the Python tests, the TypeScript tooling
+tests (`tooling tests`), the Kof tests on JVM and JS, `lint:sensor`, `dup:sensor`,
 `docs:sensor` and then mutation. The fixture check exists because the other type
 checks use an entry that imports every production directory, which puts the
 files of one directory in the same unit and hides a missing `import` between

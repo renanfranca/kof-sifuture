@@ -14,7 +14,7 @@ function parsed(stdout) {
 }
 
 export function analyse(root, files) {
-  const result = spawnSync('python3', [runner, '--findings', root, ...files], {
+  const result = spawnSync(process.execPath, [runner, '--findings', root, ...files], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });

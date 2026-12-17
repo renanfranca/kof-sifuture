@@ -6,16 +6,19 @@ import { BASE, changedKofFiles, comparedWith } from './git-changes.mjs';
 import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 
-const command = (name, program, args) => ({ name, run: (root) => spawned(root, program, args) });
+const command = (name, program, args, env = process.env) => ({ name, run: (root) => spawned(root, program, args, env) });
+const { NODE_TEST_CONTEXT: _parentTestRunner, ...outsideTestRunner } = process.env;
 const comparisonArguments = ({ since, mergeHead }) => [...(since ? ['--since', since] : []), ...(mergeHead ? ['--merge-head', mergeHead] : [])];
 const scoped = (name, program, args) => ({ name, run: (root, comparison) => spawned(root, program, [...args, ...comparisonArguments(comparison)]) });
 
 export const checkSteps = [
   command('secret:sensor', 'node', ['scripts/gitleaks-sensor.mjs']),
-  command('types:jvm', 'python3', ['scripts/kof_project.py', 'check', '--target', 'jvm', '--json']),
-  command('types:js', 'python3', ['scripts/kof_project.py', 'check', '--target', 'js', '--json']),
+  command('types:tooling', 'node', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json']),
+  command('types:jvm', 'node', ['scripts/kof-project.ts', 'check', '--target', 'jvm', '--json']),
+  command('types:js', 'node', ['scripts/kof-project.ts', 'check', '--target', 'js', '--json']),
   { name: 'types:fixtures', run: fixturesStep },
   command('python tests', 'python3', ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py']),
+  command('tooling tests', 'node', ['--test', 'test/tooling/*.test.ts'], outsideTestRunner),
   command('kof tests:jvm', 'node', ['scripts/kof-tests.mjs', '--target', 'jvm']),
   command('kof tests:js', 'node', ['scripts/kof-tests.mjs', '--target', 'js']),
   scoped('lint:sensor', 'node', ['scripts/lint-sensor.mjs']),
@@ -26,9 +29,9 @@ export const checkSteps = [
 
 const SKIPPED = /^SENSOR \S+: SKIP \((.*)\)$/m;
 
-function spawned(root, program, args) {
+function spawned(root, program, args, env = process.env) {
   process.stdout.write(`\n> ${[program, ...args].join(' ')}\n`);
-  const result = spawnSync(program, args, { cwd: root, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
+  const result = spawnSync(program, args, { cwd: root, env, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
   process.stdout.write(result.stdout ?? '');
   if (result.status !== 0) return { state: 'FAIL', detail: `exit ${result.status ?? result.error?.code}` };
 
@@ -47,7 +50,7 @@ function fixturesStep(root) {
   if (fixtures.length === 0) return { state: 'SKIP', detail: 'no browser fixture in tests' };
 
   for (const fixture of fixtures) {
-    const result = spawned(root, 'python3', ['scripts/kof_project.py', 'check', '--target', 'js', '--json', '--fixture', fixture]);
+    const result = spawned(root, 'node', ['scripts/kof-project.ts', 'check', '--target', 'js', '--json', '--fixture', fixture]);
     if (result.state === 'FAIL') return { state: 'FAIL', detail: `${fixture}: ${result.detail}` };
   }
   return { state: 'PASS' };

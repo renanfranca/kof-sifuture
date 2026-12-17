@@ -7,18 +7,29 @@ import { aProject, git, runSensorWith, writeInto } from './project.mjs';
 
 const nodeStub = (name) => `import { appendFileSync } from 'node:fs';\nappendFileSync('calls.log', ['${name}', ...process.argv.slice(2)].join(' ') + '\\n');\nprocess.exitCode = Number(process.env['FAIL_${name.replace(/\W/g, '_')}'] ?? 0);\n`;
 
-const kofProjectStub = `import os, sys
-step = 'kof_project ' + ' '.join(a for a in sys.argv[1:] if not a.startswith('--kof'))
-open('calls.log', 'a').write(step + '\\n')
-fixture = sys.argv[sys.argv.index('--fixture') + 1] if '--fixture' in sys.argv else None
-key = 'FAIL_fixture_' + os.path.basename(fixture)[:-3] if fixture else 'FAIL_' + '_'.join(sys.argv[1:4:2])
-sys.exit(int(os.environ.get(key, '0')))
+const kofProjectStub = `import { appendFileSync } from 'node:fs';
+import path from 'node:path';
+const args = process.argv.slice(2);
+appendFileSync('calls.log', ['kof-project', ...args.filter((arg) => !arg.startsWith('--kof'))].join(' ') + '\\n');
+const fixture = args.includes('--fixture') ? args[args.indexOf('--fixture') + 1] : undefined;
+const key = fixture ? \`FAIL_fixture_\${path.basename(fixture, '.kf')}\` : \`FAIL_\${args[0]}_\${args[2]}\`;
+process.exitCode = Number(process.env[key] ?? 0);
 `;
 
 const kofTestsStub = `import { appendFileSync } from 'node:fs';
 const target = process.argv[process.argv.indexOf('--target') + 1];
 appendFileSync('calls.log', \`kof-tests --target \${target}\\n\`);
 process.exitCode = Number(process.env[\`FAIL_test_\${target}\`] ?? 0);
+`;
+
+const tscStub = `#!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+appendFileSync('calls.log', ['tsc', ...process.argv.slice(2)].join(' ') + '\\n');
+process.exitCode = Number(process.env.FAIL_tsc ?? 0);
+`;
+
+const toolingTestStub = `import { appendFileSync } from 'node:fs';
+appendFileSync('calls.log', 'tooling tests\\n');
 `;
 
 const unittestStub = `import unittest
@@ -35,9 +46,11 @@ function aCheckedProject() {
     'scripts/lint-sensor.mjs': nodeStub('lint'),
     'scripts/dup-sensor.mjs': nodeStub('dup'),
     'scripts/docs-sensor.mjs': nodeStub('docs'),
-    'scripts/kof_project.py': kofProjectStub,
+    'scripts/kof-project.ts': kofProjectStub,
     'scripts/kof-tests.mjs': kofTestsStub,
     'tests/test_stub.py': unittestStub,
+    'node_modules/typescript/bin/tsc': tscStub,
+    'test/tooling/stub.test.ts': toolingTestStub,
     'src/main/kof/Game.kf': 'main() {\n}\n',
     'kof-mut.json': JSON.stringify(kofMutConfig),
     '.gitignore': 'calls.log\nreceived-config.json\n__pycache__/\n',
@@ -58,9 +71,11 @@ test('check runs the cheap and expensive steps in order and skips mutation when 
   assert.equal(report.code, 0, report.out + report.err);
   assert.deepEqual(calls(root), [
     'secret',
-    'kof_project check --target jvm --json',
-    'kof_project check --target js --json',
+    'tsc -p tsconfig.json',
+    'kof-project check --target jvm --json',
+    'kof-project check --target js --json',
     'unittest',
+    'tooling tests',
     'kof-tests --target jvm',
     'kof-tests --target js',
     'lint',
@@ -84,11 +99,11 @@ test('check type-checks every browser fixture in name order after types:js and b
   const report = runSensorWith(process.env, 'check.mjs', root);
 
   assert.equal(report.code, 0, report.out + report.err);
-  assert.deepEqual(calls(root).slice(1, 6), [
-    'kof_project check --target jvm --json',
-    'kof_project check --target js --json',
-    'kof_project check --target js --json --fixture tests/a.kf',
-    'kof_project check --target js --json --fixture tests/b.kf',
+  assert.deepEqual(calls(root).slice(2, 7), [
+    'kof-project check --target jvm --json',
+    'kof-project check --target js --json',
+    'kof-project check --target js --json --fixture tests/a.kf',
+    'kof-project check --target js --json --fixture tests/b.kf',
     'unittest',
   ]);
   assert.match(report.out, /\n {2}types:fixtures +PASS\n/);
@@ -101,9 +116,9 @@ test('the first browser fixture that fails type checking stops check and names t
   const report = runSensorWith({ ...process.env, FAIL_fixture_a: '1' }, 'check.mjs', root);
 
   assert.equal(report.code, 1);
-  assert.equal(calls(root).at(-1), 'kof_project check --target js --json --fixture tests/a.kf');
+  assert.equal(calls(root).at(-1), 'kof-project check --target js --json --fixture tests/a.kf');
   assert.match(report.out, /\n {2}types:fixtures +FAIL \(tests\/a\.kf: exit 1\)\n/);
-  for (const step of ['python tests', 'kof tests:jvm', 'kof tests:js', 'lint:sensor', 'dup:sensor', 'docs:sensor', 'mutation']) {
+  for (const step of ['python tests', 'tooling tests', 'kof tests:jvm', 'kof tests:js', 'lint:sensor', 'dup:sensor', 'docs:sensor', 'mutation']) {
     assert.match(report.out, new RegExp(`\\n  ${step} +NOT RUN \\(an earlier step failed\\)\\n`), step);
   }
   assert.match(report.out, /\nCHECK: FAIL at types:fixtures\n$/);

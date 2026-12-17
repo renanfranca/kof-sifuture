@@ -611,10 +611,10 @@ test('the type tier runs the normal project check for each target, without an en
   const commands = stopTiers.types.map((step) => [step.name, step.program, ...step.args(changed, root).slice(1)]);
 
   assert.deepEqual(commands, [
-    ['types:jvm', 'python3', 'check', '--target', 'jvm'],
-    ['types:js', 'python3', 'check', '--target', 'js'],
+    ['types:jvm', process.execPath, 'check', '--target', 'jvm'],
+    ['types:js', process.execPath, 'check', '--target', 'js'],
   ]);
-  assert.ok(stopTiers.types.every((step) => step.args(changed, root)[0].endsWith(path.join('scripts', 'kof_project.py'))));
+  assert.ok(stopTiers.types.every((step) => step.args(changed, root)[0].endsWith(path.join('scripts', 'kof-project.ts'))));
   assert.equal(existsSync(path.join(root, '.sensors', 'ledger', 'types-entry.kf')), false);
 });
 

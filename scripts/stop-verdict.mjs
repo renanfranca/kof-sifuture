@@ -14,7 +14,7 @@ const wholeProject = (name, program, args) => ({ name, targets: (files) => files
 
 export const stopTiers = {
   cheap: cheapSensors,
-  types: ['jvm', 'js'].map((target) => wholeProject(`types:${target}`, 'python3', [script('kof_project.py'), 'check', '--target', target])),
+  types: ['jvm', 'js'].map((target) => wholeProject(`types:${target}`, process.execPath, [script('kof-project.ts'), 'check', '--target', target])),
   tests: ['jvm', 'js'].map((target) => wholeProject(`tests:${target}`, process.execPath, [script('kof-tests.mjs'), '--target', target])),
   mutation: [stopMutation],
 };

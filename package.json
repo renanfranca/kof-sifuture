@@ -15,9 +15,13 @@
     "sensors:debt": "node scripts/sensors-debt.mjs",
     "sensors:doctor": "node scripts/sensors-doctor.mjs",
     "test:sensors": "node --test test/sensors/*.test.mjs",
+    "test:tooling": "node --test test/tooling/*.test.ts",
+    "types:tooling": "tsc -p tsconfig.json",
     "prepare": "husky"
   },
   "devDependencies": {
-    "husky": "^9.1.7"
+    "@types/node": "24.19.5",
+    "husky": "^9.1.7",
+    "typescript": "7.0.2"
   }
 }
