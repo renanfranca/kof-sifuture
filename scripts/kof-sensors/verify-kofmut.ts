@@ -104,7 +104,7 @@ function verify(argv: string[]): number {
   return 0;
 }
 
-launch(() => {
+await launch(() => {
   try {
     return verify(process.argv.slice(2));
   } catch (error) {
