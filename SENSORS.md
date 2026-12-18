@@ -7,7 +7,7 @@ from Katacombs (see [NOTICE](NOTICE)). Kof is read with the official lexer and
 parser of the installed distribution through
 [scripts/kof-sensors](scripts/kof-sensors/README.md); no second grammar exists.
 
-Requirements: Node 24, Python 3 (for the browser journeys and their tests),
+Requirements: Linux, Node 24, Python 3 (for the browser journeys and their tests),
 Java 25, Maven 3.9, Gitleaks 8.30.1, and `kof` and `kof-mut` on `PATH`. Run
 `npm install` once after cloning: it installs the development dependencies,
 husky, which sets up the [pre-commit hook](#pre-commit), and TypeScript with

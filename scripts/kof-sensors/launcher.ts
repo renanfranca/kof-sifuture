@@ -3,9 +3,9 @@ import path from 'node:path';
 
 export class Refusal extends Error {}
 
-export function launch(main: () => number): void {
+export async function launch(main: () => number | Promise<number>): Promise<void> {
   try {
-    process.exitCode = main();
+    process.exitCode = await main();
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     process.stderr.write(`${error.message}\n`);

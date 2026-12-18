@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -52,6 +52,26 @@ test('run and test refuse to start without the Kof jar beside the real launcher 
     assert.equal(selected.err, `Official Kof jar unavailable: ${missingJar}\n`, name);
     assert.equal(selected.code, 1, name);
   }
+});
+
+test('run refuses to package a changed analyser without the JDK jar tool on PATH', (t) => {
+  const space = aSpace(t);
+  const module = path.join(space, 'kof-sensors');
+  readdirSync(launcher('.'))
+    .filter((name) => ['run', 'pom.xml'].includes(name) || name.endsWith('.ts'))
+    .forEach((name) => cpSync(launcher(name), path.join(module, name)));
+  cpSync(launcher('src/main'), path.join(module, 'src', 'main'), { recursive: true });
+  anExecutable(path.join(space, 'kof-install', 'bin'), 'kof', 'echo "kof 0.0.0"');
+  writeInto(space, 'kof-install/lib/kof.jar', '');
+  const bin = path.join(space, 'bin');
+  anExecutable(bin, 'mvn', 'exit 0');
+
+  const result = spawnSync(process.execPath, [path.join(module, 'run'), '--findings', '.', 'src/main/kof/Probe.kf'],
+    { encoding: 'utf8', env: { ...process.env, KOF: path.join(space, 'kof-install', 'bin', 'kof'), PATH: bin } });
+
+  assert.equal(result.stderr, 'jar unavailable on PATH; install the JDK to package the Kof analyser\n');
+  assert.equal(result.stdout, '');
+  assert.equal(result.status, 1);
 });
 
 test('verify-kofmut refuses a missing KofMut, an installation without image.json and a dirty checkout', (t) => {

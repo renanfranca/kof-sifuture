@@ -1,9 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import path from 'node:path';
 
-import { writeArchive } from './analyser-archive.ts';
 import { type KofInstallation, kofInstallation, launch, Refusal } from './launcher.ts';
 
 const module = import.meta.dirname;
@@ -12,7 +12,6 @@ const runnerBuild = path.join(target, 'runner');
 const analyserJar = path.join(target, 'analyser.jar');
 const analyserClasspath = path.join(target, 'analyser.classpath');
 const analyserStamp = path.join(target, 'analyser.stamp');
-const lock = path.join(target, 'analyser.lock.d');
 const WAIT_MS = 100;
 
 const isFile = (file: string): boolean => statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
@@ -42,6 +41,13 @@ function publish(destination: string, write: (temporary: string) => void): void 
   renameSync(temporary, destination);
 }
 
+function archive(destination: string, classes: string): void {
+  const result = spawnSync('jar', ['--create', '--file', destination, '-C', classes, '.'], { stdio: ['ignore', process.stderr, 'inherit'] });
+  if ((result.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') throw new Refusal('jar unavailable on PATH; install the JDK to package the Kof analyser');
+  if (result.error) throw new Refusal(`jar could not package the Kof analyser (${result.error.message})`);
+  if (result.status !== 0) throw new Refusal(`jar could not package the Kof analyser (exit ${result.status ?? result.signal})`);
+}
+
 function buildAnalyser(jar: string, fingerprint: string): void {
   const classpathFile = path.join(runnerBuild, 'classpath.txt');
   const result = spawnSync('mvn', ['-q', '-f', path.join(module, 'pom.xml'), `-Dkof.jar=${jar}`, `-Dsensors.build=${runnerBuild}`,
@@ -49,91 +55,45 @@ function buildAnalyser(jar: string, fingerprint: string): void {
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Refusal(`Maven could not build the Kof analyser (exit ${result.status ?? result.signal})`);
   const classes = path.join(runnerBuild, 'classes');
-  publish(analyserJar, (temporary) => writeArchive(temporary, classes, filesBelow(classes).sort()));
+  publish(analyserJar, (temporary) => archive(temporary, classes));
   publish(analyserClasspath, (temporary) => copyFileSync(classpathFile, temporary));
   publish(analyserStamp, (temporary) => writeFileSync(temporary, fingerprint));
 }
 
-function acquired(): boolean {
-  const candidate = `${lock}.${process.pid}`;
-  mkdirSync(candidate, { recursive: true });
-  writeFileSync(path.join(candidate, 'pid'), String(process.pid));
+async function holdingBuildLock(action: () => void): Promise<void> {
+  const name = `\0sifuture-analyser-${createHash('sha256').update(target).digest('hex')}`;
+  const server = createServer();
+  for (;;) {
+    const taken = await new Promise<boolean>((resolve, reject) => {
+      server.once('error', (error: NodeJS.ErrnoException) => {
+        if (error.code === 'EADDRINUSE') resolve(false);
+        else reject(new Refusal(`The analyser build lock needs Linux abstract sockets (${error.code ?? error.message})`));
+      });
+      server.listen(name, () => resolve(true));
+    });
+    if (taken) break;
+    await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
+  }
   try {
-    renameSync(candidate, lock);
-    return true;
-  } catch {
-    rmSync(candidate, { recursive: true, force: true });
-    return false;
+    action();
+  } finally {
+    server.close();
   }
 }
 
-function ownerOf(directory: string): number | undefined {
-  try {
-    return Number(readFileSync(path.join(directory, 'pid'), 'utf8'));
-  } catch {
-    return undefined;
-  }
-}
-
-function isAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code !== 'ESRCH';
-  }
-}
-
-function removeIfAbandoned(): void {
-  const owner = ownerOf(lock);
-  if (owner === undefined || isAlive(owner)) return;
-  const abandoned = `${lock}.abandoned.${process.pid}`;
-  try {
-    renameSync(lock, abandoned);
-  } catch {
-    return;
-  }
-  if (ownerOf(abandoned) !== owner) restore(abandoned);
-  rmSync(abandoned, { recursive: true, force: true });
-}
-
-function restore(taken: string): void {
-  try {
-    renameSync(taken, lock);
-  } catch {
-    return;
-  }
-}
-
-function release(): void {
-  if (ownerOf(lock) === process.pid) rmSync(lock, { recursive: true, force: true });
-}
-
-function pause(milliseconds: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
-}
-
-function ensureAnalyser({ jar }: KofInstallation): void {
+async function ensureAnalyser({ jar }: KofInstallation): Promise<void> {
   const fingerprint = analyserFingerprint(jar);
   mkdirSync(target, { recursive: true });
-  while (!isCurrent(fingerprint)) {
-    if (acquired()) {
-      try {
-        if (!isCurrent(fingerprint)) buildAnalyser(jar, fingerprint);
-      } finally {
-        release();
-      }
-      return;
-    }
-    removeIfAbandoned();
-    pause(WAIT_MS);
-  }
+  if (isCurrent(fingerprint)) return;
+  await holdingBuildLock(() => {
+    if (!isCurrent(fingerprint)) buildAnalyser(jar, fingerprint);
+  });
 }
 
-launch(() => {
+await launch(async () => {
   const installation = kofInstallation();
   const version = execFileSync(installation.kof, ['version'], { encoding: 'utf8' }).trim();
-  ensureAnalyser(installation);
+  await ensureAnalyser(installation);
   const classpath = [analyserJar, readFileSync(analyserClasspath, 'utf8').trim(), installation.jar].join(path.delimiter);
   const result = spawnSync('java', [`-Dkof.version=${version}`, '-cp', classpath, 'sifuture.sensors.Main', ...process.argv.slice(2)], { stdio: 'inherit' });
   if (result.error) throw result.error;
