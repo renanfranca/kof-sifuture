@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
@@ -31,7 +31,9 @@ function anAnalyserCopy() {
   const scratch = mkdtempSync(path.join(tmpdir(), 'sifuture-analyser-'));
   const module = path.join(scratch, 'kof-sensors');
   mkdirSync(module);
-  ['run', 'pom.xml'].forEach((name) => cpSync(path.join(realModule, name), path.join(module, name)));
+  readdirSync(realModule)
+    .filter((name) => ['run', 'pom.xml'].includes(name) || name.endsWith('.ts'))
+    .forEach((name) => cpSync(path.join(realModule, name), path.join(module, name)));
   cpSync(path.join(realModule, 'src', 'main'), path.join(module, 'src', 'main'), { recursive: true });
 
   const bin = path.join(scratch, 'bin');
@@ -67,11 +69,13 @@ function anAnalyserCopy() {
     sources: path.join(module, 'src', 'main', 'java', 'sifuture', 'sensors'),
     mavenCalls: () => (existsSync(mvnLog) ? readFileSync(mvnLog, 'utf8').split('\n').filter(Boolean).length : 0),
     forgetMavenCalls: () => rmSync(mvnLog, { force: true }),
-    analyse(env = {}) {
+    analyse(env = {}, started = () => {}) {
       return new Promise((resolve) => {
-        const child = spawn('python3', [path.join(module, 'run'), '--findings', root, probe], {
+        const child = spawn(process.execPath, [path.join(module, 'run'), '--findings', root, probe], {
           env: { ...process.env, ...env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+          detached: true,
         });
+        started(child);
         let out = '';
         let err = '';
         child.stdout.on('data', (chunk) => (out += chunk));
@@ -173,5 +177,24 @@ describe('Kof analyser runner', { concurrency: true }, () => {
     runs.forEach(assertAnalysed);
     assert.equal(analyser.mavenCalls(), 1);
     runs.forEach((run) => assert.equal(report(run).schemaVersion, 2, run.out));
+  });
+
+  test('Kof analyser recovers from an analysis killed while it held the build lock and compiles once', async () => {
+    const analyser = anAnalyserCopy();
+    assertAnalysed(await analyser.analyse());
+    const sync = mkdtempSync(path.join(tmpdir(), 'sifuture-analyser-sync-'));
+    const analyzer = path.join(analyser.sources, 'Analyzer.java');
+    writeFileSync(analyzer, `\n${readFileSync(analyzer, 'utf8')}`);
+
+    let builder;
+    const killed = analyser.analyse({ EMPTY_BUILD_THEN: sync }, (child) => (builder = child));
+    await until(path.join(sync, 'release'));
+    process.kill(-builder.pid, 'SIGKILL');
+    await killed;
+    analyser.forgetMavenCalls();
+    const recovered = await analyser.analyse();
+
+    assertAnalysed(recovered);
+    assert.equal(analyser.mavenCalls(), 1);
   });
 });
