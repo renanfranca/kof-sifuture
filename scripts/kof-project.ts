@@ -79,14 +79,19 @@ function copySources(main: string, files: string[], source: string): void {
   }
 }
 
-function withPreparedSources<T>(root: string, entry: Entry, fixture: string | undefined, use: (source: string) => T): T {
+const MODEL = 'sifuture/game';
+
+type Preparation = { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean };
+
+function withPreparedSources<T>({ root, entry, fixture, modelOnly = false }: Preparation, use: (source: string) => T): T {
   return withTemporaryDirectory('sifuture-kof-', (temporary) => {
     const source = path.join(temporary, 'source');
     mkdirSync(source);
     checkTemporaryRoot(source, root);
     const main = path.join(root, 'src/main/kof');
-    const files = existingKofSources(main);
-    copySources(main, files, source);
+    const copied = modelOnly ? path.join(main, MODEL) : main;
+    const files = existingKofSources(copied);
+    copySources(copied, files, modelOnly ? path.join(source, MODEL) : source);
     if (fixture === undefined) writeFileSync(path.join(source, 'Main.kf'), entry(main, files));
     else copyFileSync(fixture, path.join(source, 'Main.kf'));
     return use(source);
@@ -150,7 +155,7 @@ function printed(report: Report): string {
 const kofExecutable = (override?: string): string => override || process.env.KOF || 'kof';
 
 export function check({ target = 'jvm', json = false, kof, root = ROOT, fixture }: CheckOptions = {}): number {
-  return withPreparedSources(root, productionEntry, fixture, (source) => {
+  return withPreparedSources({ root, entry: productionEntry, fixture }, (source) => {
     const result = spawnSync(kofExecutable(kof), ['check', path.join(source, 'Main.kf'), '--target', target, '--json'], { encoding: 'utf8', maxBuffer: OUTPUT_LIMIT });
     if (result.error) throw new PreparationError(`cannot run Kof: ${result.error.message}`);
     process.stderr.write(result.stderr);
@@ -176,16 +181,19 @@ function publish(web: string, output: string): void {
   }
 }
 
-function copyAssets(assets: string, destination: string): void {
-  mkdirSync(destination, { recursive: true });
-  const names = existsSync(assets) ? readdirSync(assets) : [];
-  for (const name of names) copyFileSync(path.join(assets, name), path.join(destination, name));
+function projectAssets(directory: string): string[] {
+  return existsSync(directory) ? readdirSync(directory).map((name) => path.join(directory, name)) : [];
 }
 
-type BuildOptions = { output: string; kof?: string; root?: string; fixture?: string };
+function copyAssets(assets: string[], destination: string): void {
+  mkdirSync(destination, { recursive: true });
+  for (const asset of assets) copyFileSync(asset, path.join(destination, path.basename(asset)));
+}
 
-export function build({ output, kof, root = ROOT, fixture }: BuildOptions): number {
-  return withPreparedSources(root, sifutureEntry, fixture, (source) =>
+type BuildOptions = { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[] };
+
+export function build({ output, kof, root = ROOT, fixture, modelOnly, assets }: BuildOptions): number {
+  return withPreparedSources({ root, entry: sifutureEntry, fixture, modelOnly }, (source) =>
     withTemporaryDirectory('sifuture-output-', (temporary) => {
       const web = path.join(temporary, 'web');
       const result = spawnSync(kofExecutable(kof), ['build', source, '--target', 'js', '--output', web], { stdio: 'inherit' });
@@ -194,7 +202,7 @@ export function build({ output, kof, root = ROOT, fixture }: BuildOptions): numb
       const missing = REQUIRED_ARTIFACTS.filter((name) => !statSync(path.join(web, name), { throwIfNoEntry: false })?.isFile());
       if (missing.length > 0) throw new PreparationError(`Kof build returned success without required artifacts: ${missing.join(', ')}`);
       publish(web, path.resolve(output));
-      copyAssets(path.join(root, 'assets'), path.join(output, 'assets'));
+      copyAssets(assets ?? projectAssets(path.join(root, 'assets')), path.join(output, 'assets'));
       return 0;
     }));
 }

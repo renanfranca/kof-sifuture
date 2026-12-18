@@ -6,14 +6,15 @@ import { checkSteps, runSteps, summary } from './check.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 
 function journeys(root) {
-  return readdirSync(path.join(root, 'tests'))
-    .filter((name) => /^browser.*\.py$/.test(name))
+  return readdirSync(path.join(root, 'test/journeys'))
+    .filter((name) => /^browser.*\.ts$/.test(name))
+    .map((name) => name.replace(/\.ts$/, ''))
     .sort()
-    .map((name) => ({
-      name: `browser:${name.replace(/\.py$/, '')}`,
+    .map((journey) => ({
+      name: `browser:${journey}`,
       run: () => {
-        process.stdout.write(`\n> python3 tests/${name}\n`);
-        const result = spawnSync('python3', [`tests/${name}`], { cwd: root, stdio: 'inherit' });
+        process.stdout.write(`\n> node test/journeys/${journey}.ts\n`);
+        const result = spawnSync('node', [`test/journeys/${journey}.ts`], { cwd: root, stdio: 'inherit' });
         return result.status === 0 ? { state: 'PASS' } : { state: 'FAIL', detail: `exit ${result.status}` };
       },
     }));

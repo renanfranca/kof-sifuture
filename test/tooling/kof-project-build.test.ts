@@ -79,3 +79,34 @@ test('the exported build compiles a fixture as the root entry of the project sou
   assert.deepEqual(readFileSync(path.join(tree, 'Main.kf')), readFileSync(fixture));
   assert.equal(readFileSync(path.join(space, 'web', 'index.html'), 'utf8'), 'new');
 });
+
+test('the exported build with modelOnly hands Kof only the game model sources beside the entry', (t) => {
+  const space = aSpace(t);
+  const root = aKofProject(space, {
+    'src/main/kof/sifuture/Main.kf': 'package sifuture\nmain() { println(rules()) }\n',
+    'src/main/kof/sifuture/ui/Screen.kf': 'package sifuture.ui\nInt screen() { return 2 }\n',
+    'src/main/kof/sifuture/game/Rules.kf': 'package sifuture.game\nInt rules() { return 1 }\n',
+    'src/main/kof/sifuture/game/model/Ship.kf': 'package sifuture.game.model\nInt ship() { return 3 }\n',
+  });
+  const fixture = writeInto(space, 'fixtures/meteor.kf', 'import sifuture.game.*\n\nmain() {\n    println(rules())\n}\n');
+
+  const code = build({ output: path.join(space, 'web'), root, fixture, modelOnly: true, kof: aFakeKof(space, { artifacts: 'new' }) });
+
+  assert.equal(code, 0);
+  const tree = path.join(recordOf(space), 'tree');
+  assert.deepEqual(readdirSync(tree, { recursive: true, encoding: 'utf8' }).sort(), [
+    'Main.kf', 'sifuture', 'sifuture/game', 'sifuture/game/Rules.kf', 'sifuture/game/model', 'sifuture/game/model/Ship.kf',
+  ]);
+  assert.deepEqual(readFileSync(path.join(tree, 'Main.kf')), readFileSync(fixture));
+});
+
+test('the exported build with assets publishes exactly the listed files in the assets directory', (t) => {
+  const space = aSpace(t);
+  const root = aKofProject(space, { ...twoFileSources, 'assets/a.png': 'a', 'assets/b.png': 'b', 'assets/c.png': 'c' });
+
+  const code = build({ output: path.join(space, 'web'), root, assets: [path.join(root, 'assets/a.png'), path.join(root, 'assets/c.png')], kof: aFakeKof(space, { artifacts: 'new' }) });
+
+  assert.equal(code, 0);
+  assert.deepEqual(readdirSync(path.join(space, 'web', 'assets')).sort(), ['a.png', 'c.png']);
+  assert.equal(readFileSync(path.join(space, 'web', 'assets', 'c.png'), 'utf8'), 'c');
+});
