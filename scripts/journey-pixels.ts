@@ -74,6 +74,7 @@ async function capture(target: string): Promise<number> {
 
 function captures(run: string): Set<string> {
   const png = path.join(run, 'png');
+  if (!existsSync(png)) return new Set();
   return new Set(readdirSync(png, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.png')).map((name) => name.split(path.sep).join('/')));
 }
 

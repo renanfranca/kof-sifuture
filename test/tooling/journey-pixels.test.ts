@@ -70,6 +70,17 @@ test('a capture missing from one run is listed as only_some', (t) => {
   assert.deepEqual(result.lines, ['runs=3 common=1 only_some=1 unstable=0', 'only_some app.png']);
 });
 
+test('a run that captured no image lists every capture of the others as only_some', (t) => {
+  const space = aSpace(t);
+  const empty = aRun(space, 'empty', {});
+  const second = aRun(space, 'second', twoCaptures);
+
+  const result = compare(empty, second);
+
+  assert.equal(result.code, 1, result.err);
+  assert.deepEqual(result.lines, ['runs=2 common=0 only_some=2 unstable=0', 'only_some app.png', 'only_some stage/hud.png']);
+});
+
 test('the same pixels in a different size mark the capture unstable', (t) => {
   const space = aSpace(t);
   const first = aRun(space, 'first', { 'app.png': { size: [2, 3], color: BLUE } });
