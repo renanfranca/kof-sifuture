@@ -29,7 +29,7 @@ preserved. The license texts [LIBERATION-LICENSE.txt](LIBERATION-LICENSE.txt)
 and [GPL-2.txt](GPL-2.txt) remain as records for Liberation Serif used by the
 old font; they do not describe the browser's current sans-serif.
 
-`python3 tests/browser.py` checks text, effective size, color, bounds, touch
+`node test/journeys/browser.ts` checks text, effective size, color, bounds, touch
 areas, Canvas restoration, and animation in Chrome at widths 320/1200px and
 densities 1/2, with 100% zoom. Captures and the agent's visual inspection are
 recorded separately from the user's visual approval in

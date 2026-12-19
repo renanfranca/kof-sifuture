@@ -40,7 +40,6 @@ const tools = [
   { name: 'mvn', version: (bin) => firstLine(bin, ['-v'], /Apache Maven/) },
   { name: 'java', version: (bin) => firstLine(bin, ['-version'], /version/) },
   { name: 'gitleaks', version: (bin) => firstLine(bin, ['version']) },
-  { name: 'python3', version: (bin) => firstLine(bin, ['--version']) },
 ];
 
 function examineTool(tool) {

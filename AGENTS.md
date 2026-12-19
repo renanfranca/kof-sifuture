@@ -113,6 +113,14 @@ facts, future plans, and hypotheses.
 - A failing sensor is unfinished work, not a follow-up.
 - Fix the design problem a sensor names before ending the turn.
 
+## Support tooling
+
+- Write new support code (scripts, tooling tests, browser journeys) in
+  TypeScript. Node 24 runs the `.ts` files directly, with no build step, and
+  `npm run types:tooling` type-checks them.
+- The existing `.mjs` scripts stay as they are.
+- Do not add support code in any other language.
+
 ## Maintainer notes, plans and local evidence
 
 - Maintainer notes start at `.agent/README.md`: the current state,

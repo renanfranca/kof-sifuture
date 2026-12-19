@@ -38,8 +38,9 @@ tests (js)** checks separately run the full command
 `fail-fast: false`: failure on one target does not cancel the other, and blocks
 the build and publishing. Recursive discovery includes new nested suites.
 This CI runs only Kof suites, through Node.js 24 installed by
-`actions/setup-node` pinned by SHA. It does not install or run Python tests,
-Playwright, browsers, or Pillow.
+`actions/setup-node` pinned by SHA. It does not run the tooling
+tests or the browser journeys, and installs neither Playwright nor browsers.
+The Pages build uses the same pinned Node.js 24.
 
 JS tests use the embedded engine, according to the [Kof target training](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/reference/targets.md#L135):
 
@@ -186,7 +187,7 @@ installation=$(bash scripts/kof_ci.sh install "$bundle" "$scratch/installation" 
 export KOF=$(jq -r .kof <<< "$installation")
 node scripts/kof-tests.mjs --target jvm
 node scripts/kof-tests.mjs --target js
-python3 scripts/kof_project.py build --output "$scratch/site"
+node scripts/kof-project.ts build --output "$scratch/site"
 ```
 
 Run these commands in a checkout of the same SHA. Alternatively, pass
@@ -212,7 +213,7 @@ an old site: `main` still has to be updated.
 
 Local publishing-infrastructure checks live in [`tests/ci-contract.sh`](../tests/ci-contract.sh),
 with JSON fixtures and Bash executables for APIs and downloads. Run
-`bash tests/ci-contract.sh` with `yq` v4 available. They are not part of the
+`bash tests/ci-contract.sh` with `yq` v4 and ripgrep (`rg`) available. They are not part of the
 workflow. The [validation record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md)
 distinguishes local simulations, real compiler runs, and production gaps.
 

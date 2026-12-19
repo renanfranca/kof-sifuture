@@ -17,7 +17,6 @@ export const checkSteps = [
   command('types:jvm', 'node', ['scripts/kof-project.ts', 'check', '--target', 'jvm', '--json']),
   command('types:js', 'node', ['scripts/kof-project.ts', 'check', '--target', 'js', '--json']),
   { name: 'types:fixtures', run: fixturesStep },
-  command('python tests', 'python3', ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py']),
   command('tooling tests', 'node', ['--test', 'test/tooling/*.test.ts'], outsideTestRunner),
   command('kof tests:jvm', 'node', ['scripts/kof-tests.mjs', '--target', 'jvm']),
   command('kof tests:js', 'node', ['scripts/kof-tests.mjs', '--target', 'js']),

@@ -174,7 +174,7 @@ jq -e '
     ([.jobs[] | .steps[] | select(has("uses")) | .uses | test("^actions/[a-z-]+@[0-9a-f]{40}$")] | all) and
     ([.jobs[] | .steps[] | select(.uses // "" | startswith("actions/checkout@")) | .with.ref == "${{ github.sha }}"] | all) and
     ([.jobs | to_entries[] | select(.key != "deploy-pages") | .value | has("environment") or has("permissions")] | any | not) and
-    ([.jobs[] | .steps[] | .run // "" | test("--suite|Playwright|Pillow|tests/test_|tests/browser")] | any | not)
+    ([.jobs[] | .steps[] | .run // "" | test("--suite|playwright|Playwright|test/journeys|test/tooling")] | any | not)
 ' "$work/workflow.json" >/dev/null
 printf 'PASS documentation PR triggers, independent checks, gating, pins and permissions\n'
 
@@ -185,6 +185,14 @@ jq -e '
     $node != null and $run != null and $node < $run and .[$node].with == {"node-version":"24"}
 ' "$work/workflow.json" >/dev/null
 printf 'PASS Kof tests run on a pinned Node.js 24\n'
+
+jq -e '
+    .jobs["build-pages"].steps |
+    (map(.uses // "" | startswith("actions/setup-node@")) | index(true)) as $node |
+    (map(.id == "build") | index(true)) as $build |
+    $node != null and $build != null and $node < $build and .[$node].with == {"node-version":"24"}
+' "$work/workflow.json" >/dev/null
+printf 'PASS Pages build runs on a pinned Node.js 24\n'
 
 cp "$FIXTURE_ROOT/releases-2.json" "$work/releases-before-body.json"
 jq 'map(. + {body:("x" * 150000)})' "$work/releases-before-body.json" > "$FIXTURE_ROOT/releases-2.json"
@@ -293,7 +301,7 @@ printf 'PASS PR isolation, producer outputs for reruns and freshness immediately
 
 fixture_project="$work/wrapper-project"
 mkdir -p "$fixture_project/scripts"
-cp "$project/scripts/kof_project.py" "$project/scripts/kof-tests.mjs" "$project/scripts/sensor-arguments.mjs" "$fixture_project/scripts/"
+cp "$project/scripts/kof-project.ts" "$project/scripts/kof-tests.mjs" "$project/scripts/sensor-arguments.mjs" "$fixture_project/scripts/"
 cp -r "$project/src" "$fixture_project/src"
 cp -r "$project/assets" "$fixture_project/assets"
 mkdir -p "$fixture_project/src/test/kof/nested/deeper"
