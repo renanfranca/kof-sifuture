@@ -28,7 +28,7 @@ quais resultados precisam estar aprovados antes da próxima etapa.
 Um **check** é o resultado visível de uma verificação da revisão. Neste fluxo,
 os testes de regras têm um check para JVM e outro para JS.
 
-O workflow [Kof CI and GitHub Pages](../.github/workflows/kof-ci-and-pages.yml) executa em todo **PR destinado a `main`** e todo **push em `main`**, inclusive alterações apenas em documentação ou assets. Os checks **Kof tests (jvm)** e **Kof tests (js)** executam separadamente o comando completo `node scripts/kof-tests.mjs --target ALVO`. A matriz usa `fail-fast: false`: a falha de um alvo não cancela o outro e impede build e publicação. A descoberta recursiva inclui novas suítes aninhadas. Esse CI executa somente as suítes Kof, pelo Node.js 24 instalado pelo `actions/setup-node` travado por SHA. Não instala nem executa testes Python, Playwright, navegadores ou Pillow.
+O workflow [Kof CI and GitHub Pages](../.github/workflows/kof-ci-and-pages.yml) executa em todo **PR destinado a `main`** e todo **push em `main`**, inclusive alterações apenas em documentação ou assets. Os checks **Kof tests (jvm)** e **Kof tests (js)** executam separadamente o comando completo `node scripts/kof-tests.mjs --target ALVO`. A matriz usa `fail-fast: false`: a falha de um alvo não cancela o outro e impede build e publicação. A descoberta recursiva inclui novas suítes aninhadas. Esse CI executa somente as suítes Kof, pelo Node.js 24 instalado pelo `actions/setup-node` travado por SHA. Não executa os testes das ferramentas nem as jornadas de navegador, e não instala Playwright nem navegadores. O build do Pages usa o mesmo Node.js 24 travado.
 
 Os testes JS usam o engine embarcado, conforme o [treinamento de alvos Kof](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/reference/targets.md#L135):
 
@@ -126,7 +126,7 @@ installation=$(bash scripts/kof_ci.sh install "$bundle" "$scratch/installation" 
 export KOF=$(jq -r .kof <<< "$installation")
 node scripts/kof-tests.mjs --target jvm
 node scripts/kof-tests.mjs --target js
-python3 scripts/kof_project.py build --output "$scratch/site"
+node scripts/kof-project.ts build --output "$scratch/site"
 ```
 
 Execute esses comandos num checkout desse mesmo SHA. Alternativamente, passe `--kof "$KOF"` aos comandos existentes. Para fazer uma nova resolução local, use `bash scripts/kof_ci.sh resolve "$scratch/bundle" "$(git rev-parse HEAD)"`; o destino ainda não pode existir. A resolução local também exige acesso autenticado de leitura ao GitHub.
@@ -137,7 +137,7 @@ Execute esses comandos num checkout desse mesmo SHA. Alternativamente, passe `--
 
 ### Verificações locais de infraestrutura
 
-As verificações locais de infraestrutura ficam em [`tests/ci-contract.sh`](../tests/ci-contract.sh), com fixtures JSON e executáveis Bash para as APIs e downloads. Execute `bash tests/ci-contract.sh` com `yq` v4 disponível. Elas não fazem parte do workflow. O [registro de validação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md) distingue simulações locais, execução real do compilador e pendências de produção.
+As verificações locais de infraestrutura ficam em [`tests/ci-contract.sh`](../tests/ci-contract.sh), com fixtures JSON e executáveis Bash para as APIs e downloads. Execute `bash tests/ci-contract.sh` com `yq` v4 e ripgrep (`rg`) disponíveis. Elas não fazem parte do workflow. O [registro de validação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md) distingue simulações locais, execução real do compilador e pendências de produção.
 
 O aceite de uma revisão publicada precisa identificar a execução, o SHA e o navegador, e verificar carregamento, módulos/runtimes, sprites, início, movimento, pausa/continuação e retorno. Registre automação e aceite manual separadamente, na descrição do pull request. Os resultados anteriores listados abaixo pertencem às revisões indicadas e não validam automaticamente uma publicação posterior.
 

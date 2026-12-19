@@ -8,7 +8,7 @@ Desde o PR #47, [`kof-mut.json`](../kof-mut.json) tem `"fastJvmCommands": true`:
 
 ## Ambiente
 
-Linux, `nproc` 32. Confira as ferramentas ativas com `kof version` e com o `image.json` ao lado de `readlink -f "$(command -v kof-mut)"`; antes e depois, `python3 scripts/kof-sensors/verify-kofmut ~/projects/kof-mut <diretório>` saiu com 0, então a imagem instalada era a da `main` do KofMut. Carga de 1 minuto (`uptime`) antes de cada rodada: F 1,67; A 3,41, depois de esperar baixar dos 7,49 deixados por F.
+Linux, `nproc` 32. Confira as ferramentas ativas com `kof version` e com o `image.json` ao lado de `readlink -f "$(command -v kof-mut)"`; antes e depois, `scripts/kof-sensors/verify-kofmut ~/projects/kof-mut <diretório>` saiu com 0, então a imagem instalada era a da `main` do KofMut. Carga de 1 minuto (`uptime`) antes de cada rodada: F 1,67; A 3,41, depois de esperar baixar dos 7,49 deixados por F.
 
 ## Como foi medido
 

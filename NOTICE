@@ -82,7 +82,7 @@ stop-continuation.mjs, with dirtyPaths in git-changes.mjs and the hook
 section of sensors-doctor.mjs. Adaptations: every script takes a project root
 (--root) and keeps its state in .sensors/ledger/; the edit sensors run the
 Kof lint and duplication sensors and Gitleaks, without automatic formatting;
-the Stop runs the cheap sensors, then kof_project.py check on JVM and JS,
+the Stop runs the cheap sensors, then kof-project.ts check on JVM and JS,
 then kof-tests.mjs on JVM and JS within a 120 s budget, then KofMut mutation
 of the changed production Kof files; the Stop scope and the Stop answer are
 folded into stop-verdict.mjs and stop-response.mjs; the Stop hands a new set

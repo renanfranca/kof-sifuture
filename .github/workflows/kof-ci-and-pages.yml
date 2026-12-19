@@ -118,6 +118,9 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SIFUTURE_SHA"
           bash scripts/kof_ci.sh install "$RUNNER_TEMP/kof-bundle" "$RUNNER_TEMP/kof-install" "$SIFUTURE_SHA"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
       - name: Build in a fresh empty directory
         id: build
         env:
@@ -126,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           output=$(mktemp -d "$RUNNER_TEMP/sifuture-pages.XXXXXX")
-          python3 scripts/kof_project.py build --output "$output" 2>&1 | tee "$RUNNER_TEMP/kof-build.log"
+          node scripts/kof-project.ts build --output "$output" 2>&1 | tee "$RUNNER_TEMP/kof-build.log"
           {
             echo "path=$output"
             echo "name=$PAGES_NAME"

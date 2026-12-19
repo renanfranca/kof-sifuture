@@ -26,7 +26,9 @@ test('sensors doctor lists every tool with its version and path, and says it is 
 
   assert.equal(report.code, 0, report.out + report.err);
   assert.match(report.out, /^SENSORS DOCTOR\n/);
-  for (const tool of ['kof', 'kof-mut', 'node', 'mvn', 'java', 'gitleaks', 'python3']) {
+  const tools = report.out.match(/\n {2}Tools\n((?: {4}.+\n)+)/)[1].trimEnd().split('\n').map((line) => line.trim().split(/ +/)[0]);
+  assert.deepEqual(tools, ['kof', 'kof-mut', 'node', 'mvn', 'java', 'gitleaks']);
+  for (const tool of tools) {
     assert.match(report.out, new RegExp(`\\n {4}${tool} +\\S.* +/\\S+ +ok\\n`), tool);
   }
   assert.match(report.out, /\n {4}kof +kof \d+\.\d+\.\d+/);

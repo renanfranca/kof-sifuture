@@ -179,8 +179,8 @@ As colisões conservam a ordem nave → laser → blaster → especial, com prê
 meteoros horizontais atingidos continuam avançando uma unidade por passo
 durante três quadros de dois passos. Consulte a ordem em
 [Game.step](../src/main/kof/sifuture/game/Game.kf#L285) e os percursos
-[browser_meteor.py](../tests/browser_meteor.py) e
-[browser_stage.py](../tests/browser_stage.py).
+[browser-meteor.ts](../test/journeys/browser-meteor.ts) e
+[browser-stage.ts](../test/journeys/browser-stage.ts).
 
 Os verticais reiniciam entre −153 e 0 na criação ou após impacto; depois de
 sair pelo fundo, usam a faixa histórica de −171 até 0, mantendo a espera pelo
@@ -213,7 +213,7 @@ reward(): Int {
 ```
 
 O primeiro limite que aceita o contador determina o prêmio. Portanto, 30 dá
-600 e 31 passa à faixa de 300. [browser_subchief.py](../tests/browser_subchief.py)
+600 e 31 passa à faixa de 300. [browser-subchief.ts](../test/journeys/browser-subchief.ts)
 verifica encontro, tiros, especial, explosão, pausa, retomada e nova partida
 com modelo, desenho e controles reais em 320/1200 pixels.
 
@@ -244,7 +244,7 @@ reward(): Int {
 ```
 
 Os limites escolhem a recompensa uma vez no golpe fatal;
-[browser_boss.py](../tests/browser_boss.py) verifica entrada, fases, tiros,
+[browser-boss.ts](../test/journeys/browser-boss.ts) verifica entrada, fases, tiros,
 contatos, indicadores, explosão, pausa, redesenhos, encerramento e repetição com
 a mesma semente em 320/1200 pixels. Os quatorze assets adicionados nesse ciclo
 são cópias byte a byte dos históricos, conforme o

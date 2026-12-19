@@ -12,9 +12,10 @@ temporária das fontes. Execute as receitas na raiz do checkout de SiFuture.
 
 ## Requisitos
 
-Use Python 3 e uma instalação de Kof acessível no `PATH`. Confirme:
+Use Node 24 e uma instalação de Kof acessível no `PATH`. Confirme:
 
 ```bash
+node --version
 kof version
 ```
 
@@ -32,11 +33,11 @@ distribuição de uma execução do CI, use a [receita de reprodução](ci-e-pub
 ## Compilador escolhido
 
 `--kof CAMINHO` prevalece sobre a variável `KOF`; depois vem `kof` do `PATH`.
-O [script canônico](../scripts/kof_project.py#L30) expressa a ordem:
+O [script canônico](../scripts/kof-project.ts#L155) expressa a ordem;
+o nome simples `kof` é resolvido no `PATH` quando o comando roda:
 
-```python
-def kof_executable(override=None):
-    return override or os.environ.get("KOF") or shutil.which("kof") or "kof"
+```ts
+const kofExecutable = (override?: string): string => override || process.env.KOF || 'kof';
 ```
 
 O primeiro valor disponível ganha. Passe `--kof /caminho/para/kof` a `build`
@@ -48,13 +49,14 @@ por um procedimento anterior, execute `unset KOF` para voltar ao `PATH`.
 `build --output` recebe o diretório da página pronta:
 
 ```bash
-python3 scripts/kof_project.py build --output /tmp/sifuture-game
-python3 -m http.server 8766 --directory /tmp/sifuture-game
+node scripts/kof-project.ts build --output /tmp/sifuture-game
+node scripts/serve-build.ts /tmp/sifuture-game
 ```
 
 Depois do build sem erro, visite `http://127.0.0.1:8766/`. O servidor HTTP é
 necessário porque a página carrega módulos JS e sprites de `assets/`.
-Encerre-o com `Ctrl+C`. Use o [percurso de jogo](jogar.pt_BR.md#começar-uma-partida)
+Encerre-o com `Ctrl+C`. O `serve-build.ts` escuta somente em `127.0.0.1`;
+`--port PORT` escolhe outra porta. Use o [percurso de jogo](jogar.pt_BR.md#começar-uma-partida)
 para verificar abertura, movimento, pausa e retorno.
 
 O [Learn Kof JS](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/learn/37-kofjs.md#L54)
@@ -109,11 +111,11 @@ ensina:
 
 ## Sensores de qualidade
 
-Rode `npm install` uma vez depois de clonar. Ele instala o husky, a única
-dependência npm, que configura o hook de pre-commit; o
+Rode `npm install` uma vez depois de clonar. Ele instala as dependências
+de desenvolvimento, entre elas o husky, que configura o hook de pre-commit; o
 `npm run sensors:doctor` mostra se ele está instalado. `npm run check` é a
-verificação local: segredos, check de tipos JVM e JS, testes Python, testes
-Kof em JVM e JS, os sensores baratos de Kof, links da documentação e mutação
+verificação local: segredos, check de tipos do TypeScript, check de tipos JVM e JS,
+testes das ferramentas em TypeScript, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação e mutação
 dos arquivos `.kf` de produção alterados em relação à `main`. Ele para na
 primeira falha, então a mutação nunca roda com testes vermelhos.
 `npm run check:task` acrescenta as sete jornadas de navegador.
@@ -245,8 +247,8 @@ Limites conhecidos:
 Execute o check JSON e a suíte completa nos dois alvos do projeto:
 
 ```bash
-python3 scripts/kof_project.py check --target jvm --json --kof kof
-python3 scripts/kof_project.py check --target js --json --kof kof
+node scripts/kof-project.ts check --target jvm --json --kof kof
+node scripts/kof-project.ts check --target js --json --kof kof
 node scripts/kof-tests.mjs --target jvm
 node scripts/kof-tests.mjs --target js
 ```
@@ -286,7 +288,7 @@ stdout, stderr e o código nativo do processo em `<run_id>.exit` sob
 `run_id` no shell interativo para a inspeção posterior:
 
 ```bash
-if run_id=$(python3 -c 'import uuid; print(uuid.uuid4())'); then
+if run_id=$(node -e 'console.log(crypto.randomUUID())'); then
   (
     mkdir -p .agent/tmp/kof-mut-runs .agent/tmp/kof-mut-reports || exit 2
     exec 3> ".agent/tmp/kof-mut-runs/$run_id.stdout" || exit 2
@@ -321,7 +323,7 @@ resultado do KofMut; ele não substitui conferir o `$?` final da receita.
 
 Leia somente o caminho de relatório anunciado pela linha `reportPath=` desta
 chamada. Decodifique o valor como JSON (ele é uma string JSON; não remova as
-aspas manualmente) e então inspecione esse arquivo. Exemplo com Python e `jq`:
+aspas manualmente) e então inspecione esse arquivo. Exemplo com Node e `jq`:
 
 ```bash
 (
@@ -329,7 +331,7 @@ aspas manualmente) e então inspecione esse arquivo. Exemplo com Python e `jq`:
   exit_code=$(cat ".agent/tmp/kof-mut-runs/$run_id.exit") || exit 2
   case "$exit_code" in ''|*[!0-9]*) exit 2 ;; esac
   [ "$exit_code" -le 255 ] || exit 2
-  report_path=$(python3 -c 'import json,sys; lines=[line for line in sys.stdin if line.startswith("reportPath=")]; assert len(lines)==1; path=json.loads(lines[0][len("reportPath="):]); assert isinstance(path,str) and path; print(path)' \
+  report_path=$(node -e 'const lines=require("node:fs").readFileSync(0,"utf8").split("\n").filter((line)=>line.startsWith("reportPath=")); if(lines.length!==1) process.exit(1); const report=JSON.parse(lines[0].slice("reportPath=".length)); if(typeof report!=="string"||!report) process.exit(1); console.log(report)' \
     < ".agent/tmp/kof-mut-runs/$run_id.stdout") || exit 2
   jq -e -s --arg run_id "$run_id" \
     'select(length == 1) | .[0] | select(.runId == $run_id) | {runId, scope, baseline, counts, status}' "$report_path" || exit 2
@@ -403,15 +405,12 @@ fixture é a entrada inteira. A árvore é removida após o
 comando, inclusive em falha. Não é preciso preparar fontes ou assets à mão.
 
 O wrapper verifica `index.html` e `Default.mjs` antes de copiar a saída e os
-assets para `--output`. Em [build](../scripts/kof_project.py#L109):
+assets para `--output`. Em [build](../scripts/kof-project.ts#L202):
 
-```python
-if code:
-    return code
-missing = [item for item in ("index.html", "Default.mjs") if not (web / item).is_file()]
-if missing:
-    raise PreparationError(f"Kof build returned success without required artifacts: {', '.join(missing)}")
-_publish(web, output)
+```ts
+const missing = REQUIRED_ARTIFACTS.filter((name) => !statSync(path.join(web, name), { throwIfNoEntry: false })?.isFile());
+if (missing.length > 0) throw new PreparationError(`Kof build returned success without required artifacts: ${missing.join(', ')}`);
+publish(web, path.resolve(output));
 ```
 
 Essa verificação detecta um retorno zero sem produto de compilação. O
@@ -431,14 +430,16 @@ daquela revisão, não restrições da sintaxe de pacotes.
 
 Se aparecer um erro sobre `TMPDIR` ou `kof.toml` ancestral, escolha um
 diretório temporário fora de qualquer projeto Kof e repita a receita.
-O [script](../scripts/kof_project.py#L34) recusa preparação dentro do projeto
+O [script](../scripts/kof-project.ts#L49) recusa preparação dentro do projeto
 ou sob manifesto ancestral:
 
-```python
-if directory == project or project in directory.parents:
-    raise PreparationError("temporary source is inside the project; set TMPDIR outside the project")
-if any((ancestor / "kof.toml").exists() for ancestor in (directory, *directory.parents)):
-    raise PreparationError("temporary source has an ancestral kof.toml; set TMPDIR outside a Kof project")
+```ts
+if (ancestors(directory).includes(realpathSync(root))) {
+  throw new PreparationError('temporary source is inside the project; set TMPDIR outside the project');
+}
+if (ancestors(directory).some((ancestor) => existsSync(path.join(ancestor, 'kof.toml')))) {
+  throw new PreparationError('temporary source has an ancestral kof.toml; set TMPDIR outside a Kof project');
+}
 ```
 
 Um manifesto encontrado acima da preparação pode mudar a raiz usada para
@@ -614,55 +615,51 @@ sequência. O experimento é uma orientação, sem nova execução atribuída aq
 Uma **fixture** é uma entrada de teste que prepara uma situação determinística
 usando modelo, desenho e controles reais.
 
-Instale as versões fixadas de Playwright e Pillow e o Chromium que vem com
-essa versão do Playwright:
+Instale as dependências npm fixadas, entre elas o Playwright, e o Chromium que
+vem com essa versão do Playwright:
 
 ```bash
-python3 -m pip install --user -r tests/requirements-browser.txt
-python3 -m playwright install chromium
+npm ci
+npx playwright install chromium
 ```
 
-Se o Python do sistema recusar `pip install --user` por ser gerenciado
-externamente (PEP 668), instale num ambiente virtual e ative-o antes de rodar
-as jornadas, ou acrescente `--break-system-packages` sabendo que isso mexe nos
-pacotes do usuário.
-
 Todas as jornadas abrem o navegador pela função `launch` de
-`tests/journey_browser.py`: o Chromium do Playwright, em modo headless, sem
+`test/journeys/journey-browser.ts`: o Chromium do Playwright, em modo headless, sem
 sessão gráfica e sem usar o Chrome do sistema. Ela também fixa a semente:
 cada página recebe a mesma sequência de `crypto.getRandomValues`, de onde o
 `random.int` do Kof tira a semente da partida, então a mesma partida se repete
 em todas as rodadas. Cada versão do Playwright traz
-uma versão própria do Chromium, então fixar o Playwright fixa o navegador.
-Atualizar `tests/requirements-browser.txt` pode mudar o desenho das capturas.
+uma versão própria do Chromium, então fixar o Playwright no `package.json`
+fixa o navegador. Atualizá-lo pode mudar o desenho das capturas.
 
 ```bash
-python3 tests/browser.py
-python3 tests/browser_controls.py
-python3 tests/browser_meteor.py
-python3 tests/browser_weapons.py
-python3 tests/browser_stage.py
-python3 tests/browser_subchief.py
-python3 tests/browser_boss.py
+node test/journeys/browser.ts
+node test/journeys/browser-controls.ts
+node test/journeys/browser-meteor.ts
+node test/journeys/browser-weapons.ts
+node test/journeys/browser-stage.ts
+node test/journeys/browser-subchief.ts
+node test/journeys/browser-boss.ts
 ```
 
 Cada script compila, serve em `127.0.0.1` numa porta livre e limpa navegador,
 servidor e temporários. A aplicação e as fixtures são Kof. JavaScript e CSS da saída são gerados por Kof.
-Playwright envia interações e Pillow confere sprites.
+Playwright envia interações e o pngjs decodifica as capturas e os assets que as
+conferências de sprites comparam.
 
-`python3 tests/browser.py URL` aceita uma aplicação já servida. Os scripts
-que oferecem `--kof CAMINHO` conservam essa opção: `browser.py`,
-`browser_controls.py`, `browser_meteor.py` e `browser_weapons.py`.
+`node test/journeys/browser.ts URL` aceita uma aplicação já servida. As jornadas
+que aceitam `--kof CAMINHO` são `browser.ts`, `browser-controls.ts`,
+`browser-meteor.ts` e `browser-weapons.ts`.
 
 | Percurso | Observações |
 | --- | --- |
-| `browser.py` | Aplicação normal em 320/1200 px: créditos, espera/saída/quadro vazio, entrada no menu, textos, guia fechado/aberto, foco, teclado, clique/toque e pausa; capturas em densidades 1/2. Para derrota, resultado e nova partida usa fixture com três colisões determinísticas. |
-| `browser_controls.py` | Contextos novos com ciclos de 30 ms: posição, sprites, quatro diagonais, opostos, foco, clique/Tab, soltura e identidade do botão/contato. |
-| `browser_meteor.py` | Fixture do modelo real com um passo por clique: posição e quadros do meteoro atingido. |
-| `browser_weapons.py` | Pixels de itens, efeitos, lasers, blaster e nove quadros do especial; vida 4, indicador, pausa, teclas mantidas, recusas, cancelamento e ordens de soltura. Também abre a aplicação normal. |
-| `browser_stage.py` | Trilha, indicadores, sprites, percurso completo, resultado e redesenhos sem avanço. |
-| `browser_subchief.py` | Encontro, tiros, especial, explosão, pausa/retomada e repetição. |
-| `browser_boss.py` | Entrada, níveis, tiros, contatos, explosão, resultado e repetição. |
+| `browser.ts` | Aplicação normal em 320/1200 px: créditos, espera/saída/quadro vazio, entrada no menu, textos, guia fechado/aberto, foco, teclado, clique/toque e pausa; capturas em densidades 1/2. Para derrota, resultado e nova partida usa fixture com três colisões determinísticas. |
+| `browser-controls.ts` | Contextos novos com ciclos de 30 ms: posição, sprites, quatro diagonais, opostos, foco, clique/Tab, soltura e identidade do botão/contato. |
+| `browser-meteor.ts` | Fixture do modelo real com um passo por clique: posição e quadros do meteoro atingido. |
+| `browser-weapons.ts` | Pixels de itens, efeitos, lasers, blaster e nove quadros do especial; vida 4, indicador, pausa, teclas mantidas, recusas, cancelamento e ordens de soltura. Também abre a aplicação normal. |
+| `browser-stage.ts` | Trilha, indicadores, sprites, percurso completo, resultado e redesenhos sem avanço. |
+| `browser-subchief.ts` | Encontro, tiros, especial, explosão, pausa/retomada e repetição. |
+| `browser-boss.ts` | Entrada, níveis, tiros, contatos, explosão, resultado e repetição. |
 
 Esperar uma derrota espontânea não é um critério determinístico: coleta de
 vida e evolução podem prolongar a tentativa. As três colisões preparadas
@@ -679,15 +676,15 @@ logo depois de um evento de teclado pode ainda mostrar o quadro anterior, e um
 botão tocado antes pode manter ou perder a aparência de `:hover` conforme o
 tempo (issue #42).
 
-`scripts/journey_pixels.py` é uma ferramenta manual de diagnóstico, para quando
+`scripts/journey-pixels.ts` é uma ferramenta manual de diagnóstico, para quando
 você quiser procurar diferenças visuais, por exemplo ao atualizar o Kof ou o
 Playwright. Rode uma **rodada** (as sete jornadas, uma depois da outra) por
 pasta de destino nova e compare as rodadas:
 
 ```bash
-python3 scripts/journey_pixels.py capture .agent/tmp/rodadas/a
-python3 scripts/journey_pixels.py capture .agent/tmp/rodadas/b
-python3 scripts/journey_pixels.py compare .agent/tmp/rodadas/a .agent/tmp/rodadas/b
+node scripts/journey-pixels.ts capture .agent/tmp/rodadas/a
+node scripts/journey-pixels.ts capture .agent/tmp/rodadas/b
+node scripts/journey-pixels.ts compare .agent/tmp/rodadas/a .agent/tmp/rodadas/b
 ```
 
 O `capture` grava em `summary.txt` a versão do navegador, o código de saída de
@@ -700,10 +697,11 @@ rodada (`only_some`). Ele sai com código diferente de 0 se houver alguma. Uma d
 para investigar, não uma falha: compare com rodadas do código sem mudança,
 porque algumas capturas variam de uma rodada para outra.
 
-A automação Python pode ser verificada com:
+Os testes das ferramentas em TypeScript verificam o comando do projeto, o
+servidor do build, os lançadores dos sensores e o código de apoio das jornadas:
 
 ```bash
-python3 -m unittest discover -s tests -p 'test_*.py'
+npm run test:tooling
 ```
 
 O contrato local de infraestrutura de publicação fica no

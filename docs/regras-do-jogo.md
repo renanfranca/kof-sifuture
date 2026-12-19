@@ -194,8 +194,8 @@ Collisions keep the order ship → laser → blaster → special attack, with on
 reward per meteor. A laser impact shows `laser03.png` for one logical step;
 hit horizontal meteors continue moving one unit per step for three frames of
 two steps each. See the order in [Game.step](../src/main/kof/sifuture/game/Game.kf#L285)
-and the journeys in [browser_meteor.py](../tests/browser_meteor.py) and
-[browser_stage.py](../tests/browser_stage.py).
+and the journeys in [browser-meteor.ts](../test/journeys/browser-meteor.ts) and
+[browser-stage.ts](../test/journeys/browser-stage.ts).
 
 Vertical meteors reset between −153 and 0 when created or after impact; after
 leaving through the bottom, they use the historical range −171 to 0 and keep
@@ -230,7 +230,7 @@ reward(): Int {
 ```
 
 The first matching limit determines the reward. Thus 30 gives 600, while 31
-moves to the 300 range. [browser_subchief.py](../tests/browser_subchief.py)
+moves to the 300 range. [browser-subchief.ts](../test/journeys/browser-subchief.ts)
 checks the encounter, attacks, special, explosion, pause, resume, and new game
 with the real model, drawing, and controls at 320/1200 pixels.
 
@@ -264,7 +264,7 @@ reward(): Int {
 }
 ```
 
-The thresholds choose one reward on the fatal hit. [browser_boss.py](../tests/browser_boss.py)
+The thresholds choose one reward on the fatal hit. [browser-boss.ts](../test/journeys/browser-boss.ts)
 checks entry, phases, attacks, contacts, indicators, explosion, pause,
 redraws, ending, and repeat play with the same seed at 320/1200 pixels. The
 fourteen assets added in that cycle are byte-for-byte copies of historical

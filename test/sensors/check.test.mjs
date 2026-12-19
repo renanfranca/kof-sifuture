@@ -32,12 +32,6 @@ const toolingTestStub = `import { appendFileSync } from 'node:fs';
 appendFileSync('calls.log', 'tooling tests\\n');
 `;
 
-const unittestStub = `import unittest
-class Stub(unittest.TestCase):
-    def test_logs(self):
-        open('calls.log', 'a').write('unittest\\n')
-`;
-
 const kofMutConfig = { schemaVersion: 1, sourceRoots: ['src/main/kof'], commandTimeoutMs: 30000, budgetMs: 0, maxParallelMutants: 4 };
 
 function aCheckedProject() {
@@ -48,12 +42,11 @@ function aCheckedProject() {
     'scripts/docs-sensor.mjs': nodeStub('docs'),
     'scripts/kof-project.ts': kofProjectStub,
     'scripts/kof-tests.mjs': kofTestsStub,
-    'tests/test_stub.py': unittestStub,
     'node_modules/typescript/bin/tsc': tscStub,
     'test/tooling/stub.test.ts': toolingTestStub,
     'src/main/kof/Game.kf': 'main() {\n}\n',
     'kof-mut.json': JSON.stringify(kofMutConfig),
-    '.gitignore': 'calls.log\nreceived-config.json\n__pycache__/\n',
+    '.gitignore': 'calls.log\nreceived-config.json\n',
   });
   git(root, 'commit', '-q', '-m', 'base');
   return root;
@@ -74,7 +67,6 @@ test('check runs the cheap and expensive steps in order and skips mutation when 
     'tsc -p tsconfig.json',
     'kof-project check --target jvm --json',
     'kof-project check --target js --json',
-    'unittest',
     'tooling tests',
     'kof-tests --target jvm',
     'kof-tests --target js',
@@ -93,7 +85,7 @@ function withFixtures(root, ...names) {
   return root;
 }
 
-test('check type-checks every browser fixture in name order after types:js and before the python tests', () => {
+test('check type-checks every browser fixture in name order after types:js and before the tooling tests', () => {
   const root = withFixtures(aCheckedProject(), 'b.kf', 'a.kf');
 
   const report = runSensorWith(process.env, 'check.mjs', root);
@@ -104,7 +96,7 @@ test('check type-checks every browser fixture in name order after types:js and b
     'kof-project check --target js --json',
     'kof-project check --target js --json --fixture tests/a.kf',
     'kof-project check --target js --json --fixture tests/b.kf',
-    'unittest',
+    'tooling tests',
   ]);
   assert.match(report.out, /\n {2}types:fixtures +PASS\n/);
   assert.match(report.out, /\nCHECK: PASS\n$/);
@@ -118,7 +110,7 @@ test('the first browser fixture that fails type checking stops check and names t
   assert.equal(report.code, 1);
   assert.equal(calls(root).at(-1), 'kof-project check --target js --json --fixture tests/a.kf');
   assert.match(report.out, /\n {2}types:fixtures +FAIL \(tests\/a\.kf: exit 1\)\n/);
-  for (const step of ['python tests', 'tooling tests', 'kof tests:jvm', 'kof tests:js', 'lint:sensor', 'dup:sensor', 'docs:sensor', 'mutation']) {
+  for (const step of ['tooling tests', 'kof tests:jvm', 'kof tests:js', 'lint:sensor', 'dup:sensor', 'docs:sensor', 'mutation']) {
     assert.match(report.out, new RegExp(`\\n  ${step} +NOT RUN \\(an earlier step failed\\)\\n`), step);
   }
   assert.match(report.out, /\nCHECK: FAIL at types:fixtures\n$/);
