@@ -332,12 +332,12 @@ test('an unusable KofMut report on exit 3 fails mutation as unreadable, never as
   }
 });
 
-const browserStub = (name) => `import os, sys\nopen('calls.log', 'a').write('${name}\\n')\nsys.exit(0)\n`;
+const browserStub = (name) => `import { appendFileSync } from 'node:fs';\nappendFileSync('calls.log', '${name}\\n');\n`;
 
 test('check task adds every browser journey after check, and skips them when check fails', () => {
   const root = aCheckedProject();
-  writeInto(root, 'tests/browser.py', browserStub('browser'));
-  writeInto(root, 'tests/browser_meteor.py', browserStub('browser_meteor'));
+  writeInto(root, 'test/journeys/browser.ts', browserStub('browser'));
+  writeInto(root, 'test/journeys/browser-meteor.ts', browserStub('browser-meteor'));
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'journeys');
 
@@ -346,10 +346,10 @@ test('check task adds every browser journey after check, and skips them when che
   const failing = runSensorWith({ ...process.env, FAIL_lint: '1' }, 'check-task.mjs', root);
 
   assert.equal(passing.code, 0, passing.out + passing.err);
-  assert.deepEqual(passingCalls.slice(-5), ['lint', 'dup', 'docs', 'browser', 'browser_meteor']);
+  assert.deepEqual(passingCalls.slice(-5), ['lint', 'dup', 'docs', 'browser', 'browser-meteor']);
   assert.match(passing.out, /\nCHECK:TASK: PASS\n$/);
   assert.equal(failing.code, 1);
-  assert.match(failing.out, /\n {2}browser:browser_meteor +NOT RUN \(an earlier step failed\)\n/);
+  assert.match(failing.out, /\n {2}browser:browser-meteor +NOT RUN \(an earlier step failed\)\n/);
   assert.match(failing.out, /\nCHECK:TASK: FAIL at lint:sensor\n$/);
 });
 
