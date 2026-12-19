@@ -119,7 +119,6 @@ facts, future plans, and hypotheses.
   TypeScript. Node 24 runs the `.ts` files directly, with no build step, and
   `npm run types:tooling` type-checks them.
 - The existing `.mjs` scripts stay as they are.
-- Do not add support code in any other language.
 
 ## Maintainer notes, plans and local evidence
 
