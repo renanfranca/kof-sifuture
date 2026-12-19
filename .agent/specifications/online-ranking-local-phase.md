@@ -1,7 +1,7 @@
 # Online ranking: local phase
 
-- **Status:** Decisions approved by the maintainer. The document MUST be reviewed again after `.agent/specifications/remove-python-tooling.md` is delivered, before any ranking work starts.
-- **Source:** Maintainer requests in conversation, 2026-12-11 and 2026-12-17.
+- **Status:** Decisions approved by the maintainer. Reviewed on 2026-12-19, after the support tooling moved from Python to Node and TypeScript (pull requests #62, #63 and #64).
+- **Source:** Maintainer requests in conversation, 2026-12-11, 2026-12-17 and 2026-12-19.
 
 ## Purpose
 
@@ -36,12 +36,13 @@ This specification stays in the repository until the last of them removes it.
 - The game stays in Kof.
 - The server is a Cloudflare Worker written in TypeScript, in its own directory of this repository with its own `package.json`, `wrangler.toml`, D1 migrations and tests. The game's dependencies do not change.
 - The rule against handwritten JavaScript applies to the game only.
-- Support tooling is Node and TypeScript, as `.agent/specifications/remove-python-tooling.md` establishes.
+- The Worker's code, tests, `tsconfig` and type packages MUST stay in its own directory, outside the `include` of the root `tsconfig.json` (`scripts/**/*.ts` and `test/**/*.ts`, with Node types). The Worker runs in `workerd`, not Node, so it chooses its own TypeScript version and types. `npm run types:tooling` and `npm run test:tooling` do not cover it.
+- The local command and any other support script MUST be TypeScript in `scripts/`, run directly by Node 24 and type-checked by `npm run types:tooling`, as `AGENTS.md` requires. New browser journeys are TypeScript in `test/journeys/`.
 
 Rejected:
 
 - **A Kof server.** `web.app()` cannot run in a Worker: on the JS target it needs a host function that only Kof's own runner provides. Kof's JS output exports nothing, so a Worker can call Kof rules only by appending an export to the generated file by hand.
-- **Python.** The tooling is moving to Node and TypeScript.
+- **Python.** The support tooling no longer uses Python.
 
 ## Feature flag
 
@@ -60,6 +61,8 @@ One `npm run` command MUST:
 - stop both on `Ctrl+C`.
 
 Both MUST listen only on `127.0.0.1`. Game and Worker keep separate addresses, as in production, where the game is on GitHub Pages and the Worker on Cloudflare.
+
+The game is built with `node scripts/kof-project.ts build` and served by the existing `scripts/serve-build.ts`, which already listens on `127.0.0.1:8766`. How the build turns the ranking on is left to the implementation, but the Pages build step in CI MUST NOT turn it on, and the check in acceptance 2 MUST fail if it does.
 
 The local D1 database MUST be kept under `.agent/tmp/`, which Git ignores, and its data MUST survive a restart. Automated tests MUST use isolated storage, never the maintainer's database.
 
@@ -180,7 +183,8 @@ A throwaway browser probe showed that Kof can post an entry, decode the list, an
   - `tsc --noEmit`;
   - its tests with Vitest inside `workerd`, through `@cloudflare/vitest-pool-workers`;
   - StrykerJS mutation testing, with no surviving mutant in the Worker's code.
-- A CI job MUST run the Worker's `tsc` and tests on every pull request. StrykerJS stays out of CI, as KofMut does.
+- The Worker's dependencies are installed by `npm ci` in its own directory.
+- A CI job MUST run the Worker's `tsc` and tests on every pull request, on the same pinned `actions/setup-node` with Node 24 that the other jobs use. StrykerJS stays out of CI, as KofMut does.
 - Not yet verified: whether StrykerJS works with the Vitest pool for `workerd`. Delivery 1 MUST verify it first, and stop and report if it does not.
 
 ## Acceptance
