@@ -301,6 +301,17 @@ test('mutation runs on changed production Kof files and its verdict decides chec
   assert.match(killed.out, /\n {2}mutation +PASS\n/);
 });
 
+test('mutation leaves a deleted production Kof file out of the KofMut scope', () => {
+  const root = aCheckedProject();
+  rmSync(path.join(root, 'src/main/kof/Game.kf'));
+  writeInto(root, 'src/main/kof/New.kf', 'main() {\n    println(1)\n}\n');
+
+  const report = runSensorWith(withScopeEchoingKofMut(root), 'check.mjs', root);
+
+  assert.deepEqual(calls(root).slice(-3), ['kof-mut run', '["src/main/kof/New.kf"]', 'config kof-mut.json']);
+  assert.equal(report.code, 0, report.out + report.err);
+});
+
 const reportingKofMut = `#!/usr/bin/env node
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
