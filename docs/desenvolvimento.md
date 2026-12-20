@@ -164,7 +164,7 @@ dependencies, including husky, which sets up the pre-commit hook; `npm run senso
 whether it is installed. Run `npm ci --prefix ranking-worker` once too: the gate
 checks the [Ranking Worker](#ranking-worker) and fails without its dependencies. `npm run check` is the local gate: secrets, the TypeScript type
 check, JVM and JS type checks, TypeScript tooling tests, the Worker's type check and tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, mutation of the
-production `.kf` files changed against `main`, and mutation of the Worker when its source changed. It stops at the first failure,
+production `.kf` files changed against `main`, and mutation of the Worker when any file under `ranking-worker/` changed, tests included. It stops at the first failure,
 so mutation never runs on a red baseline. `npm run check:task` adds the seven
 browser journeys.
 

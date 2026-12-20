@@ -156,7 +156,7 @@ de desenvolvimento, entre elas o husky, que configura o hook de pre-commit; o
 [Worker do ranking](#worker-do-ranking) e falha sem as dependências dele. `npm run check` é a
 verificação local: segredos, check de tipos do TypeScript, check de tipos JVM e JS,
 testes das ferramentas em TypeScript, check de tipos e testes do Worker, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação, mutação
-dos arquivos `.kf` de produção alterados em relação à `main` e mutação do Worker quando o código dele mudou. Ele para na
+dos arquivos `.kf` de produção alterados em relação à `main` e mutação do Worker quando qualquer arquivo em `ranking-worker/` mudou, inclusive os testes. Ele para na
 primeira falha, então a mutação nunca roda com testes vermelhos.
 `npm run check:task` acrescenta as sete jornadas de navegador.
 

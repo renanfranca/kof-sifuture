@@ -66,9 +66,11 @@ dependencies in `ranking-worker/node_modules`. The gate never installs them;
 without them `worker:types` fails and says what to run:
 `ranking-worker dependencies missing: run npm ci --prefix ranking-worker`.
 `worker:types` and `worker:tests` always run. `worker:mutation` runs StrykerJS on
-all of `ranking-worker/src/` when a file there changed against the base, and
-otherwise prints `SKIP (no Worker source changed against main)`. A surviving
-mutant, or one that no test reaches, fails the check.
+all of `ranking-worker/src/` when any file under `ranking-worker/` changed
+against the base, because a weaker or deleted test, a shared validation case or a
+migration can let a mutant survive too. Files ignored by Git do not count.
+Without a change there it prints `SKIP (no Worker file changed against main)`. A
+surviving mutant, or one that no test reaches, fails the check.
 
 `--since <ref>` changes the base of `lint:sensor`, `dup:sensor` and both mutations
 from `main` to that commit; the type checks and the tests still cover the whole

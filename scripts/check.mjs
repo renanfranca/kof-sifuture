@@ -83,7 +83,7 @@ function mutationStep(root, { since = BASE, mergeHead } = {}) {
 function workerMutationStep(root, { since = BASE, mergeHead } = {}) {
   const changes = changedAgainstBase(root, since, mergeHead);
   if (changes.unavailable) return { state: 'FAIL', detail: changes.unavailable.join(' ') };
-  if (!changes.files.some((file) => file.startsWith(`${WORKER}/src/`))) return { state: 'SKIP', detail: `no Worker source changed against ${comparedWith(since, mergeHead)}` };
+  if (!changes.files.some((file) => file.startsWith(`${WORKER}/`))) return { state: 'SKIP', detail: `no Worker file changed against ${comparedWith(since, mergeHead)}` };
 
   return inWorker(root, 'node', ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run']);
 }

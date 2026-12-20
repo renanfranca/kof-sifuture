@@ -116,18 +116,65 @@ test('a red Worker test run stops check before the Kof tests', () => {
   assert.match(report.out, /\nCHECK: FAIL at worker:tests\n$/);
 });
 
-test('Worker mutation is skipped when no Worker source changed, even if its tests did', () => {
+test('Worker mutation runs when only a Worker test changed', () => {
   const root = aCheckedProject();
   writeInto(root, 'ranking-worker/test/new.test.ts', 'export {};\n');
 
   const report = runSensorWith(process.env, 'check.mjs', root);
 
   assert.equal(report.code, 0, report.out + report.err);
-  assert.ok(!calls(root).some((call) => call.startsWith('worker stryker')));
-  assert.match(report.out, /\n {2}worker:mutation +SKIP \(no Worker source changed against main\)\n/);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+  assert.match(report.out, /\n {2}worker:mutation +PASS\n/);
 });
 
-test('Worker mutation runs last when Worker source changed, and its verdict decides check', () => {
+test('Worker mutation runs when only a Worker test was deleted', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/test/old.test.ts', 'export {};\n');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'worker test');
+  rmSync(path.join(root, 'ranking-worker/test/old.test.ts'));
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+});
+
+test('Worker mutation runs when only a Worker test was moved out of the Worker', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/test/old.test.ts', 'export {};\n');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'worker test');
+  git(root, 'mv', 'ranking-worker/test/old.test.ts', 'old.test.ts');
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+});
+
+test('Worker mutation is skipped when only files outside the Worker changed', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'notes.md', '# Notes\n');
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.ok(!calls(root).some((call) => call.startsWith('worker stryker')));
+  assert.match(report.out, /\n {2}worker:mutation +SKIP \(no Worker file changed against main\)\n/);
+});
+
+test('Worker mutation runs when only the shared validation cases changed', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/validation-cases.json', '[]\n');
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+});
+
+test('Worker mutation runs last when a Worker file changed, and its verdict decides check', () => {
   const root = aCheckedProject();
   writeInto(root, 'ranking-worker/src/index.ts', 'export default { changed: true };\n');
 
@@ -142,7 +189,7 @@ test('Worker mutation runs last when Worker source changed, and its verdict deci
   assert.match(survived.out, /\n {2}worker:mutation +FAIL \(exit 1\)\nCHECK: FAIL at worker:mutation\n$/);
 });
 
-test('check since HEAD mutates the Worker only for source that is not committed yet', () => {
+test('check since HEAD mutates the Worker only for a Worker change that is not committed yet', () => {
   const root = aCheckedProject();
   git(root, 'switch', '-q', '-c', 'feature');
   writeInto(root, 'ranking-worker/src/index.ts', 'export default { changed: true };\n');
@@ -151,7 +198,7 @@ test('check since HEAD mutates the Worker only for source that is not committed 
   const sinceHead = runSensorWith(process.env, 'check.mjs', root, '--since', 'HEAD');
   const againstMain = runSensorWith(process.env, 'check.mjs', root);
 
-  assert.match(sinceHead.out, /\n {2}worker:mutation +SKIP \(no Worker source changed against HEAD\)\n/);
+  assert.match(sinceHead.out, /\n {2}worker:mutation +SKIP \(no Worker file changed against HEAD\)\n/);
   assert.match(againstMain.out, /\n {2}worker:mutation +PASS\n/);
 });
 
