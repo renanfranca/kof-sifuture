@@ -107,16 +107,56 @@ ensina:
 
 > Each test runs **in isolation** (one failing does not interrupt the others).
 
+## Worker do ranking
+
+O servidor do ranking online é um Cloudflare Worker em
+[ranking-worker](../ranking-worker/package.json), escrito em TypeScript, com
+dependências próprias e um banco D1, o SQLite da Cloudflare. Por enquanto ele
+roda só na sua máquina, e o jogo ainda não o usa. Instale as dependências uma vez
+por checkout e inicie-o na raiz do repositório:
+
+```bash
+npm ci --prefix ranking-worker
+npm run ranking:worker
+```
+
+Ele aplica as migrações do banco e escuta em `http://127.0.0.1:8787` até o
+`Ctrl+C`. Em outro terminal, envie uma entrada e leia as dez melhores:
+
+```bash
+curl -X POST --data '{"name":"ANA","score":3300}' http://127.0.0.1:8787/ranking
+curl http://127.0.0.1:8787/ranking
+```
+
+Com o banco vazio, os dois respondem `[{"name":"ANA","score":3300}]`. Uma entrada
+inválida, como uma pontuação 0, recebe 400 e não é gravada. As regras, com o
+resultado esperado de cada caso, estão em
+[validation-cases.json](../ranking-worker/validation-cases.json).
+
+Os dados ficam em `.agent/tmp/ranking-d1/`, fora do Git, e sobrevivem a um
+reinício. Para recomeçar, pare o Worker e apague esse diretório. Os testes usam
+armazenamento próprio e nunca mexem nele.
+
+Para rodar só os testes do Worker, dentro do `workerd` (o runtime que a
+Cloudflare usa), ou só a mutação dele com o StrykerJS:
+
+```bash
+npm --prefix ranking-worker test
+npm --prefix ranking-worker run mutation
+```
+
 <a id="sensores-de-qualidade"></a>
 
 ## Sensores de qualidade
 
 Rode `npm install` uma vez depois de clonar. Ele instala as dependências
 de desenvolvimento, entre elas o husky, que configura o hook de pre-commit; o
-`npm run sensors:doctor` mostra se ele está instalado. `npm run check` é a
+`npm run sensors:doctor` mostra se ele está instalado. Rode também uma vez
+`npm ci --prefix ranking-worker`: a verificação inclui o
+[Worker do ranking](#worker-do-ranking) e falha sem as dependências dele. `npm run check` é a
 verificação local: segredos, check de tipos do TypeScript, check de tipos JVM e JS,
-testes das ferramentas em TypeScript, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação e mutação
-dos arquivos `.kf` de produção alterados em relação à `main`. Ele para na
+testes das ferramentas em TypeScript, check de tipos e testes do Worker, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação, mutação
+dos arquivos `.kf` de produção alterados em relação à `main` e mutação do Worker quando o código dele mudou. Ele para na
 primeira falha, então a mutação nunca roda com testes vermelhos.
 `npm run check:task` acrescenta as sete jornadas de navegador.
 

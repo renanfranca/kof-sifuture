@@ -117,15 +117,54 @@ teaches:
 
 > Each test runs **in isolation** (one failing does not interrupt the others).
 
+## Ranking Worker
+
+The server of the online ranking is a Cloudflare Worker in
+[ranking-worker](../ranking-worker/package.json), written in TypeScript, with its
+own dependencies and a D1 database, Cloudflare's SQLite. It runs only on your
+machine for now, and the game does not use it yet. Install its dependencies once
+per checkout and start it from the repository root:
+
+```bash
+npm ci --prefix ranking-worker
+npm run ranking:worker
+```
+
+It applies the database migrations and listens on `http://127.0.0.1:8787` until
+`Ctrl+C`. In another terminal, send an entry and read the ten best:
+
+```bash
+curl -X POST --data '{"name":"ANA","score":3300}' http://127.0.0.1:8787/ranking
+curl http://127.0.0.1:8787/ranking
+```
+
+Both answer `[{"name":"ANA","score":3300}]` on an empty database. An invalid
+entry, such as a score of 0, answers 400 and is not stored. The rules, with their
+expected outcomes, are in
+[validation-cases.json](../ranking-worker/validation-cases.json).
+
+The data lives in `.agent/tmp/ranking-d1/`, outside Git, and survives a restart.
+To start over, stop the Worker and delete that directory. The tests use their own
+storage and never touch it.
+
+To run only the Worker's tests, inside `workerd` (the runtime Cloudflare uses),
+or only its mutation with StrykerJS:
+
+```bash
+npm --prefix ranking-worker test
+npm --prefix ranking-worker run mutation
+```
+
 <a id="sensores-de-qualidade"></a>
 
 ## Quality sensors
 
 Run `npm install` once after cloning. It installs the development
 dependencies, including husky, which sets up the pre-commit hook; `npm run sensors:doctor` shows
-whether it is installed. `npm run check` is the local gate: secrets, the TypeScript type
-check, JVM and JS type checks, TypeScript tooling tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, and mutation of the
-production `.kf` files changed against `main`. It stops at the first failure,
+whether it is installed. Run `npm ci --prefix ranking-worker` once too: the gate
+checks the [Ranking Worker](#ranking-worker) and fails without its dependencies. `npm run check` is the local gate: secrets, the TypeScript type
+check, JVM and JS type checks, TypeScript tooling tests, the Worker's type check and tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, mutation of the
+production `.kf` files changed against `main`, and mutation of the Worker when its source changed. It stops at the first failure,
 so mutation never runs on a red baseline. `npm run check:task` adds the seven
 browser journeys.
 

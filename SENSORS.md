@@ -10,7 +10,8 @@ parser of the installed distribution through
 Requirements: Linux, Node 24, Java 25, Maven 3.9, Gitleaks 8.30.1, and `kof` and `kof-mut` on `PATH`. Run
 `npm install` once after cloning: it installs the development dependencies,
 husky, which sets up the [pre-commit hook](#pre-commit), and TypeScript with
-the Node types, which check the support code written in TypeScript. `npm run sensors:doctor` shows the versions and
+the Node types, which check the support code written in TypeScript. Run
+`npm ci --prefix ranking-worker` once too, for the Worker steps of `check`. `npm run sensors:doctor` shows the versions and
 paths it finds, and whether the hook is installed; it does not certify quality.
 
 ## Commands
@@ -42,8 +43,9 @@ UNAVAILABLE, never PASS. No suppression comments or baselines exist.
 `check` runs `secret:sensor`, the TypeScript type check (`types:tooling`), the
 JVM and JS type checks, the JS type check of each browser fixture `tests/*.kf`
 as its own entry (`types:fixtures`), the TypeScript tooling
-tests (`tooling tests`), the Kof tests on JVM and JS, `lint:sensor`, `dup:sensor`,
-`docs:sensor` and then mutation. The fixture check exists because the other type
+tests (`tooling tests`), the type check and tests of the Ranking Worker
+(`worker:types`, `worker:tests`), the Kof tests on JVM and JS, `lint:sensor`, `dup:sensor`,
+`docs:sensor`, mutation and then the Worker's mutation (`worker:mutation`). The fixture check exists because the other type
 checks use an entry that imports every production directory, which puts the
 files of one directory in the same unit and hides a missing `import` between
 them, while the browser journeys build from each fixture; it stops at the first failing fixture
@@ -59,7 +61,16 @@ shows how many (`, N discarded`). `incomplete`, `no_scope`, a report that
 contradicts exit 3, one from another run, or one that cannot be read fails the
 check.
 
-`--since <ref>` changes the base of `lint:sensor`, `dup:sensor` and mutation
+The [Ranking Worker](docs/desenvolvimento.md#ranking-worker) has its own
+dependencies in `ranking-worker/node_modules`. The gate never installs them;
+without them `worker:types` fails and says what to run:
+`ranking-worker dependencies missing: run npm ci --prefix ranking-worker`.
+`worker:types` and `worker:tests` always run. `worker:mutation` runs StrykerJS on
+all of `ranking-worker/src/` when a file there changed against the base, and
+otherwise prints `SKIP (no Worker source changed against main)`. A surviving
+mutant, or one that no test reaches, fails the check.
+
+`--since <ref>` changes the base of `lint:sensor`, `dup:sensor` and both mutations
 from `main` to that commit; the type checks and the tests still cover the whole
 project. `npm run check -- --since HEAD` looks only at what is not committed
 yet, and its SKIP lines name that base (`against HEAD`). With a base other
