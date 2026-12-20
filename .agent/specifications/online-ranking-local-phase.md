@@ -181,7 +181,7 @@ A throwaway browser probe showed that Kof can post an entry, decode the list, an
 
 - `npm run check` MUST run, for the Worker:
   - `tsc --noEmit`;
-  - its tests with Vitest inside `workerd`, through `@cloudflare/vitest-pool-workers`;
+  - its tests with Vitest inside `workerd`, through `@cloudflare/vitest-plugin` (Cloudflare renamed its Vitest pool package to this one; the old package is frozen and receives no updates);
   - StrykerJS mutation testing, with no surviving mutant in the Worker's code.
 - The Worker's dependencies are installed by `npm ci` in its own directory.
 - A CI job MUST run the Worker's `tsc` and tests on every pull request, on the same pinned `actions/setup-node` with Node 24 that the other jobs use. StrykerJS stays out of CI, as KofMut does.

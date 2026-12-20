@@ -1,0 +1,13 @@
+name = "kof-sifuture-ranking"
+main = "src/index.ts"
+compatibility_date = "2026-08-15"
+send_metrics = false
+
+[vars]
+GAME_ORIGIN = "http://127.0.0.1:8766"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kof-sifuture-ranking"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

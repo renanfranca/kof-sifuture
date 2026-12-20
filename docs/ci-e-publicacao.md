@@ -37,9 +37,16 @@ tests (js)** checks separately run the full command
 `node scripts/kof-tests.mjs --target ALVO`. The matrix uses
 `fail-fast: false`: failure on one target does not cancel the other, and blocks
 the build and publishing. Recursive discovery includes new nested suites.
-This CI runs only Kof suites, through Node.js 24 installed by
-`actions/setup-node` pinned by SHA. It does not run the tooling
-tests or the browser journeys, and installs neither Playwright nor browsers.
+They run through Node.js 24 installed by `actions/setup-node` pinned by SHA.
+
+The **Ranking Worker** check uses the same pinned Node.js 24. Inside
+`ranking-worker/` it installs the Worker's own dependencies with `npm ci`, checks
+its types and runs its tests inside `workerd`, the runtime Cloudflare uses. It
+needs no Kof distribution and does not block the build or publishing, because the
+published game does not use the Worker. Its mutation runs only in the local gate.
+
+This CI does not run the tooling tests or the browser journeys, and installs
+neither Playwright nor browsers.
 The Pages build uses the same pinned Node.js 24.
 
 JS tests use the embedded engine, according to the [Kof target training](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/reference/targets.md#L135):

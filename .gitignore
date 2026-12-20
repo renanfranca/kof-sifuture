@@ -2,3 +2,5 @@
 .sensors/
 node_modules/
 /.agent/tmp/
+ranking-worker/.wrangler/
+ranking-worker/.stryker-tmp/

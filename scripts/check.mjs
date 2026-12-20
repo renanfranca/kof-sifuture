@@ -2,12 +2,14 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { BASE, changedKofFiles, comparedWith } from './git-changes.mjs';
+import { BASE, changedAgainstBase, changedKofFiles, comparedWith } from './git-changes.mjs';
 import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 
 const command = (name, program, args, env = process.env) => ({ name, run: (root) => spawned(root, program, args, env) });
 const { NODE_TEST_CONTEXT: _parentTestRunner, ...outsideTestRunner } = process.env;
+const WORKER = 'ranking-worker';
+const inWorker = (root, program, args) => spawned(path.join(root, WORKER), program, args);
 const comparisonArguments = ({ since, mergeHead }) => [...(since ? ['--since', since] : []), ...(mergeHead ? ['--merge-head', mergeHead] : [])];
 const scoped = (name, program, args) => ({ name, run: (root, comparison) => spawned(root, program, [...args, ...comparisonArguments(comparison)]) });
 
@@ -18,12 +20,15 @@ export const checkSteps = [
   command('types:js', 'node', ['scripts/kof-project.ts', 'check', '--target', 'js', '--json']),
   { name: 'types:fixtures', run: fixturesStep },
   command('tooling tests', 'node', ['--test', 'test/tooling/*.test.ts'], outsideTestRunner),
+  { name: 'worker:types', run: workerTypesStep },
+  { name: 'worker:tests', run: (root) => inWorker(root, 'node', ['node_modules/vitest/vitest.mjs', 'run']) },
   command('kof tests:jvm', 'node', ['scripts/kof-tests.mjs', '--target', 'jvm']),
   command('kof tests:js', 'node', ['scripts/kof-tests.mjs', '--target', 'js']),
   scoped('lint:sensor', 'node', ['scripts/lint-sensor.mjs']),
   scoped('dup:sensor', 'node', ['scripts/dup-sensor.mjs']),
   command('docs:sensor', 'node', ['scripts/docs-sensor.mjs']),
   { name: 'mutation', run: mutationStep },
+  { name: 'worker:mutation', run: workerMutationStep },
 ];
 
 const SKIPPED = /^SENSOR \S+: SKIP \((.*)\)$/m;
@@ -36,6 +41,12 @@ function spawned(root, program, args, env = process.env) {
 
   const skipped = (result.stdout ?? '').match(SKIPPED);
   return skipped ? { state: 'SKIP', detail: skipped[1] } : { state: 'PASS' };
+}
+
+function workerTypesStep(root) {
+  if (!existsSync(path.join(root, WORKER, 'node_modules'))) return { state: 'FAIL', detail: `${WORKER} dependencies missing: run npm ci --prefix ${WORKER}` };
+
+  return spawned(root, 'node', [`${WORKER}/node_modules/typescript/bin/tsc`, '--noEmit', '-p', `${WORKER}/tsconfig.json`]);
 }
 
 function browserFixtures(root) {
@@ -67,6 +78,14 @@ function mutationStep(root, { since = BASE, mergeHead } = {}) {
     return { state: 'FAIL', detail: `scope-too-large: ${scope.length} production Kof files changed since ${since}, more than ${MOST_FILES}; split this commit` };
   }
   return mutate(root, scope, COMMIT_LIMITS);
+}
+
+function workerMutationStep(root, { since = BASE, mergeHead } = {}) {
+  const changes = changedAgainstBase(root, since, mergeHead);
+  if (changes.unavailable) return { state: 'FAIL', detail: changes.unavailable.join(' ') };
+  if (!changes.files.some((file) => file.startsWith(`${WORKER}/`))) return { state: 'SKIP', detail: `no Worker file changed against ${comparedWith(since, mergeHead)}` };
+
+  return inWorker(root, 'node', ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run']);
 }
 
 export function runSteps(root, steps, comparison = {}) {

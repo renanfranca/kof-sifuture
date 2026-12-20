@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -32,6 +32,13 @@ const toolingTestStub = `import { appendFileSync } from 'node:fs';
 appendFileSync('calls.log', 'tooling tests\\n');
 `;
 
+const workerToolStub = (name) => `import { appendFileSync } from 'node:fs';
+import path from 'node:path';
+const inWorker = path.basename(process.cwd()) === 'ranking-worker';
+appendFileSync(inWorker ? '../calls.log' : 'calls.log', ['worker ${name}', inWorker ? 'in ranking-worker' : 'in root', ...process.argv.slice(2)].join(' ') + '\\n');
+process.exitCode = Number(process.env.FAIL_worker_${name} ?? 0);
+`;
+
 const kofMutConfig = { schemaVersion: 1, sourceRoots: ['src/main/kof'], commandTimeoutMs: 30000, budgetMs: 0, maxParallelMutants: 4 };
 
 function aCheckedProject() {
@@ -44,6 +51,11 @@ function aCheckedProject() {
     'scripts/kof-tests.mjs': kofTestsStub,
     'node_modules/typescript/bin/tsc': tscStub,
     'test/tooling/stub.test.ts': toolingTestStub,
+    'ranking-worker/package.json': '{"type":"module"}',
+    'ranking-worker/src/index.ts': 'export default {};\n',
+    'ranking-worker/node_modules/typescript/bin/tsc': workerToolStub('tsc'),
+    'ranking-worker/node_modules/vitest/vitest.mjs': workerToolStub('vitest'),
+    'ranking-worker/node_modules/@stryker-mutator/core/bin/stryker.js': workerToolStub('stryker'),
     'src/main/kof/Game.kf': 'main() {\n}\n',
     'kof-mut.json': JSON.stringify(kofMutConfig),
     '.gitignore': 'calls.log\nreceived-config.json\n',
@@ -68,6 +80,8 @@ test('check runs the cheap and expensive steps in order and skips mutation when 
     'kof-project check --target jvm --json',
     'kof-project check --target js --json',
     'tooling tests',
+    'worker tsc in root --noEmit -p ranking-worker/tsconfig.json',
+    'worker vitest in ranking-worker run',
     'kof-tests --target jvm',
     'kof-tests --target js',
     'lint',
@@ -76,6 +90,116 @@ test('check runs the cheap and expensive steps in order and skips mutation when 
   ]);
   assert.match(report.out, /\n {2}mutation +SKIP \(no production Kof file changed against main\)\n/);
   assert.match(report.out, /\nCHECK: PASS\n$/);
+});
+
+test('check without the Worker dependencies stops at the Worker type check and says how to install them', () => {
+  const root = aCheckedProject();
+  rmSync(path.join(root, 'ranking-worker/node_modules'), { recursive: true });
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 1);
+  assert.equal(calls(root).at(-1), 'tooling tests');
+  assert.match(report.out, /\n {2}worker:types +FAIL \(ranking-worker dependencies missing: run npm ci --prefix ranking-worker\)\n/);
+  assert.match(report.out, /\n {2}worker:tests +NOT RUN \(an earlier step failed\)\n/);
+  assert.match(report.out, /\nCHECK: FAIL at worker:types\n$/);
+});
+
+test('a red Worker test run stops check before the Kof tests', () => {
+  const root = aCheckedProject();
+
+  const report = runSensorWith({ ...process.env, FAIL_worker_vitest: '1' }, 'check.mjs', root);
+
+  assert.equal(report.code, 1);
+  assert.equal(calls(root).at(-1), 'worker vitest in ranking-worker run');
+  assert.match(report.out, /\n {2}kof tests:jvm +NOT RUN \(an earlier step failed\)\n/);
+  assert.match(report.out, /\nCHECK: FAIL at worker:tests\n$/);
+});
+
+test('Worker mutation runs when only a Worker test changed', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/test/new.test.ts', 'export {};\n');
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+  assert.match(report.out, /\n {2}worker:mutation +PASS\n/);
+});
+
+test('Worker mutation runs when only a Worker test was deleted', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/test/old.test.ts', 'export {};\n');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'worker test');
+  rmSync(path.join(root, 'ranking-worker/test/old.test.ts'));
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+});
+
+test('Worker mutation runs when only a Worker test was moved out of the Worker', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/test/old.test.ts', 'export {};\n');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'worker test');
+  git(root, 'mv', 'ranking-worker/test/old.test.ts', 'old.test.ts');
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+});
+
+test('Worker mutation is skipped when only files outside the Worker changed', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'notes.md', '# Notes\n');
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.ok(!calls(root).some((call) => call.startsWith('worker stryker')));
+  assert.match(report.out, /\n {2}worker:mutation +SKIP \(no Worker file changed against main\)\n/);
+});
+
+test('Worker mutation runs when only the shared validation cases changed', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/validation-cases.json', '[]\n');
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.equal(calls(root).at(-1), 'worker stryker in ranking-worker run');
+});
+
+test('Worker mutation runs last when a Worker file changed, and its verdict decides check', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'ranking-worker/src/index.ts', 'export default { changed: true };\n');
+
+  const killed = runSensorWith(process.env, 'check.mjs', root);
+  const killedCalls = calls(root);
+  const survived = runSensorWith({ ...process.env, FAIL_worker_stryker: '1' }, 'check.mjs', root);
+
+  assert.equal(killed.code, 0, killed.out + killed.err);
+  assert.deepEqual(killedCalls.slice(-2), ['docs', 'worker stryker in ranking-worker run']);
+  assert.match(killed.out, /\n {2}mutation +SKIP [^\n]+\n {2}worker:mutation +PASS\nCHECK: PASS\n$/);
+  assert.equal(survived.code, 1);
+  assert.match(survived.out, /\n {2}worker:mutation +FAIL \(exit 1\)\nCHECK: FAIL at worker:mutation\n$/);
+});
+
+test('check since HEAD mutates the Worker only for a Worker change that is not committed yet', () => {
+  const root = aCheckedProject();
+  git(root, 'switch', '-q', '-c', 'feature');
+  writeInto(root, 'ranking-worker/src/index.ts', 'export default { changed: true };\n');
+  git(root, 'commit', '-q', '-am', 'worker change');
+
+  const sinceHead = runSensorWith(process.env, 'check.mjs', root, '--since', 'HEAD');
+  const againstMain = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.match(sinceHead.out, /\n {2}worker:mutation +SKIP \(no Worker file changed against HEAD\)\n/);
+  assert.match(againstMain.out, /\n {2}worker:mutation +PASS\n/);
 });
 
 function withFixtures(root, ...names) {
@@ -175,6 +299,17 @@ test('mutation runs on changed production Kof files and its verdict decides chec
   assert.match(survived.out, /\n {2}mutation +FAIL \(KofMut exit 1: at least one mutant survived\)\n/);
   assert.equal(killed.code, 0, killed.out);
   assert.match(killed.out, /\n {2}mutation +PASS\n/);
+});
+
+test('mutation leaves a deleted production Kof file out of the KofMut scope', () => {
+  const root = aCheckedProject();
+  rmSync(path.join(root, 'src/main/kof/Game.kf'));
+  writeInto(root, 'src/main/kof/New.kf', 'main() {\n    println(1)\n}\n');
+
+  const report = runSensorWith(withScopeEchoingKofMut(root), 'check.mjs', root);
+
+  assert.deepEqual(calls(root).slice(-3), ['kof-mut run', '["src/main/kof/New.kf"]', 'config kof-mut.json']);
+  assert.equal(report.code, 0, report.out + report.err);
 });
 
 const reportingKofMut = `#!/usr/bin/env node

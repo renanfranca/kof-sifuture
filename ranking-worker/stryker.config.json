@@ -1,0 +1,9 @@
+{
+  "testRunner": "vitest",
+  "vitest": { "related": false },
+  "mutate": ["src/**/*.ts"],
+  "concurrency": 4,
+  "thresholds": { "high": 100, "low": 100, "break": 100 },
+  "reporters": ["clear-text"],
+  "tempDirName": ".stryker-tmp"
+}
