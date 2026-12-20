@@ -9,12 +9,12 @@
     "mutation": "stryker run"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "0.23.0",
-    "@cloudflare/workers-types": "5.20260815.1",
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/workers-types": "5.20261201.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "typescript": "6.0.3",
     "vitest": "4.1.12",
-    "wrangler": "4.124.0"
+    "wrangler": "4.171.0"
   }
 }
