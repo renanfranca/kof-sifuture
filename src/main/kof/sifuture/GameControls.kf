@@ -5,7 +5,7 @@ import sifuture.ControlStyles
 import sifuture.ControlsGuide
 import sifuture.DirectionPad
 import sifuture.MenuChoice
-import sifuture.MenuOption
+import sifuture.MenuOptions
 import sifuture.RankingControls
 import sifuture.SpecialButton
 import sifuture.game.*
@@ -17,7 +17,7 @@ class GameControls {
     ControlKeys keys
     ControlStyles styles = ControlStyles()
     ControlsGuide guide = ControlsGuide()
-    List<MenuOption> options = listOf<MenuOption>()
+    MenuOptions options
     Button overlay
     Button action
     SpecialButton special
@@ -70,16 +70,7 @@ class GameControls {
         controlsHeading.setStyle(styles.hidden)
         surface.bind(controlsHeading)
         surface.bind(overlay)
-        menuOptions()
-    }
-
-    private menuOptions() {
-        var choices = keys.choices
-        options.add(MenuOption(this, choices[0], Style("position: absolute; left: 48; top: 120; width: 128; height: 19; padding: 0; pointer-events: none")))
-        options.add(MenuOption(this, choices[1], Style("position: absolute; left: 48; top: 139; width: 128; height: 19; padding: 0; pointer-events: none")))
-        options.add(MenuOption(this, choices[2], Style("position: absolute; left: 48; top: 80; width: 128; height: 19; padding: 0; pointer-events: none")))
-        options.add(MenuOption(this, choices[3], Style("position: absolute; left: 48; top: 99; width: 128; height: 19; padding: 0; pointer-events: none")))
-        options.add(MenuOption(this, choices[4], Style("position: absolute; left: 48; top: 118; width: 128; height: 19; padding: 0; pointer-events: none")))
+        options = MenuOptions(this)
     }
 
     private overlayButton() {
@@ -113,7 +104,7 @@ class GameControls {
     update() {
         special.show()
         pad.lock(keys)
-        for (var option in options) { option.show(keys, styles) }
+        options.show(keys, styles)
         action.setStyle(if (keys.actionFocused) styles.focusedAction else styles.action)
         updateSurfaceFocus()
         var credits = keys.creditsLayout()
