@@ -1,5 +1,6 @@
 package sifuture
 import sifuture.ControlKeys
+import sifuture.RankingSendKeys
 import sifuture.ControlsGuide
 import sifuture.GuideDisclosure
 import sifuture.game.Background
@@ -109,6 +110,29 @@ test "releasing enter clears every click discard and refreshes the controls with
 
     assert(!keys.discardEnterClick && keys.discardOptionClick == "" && !keys.guide.discardClick)
     assert(release.update && !release.render && !keys.enterHeld)
+}
+
+test "a held enter permits one ranking send click until release" {
+    var keys = RankingSendKeys()
+    assert(!keys.enterHeld && !keys.clickPending)
+    keys.key(true)
+    var firstClick = keys.click()
+    keys.key(true)
+    var repeatedClick = keys.click()
+    keys.key(false)
+
+    assert(firstClick && !repeatedClick && !keys.enterHeld)
+}
+
+test "an unconsumed held enter release and a pointer click each allow one send" {
+    var keys = RankingSendKeys()
+
+    keys.key(true)
+    keys.key(false)
+    var afterRelease = keys.click()
+    var pointerClick = keys.click()
+
+    assert(afterRelease && pointerClick)
 }
 
 test "space on the main action confirms and its release keeps the click discarded" {
