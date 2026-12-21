@@ -112,9 +112,9 @@ ensina:
 O servidor do ranking online é um Cloudflare Worker em
 [ranking-worker](../ranking-worker/package.json), escrito em TypeScript, com
 dependências próprias e um banco D1, o SQLite da Cloudflare. Por enquanto ele
-roda só na sua máquina. O jogo local pode mostrar as dez melhores pontuações na
-tela de resultado. Instale as dependências do Worker uma vez por checkout. Para
-iniciar o jogo e o Worker juntos:
+roda só na sua máquina. O jogo local pode enviar a pontuação da partida e mostrar
+as dez melhores atualizadas na tela de resultado. Instale as dependências do
+Worker uma vez por checkout. Para iniciar o jogo e o Worker juntos:
 
 ```bash
 npm ci --prefix ranking-worker
@@ -142,7 +142,8 @@ curl http://127.0.0.1:8787/ranking
 Com o banco vazio, os dois respondem `[{"name":"ANA","score":3300}]`. Uma entrada
 inválida, como uma pontuação 0, recebe 400 e não é gravada. As regras, com o
 resultado esperado de cada caso, estão em
-[validation-cases.json](../ranking-worker/validation-cases.json).
+[validation-cases.json](../ranking-worker/validation-cases.json), que os testes
+Kof também leem para verificar a regra de entrada do jogo.
 
 Os dados ficam em `.agent/tmp/ranking-d1/`, fora do Git, e sobrevivem a um
 reinício. Para recomeçar, pare o Worker e apague esse diretório. Os testes usam

@@ -1,0 +1,75 @@
+package sifuture
+
+import sifuture.GameControls
+import sifuture.RankingEntry
+import sifuture.RankingFormState
+import sifuture.RankingModel
+import sifuture.RankingSendKeys
+import sifuture.RankingSetting
+import kof.ui.*
+
+class RankingFormView {
+    GameControls controls
+    RankingModel model
+    RankingFormState presentation = RankingFormState()
+    RankingSendKeys sendKeys = RankingSendKeys()
+    ControlStyles styles = ControlStyles()
+    Input nameField = Input("")
+    Button sendButton
+    Label message = Label("")
+    Column root
+
+    public constructor(GameControls controls, RankingModel model) {
+        this.controls = controls
+        this.model = model
+        nameField.setId("ranking-name")
+        nameField.setPlaceholder("Seu nome")
+        nameField.setStyle(styles.rankingName)
+        nameField.on("input", (e: Event) -> { this.model.updateName(e.value()) })
+        sendButton = Button("Enviar pontuação", () -> {
+            if (this.sendKeys.click()) {
+                this.model.submit(this.model.name)
+                this.controls.update()
+            }
+        })
+        sendButton.setId("ranking-send")
+        sendButton.setStyle(styles.rankingSend)
+        message.setId("ranking-message")
+        message.setStyle(styles.hidden)
+        root = Column(listOf(nameField, sendButton, message))
+        root.setId("ranking-form")
+        root.setStyle(styles.hidden)
+    }
+
+    keyDown(String target) { sendKeys.keyDown(target) }
+
+    keyUp(String target) { sendKeys.keyUp(target) }
+
+    update() {
+        nameField.text = presentation.nameText(model.requestNumber, model.name, nameField.text)
+        nameField.setStyle(if (model.formShown) styles.rankingName else styles.hidden)
+        sendButton.setStyle(if (model.formShown) styles.rankingSend else styles.hidden)
+        message.text = model.message
+        message.setStyle(if (presentation.messageVisible(model.message)) styles.rankingMessage else styles.hidden)
+        root.setStyle(if (presentation.rootVisible(model.formShown, model.message)) styles.rankingForm else styles.hidden)
+        if (model.sendRequested) { send(model.takeSendRequest()) }
+    }
+
+    private send(Int request) {
+        var entry = RankingEntry()
+        entry.name = model.submittedName
+        entry.score = model.submittedScore
+        var body = json.encode(entry)
+        spawn {
+            try {
+                var handle = spawn http.post(RankingSetting.ADDRESS, body)
+                var response = await handle
+                if (model.sendLoaded(request, response)) { controls.action.focus() }
+                controls.update()
+            } catch (String error) {
+                model.sendFailed(request)
+                controls.update()
+            }
+        }
+    }
+}

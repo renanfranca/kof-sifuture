@@ -4,6 +4,14 @@ class RankingSendKeys {
     Bool enterHeld = false
     Bool clickPending
 
+    keyDown(String target) {
+        if (target == "ranking-send") { key(true) }
+    }
+
+    keyUp(String target) {
+        if (target == "ranking-send") { key(false) }
+    }
+
     key(Bool pressed) {
         if (pressed) {
             if (!enterHeld) { clickPending = true }

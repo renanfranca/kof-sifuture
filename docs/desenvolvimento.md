@@ -122,9 +122,9 @@ teaches:
 The server of the online ranking is a Cloudflare Worker in
 [ranking-worker](../ranking-worker/package.json), written in TypeScript, with its
 own dependencies and a D1 database, Cloudflare's SQLite. It runs only on your
-machine for now. The local game can display its current top ten on the result
-screen. Install the Worker dependencies once per checkout. To run both game and
-Worker together:
+machine for now. The local game can send a completed match score and display
+the updated top ten on the result screen. Install the Worker dependencies once
+per checkout. To run both game and Worker together:
 
 ```bash
 npm ci --prefix ranking-worker
@@ -152,7 +152,8 @@ curl http://127.0.0.1:8787/ranking
 Both answer `[{"name":"ANA","score":3300}]` on an empty database. An invalid
 entry, such as a score of 0, answers 400 and is not stored. The rules, with their
 expected outcomes, are in
-[validation-cases.json](../ranking-worker/validation-cases.json).
+[validation-cases.json](../ranking-worker/validation-cases.json), which the Kof
+tests also read to check the game's entry rule.
 
 The data lives in `.agent/tmp/ranking-d1/`, outside Git, and survives a restart.
 To start over, stop the Worker and delete that directory. The tests use their own

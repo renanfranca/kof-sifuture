@@ -37,6 +37,11 @@ async function waitFor(page: Page, selector: string, value: string): Promise<voi
   assert.equal(await page.locator(selector).innerText().then((text) => text.includes(value)), true);
 }
 
+async function finishResult(page: Page, score = 3300): Promise<void> {
+  await exactButton(page, `Result ${score}`).click();
+  await exactButton(page, 'Concluir contagem').click();
+}
+
 let browser: Awaited<ReturnType<typeof launch>> | undefined;
 
 async function run(): Promise<void> {
@@ -59,9 +64,255 @@ async function run(): Promise<void> {
       await exactButton(filled, 'Zero result').click();
       await waitFor(filled, '#ranking-list', '1. ANA 3300');
       await waitFor(filled, '#ranking-list', '2. BIA 10');
+      assert.equal(await filled.locator('#ranking-name:visible, #ranking-send:visible, #ranking-message:visible').count(), 0);
       await advance(filled, 5);
       assert.equal(loaded.count(), 1);
       await filled.close();
+
+      const sent = await opened(url);
+      let posted = "";
+      let requests = 0;
+      await sent.route('http://127.0.0.1:8787/ranking', async (route) => {
+        requests++;
+        if (route.request().method() === 'POST') {
+          posted = route.request().postData() ?? '';
+          await json(route, 200, '[{"name":"ANA","score":3300}]');
+        } else {
+          await json(route, 200, '[]');
+        }
+      });
+      await exactButton(sent, 'Result 3300').click();
+      await exactButton(sent, 'Concluir contagem').click();
+      await sent.locator('#ranking-name').waitFor({ state: 'visible' });
+      await sent.locator('#ranking-name').fill('ANA');
+      await exactButton(sent, 'Enviar pontuação').click();
+      await waitFor(sent, '#ranking-list', '1. ANA 3300');
+      await waitFor(sent, '#ranking-message', 'Pontuação enviada.');
+      assert.equal(posted, '{"name":"ANA","score":3300}');
+      assert.equal(requests, 2);
+      assert.equal(await sent.locator('#ranking-name:visible, #ranking-send:visible').count(), 0);
+      await sent.locator('#game-action').focus();
+      await sent.keyboard.press('Enter');
+      await exactButton(sent, 'Novo Jogo').waitFor({ state: 'visible' });
+      await sent.close();
+
+      const names = await opened(url);
+      let nameRequests = 0;
+      await names.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          nameRequests++;
+          await json(route, 200, '[{"name":"' + (route.request().postDataJSON() as { name: string }).name + '","score":3300}]');
+        } else {
+          await json(route, 200, '[]');
+        }
+      });
+      await finishResult(names);
+      const nameField = names.locator('#ranking-name');
+      await nameField.fill('');
+      await exactButton(names, 'Enviar pontuação').click();
+      await waitFor(names, '#ranking-message', 'Informe um nome de 1 a 8 caracteres.');
+      await nameField.fill('   ');
+      await exactButton(names, 'Enviar pontuação').click();
+      assert.equal(nameRequests, 0);
+      await nameField.fill('ABCDEFGHI');
+      await exactButton(names, 'Enviar pontuação').click();
+      await waitFor(names, '#ranking-message', 'Informe um nome de 1 a 8 caracteres.');
+      assert.equal(nameRequests, 0);
+      await nameField.fill('ABCDEFGH');
+      await advance(names, 4);
+      assert.equal(await nameField.inputValue(), 'ABCDEFGH');
+      await exactButton(names, 'Enviar pontuação').click();
+      await waitFor(names, '#ranking-list', '1. ABCDEFGH 3300');
+      assert.equal(nameRequests, 1);
+      await names.close();
+
+      for (const name of ['José', '<b>X</b']) {
+        const unicode = await opened(url);
+        let sentName = '';
+        await unicode.route('http://127.0.0.1:8787/ranking', async (route) => {
+          if (route.request().method() === 'POST') {
+            sentName = (route.request().postDataJSON() as { name: string }).name;
+            await json(route, 200, JSON.stringify([{ name: sentName, score: 3300 }]));
+          } else {
+            await json(route, 200, '[]');
+          }
+        });
+        await finishResult(unicode);
+        await unicode.locator('#ranking-name').fill(name);
+        await exactButton(unicode, 'Enviar pontuação').click();
+        await waitFor(unicode, '#ranking-message', 'Pontuação enviada.');
+        assert.equal(sentName, name);
+        if (name.startsWith('<')) assert.equal(await unicode.locator('#ranking-list b').count(), 0);
+        await unicode.close();
+      }
+
+      for (const failure of [
+        async (route: Route) => json(route, 500, '{"error":"failed"}'),
+        async (route: Route) => json(route, 400, '{"error":"invalid entry"}'),
+        async (route: Route) => route.abort(),
+      ]) {
+        const retry = await opened(url);
+        let posts = 0;
+        await retry.route('http://127.0.0.1:8787/ranking', async (route) => {
+          if (route.request().method() === 'POST') {
+            posts++;
+            if (posts === 1) await failure(route);
+            else await json(route, 200, '[{"name":"ANA","score":3300}]');
+          } else {
+            await json(route, 200, '[]');
+          }
+        });
+        await finishResult(retry);
+        const input = retry.locator('#ranking-name');
+        await input.fill('ANA');
+        await exactButton(retry, 'Enviar pontuação').click();
+        await waitFor(retry, '#ranking-message', 'Não foi possível enviar. Tente de novo.');
+        assert.equal(await input.inputValue(), 'ANA');
+        await retry.waitForTimeout(20);
+        assert.equal(posts, 1);
+        await exactButton(retry, 'Enviar pontuação').click();
+        await waitFor(retry, '#ranking-message', 'Pontuação enviada.');
+        assert.equal(posts, 2);
+        await retry.close();
+      }
+
+      const failedLoad = await opened(url);
+      let sendAfterLoadFailure = 0;
+      await failedLoad.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          sendAfterLoadFailure++;
+          await json(route, 200, '[{"name":"ANA","score":3300}]');
+        } else {
+          await json(route, 500, '{"error":"failed"}');
+        }
+      });
+      await finishResult(failedLoad);
+      await waitFor(failedLoad, '#ranking-list', FAILURE);
+      assert.equal(await failedLoad.locator('#ranking-name:visible').count(), 1);
+      await failedLoad.locator('#ranking-name').fill('ANA');
+      await exactButton(failedLoad, 'Enviar pontuação').click();
+      await waitFor(failedLoad, '#ranking-message', 'Pontuação enviada.');
+      assert.equal(sendAfterLoadFailure, 1);
+      await failedLoad.close();
+
+      const repeat = await opened(url);
+      let repeatPosts = 0;
+      await repeat.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          repeatPosts++;
+          await json(route, 200, '[{"name":"ANA","score":3300}]');
+        } else {
+          await json(route, 200, '[]');
+        }
+      });
+      await finishResult(repeat);
+      await repeat.locator('#ranking-name').fill('ANA');
+      await repeat.locator('#ranking-send').evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+      await waitFor(repeat, '#ranking-message', 'Pontuação enviada.');
+      assert.equal(repeatPosts, 1);
+      await repeat.close();
+
+      const held = await opened(url);
+      let heldPosts = 0;
+      await held.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          heldPosts++;
+          if (heldPosts === 1) await json(route, 500, '{"error":"failed"}');
+          else await json(route, 200, '[{"name":"ANA","score":3300}]');
+        } else {
+          await json(route, 200, '[]');
+        }
+      });
+      await finishResult(held);
+      await held.locator('#ranking-name').fill('ANA');
+      await held.locator('#ranking-send').focus();
+      await held.keyboard.down('Enter');
+      await waitFor(held, '#ranking-message', 'Não foi possível enviar. Tente de novo.');
+      await held.waitForTimeout(50);
+      assert.equal(heldPosts, 1);
+      await held.keyboard.up('Enter');
+      await held.keyboard.down('Enter');
+      await waitFor(held, '#ranking-message', 'Pontuação enviada.');
+      assert.equal(heldPosts, 2);
+      await held.keyboard.up('Enter');
+      await held.close();
+
+      const delayedLoad = await opened(url);
+      let releaseLoad: (() => Promise<void>) | undefined;
+      await delayedLoad.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          await json(route, 200, '[{"name":"ANA","score":3300}]');
+        } else {
+          await new Promise<void>((resolve) => {
+            releaseLoad = async () => {
+              await json(route, 200, '[{"name":"OLD","score":1}]');
+              resolve();
+            };
+          });
+        }
+      });
+      await finishResult(delayedLoad);
+      await waitFor(delayedLoad, '#ranking-list', 'Carregando...');
+      await delayedLoad.locator('#ranking-name').fill('ANA');
+      await exactButton(delayedLoad, 'Enviar pontuação').click();
+      await waitFor(delayedLoad, '#ranking-message', 'Pontuação enviada.');
+      await releaseLoad!();
+      await delayedLoad.waitForTimeout(20);
+      assert.equal(await delayedLoad.locator('#ranking-list').innerText(), 'Ranking\n1. ANA 3300');
+      await delayedLoad.close();
+
+      const staleSend = await opened(url);
+      let releasePost: (() => Promise<void>) | undefined;
+      await staleSend.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          await new Promise<void>((resolve) => {
+            releasePost = async () => {
+              await json(route, 200, '[{"name":"OLD","score":3300}]');
+              resolve();
+            };
+          });
+        } else {
+          await json(route, 200, '[]');
+        }
+      });
+      await finishResult(staleSend);
+      await staleSend.locator('#ranking-name').fill('ANA');
+      await exactButton(staleSend, 'Enviar pontuação').click();
+      await staleSend.locator('#game-action').focus();
+      await staleSend.keyboard.press('Enter');
+      await exactButton(staleSend, 'Novo Jogo').waitFor({ state: 'visible' });
+      await finishResult(staleSend);
+      await waitFor(staleSend, '#ranking-list', 'Nenhuma pontuação ainda.');
+      assert.equal(await staleSend.locator('#ranking-name').inputValue(), '');
+      assert.equal(await staleSend.locator('#ranking-message').innerText(), '');
+      await releasePost!();
+      await staleSend.waitForTimeout(20);
+      assert.equal(await staleSend.locator('#ranking-list').innerText(), 'Ranking\nNenhuma pontuação ainda.');
+      assert.equal(await staleSend.locator('#ranking-message').innerText(), '');
+      await staleSend.close();
+
+      const keyboard = await opened(url);
+      let keyboardPosts = 0;
+      await keyboard.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') keyboardPosts++;
+        await json(route, 200, '[]');
+      });
+      await finishResult(keyboard);
+      const keyboardName = keyboard.locator('#ranking-name');
+      await keyboardName.fill('ANA');
+      await keyboardName.press('1');
+      await keyboardName.press('Space');
+      await keyboardName.press('Enter');
+      await keyboardName.press('ArrowLeft');
+      await keyboardName.press('ArrowRight');
+      assert.equal(await keyboardName.inputValue(), 'ANA1 ');
+      assert.equal(await keyboard.locator('#ranking-list:visible').count(), 1);
+      assert.equal(await exactButton(keyboard, 'Voltar ao menu').count(), 1);
+      assert.equal(keyboardPosts, 0);
+      await keyboard.locator('#game-action').focus();
+      await keyboard.keyboard.press('Enter');
+      await exactButton(keyboard, 'Novo Jogo').waitFor({ state: 'visible' });
+      await keyboard.close();
 
       const delayed = await opened(url);
       let releaseDelayed: (() => Promise<void>) | undefined;
@@ -135,8 +386,11 @@ async function run(): Promise<void> {
         const layout = await opened(url, width);
         const entries = Array.from({ length: 10 }, (_, index) => ({ name: 'WWWWWWWW', score: 999999 - index }));
         await intercept(layout, (route) => json(route, 200, JSON.stringify(entries)));
-        await exactButton(layout, 'Zero result').click();
+        await finishResult(layout);
         await waitFor(layout, '#ranking-list', '10. WWWWWWWW 999990');
+        await layout.locator('#ranking-name').fill('ABCDEFGHI');
+        await exactButton(layout, 'Enviar pontuação').click();
+        await waitFor(layout, '#ranking-message', 'Informe um nome de 1 a 8 caracteres.');
         const boxes = await layout.evaluate(() => {
           const rect = (selector: string) => {
             const item = document.querySelector(selector)!.getBoundingClientRect();
@@ -146,6 +400,10 @@ async function run(): Promise<void> {
             scroll: document.documentElement.scrollWidth,
             width: innerWidth,
             ranking: rect('#ranking-list'),
+            form: rect('#ranking-form'),
+            name: rect('#ranking-name'),
+            send: rect('#ranking-send'),
+            message: rect('#ranking-message'),
             action: rect('#game-action'),
             canvas: rect('canvas'),
             pad: rect('#game-pad'),
@@ -153,9 +411,14 @@ async function run(): Promise<void> {
           };
         });
         assert.ok(boxes.scroll <= boxes.width, JSON.stringify(boxes));
-        for (const other of [boxes.action, boxes.canvas, boxes.pad, boxes.special]) {
+        for (const other of [boxes.form, boxes.action, boxes.canvas, boxes.pad, boxes.special]) {
           assert.ok(boxes.ranking.bottom <= other.top || other.bottom <= boxes.ranking.top || boxes.ranking.right <= other.left || other.right <= boxes.ranking.left, JSON.stringify(boxes));
         }
+        for (const item of [boxes.name, boxes.send, boxes.message]) {
+          assert.ok(item.left >= 0 && item.right <= boxes.width, JSON.stringify(boxes));
+          assert.ok(boxes.ranking.bottom <= item.top || item.bottom <= boxes.ranking.top || boxes.ranking.right <= item.left || item.right <= boxes.ranking.left, JSON.stringify(boxes));
+        }
+        assert.ok(boxes.name.bottom <= boxes.send.top && boxes.send.bottom <= boxes.message.top, JSON.stringify(boxes));
         await layout.close();
       }
     });
@@ -165,6 +428,7 @@ async function run(): Promise<void> {
       const requests = await intercept(off, (route) => json(route, 200, '[]'));
       await exactButton(off, 'Zero result').click();
       assert.equal(await off.getByText('Ranking', { exact: true }).count(), 0);
+      assert.equal(await off.locator('#ranking-form, #ranking-name, #ranking-send, #ranking-message').count(), 0);
       assert.equal(requests.count(), 0);
       await off.close();
     });

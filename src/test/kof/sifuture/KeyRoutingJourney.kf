@@ -115,11 +115,11 @@ test "releasing enter clears every click discard and refreshes the controls with
 test "a held enter permits one ranking send click until release" {
     var keys = RankingSendKeys()
     assert(!keys.enterHeld && !keys.clickPending)
-    keys.key(true)
+    keys.keyDown("ranking-send")
     var firstClick = keys.click()
-    keys.key(true)
+    keys.keyDown("ranking-send")
     var repeatedClick = keys.click()
-    keys.key(false)
+    keys.keyUp("ranking-send")
 
     assert(firstClick && !repeatedClick && !keys.enterHeld)
 }
@@ -127,8 +127,10 @@ test "a held enter permits one ranking send click until release" {
 test "an unconsumed held enter release and a pointer click each allow one send" {
     var keys = RankingSendKeys()
 
-    keys.key(true)
-    keys.key(false)
+    keys.keyDown("other")
+    assert(!keys.enterHeld)
+    keys.keyDown("ranking-send")
+    keys.keyUp("ranking-send")
     var afterRelease = keys.click()
     var pointerClick = keys.click()
 

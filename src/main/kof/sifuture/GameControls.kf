@@ -29,7 +29,7 @@ class GameControls {
     Column gameColumn
     Row movementControls
     Column root
-    RankingControls ranking = RankingControls()
+    RankingControls ranking
 
     public constructor(Game game, GameView drawing, Canvas canvas) {
         this.game = game
@@ -42,7 +42,7 @@ class GameControls {
         gameColumn.setStyle(styles.gameColumn)
         movementControls = Row(listOf(gameColumn, special.column))
         movementControls.setStyle(styles.movement)
-        actionButton()
+        initializeActions()
         var parts = listOf(movementControls, guide.root, action)
         parts.addAll(ranking.contribution())
         root = Column(parts)
@@ -52,8 +52,8 @@ class GameControls {
     }
 
     private keyboardListeners() {
-        root.on("keydown", (e: Event) -> { this.applyKey(this.keys.keyDown(e.key(), e.target())) })
-        root.on("keyup", (e: Event) -> { this.applyKey(this.keys.keyUp(e.key(), e.target())) })
+        root.on("keydown", (e: Event) -> { this.ranking.keyDown(e.target()); this.applyKey(this.keys.keyDown(e.key(), e.target())) })
+        root.on("keyup", (e: Event) -> { this.ranking.keyUp(e.target()); this.applyKey(this.keys.keyUp(e.key(), e.target())) })
     }
 
     private keyboardSurface(Canvas canvas) {
@@ -88,6 +88,11 @@ class GameControls {
         action.on("pointerdown", (e: Event) -> { this.keys.actionPointerDown() })
         action.on("focus", (e: Event) -> { this.keys.focusAction(); this.action.setStyle(this.styles.focusedAction) })
         action.on("blur", (e: Event) -> { this.keys.blurAction(); this.action.setStyle(this.styles.action) })
+    }
+
+    private initializeActions() {
+        actionButton()
+        ranking = RankingControls(this)
     }
 
     private applyKey(KeyOutcome outcome) {

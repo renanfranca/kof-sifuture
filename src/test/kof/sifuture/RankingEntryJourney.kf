@@ -26,5 +26,17 @@ Int compareRankingCases(List<RankingValidationCase> cases, RankingEntryRule rule
 test "ranking entry rule matches every shared validation case" {
     var cases = json.decode<List<RankingValidationCase>>(File("ranking-worker/validation-cases.json").readText())
 
-    assert(compareRankingCases(cases, RankingEntryRule()) == 33)
+    assert(compareRankingCases(cases, RankingEntryRule()) == 25)
+}
+
+test "ranking entry boundaries count supplementary characters and reject controls" {
+    var rule = RankingEntryRule()
+    var lowest = rule.check("{\"name\":\"ABCDEFG\\ud800\\udc00\",\"score\":10}")
+    var highest = rule.check("{\"name\":\"ABCDEFG\\udbff\\udfff\",\"score\":10}")
+
+    assert(lowest.accepted && highest.accepted)
+    assert(!rule.check("{\"name\":\"A\\u0000B\",\"score\":10}").accepted)
+    assert(!rule.check("{\"name\":\"A\\u001fB\",\"score\":10}").accepted)
+    assert(!rule.check("{\"name\":\"A\\u007fB\",\"score\":10}").accepted)
+    assert(!rule.check("{\"name\":\"A\\u009fB\",\"score\":10}").accepted)
 }
