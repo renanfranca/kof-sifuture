@@ -1,0 +1,21 @@
+package sifuture
+
+import sifuture.RankingFormState
+
+test "a new ranking session resets the name once and preserves edits between sessions" {
+    var state = RankingFormState()
+
+    assert(state.nameText(1, "", "ANA") == "")
+    assert(state.nameText(1, "", "BIA") == "BIA")
+    assert(state.nameText(2, "", "BIA") == "")
+}
+
+test "the ranking message and form are visible only while they contain content" {
+    var state = RankingFormState()
+
+    assert(!state.messageVisible(""))
+    assert(state.messageVisible("Falha"))
+    assert(!state.rootVisible(false, ""))
+    assert(state.rootVisible(true, ""))
+    assert(state.rootVisible(false, "Falha"))
+}
