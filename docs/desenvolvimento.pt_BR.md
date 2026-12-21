@@ -112,16 +112,27 @@ ensina:
 O servidor do ranking online é um Cloudflare Worker em
 [ranking-worker](../ranking-worker/package.json), escrito em TypeScript, com
 dependências próprias e um banco D1, o SQLite da Cloudflare. Por enquanto ele
-roda só na sua máquina, e o jogo ainda não o usa. Instale as dependências uma vez
-por checkout e inicie-o na raiz do repositório:
+roda só na sua máquina. O jogo local pode mostrar as dez melhores pontuações na
+tela de resultado. Instale as dependências do Worker uma vez por checkout. Para
+iniciar o jogo e o Worker juntos:
 
 ```bash
 npm ci --prefix ranking-worker
-npm run ranking:worker
+npm run ranking:local
 ```
 
-Ele aplica as migrações do banco e escuta em `http://127.0.0.1:8787` até o
-`Ctrl+C`. Em outro terminal, envie uma entrada e leia as dez melhores:
+O comando compila e serve o jogo em `http://127.0.0.1:8766/`, inicia o Worker
+com as migrações em `http://127.0.0.1:8787/` e imprime os dois endereços.
+Pressione `Ctrl+C` para parar ambos. Só `ranking:local` ativa o ranking; a
+compilação para o GitHub Pages sempre o deixa desligado. A configuração é uma
+constante no código-fonte, e a opção de compilação destina-se ao comando local:
+
+```bash
+node scripts/kof-project.ts build --output .agent/tmp/ranking-web --ranking
+```
+
+Para iniciar somente o Worker, use `npm run ranking:worker`. Para enviar uma
+entrada e consultar as dez melhores enquanto ele estiver rodando:
 
 ```bash
 curl -X POST --data '{"name":"ANA","score":3300}' http://127.0.0.1:8787/ranking
@@ -158,7 +169,7 @@ verificação local: segredos, check de tipos do TypeScript, check de tipos JVM 
 testes das ferramentas em TypeScript, check de tipos e testes do Worker, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação, mutação
 dos arquivos `.kf` de produção alterados em relação à `main` e mutação do Worker quando qualquer arquivo em `ranking-worker/` mudou, inclusive os testes. Ele para na
 primeira falha, então a mutação nunca roda com testes vermelhos.
-`npm run check:task` acrescenta as sete jornadas de navegador.
+`npm run check:task` acrescenta as oito jornadas de navegador.
 
 Cada `git commit` roda `npm run check -- --since HEAD`: a mesma verificação,
 com lint, duplicação e mutação sobre o que ainda não foi commitado, no máximo
@@ -718,7 +729,7 @@ tempo (issue #42).
 
 `scripts/journey-pixels.ts` é uma ferramenta manual de diagnóstico, para quando
 você quiser procurar diferenças visuais, por exemplo ao atualizar o Kof ou o
-Playwright. Rode uma **rodada** (as sete jornadas, uma depois da outra) por
+Playwright. Rode uma **rodada** (as oito jornadas, uma depois da outra) por
 pasta de destino nova e compare as rodadas:
 
 ```bash

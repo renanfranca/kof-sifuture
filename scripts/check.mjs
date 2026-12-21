@@ -3,7 +3,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { BASE, changedAgainstBase, changedKofFiles, comparedWith } from './git-changes.mjs';
-import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
+import { COMMIT_LIMITS, MOST_FILES, mutate } from './mutation-step.mjs';
+import { mutationScope } from './mutation-scope.ts';
 import { sensorArguments } from './sensor-arguments.mjs';
 
 const command = (name, program, args, env = process.env) => ({ name, run: (root) => spawned(root, program, args, env) });
@@ -70,7 +71,7 @@ function mutationStep(root, { since = BASE, mergeHead } = {}) {
   const changes = changedKofFiles(root, since, mergeHead);
   if (changes.unavailable) return { state: 'FAIL', detail: changes.unavailable.join(' ') };
 
-  const scope = changes.files.filter((file) => file.startsWith(PRODUCTION));
+  const scope = mutationScope(changes.files);
   if (scope.length === 0) return { state: 'SKIP', detail: `no production Kof file changed against ${comparedWith(since, mergeHead)}` };
   if (since === BASE) return mutate(root, scope);
 

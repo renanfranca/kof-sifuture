@@ -194,6 +194,14 @@ jq -e '
 ' "$work/workflow.json" >/dev/null
 printf 'PASS Pages build runs on a pinned Node.js 24\n'
 
+jq -e '
+    .jobs["build-pages"].steps[] |
+    select(.id == "build") | .run as $run |
+    ($run | contains("node scripts/kof-project.ts build")) and
+    ($run | contains("--ranking") | not)
+' "$work/workflow.json" >/dev/null
+printf 'PASS Pages build keeps the ranking off\n'
+
 cp "$FIXTURE_ROOT/releases-2.json" "$work/releases-before-body.json"
 jq 'map(. + {body:("x" * 150000)})' "$work/releases-before-body.json" > "$FIXTURE_ROOT/releases-2.json"
 

@@ -62,7 +62,7 @@ distingue essas entregas da meta:
 | Ambiente | Resultado demonstrado e limite |
 | --- | --- |
 | Navegador | Jogo publicado na URL acima, atualizado a cada merge em `main`. O [guia de CI e publicação](docs/ci-e-publicacao.pt_BR.md#evidência-da-revisão-publicada) lista os registros de publicação. |
-| Modelo em JVM e JS | Os testes Kof rodam nos dois alvos no CI e localmente; sete percursos de navegador rodam localmente no Chromium. São provas diferentes: testes do modelo não demonstram desenho ou interação gráfica em JVM. Consulte os [resultados e limites](docs/desenvolvimento.pt_BR.md#o-que-as-verificações-demonstram). |
+| Modelo em JVM e JS | Os testes Kof rodam nos dois alvos no CI e localmente; oito percursos de navegador rodam localmente no Chromium. São provas diferentes: testes do modelo não demonstram desenho ou interação gráfica em JVM. Consulte os [resultados e limites](docs/desenvolvimento.pt_BR.md#o-que-as-verificações-demonstram). |
 | Android | Meta da v1, com execução em emulador ou aparelho. Nenhum APK foi gerado até agora; a [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) descreve os bloqueios na compilação e no empacotamento. |
 | JVM e Native gráficos | Alvos de pesquisa de portabilidade. A especificação não exige o port gráfico nesses alvos para aceitar a v1, e não há aceite gráfico do jogo nesses ambientes. |
 

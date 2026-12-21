@@ -1,0 +1,30 @@
+package sifuture
+
+import sifuture.game.*
+import sifuture.RankingModel
+import sifuture.RankingView
+import sifuture.RankingSetting
+
+class RankingControls {
+    RankingModel model = RankingModel()
+    RankingView view
+    Column root
+
+    public constructor() {
+        if (RankingSetting.ON) {
+            view = RankingView()
+        }
+    }
+
+    layout(Row movement, Column guide, Button action, Style style): Column {
+        var root = if (RankingSetting.ON) Column(listOf(movement, guide, action, view.root)) else Column(listOf(movement, guide, action))
+        root.setStyle(style)
+        return root
+    }
+
+    update(Game game) {
+        model.update(game.screen, game.countComplete())
+        view.update(model)
+        if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
+    }
+}

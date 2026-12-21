@@ -122,16 +122,27 @@ teaches:
 The server of the online ranking is a Cloudflare Worker in
 [ranking-worker](../ranking-worker/package.json), written in TypeScript, with its
 own dependencies and a D1 database, Cloudflare's SQLite. It runs only on your
-machine for now, and the game does not use it yet. Install its dependencies once
-per checkout and start it from the repository root:
+machine for now. The local game can display its current top ten on the result
+screen. Install the Worker dependencies once per checkout. To run both game and
+Worker together:
 
 ```bash
 npm ci --prefix ranking-worker
-npm run ranking:worker
+npm run ranking:local
 ```
 
-It applies the database migrations and listens on `http://127.0.0.1:8787` until
-`Ctrl+C`. In another terminal, send an entry and read the ten best:
+This builds and serves the game at `http://127.0.0.1:8766/`, starts the Worker
+with its migrations at `http://127.0.0.1:8787/`, and prints both addresses.
+Press `Ctrl+C` to stop both. Only `ranking:local` turns the ranking on; the
+GitHub Pages build always leaves it off. The setting is a source constant, and
+the build option is intended for the local command:
+
+```bash
+node scripts/kof-project.ts build --output .agent/tmp/ranking-web --ranking
+```
+
+To run only the Worker, use `npm run ranking:worker`. To send an entry and read
+the ten best while it is running:
 
 ```bash
 curl -X POST --data '{"name":"ANA","score":3300}' http://127.0.0.1:8787/ranking
@@ -165,7 +176,7 @@ whether it is installed. Run `npm ci --prefix ranking-worker` once too: the gate
 checks the [Ranking Worker](#ranking-worker) and fails without its dependencies. `npm run check` is the local gate: secrets, the TypeScript type
 check, JVM and JS type checks, TypeScript tooling tests, the Worker's type check and tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, mutation of the
 production `.kf` files changed against `main`, and mutation of the Worker when any file under `ranking-worker/` changed, tests included. It stops at the first failure,
-so mutation never runs on a red baseline. `npm run check:task` adds the seven
+so mutation never runs on a red baseline. `npm run check:task` adds the eight
 browser journeys.
 
 Each `git commit` runs `npm run check -- --since HEAD`: the same gate, with
@@ -740,7 +751,7 @@ earlier can keep its `:hover` look or lose it depending on timing (issue #42).
 
 `scripts/journey-pixels.ts` is a manual diagnostic tool for when you want to look
 for visual differences, for example around a Kof or Playwright update. Record one
-**run** (the seven journeys, one after another) per new destination folder and
+**run** (the eight journeys, one after another) per new destination folder and
 compare the runs:
 
 ```bash

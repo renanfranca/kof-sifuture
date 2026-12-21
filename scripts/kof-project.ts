@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -81,9 +81,9 @@ function copySources(main: string, files: string[], source: string): void {
 
 const MODEL = 'sifuture/game';
 
-type Preparation = { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean };
+type Preparation = { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean; ranking?: boolean };
 
-function withPreparedSources<T>({ root, entry, fixture, modelOnly = false }: Preparation, use: (source: string) => T): T {
+function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, ranking = false }: Preparation, use: (source: string) => T): T {
   return withTemporaryDirectory('sifuture-kof-', (temporary) => {
     const source = path.join(temporary, 'source');
     mkdirSync(source);
@@ -92,6 +92,18 @@ function withPreparedSources<T>({ root, entry, fixture, modelOnly = false }: Pre
     const copied = modelOnly ? path.join(main, MODEL) : main;
     const files = existingKofSources(copied);
     copySources(copied, files, modelOnly ? path.join(source, MODEL) : source);
+    if (ranking) {
+      const setting = path.join(source, 'sifuture/RankingSetting.kf');
+      let contents: string;
+      try {
+        contents = readFileSync(setting, 'utf8');
+      } catch (error) {
+        throw new PreparationError(`cannot read RankingSetting.kf: ${(error as Error).message}`);
+      }
+      const disabled = 'static final Bool ON = false';
+      if (contents.split(disabled).length !== 2) throw new PreparationError('expected exactly one disabled ranking setting in RankingSetting.kf');
+      writeFileSync(setting, contents.replace(disabled, 'static final Bool ON = true'));
+    }
     if (fixture === undefined) writeFileSync(path.join(source, 'Main.kf'), entry(main, files));
     else copyFileSync(fixture, path.join(source, 'Main.kf'));
     return use(source);
@@ -190,10 +202,10 @@ function copyAssets(assets: string[], destination: string): void {
   for (const asset of assets) copyFileSync(asset, path.join(destination, path.basename(asset)));
 }
 
-type BuildOptions = { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[] };
+type BuildOptions = { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[]; ranking?: boolean };
 
-export function build({ output, kof, root = ROOT, fixture, modelOnly, assets }: BuildOptions): number {
-  return withPreparedSources({ root, entry: sifutureEntry, fixture, modelOnly }, (source) =>
+export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ranking }: BuildOptions): number {
+  return withPreparedSources({ root, entry: sifutureEntry, fixture, modelOnly, ranking }, (source) =>
     withTemporaryDirectory('sifuture-output-', (temporary) => {
       const web = path.join(temporary, 'web');
       const result = spawnSync(kofExecutable(kof), ['build', source, '--target', 'js', '--output', web], { stdio: 'inherit' });
@@ -208,13 +220,13 @@ export function build({ output, kof, root = ROOT, fixture, modelOnly, assets }: 
 }
 
 const USAGE = `usage: kof-project.ts [-h] [--kof KOF] {build,check} ...
-       kof-project.ts [--kof KOF] build --output OUTPUT [--kof KOF]
+       kof-project.ts [--kof KOF] build --output OUTPUT [--ranking] [--kof KOF]
        kof-project.ts [--kof KOF] check [--target {jvm,js}] [--json] [--fixture FIXTURE] [--kof KOF]
 `;
 
 class UsageError extends Error {}
 
-const SUBCOMMAND_OPTIONS: Record<string, string[]> = { build: ['kof', 'output'], check: ['kof', 'target', 'json', 'fixture'] };
+const SUBCOMMAND_OPTIONS: Record<string, string[]> = { build: ['kof', 'output', 'ranking'], check: ['kof', 'target', 'json', 'fixture'] };
 
 function parsedCommandLine(argv: string[]) {
   let parsed;
@@ -230,6 +242,7 @@ function parsedCommandLine(argv: string[]) {
         target: { type: 'string' },
         json: { type: 'boolean' },
         fixture: { type: 'string' },
+        ranking: { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -269,7 +282,7 @@ function main(argv: string[]): number {
     return 0;
   }
   const { subcommand, values } = commandLine;
-  if (subcommand === 'build') return build({ output: values.output ?? '', kof: values.kof });
+  if (subcommand === 'build') return build({ output: values.output ?? '', kof: values.kof, ranking: values.ranking });
   return check({ target: values.target, json: values.json, kof: values.kof, fixture: values.fixture });
 }
 

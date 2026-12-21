@@ -51,6 +51,51 @@ test('build hands Kof a fresh tree without kof.toml whose entry imports the sifu
   assert.equal(existsSync(received[1]), false);
 });
 
+test('build keeps the ranking off unless --ranking is passed and only rewrites the prepared source', (t) => {
+  const space = aSpace(t);
+  const root = aKofProject(space, {
+    ...twoFileSources,
+    'src/main/kof/sifuture/RankingSetting.kf': 'package sifuture\nclass RankingSetting { static final Bool ON = false }\n',
+  });
+  const offKof = aFakeKof(space, { artifacts: 'new' }, 'off-kof');
+  const onKof = aFakeKof(space, { artifacts: 'new' }, 'on-kof');
+
+  const normal = runKofProject(root, ['build', '--output', path.join(space, 'web-off'), '--kof', offKof]);
+  const enabled = runKofProject(root, ['build', '--output', path.join(space, 'web-on'), '--ranking', '--kof', onKof]);
+
+  assert.equal(normal.code, 0, normal.err);
+  assert.match(readFileSync(path.join(recordOf(space, 'off-kof'), 'tree/sifuture/RankingSetting.kf'), 'utf8'), /ON = false/);
+  assert.equal(enabled.code, 0, enabled.err);
+  assert.match(readFileSync(path.join(recordOf(space, 'on-kof'), 'tree/sifuture/RankingSetting.kf'), 'utf8'), /ON = true/);
+  assert.match(readFileSync(path.join(root, 'src/main/kof/sifuture/RankingSetting.kf'), 'utf8'), /ON = false/);
+});
+
+test('ranking build rejects a missing or repeated setting without invoking Kof', (t) => {
+  const space = aSpace(t);
+  const kof = aFakeKof(space, { artifacts: 'new' });
+  for (const source of ['', 'static final Bool ON = false\nstatic final Bool ON = false\n']) {
+    const root = aKofProject(space, {
+      ...twoFileSources,
+      'src/main/kof/sifuture/RankingSetting.kf': `package sifuture\n${source}`,
+    });
+    const result = runKofProject(root, ['build', '--output', path.join(space, `web-${source.length}`), '--ranking', '--kof', kof]);
+
+    assert.equal(result.code, 1);
+    assert.match(result.err, /error: .*RankingSetting\.kf/);
+    assert.equal(existsSync(recordOf(space)), false);
+  }
+});
+
+test('check does not accept the build-only ranking option', (t) => {
+  const space = aSpace(t);
+  const root = aKofProject(space);
+
+  const result = runKofProject(root, ['check', '--ranking', '--kof', aFakeKof(space)]);
+
+  assert.equal(result.code, 2);
+  assert.match(result.err, /unrecognized arguments: --ranking/);
+});
+
 test('build copies every project asset into the published assets directory, which exists even without assets', (t) => {
   const space = aSpace(t);
   const withAssets = aKofProject(path.join(space, 'with'), { ...twoFileSources, 'assets/ship.png': new Uint8Array([137, 80, 78, 71, 0, 255]), 'assets/.hidden': 'h' });
