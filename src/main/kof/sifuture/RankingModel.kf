@@ -15,18 +15,15 @@ class RankingModel {
 
     public constructor() { }
 
-    update(Screen screen, Bool countComplete): Int {
+    update(Screen screen, Bool countComplete) {
         var shouldShow = screen == Screen.Result && countComplete
         if (shouldShow && !shown) {
             requestNumber = requestNumber + 1
             loadRequested = true
             lines.clear()
             lines.add("Carregando...")
-            shown = true
-            return requestNumber
         }
         shown = shouldShow
-        return 0
     }
 
     takeLoadRequest(): Int {

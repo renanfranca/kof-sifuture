@@ -7,7 +7,6 @@ import sifuture.DirectionPad
 import sifuture.MenuChoice
 import sifuture.MenuOption
 import sifuture.RankingControls
-import sifuture.RankingSetting
 import sifuture.SpecialButton
 import sifuture.game.*
 import kof.ui.*
@@ -44,10 +43,17 @@ class GameControls {
         movementControls = Row(listOf(gameColumn, special.column))
         movementControls.setStyle(styles.movement)
         actionButton()
-        root = ranking.layout(movementControls, guide.root, action, styles.root)
+        var parts = listOf(movementControls, guide.root, action)
+        parts.addAll(ranking.contribution())
+        root = Column(parts)
+        root.setStyle(styles.root)
+        keyboardListeners()
+        update()
+    }
+
+    private keyboardListeners() {
         root.on("keydown", (e: Event) -> { this.applyKey(this.keys.keyDown(e.key(), e.target())) })
         root.on("keyup", (e: Event) -> { this.applyKey(this.keys.keyUp(e.key(), e.target())) })
-        update()
     }
 
     private keyboardSurface(Canvas canvas) {
@@ -118,11 +124,7 @@ class GameControls {
         if (keys.guideLayout()) { showGuideLayout() }
         else if (credits) { showCreditsLayout() }
         else { showGameLayout() }
-        updateRanking()
-    }
-
-    private updateRanking() {
-        if (RankingSetting.ON) { ranking.update(game) }
+        ranking.update(game)
     }
 
     private updateSurfaceFocus() {

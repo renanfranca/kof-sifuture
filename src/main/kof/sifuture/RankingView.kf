@@ -11,38 +11,21 @@ class RankingView {
     public constructor() {
         heading.setId("ranking-heading")
         heading.setStyle(styles.rankingHeading)
-        entries[0].setStyle(styles.rankingLine)
-        entries[1].setStyle(styles.rankingLine)
-        entries[2].setStyle(styles.rankingLine)
-        entries[3].setStyle(styles.rankingLine)
-        entries[4].setStyle(styles.rankingLine)
-        entries[5].setStyle(styles.rankingLine)
-        entries[6].setStyle(styles.rankingLine)
-        entries[7].setStyle(styles.rankingLine)
-        entries[8].setStyle(styles.rankingLine)
-        entries[9].setStyle(styles.rankingLine)
-        root = Column(listOf(heading, entries[0], entries[1], entries[2], entries[3], entries[4], entries[5], entries[6], entries[7], entries[8], entries[9]))
+        var rows = listOf(heading)
+        rows.addAll(entries)
+        root = Column(rows)
         root.setId("ranking-list")
         root.setStyle(styles.hidden)
     }
 
     update(RankingModel model) {
-        updateEntry(0, model)
-        updateEntry(1, model)
-        updateEntry(2, model)
-        updateEntry(3, model)
-        updateEntry(4, model)
-        updateEntry(5, model)
-        updateEntry(6, model)
-        updateEntry(7, model)
-        updateEntry(8, model)
-        updateEntry(9, model)
+        var index = 0
+        for (var entry in entries) {
+            entry.text = model.line(index)
+            entry.setStyle(if (model.rowShown(index)) styles.rankingLine else styles.hidden)
+            index++
+        }
         root.setStyle(if (model.shown) styles.ranking else styles.hidden)
-    }
-
-    private updateEntry(Int index, RankingModel model) {
-        entries[index].text = model.line(index)
-        entries[index].setStyle(if (model.rowShown(index)) styles.rankingLine else styles.hidden)
     }
 
     load(RankingModel model, Int request) {

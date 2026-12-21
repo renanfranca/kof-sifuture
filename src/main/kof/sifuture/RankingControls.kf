@@ -4,25 +4,21 @@ import sifuture.game.*
 import sifuture.RankingModel
 import sifuture.RankingView
 import sifuture.RankingSetting
+import kof.ui.*
 
 class RankingControls {
     RankingModel model = RankingModel()
-    RankingView view
-    Column root
+    RankingView view = RankingView()
 
-    public constructor() {
-        if (RankingSetting.ON) {
-            view = RankingView()
-        }
-    }
+    public constructor() { }
 
-    layout(Row movement, Column guide, Button action, Style style): Column {
-        var root = if (RankingSetting.ON) Column(listOf(movement, guide, action, view.root)) else Column(listOf(movement, guide, action))
-        root.setStyle(style)
-        return root
+    contribution(): List<Column> {
+        if (RankingSetting.ON) { return listOf(view.root) }
+        return listOf<Column>()
     }
 
     update(Game game) {
+        if (!RankingSetting.ON) { return }
         model.update(game.screen, game.countComplete())
         view.update(model)
         if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
