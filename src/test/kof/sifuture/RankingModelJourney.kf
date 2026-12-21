@@ -3,6 +3,193 @@ package sifuture
 import sifuture.RankingModel
 import sifuture.game.*
 
+test "result form is shown only for a positive final score" {
+    var model = RankingModel()
+
+    assert(!model.shown && !model.formShown && !model.sending && !model.sendRequested)
+    assert(model.takeSendRequest() == 0)
+    model.updateResult(Screen.Result, true, 0)
+    assert(!model.formShown)
+    model.updateResult(Screen.Menu, true, 3300)
+    model.updateResult(Screen.Result, true, 3300)
+
+    assert(model.formShown)
+}
+
+test "a new result starts with an empty name and no message" {
+    var model = RankingModel()
+
+    model.updateResult(Screen.Result, true, 3300)
+
+    assert(model.name == "" && model.message == "")
+}
+
+test "an invalid name shows guidance without requesting a send" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+
+    model.submit("   ")
+
+    assert(model.message == "Informe um nome de 1 a 8 caracteres.")
+    assert(!model.sendRequested)
+}
+
+test "a valid name starts one trimmed entry with the completed score" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+
+    model.submit(" ANA ")
+
+    assert(model.message == "Enviando..." && model.sending)
+    assert(model.sendRequested && model.submittedName == "ANA" && model.submittedScore == 3300)
+}
+
+test "name input changes only while the result form accepts edits" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    model.updateName("ANA")
+    model.submit("BIA")
+    model.updateName("CAI")
+
+    assert(model.name == "BIA" && model.submittedName == "BIA")
+
+    model.updateResult(Screen.Menu, true, 3300)
+    model.updateName("DAN")
+
+    assert(!model.formShown && model.name == "BIA")
+}
+
+test "pressing again while an entry is sending does not request another send" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    model.submit("ANA")
+    var request = model.takeSendRequest()
+
+    model.submit("BIA")
+
+    assert(request > 0)
+    assert(model.name == "ANA" && model.submittedName == "ANA")
+    assert(model.sending && !model.sendRequested)
+}
+
+test "a successful send replaces the list and closes the form" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    var load = model.takeLoadRequest()
+    model.loaded(load, "[{\"name\":\"OLD\",\"score\":2}]")
+    model.submit("ANA")
+    var send = model.takeSendRequest()
+
+    var accepted = model.sendLoaded(send, "[{\"name\":\"ANA\",\"score\":3300}]")
+
+    assert(accepted && !model.sending && !model.formShown)
+    assert(model.message == "Pontuação enviada." && model.line(0) == "1. ANA 3300")
+    assert(model.requestNumber > load)
+}
+
+test "a failed send keeps the name and a new press can retry" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    model.submit("ANA")
+    var first = model.takeSendRequest()
+
+    model.sendFailed(first)
+    model.submit("ANA")
+    var second = model.takeSendRequest()
+
+    assert(model.message == "Enviando..." && model.sending)
+    assert(model.name == "ANA" && second > 0)
+}
+
+test "an unusable send response keeps the form and the entered name" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    model.submit("ANA")
+    var send = model.takeSendRequest()
+
+    var accepted = model.sendLoaded(send, "{\"error\":\"invalid entry\"}")
+
+    assert(!accepted && model.formShown && !model.sending)
+    assert(model.name == "ANA" && model.message == "Não foi possível enviar. Tente de novo.")
+}
+
+test "a stale token or hidden result cannot fail the active send" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    model.submit("ANA")
+    var active = model.takeSendRequest()
+
+    model.sendFailed(active + 1)
+    assert(model.sending && model.message == "Enviando...")
+
+    model.updateResult(Screen.Menu, true, 3300)
+    model.sendFailed(active)
+    assert(model.sending && model.message == "Enviando...")
+}
+
+test "send responses require a visible pending send with the matching token" {
+    var stale = RankingModel()
+    stale.updateResult(Screen.Result, true, 3300)
+    stale.submit("ANA")
+    var activeRequest = stale.takeSendRequest()
+    assert(!stale.sendLoaded(activeRequest + 1, "[]"))
+    assert(stale.sending && stale.message == "Enviando...")
+
+    var hidden = RankingModel()
+    hidden.updateResult(Screen.Result, true, 3300)
+    hidden.submit("ANA")
+    var hiddenRequest = hidden.takeSendRequest()
+    hidden.updateResult(Screen.Menu, true, 3300)
+    assert(!hidden.sendLoaded(hiddenRequest, "[]"))
+
+    var idle = RankingModel()
+    idle.updateResult(Screen.Result, true, 3300)
+    assert(!idle.sendLoaded(0, "[]"))
+}
+
+test "a list load can finish while sending without changing the sending message" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    var load = model.takeLoadRequest()
+    model.submit("ANA")
+    var send = model.takeSendRequest()
+
+    model.loaded(load, "[{\"name\":\"BIA\",\"score\":12}]")
+
+    assert(model.line(0) == "1. BIA 12")
+    assert(model.sending && model.message == "Enviando...")
+    model.sendFailed(send)
+}
+
+test "a load that answers after a send cannot replace the returned list" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    var load = model.takeLoadRequest()
+    model.submit("ANA")
+    var send = model.takeSendRequest()
+    model.sendLoaded(send, "[{\"name\":\"ANA\",\"score\":3300}]")
+
+    model.loaded(load, "[{\"name\":\"OLD\",\"score\":1}]")
+    model.failed(load)
+
+    assert(model.line(0) == "1. ANA 3300")
+    assert(model.message == "Pontuação enviada.")
+}
+
+test "a send that answers after leaving cannot affect a new result" {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    model.submit("ANA")
+    var oldSend = model.takeSendRequest()
+    model.updateResult(Screen.Menu, true, 3300)
+    model.updateResult(Screen.Result, true, 4400)
+
+    var accepted = model.sendLoaded(oldSend, "[{\"name\":\"ANA\",\"score\":3300}]")
+
+    assert(!accepted && model.formShown && model.name == "" && model.message == "")
+    assert(model.line(0) == "Carregando..." && model.submittedScore == 0)
+}
+
 test "ranking requests a load only when a completed result first appears" {
     var model = RankingModel()
 
