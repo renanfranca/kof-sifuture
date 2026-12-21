@@ -1,0 +1,78 @@
+package sifuture
+
+class RankingEntryCheck {
+    Bool accepted = false
+    String name = ""
+    Int score = 0
+}
+
+class RankingEntryRule {
+    public constructor() { }
+
+    checkName(String value): RankingEntryCheck {
+        var result = RankingEntryCheck()
+        var name = value.trim()
+        if (validName(name)) {
+            result.accepted = true
+            result.name = name
+        }
+        return result
+    }
+
+    check(String body): RankingEntryCheck {
+        var result = RankingEntryCheck()
+        try {
+            readEntry(json.decode<Map<String, Object>>(body), result)
+        } catch (String error) { }
+        return result
+    }
+
+    private readEntry(Map<String, Object> entry, RankingEntryCheck result) {
+        if (!entry.containsKey("name")) { return }
+        if (!entry.containsKey("score")) { return }
+        var rawName = entry.get("name")
+        var rawScore = entry.get("score")
+        if (!validFields(rawName, rawScore)) { return }
+        var checkedName = checkName(rawName as String)
+        if (!checkedName.accepted || !storeScore(rawScore as Object, result)) { return }
+        result.accepted = true
+        result.name = checkedName.name
+    }
+
+    private validFields(Object? name, Object? score): Bool {
+        return name != null && score != null && name instanceof String && !(score instanceof String)
+    }
+
+    private storeScore(Object score, RankingEntryCheck result): Bool {
+        var number = score.toString().toDouble()
+        var integer = number as Int
+        if (number != integer as Double || integer < 1 || integer > 999999) { return false }
+        result.score = integer
+        return true
+    }
+
+    private validName(String name): Bool {
+        return validLength(name) && noControlCharacters(name)
+    }
+
+    private validLength(String name): Bool {
+        var length = 0
+        var i = 0
+        while (i < name.length) {
+            var code = name.charAt(i) as Int
+            if (code < 56320 || code > 57343) { length = length + 1 }
+            i = i + 1
+        }
+        return length >= 1 && length <= 8
+    }
+
+    private noControlCharacters(String name): Bool {
+        var i = 0
+        while (i < name.length) {
+            var code = name.charAt(i) as Int
+            if ((code >= 0 && code <= 31) || (code >= 127 && code <= 159)) { return false }
+            i = i + 1
+        }
+        return true
+    }
+}

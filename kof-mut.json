@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceRoots": ["src/main/kof"],
   "testRoots": ["src/test/kof"],
-  "inputs": ["kof.toml", "src", "scripts/kof-project.ts", "scripts/kof-tests.mjs", "scripts/sensor-arguments.mjs"],
+  "inputs": ["kof.toml", "src", "scripts/kof-project.ts", "scripts/kof-tests.mjs", "scripts/sensor-arguments.mjs", "ranking-worker/validation-cases.json"],
   "checkCommand": [
     "node", "scripts/kof-project.ts", "check",
     "--target", "jvm", "--json", "--kof", "kof"

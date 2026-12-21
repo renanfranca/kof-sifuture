@@ -1,0 +1,30 @@
+package sifuture
+
+import sifuture.RankingEntryRule
+import kof.io.File
+
+class RankingValidationCase {
+    String description = ""
+    String body = ""
+    Bool accepted = false
+    String storedName = ""
+    Int storedScore = 0
+}
+
+Int compareRankingCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
+    var compared = 0
+    for (var item in cases) {
+        var result = rule.check(item.body)
+        assert(result.accepted == item.accepted, "acceptance differs from shared case")
+        assert(result.name == item.storedName, "stored name differs from shared case")
+        assert(result.score == item.storedScore, "stored score differs from shared case")
+        compared = compared + 1
+    }
+    return compared
+}
+
+test "ranking entry rule matches every shared validation case" {
+    var cases = json.decode<List<RankingValidationCase>>(File("ranking-worker/validation-cases.json").readText())
+
+    assert(compareRankingCases(cases, RankingEntryRule()) == 33)
+}
