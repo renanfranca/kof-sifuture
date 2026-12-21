@@ -1,0 +1,85 @@
+package sifuture
+
+import sifuture.RankingModel
+import sifuture.game.*
+
+test "ranking requests a load only when a completed result first appears" {
+    var model = RankingModel()
+
+    model.update(Screen.Menu, true)
+    assert(!model.loadRequested && !model.rowShown(0))
+    model.update(Screen.Result, false)
+    assert(!model.loadRequested && !model.rowShown(0))
+    model.update(Screen.Result, true)
+    assert(model.loadRequested)
+    assert(model.line(0) == "Carregando..." && !model.rowShown(1))
+    model.takeLoadRequest()
+    assert(!model.loadRequested)
+    model.update(Screen.Result, true)
+    assert(!model.loadRequested)
+}
+
+test "a new match after a shown result requests a new load" {
+    var model = RankingModel()
+
+    model.update(Screen.Result, true)
+    assert(model.loadRequested)
+    var first = model.takeLoadRequest()
+    model.loaded(first, "[{\"name\":\"ANA\",\"score\":3300}]")
+    model.update(Screen.Play, true)
+    assert(!model.loadRequested)
+    model.update(Screen.Result, true)
+
+    assert(model.loadRequested)
+    assert(model.takeLoadRequest() > first)
+    assert(model.line(0) == "Carregando..." && !model.rowShown(1))
+}
+
+test "ranking decodes entries in order and keeps names as plain text" {
+    var model = RankingModel()
+    model.update(Screen.Result, true)
+
+    model.loaded(model.takeLoadRequest(), "[{\"name\":\"ANA\",\"score\":3300},{\"name\":\"BIA\",\"score\":10},{\"name\":\"<b>X</b\",\"score\":5}]")
+
+    assert(model.line(0) == "1. ANA 3300")
+    assert(model.line(1) == "2. BIA 10")
+    assert(model.line(2) == "3. <b>X</b 5")
+    assert(model.line(3) == "")
+    assert(model.line(9) == "")
+    assert(model.rowShown(0) && model.rowShown(1) && model.rowShown(2) && !model.rowShown(3))
+}
+
+test "ranking shows an empty message or the same failure for unusable bodies and request errors" {
+    var model = RankingModel()
+    model.update(Screen.Result, true)
+    model.loaded(model.takeLoadRequest(), "[]")
+    assert(model.line(0) == "Nenhuma pontuação ainda." && !model.rowShown(1))
+    model.update(Screen.Menu, true)
+    model.update(Screen.Result, true)
+    model.loaded(model.takeLoadRequest(), "{\"error\":\"not found\"}")
+    assert(model.line(0) == "Não foi possível carregar o ranking.")
+    model.update(Screen.Menu, true)
+    model.update(Screen.Result, true)
+    model.loaded(model.takeLoadRequest(), "not json")
+    assert(model.line(0) == "Não foi possível carregar o ranking.")
+    model.update(Screen.Menu, true)
+    model.update(Screen.Result, true)
+    model.failed(model.takeLoadRequest())
+    assert(model.line(0) == "Não foi possível carregar o ranking.")
+}
+
+test "ranking ignores older responses and every response while hidden" {
+    var model = RankingModel()
+    model.update(Screen.Result, true)
+    var old = model.takeLoadRequest()
+    model.update(Screen.Menu, true)
+    model.update(Screen.Result, true)
+    var current = model.takeLoadRequest()
+    model.loaded(old, "[{\"name\":\"OLD\",\"score\":1}]")
+    assert(model.line(0) == "Carregando..." && !model.rowShown(1))
+    model.loaded(current, "[]")
+    assert(model.line(0) == "Nenhuma pontuação ainda.")
+    model.update(Screen.Menu, true)
+    model.failed(current)
+    assert(model.line(0) == "Nenhuma pontuação ainda.")
+}

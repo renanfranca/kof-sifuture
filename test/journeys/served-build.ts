@@ -6,7 +6,7 @@ import path from 'node:path';
 import { build, PreparationError } from '../../scripts/kof-project.ts';
 import { buildServer } from '../../scripts/serve-build.ts';
 
-export type ServedBuildOptions = { kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[] };
+export type ServedBuildOptions = { kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[]; ranking?: boolean };
 
 export async function servedBuild<T>(options: ServedBuildOptions, use: (url: string) => Promise<T>): Promise<T> {
   const temporary = mkdtempSync(path.join(tmpdir(), 'sifuture-browser-'));

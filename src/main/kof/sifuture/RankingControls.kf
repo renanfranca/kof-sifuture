@@ -1,0 +1,26 @@
+package sifuture
+
+import sifuture.game.*
+import sifuture.RankingModel
+import sifuture.RankingView
+import sifuture.RankingSetting
+import kof.ui.*
+
+class RankingControls {
+    RankingModel model = RankingModel()
+    RankingView view = RankingView()
+
+    public constructor() { }
+
+    contribution(): List<Column> {
+        if (RankingSetting.ON) { return listOf(view.root) }
+        return listOf<Column>()
+    }
+
+    update(Game game) {
+        if (!RankingSetting.ON) { return }
+        model.update(game.screen, game.countComplete())
+        view.update(model)
+        if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
+    }
+}

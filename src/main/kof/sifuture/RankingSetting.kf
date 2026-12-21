@@ -1,0 +1,6 @@
+package sifuture
+
+class RankingSetting {
+    static final Bool ON = false
+    static final String ADDRESS = "http://127.0.0.1:8787/ranking"
+}

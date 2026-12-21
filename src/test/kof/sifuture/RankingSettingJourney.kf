@@ -1,0 +1,7 @@
+package sifuture
+
+import sifuture.RankingSetting
+
+test "ranking is off by default" {
+    assert(!RankingSetting.ON)
+}

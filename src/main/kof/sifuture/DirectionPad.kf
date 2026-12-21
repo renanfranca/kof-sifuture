@@ -26,6 +26,7 @@ class DirectionPad {
         middle.setStyle(styles.padRow)
         bottom.setStyle(styles.padRow)
         column = Column(listOf(top, middle, bottom))
+        column.setId("game-pad")
         column.setStyle(styles.pad)
     }
 

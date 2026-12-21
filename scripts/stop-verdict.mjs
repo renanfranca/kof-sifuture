@@ -102,6 +102,10 @@ function findingsIn(failure) {
   return [{ rule: failure.name, where: createHash('sha256').update(steady).digest('hex').slice(0, 12) }];
 }
 
+function isExplained({ status, output, limited }) {
+  return status === 'FAIL' || (status === 'SKIP' && output) || limited;
+}
+
 export function verdictFor(root, scope, tiers = stopTiers, { testBudgetMs = TEST_BUDGET_MS } = {}) {
   const results = [];
   stage(root, tiers.cheap, scopedFiles(root, scope), results);
@@ -110,7 +114,7 @@ export function verdictFor(root, scope, tiers = stopTiers, { testBudgetMs = TEST
   stage(root, tiers.mutation, scopedFiles(root, scope), results);
 
   const failures = results.filter((result) => result.status === 'FAIL');
-  const explained = results.filter((result) => result.status === 'FAIL' || (result.status === 'SKIP' && result.output));
+  const explained = results.filter(isExplained);
   const report = [rollCall('STOP SENSORS', results), '', ...explained.map((result) => result.output)].join('\n');
 
   return {

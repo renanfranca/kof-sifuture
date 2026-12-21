@@ -1,0 +1,65 @@
+package sifuture
+
+import sifuture.game.*
+
+class RankingEntry {
+    String name = ""
+    Int score = 0
+}
+
+class RankingModel {
+    Bool shown = false
+    Bool loadRequested = false
+    Int requestNumber = 0
+    List<String> lines = listOf<String>()
+
+    public constructor() { }
+
+    update(Screen screen, Bool countComplete) {
+        var shouldShow = screen == Screen.Result && countComplete
+        if (shouldShow && !shown) {
+            requestNumber = requestNumber + 1
+            loadRequested = true
+            lines.clear()
+            lines.add("Carregando...")
+        }
+        shown = shouldShow
+    }
+
+    takeLoadRequest(): Int {
+        loadRequested = false
+        return requestNumber
+    }
+
+    line(Int index): String {
+        if (index < lines.size) { return lines[index] }
+        return ""
+    }
+
+    rowShown(Int index): Bool { return index < lines.size }
+
+    loaded(Int request, String body) {
+        if (!shown || request != requestNumber) { return }
+        try {
+            var entries = json.decode<List<RankingEntry>>(body)
+            lines.clear()
+            if (entries.isEmpty()) {
+                lines.add("Nenhuma pontuação ainda.")
+                return
+            }
+            var position = 1
+            for (var entry in entries) {
+                lines.add(position + ". " + entry.name + " " + entry.score)
+                position = position + 1
+            }
+        } catch (String error) {
+            failed(request)
+        }
+    }
+
+    failed(Int request) {
+        if (!shown || request != requestNumber) { return }
+        lines.clear()
+        lines.add("Não foi possível carregar o ranking.")
+    }
+}
