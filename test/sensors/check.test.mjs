@@ -414,14 +414,68 @@ test('a relative reportPath fails mutation as unreadable even when the file exis
   assert.equal(report.code, 1);
 });
 
-test('KofMut incomplete still fails check and shows its limitation', () => {
-  const limitation = 'src/main/kof/Game.kf: Unsupported AST node: X';
+const UNTRAVERSED = 'src/main/kof/Game.kf: Unsupported AST node: dev.kof.compiler.SpawnStmt';
+const limitedBySyntax = { status: 'incomplete', limitations: [UNTRAVERSED], baseline: { status: 'passed' }, mutants: [{ status: 'Killed' }] };
 
-  const report = checkWithKofMutReport({ status: 'incomplete', limitations: [limitation] });
+test('KofMut incomplete only because of syntax it does not traverse passes check and shows the limitation', () => {
+  const report = checkWithKofMutReport(limitedBySyntax);
 
-  assert.match(report.out, /\n {2}mutation +FAIL \(KofMut incomplete: src\/main\/kof\/Game\.kf: Unsupported AST node: X; quality not approved\)\n/);
+  assert.match(report.out, /\n {2}mutation +PASS \(limited: src\/main\/kof\/Game\.kf: Unsupported AST node: dev\.kof\.compiler\.SpawnStmt\)\n/);
+  assert.match(report.out, /\nCHECK: PASS\n$/);
+  assert.equal(report.code, 0);
+});
+
+test('KofMut incomplete only because of untraversed syntax skips mutation when no mutant was evaluated', () => {
+  const report = checkWithKofMutReport({ ...limitedBySyntax, mutants: [] });
+
+  assert.match(report.out, /\n {2}mutation +SKIP \(limited: src\/main\/kof\/Game\.kf: Unsupported AST node: dev\.kof\.compiler\.SpawnStmt\)\n/);
+  assert.match(report.out, /\nCHECK: PASS\n$/);
+  assert.equal(report.code, 0);
+});
+
+test('a survivor beside untraversed syntax fails check as a survivor', () => {
+  const report = checkWithKofMutReport({ ...limitedBySyntax, mutants: [{ status: 'Killed' }, { status: 'Survived' }] });
+
+  assert.match(report.out, /\n {2}mutation +FAIL \(KofMut exit 3: at least one mutant survived\)\n/);
   assert.match(report.out, /\nCHECK: FAIL at mutation\n$/);
   assert.equal(report.code, 1);
+});
+
+test('KofMut incomplete for any reason besides untraversed syntax still fails check and shows its limitations', () => {
+  const ambiguous = 'src/main/kof/Game.kf: Binary operator cannot be associated with exactly one lexer token';
+
+  const other = checkWithKofMutReport({ ...limitedBySyntax, limitations: [ambiguous] });
+  const mixed = checkWithKofMutReport({ ...limitedBySyntax, limitations: [UNTRAVERSED, ambiguous] });
+
+  assert.match(other.out, /\n {2}mutation +FAIL \(KofMut incomplete: src\/main\/kof\/Game\.kf: Binary operator [^\n;]+; quality not approved\)\n/);
+  assert.match(other.out, /\nCHECK: FAIL at mutation\n$/);
+  assert.equal(other.code, 1);
+  assert.match(mixed.out, /\n {2}mutation +FAIL \(KofMut incomplete: [^\n]+SpawnStmt; [^\n]+Binary operator [^\n]+; quality not approved\)\n/);
+  assert.equal(mixed.code, 1);
+});
+
+test('untraversed syntax does not excuse a mutant without a conclusion, even beside a survivor', () => {
+  for (const status of ['Timeout', 'TestError', 'Pending']) {
+    const report = checkWithKofMutReport({ ...limitedBySyntax, mutants: [{ status: 'Killed' }, { status: 'Survived' }, { status }] });
+
+    assert.match(report.out, /\n {2}mutation +FAIL \(KofMut incomplete: [^\n]+SpawnStmt; quality not approved\)\n/, status);
+    assert.equal(report.code, 1, status);
+  }
+});
+
+test('untraversed syntax does not excuse a baseline that did not pass or a report without its evidence', () => {
+  const cases = {
+    'baseline failed': { ...limitedBySyntax, baseline: { status: 'failed' } },
+    'baseline missing': { ...limitedBySyntax, baseline: undefined },
+    'mutants missing': { ...limitedBySyntax, mutants: undefined },
+  };
+
+  for (const [name, limited] of Object.entries(cases)) {
+    const report = checkWithKofMutReport(limited);
+
+    assert.match(report.out, /\n {2}mutation +FAIL \(KofMut incomplete: [^\n]+SpawnStmt; quality not approved\)\n/, name);
+    assert.equal(report.code, 1, name);
+  }
 });
 
 test('KofMut no_scope still fails check even without limitations', () => {

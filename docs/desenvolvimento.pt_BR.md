@@ -403,6 +403,9 @@ as mutações aplicáveis foram detectadas neste escopo. `complete` com código 
 significa que pelo menos uma sobreviveu e reprova a aceitação de qualidade.
 `baseline_failed` ou `error` com código 2 é indisponível/reprovado;
 `incomplete`, `no_scope` ou `no_mutants` com código 3 não aprova qualidade.
+Só o check e o Stop aceitam um `incomplete` causado por sintaxe que o KofMut não
+percorre, e eles o mostram; a regra exata está em
+[SENSORS.md](../SENSORS.md#commands) (em inglês).
 Analise sobreviventes pelo mérito; não invente requisito nem adicione teste
 artificial apenas para eliminá-los.
 

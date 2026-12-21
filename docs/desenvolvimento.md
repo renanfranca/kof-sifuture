@@ -410,8 +410,10 @@ agree. A `complete` result with exit 0 means all applicable mutations were
 detected for this scope. `complete` with exit 1 means at least one survived
 and fails quality acceptance. `baseline_failed` or `error` with exit 2 is
 unavailable/rejected; `incomplete`, `no_scope` or `no_mutants` with exit 3
-does not approve quality. Inspect survivors on their merits; do not invent a
-requirement or add an artificial test just to eliminate one.
+does not approve quality. Only the check and the Stop accept an `incomplete`
+caused by syntax that KofMut does not traverse, and they show it; the exact rule
+is in [SENSORS.md](../SENSORS.md#commands). Inspect survivors on their merits; do
+not invent a requirement or add an artificial test just to eliminate one.
 
 Earlier survivors in `Meteor.kf` were equivalent mutants. Refactoring removed
 the constructions that produced them instead of annotating them, and in the

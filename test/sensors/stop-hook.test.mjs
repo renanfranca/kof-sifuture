@@ -313,6 +313,35 @@ test('a scope with no applicable mutant skips mutation and says why', () => {
   assert.equal(verdict.passed, true);
 });
 
+const limitedBySyntax = { status: 'incomplete', limitations: ['src/main/kof/A.kf: Unsupported AST node: dev.kof.compiler.SpawnStmt'], baseline: { status: 'passed' } };
+
+test('syntax KofMut does not traverse lets the turn end and the user sees the limitation', () => {
+  const outcomes = { PASS: [aMutant('Killed', 14, 5, '>', '>=')], SKIP: [] };
+
+  for (const [state, mutants] of Object.entries(outcomes)) {
+    const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+    const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '3', KOF_MUT_REPORT: JSON.stringify({ ...limitedBySyntax, mutants }) });
+    const answer = stopAnswer(root, { session_id: 'limited', stop_hook_active: false }, verdict);
+
+    assert.equal(verdict.passed, true, state);
+    assert.equal(answer.decision, undefined, state);
+    assert.match(answer.systemMessage, new RegExp(`mutation ${state}`), state);
+    assert.match(answer.systemMessage, /limited: src\/main\/kof\/A\.kf: Unsupported AST node: dev\.kof\.compiler\.SpawnStmt/, state);
+  }
+});
+
+test('a survivor beside syntax KofMut does not traverse hands the turn back as a survivor', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+  const report = { ...limitedBySyntax, mutants: [aMutant('Killed', 14, 5, '>', '>='), aMutant('Survived', 12, 9, '<', '<=')] };
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '3', KOF_MUT_REPORT: JSON.stringify(report) });
+
+  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9 < → <=' }]);
+  assert.match(verdict.report, /^src\/main\/kof\/A\.kf:12:9 ERROR mutant-survived\n {2}boundary: < → <=$/m);
+  assert.equal(verdict.passed, false);
+});
+
 function slowTests(root) {
   return { ...recordingTiers(root), tests: [aRecordingStep(root, 'tests:jvm', 0, 2)] };
 }

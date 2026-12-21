@@ -57,9 +57,27 @@ this run: the path is absolute, `runId` is the one the check passed and `scope`
 is the requested scope, deduplicated and sorted. `no_mutants` without
 limitations prints SKIP, which, like the case without changed files, approves
 nothing; when KofMut discarded candidates that the compiler rejected, the SKIP
-shows how many (`, N discarded`). `incomplete`, `no_scope`, a report that
-contradicts exit 3, one from another run, or one that cannot be read fails the
-check.
+shows how many (`, N discarded`). `no_scope`, a report that contradicts exit 3,
+one from another run, or one that cannot be read fails the check.
+
+`incomplete` fails the check too, with one exception: syntax that KofMut does
+not traverse yet, such as `spawn` or a `record` declaration. The exception
+applies only when every entry of `limitations` is
+`<path>: Unsupported AST node: <kind>`, `baseline.status` is `passed` and no
+mutant is `Timeout`, `TestError` or `Pending`. A survivor then fails the check
+as a survivor. Otherwise mutation prints PASS, or SKIP when no mutant was
+evaluated, and names each limitation, in the check and in the Stop:
+
+```text
+mutation  PASS (limited: src/main/kof/sifuture/RankingView.kf: Unsupported AST node: dev.kof.compiler.SpawnStmt)
+```
+
+The cost is that the code inside that syntax is not mutated and only its tests
+guard it. For `spawn`, measured with a comparison before it, another inside its
+block and an addition after it, KofMut skipped the whole block and mutated the
+rest of the file. A file made only of untraversed syntax does not fail the check,
+even though nothing in it was mutated.
+The notice goes away by itself when KofMut learns the syntax.
 
 The [Ranking Worker](docs/desenvolvimento.md#ranking-worker) has its own
 dependencies in `ranking-worker/node_modules`. The gate never installs them;
@@ -86,7 +104,7 @@ than `main` the check also limits the size of the change, as the
   stopped KofMut, fails with
   `scope-too-large: mutation did not finish within 90 s; split this commit`.
   An `incomplete` for another reason, such as a single command timing out,
-  keeps the message above.
+  follows the rule above.
 
 `npm run check` without the option has neither limit: it is the closing check
 of a branch before its pull request.

@@ -55,6 +55,21 @@ function unapprovedVerdict({ status, limitations, discardedCandidates }) {
   return { state: 'SKIP', detail: noMutantsDetail(discardedCandidates.length) };
 }
 
+const INCONCLUSIVE = new Set(['Timeout', 'TestError', 'Pending']);
+const UNTRAVERSED_SYNTAX = /^[^:]+: Unsupported AST node: \S+$/;
+
+function limitedOnlyBySyntax({ status, baseline, limitations, mutants }) {
+  if (status !== 'incomplete' || baseline?.status !== 'passed' || !Array.isArray(mutants) || limitations.length === 0) return false;
+  if (mutants.some((mutant) => INCONCLUSIVE.has(mutant?.status))) return false;
+  return limitations.every((limitation) => UNTRAVERSED_SYNTAX.test(limitation));
+}
+
+function limitedVerdict(report) {
+  const survivors = survivorsIn(report);
+  if (survivors.length > 0) return { state: 'FAIL', detail: 'KofMut exit 3: at least one mutant survived', survivors };
+  return { state: report.mutants.length > 0 ? 'PASS' : 'SKIP', detail: `limited: ${report.limitations.join('; ')}`, limited: true };
+}
+
 function readAnnounced(stdout) {
   try {
     return { report: announcedReport(stdout) };
@@ -96,6 +111,7 @@ function exitThreeVerdict(stdout, runId, scope, limits) {
   const { report, problem } = thisRunReport(stdout, runId, scope);
   if (problem) return notApproved(`KofMut exit 3 ${problem}`);
   if (outOfBudget(report, limits)) return tooSlow(limits, { survivors: survivorsIn(report), pending: report.counts?.pending ?? 0 });
+  if (limitedOnlyBySyntax(report)) return limitedVerdict(report);
   return unapprovedVerdict(report);
 }
 

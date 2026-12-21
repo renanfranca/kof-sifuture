@@ -45,7 +45,7 @@ function mutationTier(root, targets) {
   if (targets.length > MOST_FILES) return tooManyFiles(targets);
 
   const result = mutate(root, targets, COMMIT_LIMITS, { stdout: discarded, stderr: discarded });
-  if (result.state !== 'FAIL') return { name: 'mutation', status: result.state, output: result.detail ?? '' };
+  if (result.state !== 'FAIL') return { name: 'mutation', status: result.state, output: result.detail ?? '', limited: result.limited };
   if (result.exhausted) return exhausted(result);
   if (result.survivors) return survived(result.survivors);
   return unavailableMutation(result.unavailable ?? result.detail, result.started !== false);
