@@ -30,7 +30,10 @@ class RankingModel {
         if (shouldShow && !shown) {
             enterResult(score)
         }
-        if (!shouldShow) { formShown = false }
+        if (!shouldShow) {
+            formShown = false
+            message = ""
+        }
         shown = shouldShow
     }
 

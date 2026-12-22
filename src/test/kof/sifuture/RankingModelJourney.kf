@@ -124,7 +124,22 @@ test "a stale token or hidden result cannot fail the active send" {
 
     model.updateResult(Screen.Menu, true, 3300)
     model.sendFailed(active)
-    assert(model.sending && model.message == "Enviando...")
+    assert(model.sending && model.message == "")
+}
+
+test "leaving the result clears the message after a send, after a failure and while sending" {
+    var sent = givenSendingResult()
+    sent.sendLoaded(sent.takeSendRequest(), "[]")
+    var failed = givenSendingResult()
+    failed.sendFailed(failed.takeSendRequest())
+    var sending = givenSendingResult()
+    assert(sent.message != "" && failed.message != "" && sending.message != "")
+
+    sent.updateResult(Screen.Menu, true, 3300)
+    failed.updateResult(Screen.Menu, true, 3300)
+    sending.updateResult(Screen.Play, true, 3300)
+
+    assert(sent.message == "" && failed.message == "" && sending.message == "")
 }
 
 test "send responses require a visible pending send with the matching token" {
@@ -269,4 +284,11 @@ test "ranking ignores older responses and every response while hidden" {
     model.update(Screen.Menu, true)
     model.failed(current)
     assert(model.line(0) == "Nenhuma pontuação ainda.")
+}
+
+RankingModel givenSendingResult() {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, 3300)
+    model.submit("ANA")
+    return model
 }

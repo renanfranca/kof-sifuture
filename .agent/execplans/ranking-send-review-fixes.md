@@ -199,7 +199,18 @@ assertion fail, restore it and record both runs.
     `browser-ranking.ts:262` released-away case `actual: 1, expected: 2` POSTs;
     the Tab case alone (copy without the first case) `actual: 1, expected: 2`.
     Green: `node test/journeys/browser-ranking.ts` exit 0.
-- [ ] Milestone 2: message only on the result
+- [x] Milestone 2: message only on the result
+  - Kof red: `2 failed of 437 tests`, the new "leaving the result clears the
+    message..." test and the changed assertion of "a stale token or hidden
+    result cannot fail the active send". That test now expects `""` instead of
+    `Enviando...` after hiding, and still `sending`: a stale failure changes
+    nothing, which is the contract it protects.
+  - Browser reds before the fix, `#ranking-message:visible` count `1 !== 0`:
+    `browser-ranking.ts:107` on the menu after a successful send; the
+    never-answered POST case alone (copy without the first case) on the menu.
+    The same case then starts a match (`Novo Jogo` gone) and asserts no visible
+    message there too.
+  - Green: `0 failed of 437 tests` on JVM and JS; browser journey exit 0.
 - [ ] Milestone 3: production holds only what the game runs
 - [ ] Milestone 4: name field written once per result
 - [ ] Milestone 5: automatic focus proven

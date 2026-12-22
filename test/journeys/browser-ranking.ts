@@ -96,6 +96,34 @@ async function run(): Promise<void> {
       await exactButton(sent, 'Novo Jogo').waitFor({ state: 'visible' });
       await sent.close();
 
+      const leftAfterSend = await opened(url);
+      await intercept(leftAfterSend, (route) => json(route, 200, '[{"name":"ANA","score":3300}]'));
+      await finishResult(leftAfterSend);
+      await leftAfterSend.locator('#ranking-name').fill('ANA');
+      await exactButton(leftAfterSend, 'Enviar pontuação').click();
+      await waitFor(leftAfterSend, '#ranking-message', 'Pontuação enviada.');
+      await exactButton(leftAfterSend, 'Voltar ao menu').click();
+      await exactButton(leftAfterSend, 'Novo Jogo').waitFor({ state: 'visible' });
+      assert.equal(await leftAfterSend.locator('#ranking-message:visible').count(), 0);
+      await leftAfterSend.close();
+
+      const leftWhileSending = await opened(url);
+      await leftWhileSending.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'GET') await json(route, 200, '[]');
+      });
+      await finishResult(leftWhileSending);
+      await leftWhileSending.locator('#ranking-name').fill('ANA');
+      await exactButton(leftWhileSending, 'Enviar pontuação').click();
+      await waitFor(leftWhileSending, '#ranking-message', 'Enviando...');
+      await exactButton(leftWhileSending, 'Voltar ao menu').click();
+      await exactButton(leftWhileSending, 'Novo Jogo').waitFor({ state: 'visible' });
+      assert.equal(await leftWhileSending.locator('#ranking-message:visible').count(), 0);
+      await exactButton(leftWhileSending, 'Novo Jogo').click();
+      await advance(leftWhileSending, 2);
+      assert.equal(await exactButton(leftWhileSending, 'Novo Jogo').count(), 0);
+      assert.equal(await leftWhileSending.locator('#ranking-message:visible').count(), 0);
+      await leftWhileSending.close();
+
       const names = await opened(url);
       let nameRequests = 0;
       await names.route('http://127.0.0.1:8787/ranking', async (route) => {
