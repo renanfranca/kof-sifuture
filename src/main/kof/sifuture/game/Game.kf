@@ -1,11 +1,13 @@
 package sifuture.game
 import sifuture.game.DirectionInput
 import sifuture.game.Match
+import sifuture.game.MenuRules
 
 class Game {
     Screen screen = Screen.Credits
     Int pauseSelection = 0
     Int menuSelection = 0
+    MenuRules menuRules = MenuRules()
     Credits credits = Credits()
     MenuEntrance menuEntrance = MenuEntrance()
     Ship ship = Ship()
@@ -75,7 +77,7 @@ class Game {
         if (direction == Direction.Up) { offset = -1 }
         if (direction == Direction.Down) { offset = 1 }
         if (screen == Screen.Pause) { pauseSelection = math.clamp(pauseSelection + offset, 0, 2) }
-        if (screen == Screen.Menu) { menuSelection = math.clamp(menuSelection + offset, 0, 1) }
+        if (screen == Screen.Menu) { menuSelection = menuRules.move(menuSelection, offset, 2) }
     }
 
     openControls() {
@@ -83,29 +85,25 @@ class Game {
     }
 
     confirm() {
-        Int seedBound = Rules.RANDOM_SEED_BOUND
-        this.confirm(random.int(seedBound))
+        this.confirm(random.int(Rules.RANDOM_SEED_BOUND))
     }
 
     confirm(Int seed) {
-        if (screen == Screen.Credits) { enterMenu(0) }
-        else if (screen == Screen.Menu) { confirmMenu(seed) }
-        else if (screen == Screen.Controls) { enterMenu(menuSelection) }
-        else if (screen == Screen.Play) { pause() }
-        else if (screen == Screen.Pause) { confirmPause(seed) }
-        else if (screen == Screen.Result) { confirmResult() }
+        switch (screen) {
+            case Screen.Credits: enterMenu(0)
+            case Screen.Menu: menuRules.confirm(this, menuSelection, seed)
+            case Screen.Controls: enterMenu(menuSelection)
+            case Screen.Play: pause()
+            case Screen.Pause: confirmPause(seed)
+            case Screen.Result: confirmResult()
+        }
     }
 
-    private confirmMenu(Int seed) {
-        if (menuSelection == 0) { start(seed) }
-        else { openControls() }
-    }
-
-    private confirmPause(Int seed) {
-        if (pauseSelection == 0) { resume() }
-        else if (pauseSelection == 1) { restart(seed) }
-        else { abandon() }
-    }
+    private confirmPause(Int seed) { switch (pauseSelection) {
+            case 0: resume()
+            case 1: restart(seed)
+            default: abandon()
+    } }
 
     private confirmResult() {
         if (!countComplete()) { displayedScore = score }
@@ -121,9 +119,7 @@ class Game {
     }
 
     abandon() {
-        if (screen == Screen.Pause) {
-            enterMenu(0)
-        }
+        if (screen == Screen.Pause) { enterMenu(0) }
     }
 
     restart(Int seed) {
@@ -138,12 +134,13 @@ class Game {
         if (screen == Screen.Pause) { screen = Screen.Play; clearMovement() }
     }
 
-    step() {
-        if (screen == Screen.Menu) { menuEntrance.advance() }
-        else if (screen == Screen.Credits) { advanceCredits() }
-        else if (screen == Screen.Result) { advanceResult(this) }
-        else if (screen == Screen.Play) { advancePlay(this) }
-    }
+    step() { switch (screen) {
+            case Screen.Menu: menuEntrance.advance()
+            case Screen.Credits: advanceCredits()
+            case Screen.Result: advanceResult(this)
+            case Screen.Play: advancePlay(this)
+            default: return
+    } }
 
     private advanceCredits() {
         if (credits.advance()) { enterMenu(0) }

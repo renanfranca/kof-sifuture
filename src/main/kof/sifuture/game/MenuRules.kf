@@ -1,0 +1,12 @@
+package sifuture.game
+
+class MenuRules {
+    move(Int selection, Int offset, Int optionCount): Int {
+        return math.clamp(selection + offset, 0, optionCount - 1)
+    }
+
+    confirm(Game game, Int selection, Int seed) {
+        if (selection == 0) { game.start(seed) }
+        else { game.openControls() }
+    }
+}
