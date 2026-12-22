@@ -211,7 +211,30 @@ assertion fail, restore it and record both runs.
     The same case then starts a match (`Novo Jogo` gone) and asserts no visible
     message there too.
   - Green: `0 failed of 437 tests` on JVM and JS; browser journey exit 0.
-- [ ] Milestone 3: production holds only what the game runs
+- [x] Milestone 3: production holds only what the game runs
+  - Kof red: `1 failed of 438 tests`, "the result form is shown only for a final
+    score from 1 to 999999" (1000000 showed the form with `score > 0`). Green
+    with `RankingEntryRule.checkScore` used by `enterResult`.
+  - `RankingEntryJourney.kf` now compares `checkName` plus `checkScore` with the
+    shared cases the game can send; it passed at once, as existing behavior, and
+    asserts exactly 16 compared cases. Kof facts behind the helper, probed with
+    `kof run` on JVM and JS: `instanceof Int/Double/Bool` is refused (`SEM106`),
+    and a decoded number's `toString()` is `10`, `1.5` or `true` on both
+    targets, so the helper keeps a non-`String` score whose text is only
+    digits. `assert` messages must be literals (`PARSE087`). Gap: the training
+    corpus has no `idioms/testing.md` and says nothing about decoded value types.
+  - Removed `check`, `readEntry`, `validFields`, `storeScore`,
+    `RankingEntryCheck.score` and `RankingModel.update`; 19 calls in
+    `RankingModelJourney.kf` moved to `updateResult(screen, countComplete, 0)`,
+    same behavior and assertions. `0 failed of 438 tests` on JVM and JS.
+  - Acceptance, five manual mutants of `RankingEntryRule.kf` run on JVM and JS:
+    without the score minimum 3 tests fail, without the maximum 2, without the
+    name minimum 2, without the name maximum 1 (the shared cases test), without
+    the control character check 2; the same counts on both targets.
+  - The first commit attempt mutated `RankingEntryRule.kf` and `RankingModel.kf`
+    together, 57 candidates, and stopped at `scope-too-large: mutation did not
+    finish within 90 s`. Split in two commits: the entry rule with its journey
+    (26 candidates, all killed), then the model with its journey.
 - [ ] Milestone 4: name field written once per result
 - [ ] Milestone 5: automatic focus proven
 - [ ] Final validation

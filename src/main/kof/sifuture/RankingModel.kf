@@ -21,10 +21,6 @@ class RankingModel {
 
     public constructor() { }
 
-    update(Screen screen, Bool countComplete) {
-        updateResult(screen, countComplete, 0)
-    }
-
     updateResult(Screen screen, Bool countComplete, Int score) {
         var shouldShow = screen == Screen.Result && countComplete
         if (shouldShow && !shown) {
@@ -42,7 +38,7 @@ class RankingModel {
         loadRequested = true
         lines.clear()
         lines.add("Carregando...")
-        formShown = score > 0
+        formShown = RankingEntryRule().checkScore(score)
         sending = false
         sendRequested = false
         name = ""

@@ -16,6 +16,11 @@ test "result form is shown only for a positive final score" {
     assert(model.formShown)
 }
 
+test "the result form is shown only for a final score from 1 to 999999" {
+    assert(formShownFor(1) && formShownFor(999999))
+    assert(!formShownFor(0) && !formShownFor(1000000))
+}
+
 test "a new result starts with an empty name and no message" {
     var model = RankingModel()
 
@@ -208,29 +213,29 @@ test "a send that answers after leaving cannot affect a new result" {
 test "ranking requests a load only when a completed result first appears" {
     var model = RankingModel()
 
-    model.update(Screen.Menu, true)
+    model.updateResult(Screen.Menu, true, 0)
     assert(!model.loadRequested && !model.rowShown(0))
-    model.update(Screen.Result, false)
+    model.updateResult(Screen.Result, false, 0)
     assert(!model.loadRequested && !model.rowShown(0))
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Result, true, 0)
     assert(model.loadRequested)
     assert(model.line(0) == "Carregando..." && !model.rowShown(1))
     model.takeLoadRequest()
     assert(!model.loadRequested)
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Result, true, 0)
     assert(!model.loadRequested)
 }
 
 test "a new match after a shown result requests a new load" {
     var model = RankingModel()
 
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Result, true, 0)
     assert(model.loadRequested)
     var first = model.takeLoadRequest()
     model.loaded(first, "[{\"name\":\"ANA\",\"score\":3300}]")
-    model.update(Screen.Play, true)
+    model.updateResult(Screen.Play, true, 0)
     assert(!model.loadRequested)
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Result, true, 0)
 
     assert(model.loadRequested)
     assert(model.takeLoadRequest() > first)
@@ -239,7 +244,7 @@ test "a new match after a shown result requests a new load" {
 
 test "ranking decodes entries in order and keeps names as plain text" {
     var model = RankingModel()
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Result, true, 0)
 
     model.loaded(model.takeLoadRequest(), "[{\"name\":\"ANA\",\"score\":3300},{\"name\":\"BIA\",\"score\":10},{\"name\":\"<b>X</b\",\"score\":5}]")
 
@@ -253,35 +258,35 @@ test "ranking decodes entries in order and keeps names as plain text" {
 
 test "ranking shows an empty message or the same failure for unusable bodies and request errors" {
     var model = RankingModel()
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Result, true, 0)
     model.loaded(model.takeLoadRequest(), "[]")
     assert(model.line(0) == "Nenhuma pontuação ainda." && !model.rowShown(1))
-    model.update(Screen.Menu, true)
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Menu, true, 0)
+    model.updateResult(Screen.Result, true, 0)
     model.loaded(model.takeLoadRequest(), "{\"error\":\"not found\"}")
     assert(model.line(0) == "Não foi possível carregar o ranking.")
-    model.update(Screen.Menu, true)
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Menu, true, 0)
+    model.updateResult(Screen.Result, true, 0)
     model.loaded(model.takeLoadRequest(), "not json")
     assert(model.line(0) == "Não foi possível carregar o ranking.")
-    model.update(Screen.Menu, true)
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Menu, true, 0)
+    model.updateResult(Screen.Result, true, 0)
     model.failed(model.takeLoadRequest())
     assert(model.line(0) == "Não foi possível carregar o ranking.")
 }
 
 test "ranking ignores older responses and every response while hidden" {
     var model = RankingModel()
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Result, true, 0)
     var old = model.takeLoadRequest()
-    model.update(Screen.Menu, true)
-    model.update(Screen.Result, true)
+    model.updateResult(Screen.Menu, true, 0)
+    model.updateResult(Screen.Result, true, 0)
     var current = model.takeLoadRequest()
     model.loaded(old, "[{\"name\":\"OLD\",\"score\":1}]")
     assert(model.line(0) == "Carregando..." && !model.rowShown(1))
     model.loaded(current, "[]")
     assert(model.line(0) == "Nenhuma pontuação ainda.")
-    model.update(Screen.Menu, true)
+    model.updateResult(Screen.Menu, true, 0)
     model.failed(current)
     assert(model.line(0) == "Nenhuma pontuação ainda.")
 }
@@ -291,4 +296,10 @@ RankingModel givenSendingResult() {
     model.updateResult(Screen.Result, true, 3300)
     model.submit("ANA")
     return model
+}
+
+Bool formShownFor(Int score) {
+    var model = RankingModel()
+    model.updateResult(Screen.Result, true, score)
+    return model.formShown
 }
