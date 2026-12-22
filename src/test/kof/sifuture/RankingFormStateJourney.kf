@@ -2,12 +2,14 @@ package sifuture
 
 import sifuture.RankingFormState
 
-test "a new ranking session resets the name once and preserves edits between sessions" {
+test "a ranking session is new only on its first update" {
     var state = RankingFormState()
 
-    assert(state.nameText(1, "", "ANA") == "")
-    assert(state.nameText(1, "", "BIA") == "BIA")
-    assert(state.nameText(2, "", "BIA") == "")
+    var first = state.newSession(1)
+    var repeated = state.newSession(1)
+    var next = state.newSession(2)
+
+    assert(first && !repeated && next)
 }
 
 test "the ranking message and form are visible only while they contain content" {

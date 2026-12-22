@@ -5,12 +5,10 @@ class RankingFormState {
 
     public constructor() { }
 
-    nameText(Int session, String modelName, String currentName): String {
-        if (session != renderedSession) {
-            renderedSession = session
-            return modelName
-        }
-        return currentName
+    newSession(Int session): Bool {
+        if (session == renderedSession) { return false }
+        renderedSession = session
+        return true
     }
 
     messageVisible(String message): Bool { return message != "" }

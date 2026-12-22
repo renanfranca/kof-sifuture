@@ -235,7 +235,17 @@ assertion fail, restore it and record both runs.
     together, 57 candidates, and stopped at `scope-too-large: mutation did not
     finish within 90 s`. Split in two commits: the entry rule with its journey
     (26 candidates, all killed), then the model with its journey.
-- [ ] Milestone 4: name field written once per result
+- [x] Milestone 4: name field written once per result
+  - `RankingFormState.nameText` became `newSession(session): Bool`;
+    `RankingFormView.update` assigns `nameField.text = model.name` only when it
+    answers true. Changed test, same contract: "a new ranking session resets the
+    name once..." became "a ranking session is new only on its first update"
+    (first call yes, repeat no, next session yes).
+  - Red, method present without logic: `1 failed of 438 tests`, that test.
+    Green: `0 failed of 438 tests` on JVM and JS; browser journey exit 0 with the
+    existing field checks (clean field on the next result, `ABCDEFGH` kept after
+    four steps, keys typed in the field). The rewrite itself is not observable
+    in Chromium; the code is the evidence.
 - [ ] Milestone 5: automatic focus proven
 - [ ] Final validation
 
