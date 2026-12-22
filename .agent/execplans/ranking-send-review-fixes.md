@@ -252,7 +252,50 @@ assertion fail, restore it and record both runs.
     and sees `Novo Jogo`.
   - With `controls.action.focus()` removed from `RankingFormView`:
     `browser-ranking.ts:94` `'' !== 'game-action'`, exit 1. Restored: exit 0.
-- [ ] Final validation
+- [x] Final validation
+  1. `npm run check:task`: exit 0, `CHECK:TASK: PASS`; every step PASS,
+     `worker:mutation` SKIP (no Worker file changed against main); mutation
+     against main `candidates=75 killed=75 survived=0`, only limitation the
+     untraversed `SpawnStmt` in `RankingFormView.kf`; all eight browser
+     journeys PASS.
+  2. `PATH="$PWD/.agent/tmp/bin:$PATH" bash tests/ci-contract.sh`: exit 0,
+     including `PASS Pages build keeps the ranking off`.
+  3. `git diff --stat main -- ranking-worker src/main/kof/sifuture/game
+     src/main/kof/sifuture/RankingSetting.kf src/main/kof/sifuture/ControlKeys.kf
+     src/main/kof/sifuture/KeyRouting.kf`: empty.
+  4. `RESET_RANKING_EVIDENCE=1 node .agent/tmp/ranking-send/real-worker-check.ts`:
+     exit 0, `Browser: Chromium 159.0.8154.6`, `First send: 1. ANA 3300`,
+     `After restart: 1. ANA 3300`, `Stopped Worker: failure shown and BIA kept`,
+     `Restarted Worker: curl confirms one ANA 3300 and one BIA 3300`.
+- Recheck against the specification section "Behavior on the result screen",
+  separately from the tests passing:
+  - The button answers a new press after any keyboard use. Rule: "After
+    failure, the typed name remains and the player may retry" and "the same
+    held-key protection". Evidence: `browser-ranking.ts` released-away case (a
+    second result sends exactly one more POST, `1. BIA 3300`), Tab case (second
+    click after the failure makes the second POST), and the existing held-Enter
+    case (one POST per press) still pass.
+  - No message outside the result. Rule: "A response that arrives after
+    leaving a result MUST NOT change the screen or a later result." Evidence:
+    no visible `#ranking-message` on the menu after a send, and on the menu and
+    in the new match while a POST never answers; the stale send case still
+    shows an empty message on the next result.
+  - Score rule. Rule: "A score of zero shows the list without the field and
+    button." Evidence: `formShownFor(0)` false, `formShownFor(1)` and
+    `formShownFor(999999)` true. Gap: the specification says nothing about a
+    score above 999999; hiding the form there follows decision 3 (the Worker
+    would refuse it), not a written rule.
+  - Name field written once per result. Rule: the typed name remains after a
+    failure. Evidence: the retry cases keep `ANA` in the field, `ABCDEFGH` is
+    kept after four steps, and the next result starts clean. The single write is
+    proven by the code, not by Chromium.
+  - Focus after a send. Rule: "Existing result confirmations MUST keep working
+    outside the field" and returning to the menu works at any moment. Evidence:
+    `document.activeElement.id` is `game-action` after `Pontuação enviada.`,
+    Enter then shows `Novo Jogo`; removing the focus call fails it.
+  - Nothing else changed: the texts table is untouched, the layout cases at 320
+    and 1200 pass, and the ranking-off build makes no request and shows no
+    ranking.
 
 Commit this plan with its Progress filled in.
 
