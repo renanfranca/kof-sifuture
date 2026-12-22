@@ -3,7 +3,7 @@ package sifuture
 import sifuture.RankingModel
 import sifuture.game.*
 
-test "result form is shown only for a positive final score" {
+test "a result with a score shows the form after a zero result" {
     var model = RankingModel()
 
     assert(!model.shown && !model.formShown && !model.sending && !model.sendRequested)
