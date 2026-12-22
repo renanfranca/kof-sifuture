@@ -41,9 +41,9 @@ class RankingFormView {
         root.setStyle(styles.hidden)
     }
 
-    keyDown(String target) { sendKeys.keyDown(target) }
+    keyDown(String key, String target) { sendKeys.keyDown(key, target) }
 
-    keyUp(String target) { sendKeys.keyUp(target) }
+    keyUp(String key) { sendKeys.keyUp(key) }
 
     update() {
         nameField.text = presentation.nameText(model.requestNumber, model.name, nameField.text)

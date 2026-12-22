@@ -52,8 +52,8 @@ class GameControls {
     }
 
     private keyboardListeners() {
-        root.on("keydown", (e: Event) -> { this.ranking.keyDown(e.target()); this.applyKey(this.keys.keyDown(e.key(), e.target())) })
-        root.on("keyup", (e: Event) -> { this.ranking.keyUp(e.target()); this.applyKey(this.keys.keyUp(e.key(), e.target())) })
+        root.on("keydown", (e: Event) -> { this.ranking.keyDown(e.key(), e.target()); this.applyKey(this.keys.keyDown(e.key(), e.target())) })
+        root.on("keyup", (e: Event) -> { this.ranking.keyUp(e.key()); this.applyKey(this.keys.keyUp(e.key(), e.target())) })
     }
 
     private keyboardSurface(Canvas canvas) {

@@ -22,9 +22,9 @@ class RankingControls {
         return listOf<Column>()
     }
 
-    keyDown(String target) { form.keyDown(target) }
+    keyDown(String key, String target) { form.keyDown(key, target) }
 
-    keyUp(String target) { form.keyUp(target) }
+    keyUp(String key) { form.keyUp(key) }
 
     update(Game game) {
         if (!RankingSetting.ON) { return }

@@ -112,29 +112,42 @@ test "releasing enter clears every click discard and refreshes the controls with
     assert(release.update && !release.render && !keys.enterHeld)
 }
 
-test "a held enter permits one ranking send click until release" {
+test "a held enter permits one ranking send click until enter is released anywhere" {
     var keys = RankingSendKeys()
-    assert(!keys.enterHeld && !keys.clickPending)
-    keys.keyDown("ranking-send")
+    keys.keyDown("Enter", "ranking-send")
     var firstClick = keys.click()
-    keys.keyDown("ranking-send")
-    var repeatedClick = keys.click()
-    keys.keyUp("ranking-send")
 
-    assert(firstClick && !repeatedClick && !keys.enterHeld)
+    keys.keyDown("Enter", "ranking-send")
+    var repeatedClick = keys.click()
+    keys.keyUp("Enter")
+    var afterRelease = keys.click()
+
+    assert(firstClick && !repeatedClick && afterRelease)
 }
 
 test "an unconsumed held enter release and a pointer click each allow one send" {
     var keys = RankingSendKeys()
 
-    keys.keyDown("other")
+    keys.keyDown("Enter", "other")
     assert(!keys.enterHeld)
-    keys.keyDown("ranking-send")
-    keys.keyUp("ranking-send")
+    keys.keyDown("Enter", "ranking-send")
+    keys.keyUp("Enter")
     var afterRelease = keys.click()
     var pointerClick = keys.click()
 
     assert(afterRelease && pointerClick)
+}
+
+test "keys other than enter on the ranking send button never hold back a click" {
+    var tab = RankingSendKeys()
+    var space = RankingSendKeys()
+
+    tab.keyDown("Tab", "ranking-send")
+    tab.keyUp("Tab")
+    space.keyDown(" ", "ranking-send")
+
+    assert(tab.click() && tab.click())
+    assert(space.click() && space.click())
 }
 
 test "space on the main action confirms and its release keeps the click discarded" {

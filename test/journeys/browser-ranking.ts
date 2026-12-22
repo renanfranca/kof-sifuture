@@ -237,6 +237,56 @@ async function run(): Promise<void> {
       await held.keyboard.up('Enter');
       await held.close();
 
+      const releasedAway = await opened(url);
+      let releasedAwayPosts = 0;
+      await releasedAway.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          releasedAwayPosts++;
+          await json(route, 200, JSON.stringify([{ name: (route.request().postDataJSON() as { name: string }).name, score: 3300 }]));
+        } else {
+          await json(route, 200, '[]');
+        }
+      });
+      await finishResult(releasedAway);
+      await releasedAway.locator('#ranking-name').fill('ANA');
+      await releasedAway.locator('#ranking-send').focus();
+      await releasedAway.keyboard.down('Enter');
+      await waitFor(releasedAway, '#ranking-message', 'Pontuação enviada.');
+      await releasedAway.keyboard.up('Enter');
+      await exactButton(releasedAway, 'Voltar ao menu').click();
+      await exactButton(releasedAway, 'Novo Jogo').waitFor({ state: 'visible' });
+      await finishResult(releasedAway);
+      await releasedAway.locator('#ranking-name').fill('BIA');
+      await exactButton(releasedAway, 'Enviar pontuação').click();
+      await releasedAway.waitForTimeout(100);
+      assert.equal(releasedAwayPosts, 2);
+      await waitFor(releasedAway, '#ranking-list', '1. BIA 3300');
+      await waitFor(releasedAway, '#ranking-message', 'Pontuação enviada.');
+      await releasedAway.close();
+
+      const tabbed = await opened(url);
+      let tabbedPosts = 0;
+      await tabbed.route('http://127.0.0.1:8787/ranking', async (route) => {
+        if (route.request().method() === 'POST') {
+          tabbedPosts++;
+          if (tabbedPosts === 1) await json(route, 500, '{"error":"failed"}');
+          else await json(route, 200, '[{"name":"ANA","score":3300}]');
+        } else {
+          await json(route, 200, '[]');
+        }
+      });
+      await finishResult(tabbed);
+      await tabbed.locator('#ranking-name').fill('ANA');
+      await tabbed.locator('#ranking-send').focus();
+      await tabbed.keyboard.press('Tab');
+      await exactButton(tabbed, 'Enviar pontuação').click();
+      await waitFor(tabbed, '#ranking-message', 'Não foi possível enviar. Tente de novo.');
+      await exactButton(tabbed, 'Enviar pontuação').click();
+      await tabbed.waitForTimeout(100);
+      assert.equal(tabbedPosts, 2);
+      await waitFor(tabbed, '#ranking-message', 'Pontuação enviada.');
+      await tabbed.close();
+
       const delayedLoad = await opened(url);
       let releaseLoad: (() => Promise<void>) | undefined;
       await delayedLoad.route('http://127.0.0.1:8787/ranking', async (route) => {
