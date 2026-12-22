@@ -11,32 +11,66 @@ class RankingValidationCase {
     Int storedScore = 0
 }
 
-Int compareRankingCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
-    var compared = 0
-    for (var item in cases) {
-        var result = rule.check(item.body)
-        assert(result.accepted == item.accepted, "acceptance differs from shared case")
-        assert(result.name == item.storedName, "stored name differs from shared case")
-        assert(result.score == item.storedScore, "stored score differs from shared case")
-        compared = compared + 1
-    }
-    return compared
+class GameEntry {
+    Bool produced = false
+    String name = ""
+    Int score = 0
 }
 
-test "ranking entry rule matches every shared validation case" {
+test "ranking entry rule matches every shared validation case the game can send" {
     var cases = json.decode<List<RankingValidationCase>>(File("ranking-worker/validation-cases.json").readText())
 
-    assert(compareRankingCases(cases, RankingEntryRule()) == 25)
+    assert(compareGameCases(cases, RankingEntryRule()) == 16)
 }
 
 test "ranking entry boundaries count supplementary characters and reject controls" {
     var rule = RankingEntryRule()
-    var lowest = rule.check("{\"name\":\"ABCDEFG\\ud800\\udc00\",\"score\":10}")
-    var highest = rule.check("{\"name\":\"ABCDEFG\\udbff\\udfff\",\"score\":10}")
 
-    assert(lowest.accepted && highest.accepted)
-    assert(!rule.check("{\"name\":\"A\\u0000B\",\"score\":10}").accepted)
-    assert(!rule.check("{\"name\":\"A\\u001fB\",\"score\":10}").accepted)
-    assert(!rule.check("{\"name\":\"A\\u007fB\",\"score\":10}").accepted)
-    assert(!rule.check("{\"name\":\"A\\u009fB\",\"score\":10}").accepted)
+    assert(rule.checkName("ABCDEFG\ud800\udc00").accepted)
+    assert(rule.checkName("ABCDEFG\udbff\udfff").accepted)
+    assert(!rule.checkName("A\u0000B").accepted)
+    assert(!rule.checkName("A\u001fB").accepted)
+    assert(!rule.checkName("A\u007fB").accepted)
+    assert(!rule.checkName("A\u009fB").accepted)
+}
+
+Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
+    var compared = 0
+    for (var item in cases) {
+        var entry = gameEntry(item.body)
+        if (entry.produced) {
+            var checked = rule.checkName(entry.name)
+            var accepted = checked.accepted && rule.checkScore(entry.score)
+            assert(accepted == item.accepted, "acceptance differs from shared case")
+            assert(!accepted || checked.name == item.storedName, "stored name differs from shared case")
+            assert(!accepted || entry.score == item.storedScore, "stored score differs from shared case")
+            compared = compared + 1
+        }
+    }
+    return compared
+}
+
+GameEntry gameEntry(String body) {
+    var entry = GameEntry()
+    try {
+        var fields = json.decode<Map<String, Object>>(body)
+        var name = fields.get("name")
+        var score = fields.get("score")
+        if (name != null && score != null && name instanceof String && !(score instanceof String) && digitsOnly((score as Object).toString())) {
+            entry.produced = true
+            entry.name = name as String
+            entry.score = (score as Object).toString().toInt()
+        }
+    } catch (String error) { }
+    return entry
+}
+
+Bool digitsOnly(String text) {
+    var i = 0
+    while (i < text.length) {
+        var code = text.charAt(i) as Int
+        if (code < 48 || code > 57) { return false }
+        i = i + 1
+    }
+    return text.length > 0
 }

@@ -3,7 +3,6 @@ package sifuture
 class RankingEntryCheck {
     Bool accepted = false
     String name = ""
-    Int score = 0
 }
 
 class RankingEntryRule {
@@ -19,37 +18,7 @@ class RankingEntryRule {
         return result
     }
 
-    check(String body): RankingEntryCheck {
-        var result = RankingEntryCheck()
-        try {
-            readEntry(json.decode<Map<String, Object>>(body), result)
-        } catch (String error) { }
-        return result
-    }
-
-    private readEntry(Map<String, Object> entry, RankingEntryCheck result) {
-        if (!entry.containsKey("name")) { return }
-        if (!entry.containsKey("score")) { return }
-        var rawName = entry.get("name")
-        var rawScore = entry.get("score")
-        if (!validFields(rawName, rawScore)) { return }
-        var checkedName = checkName(rawName as String)
-        if (!checkedName.accepted || !storeScore(rawScore as Object, result)) { return }
-        result.accepted = true
-        result.name = checkedName.name
-    }
-
-    private validFields(Object? name, Object? score): Bool {
-        return name != null && score != null && name instanceof String && !(score instanceof String)
-    }
-
-    private storeScore(Object score, RankingEntryCheck result): Bool {
-        var number = score.toString().toDouble()
-        var integer = number as Int
-        if (number != integer as Double || integer < 1 || integer > 999999) { return false }
-        result.score = integer
-        return true
-    }
+    checkScore(Int score): Bool { return score >= 1 && score <= 999999 }
 
     private validName(String name): Bool {
         return validLength(name) && noControlCharacters(name)
