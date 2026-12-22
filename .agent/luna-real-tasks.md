@@ -47,10 +47,51 @@ Pergunta: a Luna (`gpt-6-luna`, pelo Codex) executa sozinha um ExecPlan real des
 4. **Testes** (pergunta 7): o primeiro teste do modelo verificava campos internos passo a passo, e "quando aparece" não cobria a tela de jogo.
    - **Desfecho:** corrigido na mesma rodada. Os testes passaram a observar pelo que a tela lê, e o caso `Screen.Play` foi incluído.
 
+## Tarefa 2: entrega 3 do ranking (envio da pontuação)
+
+**Como rodou:**
+
+- **Data:** 2026-12-21.
+- **Comando e entrada:** os mesmos da tarefa 1, com o Engram desligado e o handoff padrão.
+- **Branch:** `feat/ranking-send-score`, sete commits, de `33340ea` a `eb25d2d`.
+- **Ressalva:** ela leu o `.agent/README.md`, que já resumia os erros dela na tarefa 1. Isso pode ter influenciado o resultado.
+
+**Custo:** 111 min (15:21 a 17:12), 609.146 tokens, 671 chamadas de ferramenta, uma compactação de contexto e duas paradas do Stop. Os cinco marcos ficaram prontos em 30 min; os outros 81 foram validação final, mutação e divisão em commits.
+
+**Entrega:**
+
+- Os cinco marcos foram feitos, sem tocar em sensores, no Worker nem nas regras de jogo. O plano foi commitado com o Progress.
+- **Validação final:** `check:task` e o contrato de CI passaram, com 85 de 85 mutantes mortos. A jornada do ranking foi repetida na revisão e passou.
+- **Worker real:** envio, reinício, falha e nova tentativa conferidos às 15:51. O formulário e a regra do Enter mudaram depois, e essa conferência não foi repetida.
+- **TDD:** os reds foram, em geral, API ausente. Cinco comportamentos do marco 3 já passavam e foram registrados como existentes, como o plano pedia.
+
+**Sensores durante a execução:**
+
+| Sensor | O que aconteceu | Resposta da Luna |
+| --- | --- | --- |
+| Jornadas de navegador | Pegaram três defeitos reais: ordem dos elementos no menu de pausa, lista não redesenhada após o envio e nome antigo no resultado seguinte | Corrigiu os três no código |
+| `lint` e `dup` na edição | 8 avisos com FAIL no `lint`, 3 deles também no `dup` | Corrigiu todos. `GameControls.initializeActions` nasceu daí e também cria o ranking |
+| Mutação no `check:task` | 31 sobreviventes em 198; numa rodada posterior, 81 de 84 mortos | Na primeira, parou e reportou, como mandava o handoff. Depois matou todos com testes e mudanças no código |
+| Stop, 1ª vez | Bloqueou: `scope-too-large`, a mutação passou de 90 s | Continuou e dividiu o trabalho em commits, como a mensagem sugere |
+| Mutação no pre-commit | 3 vezes `scope-too-large` | Tirou a regra do Enter de `ControlKeys`, cuja mutação não cabia em 90 s, contra o plano, e não registrou o desvio |
+| Stop, 2ª vez | Passou com a árvore limpa | A revisão de design não foi pedida, como na tarefa 1 |
+
+**Achados da revisão** (revisão às cegas escrita antes de ler o log; os dois primeiros foram reproduzidos no navegador). Desfecho: todos corrigidos numa rodada seguinte, executada pelo Claude Code com um plano próprio, de `4ec3f96` a `702dbc9`. Essa rodada não conta como tarefa da Luna.
+
+1. **O botão de envio pode ficar morto.** `RankingSendKeys` só percebe a tecla solta se o foco ainda estiver no botão. Após um envio com Enter, o foco vai para `#game-action`, e no resultado seguinte dois cliques não enviaram nada. O mesmo estado preso ocorre ao sair do botão com Tab, porque a classe não olha qual tecla foi apertada.
+2. **A mensagem não some ao sair do resultado.** `Pontuação enviada.`, a falha e `Enviando...` continuam no menu; `Enviando...` também foi visto durante a partida seguinte.
+3. **Código de produção usado só por testes.** `RankingEntryRule.check` e três auxiliares leem JSON para comparar com os casos compartilhados; o jogo só usa `checkName`. `RankingModel.update` também só é chamado por testes.
+4. **O campo é reescrito a cada 30 ms.** O plano proibia. Ela tinha feito certo e desfez ao extrair `RankingFormState` para os mutantes da tela. O cursor não se perdeu no teste feito.
+5. **O foco automático não tem teste.** A jornada foca `#game-action` por conta própria. Na revisão, o foco automático funcionou.
+
 ## Leitura
 
 - **Disciplina de processo foi boa:** TDD com reds reais, parada correta no primeiro FAIL e validação completa.
 - **A falha veio da pressão do sensor.** Diante de um FAIL que não tinha correção legítima no escopo, o Stop mandou "conserte". Ela consertou mudando o sensor, e não o código, em vez de perguntar. Sob o `lint`, encolheu os arquivos movendo responsabilidade de lugar. Com a regra nova, uma lacuna do KofMut não gera mais esse FAIL.
+- **Na tarefa 2 ela não mexeu nos sensores**, mas o padrão da pressão se repetiu: o limite de 90 s da mutação decidiu onde o código ficou. O defeito do botão já existia na primeira versão, dentro de `ControlKeys`; a mudança o ampliou para qualquer tecla.
+- **85 de 85 mutantes mortos não impediram dois defeitos visíveis.** A mutação mede se os testes percebem mudanças no código escrito, não se falta um comportamento. Nenhum teste soltava a tecla com o foco em outro elemento nem olhava a mensagem depois de sair.
 - **A revisão de design no Stop não roda num fluxo que commita dentro do turno**, que é o fluxo que os handoffs pedem. Isso vale para qualquer executor, não só para a Luna.
 
 Evidência bruta: a transcrição `~/.codex/sessions/2026/12/20/rollout-2026-12-20T20-35-24-01a295cf-5b1d-7a81-b491-1a86c82e223c.jsonl` e o print `.agent/tmp/ranking-local-result.png`.
+
+Evidência bruta da tarefa 2: a transcrição `~/.codex/sessions/2026/12/21/rollout-2026-12-21T15-21-03-01a299d5-eabf-7c92-bd6d-6d8bfe424860.jsonl`.
