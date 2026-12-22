@@ -1,0 +1,19 @@
+package sifuture
+
+class RankingFormState {
+    Int renderedSession = 0
+
+    public constructor() { }
+
+    newSession(Int session): Bool {
+        if (session == renderedSession) { return false }
+        renderedSession = session
+        return true
+    }
+
+    messageVisible(String message): Bool { return message != "" }
+
+    rootVisible(Bool formShown, String message): Bool {
+        return formShown || message != ""
+    }
+}

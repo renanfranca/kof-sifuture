@@ -1,0 +1,6 @@
+package sifuture
+
+class RankingEntry {
+    String name = ""
+    Int score = 0
+}

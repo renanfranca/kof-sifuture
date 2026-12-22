@@ -1,29 +1,78 @@
 package sifuture
 
+import sifuture.RankingEntry
+import sifuture.RankingEntryRule
 import sifuture.game.*
 
-class RankingEntry {
-    String name = ""
-    Int score = 0
-}
-
 class RankingModel {
-    Bool shown = false
-    Bool loadRequested = false
+    Bool shown
+    Bool formShown
+    Bool sending
+    Bool sendRequested
+    String name = ""
+    String message = ""
+    String submittedName = ""
+    Bool loadRequested
     Int requestNumber = 0
+    Int sendRequestNumber = 0
+    Int resultScore = 0
+    Int submittedScore = 0
     List<String> lines = listOf<String>()
 
     public constructor() { }
 
-    update(Screen screen, Bool countComplete) {
+    updateResult(Screen screen, Bool countComplete, Int score) {
         var shouldShow = screen == Screen.Result && countComplete
         if (shouldShow && !shown) {
-            requestNumber = requestNumber + 1
-            loadRequested = true
-            lines.clear()
-            lines.add("Carregando...")
+            enterResult(score)
+        }
+        if (!shouldShow) {
+            formShown = false
+            message = ""
         }
         shown = shouldShow
+    }
+
+    private enterResult(Int score) {
+        requestNumber = requestNumber + 1
+        loadRequested = true
+        lines.clear()
+        lines.add("Carregando...")
+        formShown = RankingEntryRule().checkScore(score)
+        sending = false
+        sendRequested = false
+        name = ""
+        message = ""
+        submittedName = ""
+        submittedScore = 0
+        resultScore = score
+    }
+
+    submit(String value) {
+        if (!formShown || sending) { return }
+        name = value
+        var checked = RankingEntryRule().checkName(value)
+        if (!checked.accepted) {
+            message = "Informe um nome de 1 a 8 caracteres."
+            return
+        }
+        name = checked.name
+        submittedName = checked.name
+        submittedScore = resultScore
+        sending = true
+        message = "Enviando..."
+        sendRequested = true
+        sendRequestNumber = requestNumber
+    }
+
+    updateName(String value) {
+        if (formShown && !sending) { name = value }
+    }
+
+    takeSendRequest(): Int {
+        if (!sendRequested) { return 0 }
+        sendRequested = false
+        return sendRequestNumber
     }
 
     takeLoadRequest(): Int {
@@ -41,24 +90,54 @@ class RankingModel {
     loaded(Int request, String body) {
         if (!shown || request != requestNumber) { return }
         try {
-            var entries = json.decode<List<RankingEntry>>(body)
-            lines.clear()
-            if (entries.isEmpty()) {
-                lines.add("Nenhuma pontuação ainda.")
-                return
-            }
-            var position = 1
-            for (var entry in entries) {
-                lines.add(position + ". " + entry.name + " " + entry.score)
-                position = position + 1
-            }
+            replaceEntries(body)
         } catch (String error) {
             failed(request)
         }
     }
 
+    sendLoaded(Int request, String body): Bool {
+        if (!shown) { return false }
+        if (!sending) { return false }
+        if (request != sendRequestNumber) { return false }
+        try {
+            replaceEntries(body)
+            requestNumber = requestNumber + 1
+            sending = false
+            formShown = false
+            message = "Pontuação enviada."
+            return true
+        } catch (String error) {
+            sendFailed(request)
+        }
+        return false
+    }
+
+    private replaceEntries(String body) {
+        var entries = json.decode<List<RankingEntry>>(body)
+        lines.clear()
+        if (entries.isEmpty()) {
+            lines.add("Nenhuma pontuação ainda.")
+            return
+        }
+        var position = 1
+        for (var entry in entries) {
+            lines.add(position + ". " + entry.name + " " + entry.score)
+            position = position + 1
+        }
+    }
+
+    sendFailed(Int request) {
+        if (!shown) { return }
+        if (!sending) { return }
+        if (request != sendRequestNumber) { return }
+        sending = false
+        message = "Não foi possível enviar. Tente de novo."
+    }
+
     failed(Int request) {
-        if (!shown || request != requestNumber) { return }
+        if (!shown) { return }
+        if (request != requestNumber) { return }
         lines.clear()
         lines.add("Não foi possível carregar o ranking.")
     }

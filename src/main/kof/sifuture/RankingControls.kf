@@ -3,24 +3,34 @@ package sifuture
 import sifuture.game.*
 import sifuture.RankingModel
 import sifuture.RankingView
+import sifuture.RankingFormView
+import sifuture.GameControls
 import sifuture.RankingSetting
 import kof.ui.*
 
 class RankingControls {
     RankingModel model = RankingModel()
     RankingView view = RankingView()
+    RankingFormView form
 
-    public constructor() { }
+    public constructor(GameControls controls) {
+        form = RankingFormView(controls, model)
+    }
 
     contribution(): List<Column> {
-        if (RankingSetting.ON) { return listOf(view.root) }
+        if (RankingSetting.ON) { return listOf(view.root, form.root) }
         return listOf<Column>()
     }
 
+    keyDown(String key, String target) { form.keyDown(key, target) }
+
+    keyUp(String key) { form.keyUp(key) }
+
     update(Game game) {
         if (!RankingSetting.ON) { return }
-        model.update(game.screen, game.countComplete())
+        model.updateResult(game.screen, game.countComplete(), game.score)
         view.update(model)
+        form.update()
         if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
     }
 }

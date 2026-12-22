@@ -1,0 +1,25 @@
+package sifuture
+
+class RankingSendKeys {
+    Bool enterHeld = false
+    Bool clickPending
+
+    keyDown(String key, String target) {
+        if (key != "Enter" || target != "ranking-send") { return }
+        if (!enterHeld) { clickPending = true }
+        enterHeld = true
+    }
+
+    keyUp(String key) {
+        if (key == "Enter") { enterHeld = false }
+    }
+
+    click(): Bool {
+        if (enterHeld) {
+            if (!clickPending) { return false }
+            clickPending = false
+            return true
+        }
+        return true
+    }
+}

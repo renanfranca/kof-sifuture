@@ -1,0 +1,47 @@
+package sifuture
+
+class RankingEntryCheck {
+    Bool accepted = false
+    String name = ""
+}
+
+class RankingEntryRule {
+    public constructor() { }
+
+    checkName(String value): RankingEntryCheck {
+        var result = RankingEntryCheck()
+        var name = value.trim()
+        if (validName(name)) {
+            result.accepted = true
+            result.name = name
+        }
+        return result
+    }
+
+    checkScore(Int score): Bool { return score >= 1 && score <= 999999 }
+
+    private validName(String name): Bool {
+        return validLength(name) && noControlCharacters(name)
+    }
+
+    private validLength(String name): Bool {
+        var length = 0
+        var i = 0
+        while (i < name.length) {
+            var code = name.charAt(i) as Int
+            if (code < 56320 || code > 57343) { length = length + 1 }
+            i = i + 1
+        }
+        return length >= 1 && length <= 8
+    }
+
+    private noControlCharacters(String name): Bool {
+        var i = 0
+        while (i < name.length) {
+            var code = name.charAt(i) as Int
+            if ((code >= 0 && code <= 31) || (code >= 127 && code <= 159)) { return false }
+            i = i + 1
+        }
+        return true
+    }
+}
