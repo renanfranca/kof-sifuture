@@ -246,7 +246,12 @@ assertion fail, restore it and record both runs.
     existing field checks (clean field on the next result, `ABCDEFGH` kept after
     four steps, keys typed in the field). The rewrite itself is not observable
     in Chromium; the code is the evidence.
-- [ ] Milestone 5: automatic focus proven
+- [x] Milestone 5: automatic focus proven
+  - The send case no longer focuses `#game-action`; after `Pontuação enviada.`
+    it asserts `document.activeElement.id` is `game-action`, then presses Enter
+    and sees `Novo Jogo`.
+  - With `controls.action.focus()` removed from `RankingFormView`:
+    `browser-ranking.ts:94` `'' !== 'game-action'`, exit 1. Restored: exit 0.
 - [ ] Final validation
 
 Commit this plan with its Progress filled in.

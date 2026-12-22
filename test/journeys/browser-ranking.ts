@@ -91,7 +91,7 @@ async function run(): Promise<void> {
       assert.equal(posted, '{"name":"ANA","score":3300}');
       assert.equal(requests, 2);
       assert.equal(await sent.locator('#ranking-name:visible, #ranking-send:visible').count(), 0);
-      await sent.locator('#game-action').focus();
+      assert.equal(await sent.evaluate(() => document.activeElement?.id), 'game-action');
       await sent.keyboard.press('Enter');
       await exactButton(sent, 'Novo Jogo').waitFor({ state: 'visible' });
       await sent.close();
