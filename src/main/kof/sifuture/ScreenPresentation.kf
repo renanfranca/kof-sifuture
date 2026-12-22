@@ -1,0 +1,22 @@
+package sifuture
+
+import sifuture.game.*
+
+Bool guideLayout(Game game) { return game.screen == Screen.Controls }
+
+Bool creditsLayout(Game game) { return game.screen == Screen.Credits }
+
+Bool horizontalPadLocked(Game game) { return game.screen != Screen.Play }
+
+Bool navigating(Game game) { return game.screen == Screen.Menu || game.screen == Screen.Pause }
+
+Bool verticalPadLocked(Game game) { return horizontalPadLocked(game) && !navigating(game) }
+
+String actionLabel(Game game) {
+    if (creditsLayout(game)) { return "Pular créditos" }
+    if (navigating(game)) { return "Confirmar (Enter)" }
+    if (guideLayout(game)) { return "Voltar" }
+    if (!horizontalPadLocked(game)) { return "Pausar" }
+    if (game.countComplete()) { return "Voltar ao menu" }
+    return "Concluir contagem"
+}

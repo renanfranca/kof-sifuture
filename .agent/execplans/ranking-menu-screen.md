@@ -86,13 +86,14 @@ These fill gaps in the specification or answer the measurements above.
      the selected index on `Game` so existing callers remain compatible and
      do not enlarge `ControlKeys.kf` or `Scenes.kf` in the same mutation scope;
    - move the screen questions (`actionLabel`, `guideLayout`, `creditsLayout`,
-     the pad locks) out of `ControlKeys.kf` into a class that owns how the page
-     looks on each screen, so that later behavior commits change that class and
-     not `ControlKeys.kf`. Do it in steps that each pass the gate: first add the
-     new class and move the callers to it, then delete the moved methods from
-     `ControlKeys.kf`. Before committing the step that changes `ControlKeys.kf`,
-     time it with the `kof-mut` command above. If it still does not fit, stop
-     and report; do not move unrelated code to escape the limit.
+     the pad locks) out of `ControlKeys.kf` into top-level functions in
+     `ScreenPresentation.kf`. These functions express stateless screen rules
+     using the `Game` passed by each caller. Do it in steps that each pass the
+     gate: first add the functions and move the page and tests to them, then
+     delete the moved methods from `ControlKeys.kf`. Before committing the step
+     that changes `ControlKeys.kf`, time it with the `kof-mut` command above. If
+     it still does not fit, stop and report; do not move unrelated code to
+     escape the limit.
 
 ## Milestones
 
@@ -209,7 +210,14 @@ Progress.
 ## Progress
 
 - [x] Milestone 1: menu transition rules in their own class. Initial JVM run exposed the missing explicit import (`SEM015`/`SEM011`); after adding it and moving confirmation, JVM/JS passed (`0 failed of 438`), and `browser.ts` and `browser-controls.ts` passed in Chrome. The first commit gate exceeded 90 seconds after selection references also changed in `ControlKeys.kf` and `Scenes.kf` (131 candidates, 56 killed, 72 pending), so the extraction was narrowed to preserve `Game.menuSelection`. A later gate exposed two surviving upper-bound mutants. The existing menu journey now releases and presses Down twice at the last option; changing the bound to `optionCount + 1` made JVM fail (`1 failed of 438`), then JVM and JS passed after restoring it. Removed `MenuRules.select` because its only caller supplies an already validated internal selection; `Game.enterMenu` now assigns that value directly. Focused mutation of `MenuRules.kf` completed with 3/3 killed. Full scope mutation with all 45 candidates completed with 45/45 killed in 105,013 ms, above the 90-second gate. A temporary mutation-only test runner was tried and removed because it did not reduce that duration. Changed multi-screen dispatch in `Game.kf` to Kof `switch` statements, which are the documented idiom for several branches; `Game.kf` has 148 non-blank lines. JVM and JS each pass all 438 tests. The latest Stop sensor run reports mutation PASS and all other code sensors PASS; milestone 1 is complete.
-- [ ] Milestone 2: screen questions out of `ControlKeys`.
+- [ ] Milestone 2: screen questions out of `ControlKeys`. The first step now
+  has top-level functions in `ScreenPresentation.kf`; `GameControls`,
+  `DirectionPad` and `ControlsLayoutJourney` use them while `ControlKeys`
+  retains its methods for the next step. `npm run check:task` passed all steps,
+  including 40/40 mutants and all browser journeys, with Chrome 159.0.8154.6.
+  The second step, removing the methods from `ControlKeys`, remains. The earlier
+  attempt that changed `ControlKeys` exceeded the 90-second mutation scope with
+  34 mutants pending, so this smaller step was split out before reassessing it.
 - [ ] Milestone 3: third option and ranking screen in the rules.
 - [ ] Milestone 4: the list on the ranking screen.
 - [ ] Milestone 5: option and screen in the page, browser journey.

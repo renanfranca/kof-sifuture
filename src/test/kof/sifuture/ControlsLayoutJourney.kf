@@ -2,6 +2,7 @@ package sifuture
 import sifuture.ControlKeys
 import sifuture.ControlsGuide
 import sifuture.GuideDisclosure
+import sifuture.ScreenPresentation
 import sifuture.game.Background
 import sifuture.game.Blaster
 import sifuture.game.Boss
@@ -48,56 +49,56 @@ String retainedChoices(ControlKeys keys) {
 test "the credits screen offers skipping the credits on a credits layout with the pad locked" {
     var keys = keysOn(Screen.Credits)
 
-    assert(keys.actionLabel() == "Pular créditos")
-    assert(keys.creditsLayout() && !keys.guideLayout())
-    assert(keys.verticalPadLocked() && keys.horizontalPadLocked())
+    assert(actionLabel(keys.game) == "Pular créditos")
+    assert(creditsLayout(keys.game) && !guideLayout(keys.game))
+    assert(verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
     assert(shownChoices(keys) == "")
 }
 
 test "the menu confirms with enter, shows its two options and unlocks only the vertical arrows" {
     var keys = keysOn(Screen.Menu)
 
-    assert(keys.actionLabel() == "Confirmar (Enter)")
-    assert(!keys.creditsLayout() && !keys.guideLayout())
-    assert(!keys.verticalPadLocked() && keys.horizontalPadLocked())
+    assert(actionLabel(keys.game) == "Confirmar (Enter)")
+    assert(!creditsLayout(keys.game) && !guideLayout(keys.game))
+    assert(!verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
     assert(shownChoices(keys) == "game-new game-controls ")
 }
 
 test "the pause confirms with enter, shows its three options and unlocks only the vertical arrows" {
     var keys = keysOn(Screen.Pause)
 
-    assert(keys.actionLabel() == "Confirmar (Enter)")
-    assert(!keys.verticalPadLocked() && keys.horizontalPadLocked())
+    assert(actionLabel(keys.game) == "Confirmar (Enter)")
+    assert(!verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
     assert(shownChoices(keys) == "game-continue game-restart game-menu ")
 }
 
 test "a match offers pausing with every arrow unlocked and no option shown" {
     var keys = keysOn(Screen.Play)
 
-    assert(keys.actionLabel() == "Pausar")
-    assert(!keys.verticalPadLocked() && !keys.horizontalPadLocked())
+    assert(actionLabel(keys.game) == "Pausar")
+    assert(!verticalPadLocked(keys.game) && !horizontalPadLocked(keys.game))
     assert(shownChoices(keys) == "")
 }
 
 test "the controls screen goes back on the guide layout with the pad locked" {
     var keys = keysOn(Screen.Controls)
 
-    assert(keys.actionLabel() == "Voltar")
-    assert(keys.guideLayout() && !keys.creditsLayout())
-    assert(keys.verticalPadLocked() && keys.horizontalPadLocked())
+    assert(actionLabel(keys.game) == "Voltar")
+    assert(guideLayout(keys.game) && !creditsLayout(keys.game))
+    assert(verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
 }
 
 test "the result screen finishes the count first and then goes back to the menu" {
     var keys = keysOn(Screen.Result)
     keys.game.score = 300
 
-    var counting = keys.actionLabel()
+    var counting = actionLabel(keys.game)
     keys.game.displayedScore = 300
-    var counted = keys.actionLabel()
+    var counted = actionLabel(keys.game)
 
     assert(counting == "Concluir contagem")
     assert(counted == "Voltar ao menu")
-    assert(keys.verticalPadLocked() && keys.horizontalPadLocked())
+    assert(verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
 }
 
 test "a focused option outside its screen is retained while the others are not" {

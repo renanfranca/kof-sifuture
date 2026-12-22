@@ -3,6 +3,7 @@ package sifuture
 import sifuture.ControlKeys
 import sifuture.ControlStyles
 import sifuture.GameControls
+import sifuture.ScreenPresentation
 import sifuture.game.*
 import kof.ui.*
 
@@ -30,11 +31,11 @@ class DirectionPad {
         column.setStyle(styles.pad)
     }
 
-    lock(ControlKeys keys) {
-        north.setDisabled(keys.verticalPadLocked())
-        west.setDisabled(keys.horizontalPadLocked())
-        east.setDisabled(keys.horizontalPadLocked())
-        south.setDisabled(keys.verticalPadLocked())
+    lock(Game game) {
+        north.setDisabled(verticalPadLocked(game))
+        west.setDisabled(horizontalPadLocked(game))
+        east.setDisabled(horizontalPadLocked(game))
+        south.setDisabled(verticalPadLocked(game))
     }
 }
 
