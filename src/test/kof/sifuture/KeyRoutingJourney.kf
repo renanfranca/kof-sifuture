@@ -100,7 +100,7 @@ ControlKeys keysWithMenuOnPlayChoice() {
     return keys
 }
 
-test "releasing enter clears every click discard and refreshes the controls without redrawing" {
+test "releasing enter keeps the action click discarded and clears other marks" {
     var keys = keysOnMenu()
     keys.keyDown("Enter", "game-action")
     keys.discardOptionClick = "game-new"
@@ -108,8 +108,10 @@ test "releasing enter clears every click discard and refreshes the controls with
 
     var release = keys.keyUp("Enter", "game-action")
 
-    assert(!keys.discardEnterClick && keys.discardOptionClick == "" && !keys.guide.discardClick)
+    assert(keys.discardEnterClick && keys.discardOptionClick == "" && !keys.guide.discardClick)
     assert(release.update && !release.render && !keys.enterHeld)
+
+    assert(!keys.actionClicked() && keys.actionClicked())
 }
 
 test "a held enter permits one ranking send click until enter is released anywhere" {
