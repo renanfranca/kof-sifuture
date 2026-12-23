@@ -36,6 +36,7 @@ class GameControls {
         this.game = game
         this.drawing = drawing
         keys = ControlKeys(game, guide)
+        initializeActions()
         keyboardSurface(canvas)
         pad = DirectionPad(this)
         special = SpecialButton(this)
@@ -43,7 +44,6 @@ class GameControls {
         gameColumn.setStyle(styles.gameColumn)
         movementControls = Row(listOf(gameColumn, special.column))
         movementControls.setStyle(styles.movement)
-        initializeActions()
         var parts = listOf(movementControls, guide.root, action)
         parts.addAll(ranking.contribution())
         root = Column(parts)
@@ -150,9 +150,10 @@ class GameControls {
     private showGameLayout() {
         guide.close()
         showSurfaceParts(styles.canvas, styles.hidden, styles.keyboard)
-        pad.column.setStyle(styles.pad)
+        var ranking = rankingLayout(game)
+        pad.column.setStyle(if (ranking) styles.hidden else styles.pad)
         gameColumn.setStyle(styles.gameColumn)
-        special.column.setStyle(styles.specialColumn)
+        special.column.setStyle(if (ranking) styles.hidden else styles.specialColumn)
     }
 
     private showSurfaceParts(Style canvas, Style heading, Style keyboard) {

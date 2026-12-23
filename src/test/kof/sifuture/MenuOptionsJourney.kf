@@ -1,0 +1,31 @@
+package sifuture
+
+import kof.ui.Canvas
+import sifuture.GameControls
+import sifuture.GameView
+import sifuture.MenuFocusState
+import sifuture.MenuOptions
+
+test "the menu adds a ranking choice only when three options are enabled" {
+    var game = Game()
+    var canvas = Canvas(176, 220)
+    var controls = GameControls(game, GameView(canvas), canvas)
+
+    assert(controls.options.items.size == 5)
+    game.menuOptionCount = 3
+    var rankingOptions = MenuOptions(controls)
+
+    assert(rankingOptions.items.size == 6)
+}
+
+test "returning from ranking focuses the selected option on the next update" {
+    var focus = MenuFocusState()
+
+    assert(!focus.update(Screen.Menu))
+    assert(!focus.update(Screen.Menu))
+    assert(!focus.update(Screen.Ranking))
+    assert(!focus.update(Screen.Menu))
+    assert(focus.update(Screen.Menu))
+    assert(!focus.update(Screen.Menu))
+}
+

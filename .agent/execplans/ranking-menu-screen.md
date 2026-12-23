@@ -258,7 +258,7 @@ Progress.
   zero after consumption; Kof showed the current token is returned
   unconditionally, so the test now checks `loadRequested` after another screen
   update.
-- [ ] Milestone 5: option and screen in the page, browser journey. The first
+- [x] Milestone 5: option and screen in the page, browser journey. The first
   browser red waited for `#game-ranking` and timed out because the enabled menu
   still had only two DOM choices. Added the option only when
   `RankingSetting.ON` sets the game count to three; retained the existing pause
@@ -271,9 +271,24 @@ Progress.
   selected Ranking option. Browser checks cover the held Enter, touch and click,
   one GET per opening, failure, late response after reopening, no credits replay,
   and ten long entries at 320 and 1200 px. The off build has no Ranking option,
-  clamps Down at Controles, and makes no request. JVM and JS each pass all 454
-  tests; `node test/journeys/browser-ranking.ts` exits 0.
-- [ ] Milestone 6: documentation and the real Worker. Both development guides
+  clamps Down at Controles, and makes no request. JVM and JS each pass all 457
+  tests; `node test/journeys/browser-ranking.ts` exits 0. The first combined
+  pre-commit mutation ran 180 s over 93 candidates before the limit: it had one
+  surviving `<` to `<=` mutant in `ControlKeys.kf`, 4 timeouts and 11 pending.
+  Split the behavior into separate commits. The keyboard routing slice then
+  passed 23/23; adding a Kof journey that checks the Ranking choice at menu
+  counts two and three killed the bound mutant, and the `ControlKeys` plus
+  `MenuChoice` slice passed 75/75. The UI slice then had 11 surviving mutants
+  in `MenuOptions.kf`; extracting the focus state allowed the combined gate to
+  complete but left five survivors in `MenuFocusState.kf` and `MenuOptions.kf`.
+  Added an initial-menu focus behavior to the Kof journey and removed the
+  positional lookup and its unreachable-index guard. A subsequent run killed
+  all seven `MenuFocusState` mutants, while three equality mutants remained in
+  the generic menu-choice search. Since the deferred focus can only happen
+  after Ranking, it now focuses the Ranking button directly. Both Kof targets
+  pass all 457 tests, and the browser Ranking journey exits 0. The final commit
+  gate is pending.
+- [x] Milestone 6: documentation and the real Worker. Both development guides
   now say the local game shows the top ten on the completed result or the menu's
   Ranking screen. Ran `.agent/tmp/ranking-menu/real-worker-check.ts` on real
   Chromium 159.0.8154.6 with the Worker on 8787 and the game on 8766, using only
@@ -284,6 +299,17 @@ Progress.
   exactly one ANA 3300. Both ports were free before and after the run; the
   maintainer's `.agent/tmp/ranking-d1/` was not used.
 - [ ] Final validation.
+
+Acceptance recheck against the specification: `node test/journeys/browser-ranking.ts`
+passes. Item 1: the default build has no `#game-ranking`; after three Down
+presses and Enter it reaches Controls, and no GET occurs; the result fixture
+also shows no ranking UI or GET. Item 13: the same journey checks Down twice
+and Enter, stored entries without a form, Enter on Voltar, focus and selection
+on Ranking, a third Down in the off build, tap, failed load, and return. Item
+14: with ten `WWWWWWWW` entries of 999999, the journey checks that the ranking
+list stays within the viewport and does not overlap the canvas or action at 320
+and 1200 px; the result layout checks the list, form, and controls at those
+widths. No acceptance item in this scope remains unverified.
 
 Commit this plan with its Progress filled in. The pull request removes it later,
 in a commit of its own, after the review.

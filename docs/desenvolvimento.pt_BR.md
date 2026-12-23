@@ -113,7 +113,8 @@ O servidor do ranking online é um Cloudflare Worker em
 [ranking-worker](../ranking-worker/package.json), escrito em TypeScript, com
 dependências próprias e um banco D1, o SQLite da Cloudflare. Por enquanto ele
 roda só na sua máquina. O jogo local pode enviar a pontuação da partida e mostrar
-as dez melhores atualizadas na tela de resultado. Instale as dependências do
+as dez melhores atualizadas na tela de resultado ou na tela Ranking, acessível
+pelo menu principal. Instale as dependências do
 Worker uma vez por checkout. Para iniciar o jogo e o Worker juntos:
 
 ```bash

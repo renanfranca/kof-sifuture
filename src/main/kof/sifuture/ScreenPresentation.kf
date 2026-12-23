@@ -4,6 +4,8 @@ import sifuture.game.*
 
 Bool guideLayout(Game game) { return game.screen == Screen.Controls }
 
+Bool rankingLayout(Game game) { return game.screen == Screen.Ranking }
+
 Bool creditsLayout(Game game) { return game.screen == Screen.Credits }
 
 Bool horizontalPadLocked(Game game) { return game.screen != Screen.Play }
@@ -15,7 +17,7 @@ Bool verticalPadLocked(Game game) { return horizontalPadLocked(game) && !navigat
 String actionLabel(Game game) {
     if (creditsLayout(game)) { return "Pular créditos" }
     if (navigating(game)) { return "Confirmar (Enter)" }
-    if (guideLayout(game)) { return "Voltar" }
+    if (guideLayout(game) || rankingLayout(game)) { return "Voltar" }
     if (!horizontalPadLocked(game)) { return "Pausar" }
     if (game.countComplete()) { return "Voltar ao menu" }
     return "Concluir contagem"
