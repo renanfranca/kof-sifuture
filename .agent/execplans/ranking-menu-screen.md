@@ -43,13 +43,16 @@ Current code, in `src/main/kof/sifuture/`:
   (y 139) and the selector at `120 + menuSelection * 19`. The canvas is 176x220.
 - `ControlKeys.kf`: key, focus and held-key state. `ScreenPresentation.kf`
   provides the top-level screen rules used by the page for action labels
-  (`Voltar` on `Controls`), guide and credits layouts, and pad locks.
+  (`Voltar` on `Controls` and `Ranking`), guide and credits layouts, and pad
+  locks.
 - `GameControls.kf`: builds the page; `update()` picks the guide, credits or game
   layout, and on the `Controls` layout hides the pad and Especial.
-- `RankingControls.kf`: holds every `RankingSetting.ON` check. `RankingModel.kf`
-  decides what the list shows: it appears on a completed result, loads once per
-  appearance (`requestNumber`, `loadRequested`/`takeLoadRequest()`), and ignores
-  late responses. `RankingView.kf` draws the heading `Ranking` and ten rows and
+- `RankingControls.kf`: holds every `RankingSetting.ON` check and updates the
+  model and view. `RankingModel.kf` decides what the list shows: it appears on a
+  completed result or the Ranking screen, loads once per appearance
+  (`requestNumber`, `loadRequested`/`takeLoadRequest()`), and ignores late
+  responses. The result form is available only on a completed result.
+  `RankingView.kf` draws the heading `Ranking` and ten rows and
   loads with `http.get` inside `spawn`.
 
 Facts measured while planning (2026-12-22):
@@ -57,8 +60,10 @@ Facts measured while planning (2026-12-22):
 - `game/Game.kf` has exactly 150 non-blank lines, the `long-file` limit of
   `lint` (`SENSORS.md`). `GameControls.kf` has 146; `ControlKeys.kf` 132;
   `RankingModel.kf` 128.
-- The pre-commit gate and the Stop mutate every changed production `.kf` file
-  whole, within 90 s. Measured alone with that budget
+- At plan creation, both the pre-commit gate and the Stop hook gave mutation
+  90 s. Merged change `71c0267` now gives the pre-commit gate 180 s (KofMut
+  budget 175 s); the Stop hook remains at 90 s. Measured alone with the former
+  budget
   (`kof-mut run --project . --files <json list> --config <kof-mut.json with
   budgetMs 85000>`, the JSON list and config given as file paths):
   `game/Game.kf` has 44 candidates, all killed, `complete` in 67 s;
@@ -238,9 +243,46 @@ Progress.
   targets passed all 444 tests. The return journey asserts a fresh menu
   entrance and unchanged credits; the ranking step journey asserts no screen,
   game-step or credits change.
-- [ ] Milestone 4: the list on the ranking screen.
-- [ ] Milestone 5: option and screen in the page, browser journey.
-- [ ] Milestone 6: documentation and the real Worker.
+- [x] Milestone 4: the list on the ranking screen. Renamed the model's update
+  API to `updateScreen` and made `Screen.Ranking` share the existing single-load
+  and response-token behavior, with the result form disabled on that screen.
+  Extended the existing `RankingModelJourney` rather than creating a suite for
+  the extracted production method. A direct completed-Result to Ranking journey
+  first failed on JVM because the prior validation message remained visible;
+  clearing the result-only form and message on every non-result screen fixed
+  it. JVM and JS then pass all 452 tests. Coverage
+  checks loading once across repeated screen updates, entry ordering, empty and
+  failed loads, hiding outside the Ranking and completed Result screens, and
+  rejecting late responses both after leaving and after reopening. An initial
+  repeated-load assertion incorrectly expected `takeLoadRequest()` to return
+  zero after consumption; Kof showed the current token is returned
+  unconditionally, so the test now checks `loadRequested` after another screen
+  update.
+- [ ] Milestone 5: option and screen in the page, browser journey. The first
+  browser red waited for `#game-ranking` and timed out because the enabled menu
+  still had only two DOM choices. Added the option only when
+  `RankingSetting.ON` sets the game count to three; retained the existing pause
+  option indexes. The menu canvas draws and selects the third line, while the
+  Ranking canvas contains title art only. Its layout uses `Voltar`, hides the
+  pad and Especial, and shows the shared list without the form. A keyboard
+  return exposed a browser default click after focus moved: the action would
+  confirm twice and reopen Ranking. Deferring focus to the selected menu item
+  until the next screen update fixes that; a fresh Enter press returns to the
+  selected Ranking option. Browser checks cover the held Enter, touch and click,
+  one GET per opening, failure, late response after reopening, no credits replay,
+  and ten long entries at 320 and 1200 px. The off build has no Ranking option,
+  clamps Down at Controles, and makes no request. JVM and JS each pass all 454
+  tests; `node test/journeys/browser-ranking.ts` exits 0.
+- [ ] Milestone 6: documentation and the real Worker. Both development guides
+  now say the local game shows the top ten on the completed result or the menu's
+  Ranking screen. Ran `.agent/tmp/ranking-menu/real-worker-check.ts` on real
+  Chromium 159.0.8154.6 with the Worker on 8787 and the game on 8766, using only
+  `.agent/tmp/ranking-menu/real-d1/`. `curl` stored ANA 3300; the game showed
+  `1. ANA 3300`; `Voltar` returned with Ranking selected; a Worker restart kept
+  the entry; after stopping the Worker, the Ranking screen showed the load
+  failure and `Voltar` returned to the menu. After restarting, `curl` confirmed
+  exactly one ANA 3300. Both ports were free before and after the run; the
+  maintainer's `.agent/tmp/ranking-d1/` was not used.
 - [ ] Final validation.
 
 Commit this plan with its Progress filled in. The pull request removes it later,

@@ -28,7 +28,7 @@ class RankingControls {
 
     update(Game game) {
         if (!RankingSetting.ON) { return }
-        model.updateResult(game.screen, game.countComplete(), game.score)
+        model.updateScreen(game.screen, game.countComplete(), game.score)
         view.update(model)
         form.update()
         if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
