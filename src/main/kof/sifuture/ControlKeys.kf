@@ -71,7 +71,6 @@ class ControlKeys {
     blurAction() {
         game.clearKeyboard()
         actionFocused = false
-        discardEnterClick = false
     }
 
     actionPointerDown() { discardEnterClick = false }
@@ -138,7 +137,9 @@ class ControlKeys {
         else { game.pauseSelection = choice.index }
     }
 
-    optionShown(MenuChoice choice): Bool { return choice.screen == game.screen }
+    optionShown(MenuChoice choice): Bool {
+        return choice.screen == game.screen && (choice.screen != Screen.Menu || choice.index < game.menuOptionCount)
+    }
 
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 

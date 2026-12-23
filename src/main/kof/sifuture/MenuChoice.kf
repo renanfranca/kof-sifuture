@@ -36,5 +36,6 @@ List<MenuChoice> menuChoices() {
         MenuChoice(Screen.Menu, 1, "game-controls", "Controles"),
         MenuChoice(Screen.Pause, 0, "game-continue", "Continuar"),
         MenuChoice(Screen.Pause, 1, "game-restart", "Reiniciar"),
-        MenuChoice(Screen.Pause, 2, "game-menu", "Menu principal"))
+        MenuChoice(Screen.Pause, 2, "game-menu", "Menu principal"),
+        MenuChoice(Screen.Menu, 2, "game-ranking", "Ranking"))
 }
