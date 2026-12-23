@@ -99,12 +99,20 @@ than `main` the check also limits the size of the change, as the
 
 - more than 25 production `.kf` files fail mutation without running KofMut:
   `scope-too-large: 26 production Kof files changed since HEAD, more than 25; split this commit`;
-- KofMut gets a copy of `kof-mut.json` with `budgetMs` 85000 and is stopped
-  after 90 s. A report `incomplete` whose `durationMs` reached the budget, or a
+- KofMut gets a copy of `kof-mut.json` with `budgetMs` 175000 and is stopped
+  after 180 s. A report `incomplete` whose `durationMs` reached the budget, or a
   stopped KofMut, fails with
-  `scope-too-large: mutation did not finish within 90 s; split this commit`.
+  `scope-too-large: mutation did not finish within 180 s; split this commit`.
   An `incomplete` for another reason, such as a single command timing out,
   follows the rule above.
+
+The pre-commit hook gets 180 s, twice the Stop's 90 s, because KofMut compiles
+and runs the whole Kof suite for every mutant, about 3 to 5 s each here. Under
+90 s, `ControlKeys.kf` alone stopped `incomplete` at 67 candidates, so no commit
+touching it could pass; under 180 s its 74 candidates were all killed in 163 s
+on an idle machine, a thin margin. The Notion tasks "KofMut: medir um protótipo
+schemata" and "KofMut: propor ao Kof recursos que reduzem o custo dos testes
+por mutante" would remove the need.
 
 `npm run check` without the option has neither limit: it is the closing check
 of a branch before its pull request.

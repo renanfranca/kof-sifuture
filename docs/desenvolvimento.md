@@ -182,7 +182,7 @@ browser journeys.
 
 Each `git commit` runs `npm run check -- --since HEAD`: the same gate, with
 lint, duplication and mutation on what is not committed yet, at most 25
-production `.kf` files and 90 s of mutation. It refuses the commit when the
+production `.kf` files and 180 s of mutation. It refuses the commit when the
 working tree has anything outside it, a change without `git add` or a new file
 not added, and lists those files. Add them to the commit, or set them aside
 with `git stash --include-untracked`, commit, and run `git stash pop`. A
