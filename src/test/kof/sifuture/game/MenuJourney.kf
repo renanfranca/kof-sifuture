@@ -137,6 +137,84 @@ test "menu navigation clamps repeats and controls return preserves selection" {
     assert(g.screen == Screen.Play)
 }
 
+test "enabled third menu option is reachable and navigation clamps at both ends" {
+    var g = Game()
+    g.menuOptionCount = 3
+    g.confirm()
+
+    assert(g.menuSelection == 0)
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+    assert(g.menuSelection == 2)
+    g.navigate(Direction.Down)
+    assert(g.menuSelection == 2)
+    g.navigate(Direction.Up)
+    g.navigate(Direction.Up)
+    g.navigate(Direction.Up)
+    assert(g.menuSelection == 0)
+}
+
+test "default main menu keeps two choices and clamps on controls" {
+    var g = Game()
+    g.confirm()
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+
+    assert(g.menuSelection == 1)
+}
+
+test "ranking screen cannot open with the default two-option menu" {
+    var g = Game()
+    g.confirm()
+    g.openRanking()
+
+    assert(g.screen == Screen.Menu)
+}
+
+test "confirming the third menu option enters the ranking screen" {
+    var g = Game()
+    g.menuOptionCount = 3
+    g.confirm()
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+    g.confirm(123)
+
+    assert(g.screen == Screen.Ranking)
+    assert(g.menuSelection == 2)
+}
+
+test "confirming the ranking screen returns to its selection without replaying credits" {
+    var g = Game()
+    g.menuOptionCount = 3
+    g.confirm()
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+    g.confirm(123)
+    var creditsX = g.credits.x
+    g.confirm(123)
+
+    assert(g.screen == Screen.Menu && g.menuSelection == 2)
+    g.step()
+    assert(g.menuEntrance.x == -20 && g.credits.x == creditsX)
+}
+
+test "stepping the ranking screen does not advance another game screen" {
+    var g = Game()
+    g.menuOptionCount = 3
+    g.confirm()
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+    g.confirm(123)
+    assert(g.screen == Screen.Ranking)
+    var steps = g.steps
+    var creditsX = g.credits.x
+
+    g.step()
+
+    assert(g.screen == Screen.Ranking && g.steps == steps && g.credits.x == creditsX)
+}
+
 test "credits enter exactly at twelve wait six seconds and leave one empty frame" {
     var g = Game()
     assert(g.credits.x == -262)

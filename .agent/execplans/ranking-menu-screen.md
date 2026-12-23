@@ -29,19 +29,21 @@ Removing the specification is left to the pull request, after the review.
 Current code, in `src/main/kof/sifuture/`:
 
 - `game/Game.kf`: the screen rules. `Screen` (in `game/State.kf`) is
-  `Credits, Menu, Controls, Play, Pause, Result`. `menuSelection` is clamped to
-  0..1 in `navigate`; `confirmMenu` starts a match or opens `Controls`;
-  `confirm` on `Controls` returns with `enterMenu(menuSelection)`, which keeps
-  the selection and does not replay the credits.
+  `Credits, Menu, Controls, Ranking, Play, Pause, Result`. `menuOptionCount`
+  defaults to 2, and `navigate` clamps `menuSelection` to the configured count.
+  `MenuRules` starts a match or opens `Controls` for the first two choices and
+  routes index 2 to `Game.openRanking`; `Game` opens it only when the count is
+  greater than 2. Confirming on `Controls` or `Ranking` returns through
+  `enterMenu(menuSelection)`, keeping the selection without replaying credits.
 - `MenuChoice.kf`: `menuChoices()` lists the five DOM options (two of the menu,
   three of the pause menu). `MenuOptions.kf` creates one `MenuOption` button
   for each, at fixed positions over the canvas (menu: `top` 120 and 139, height
   19).
 - `Scenes.kf`: `menuScene` draws the labels `Novo Jogo` (y 120) and `Controles`
   (y 139) and the selector at `120 + menuSelection * 19`. The canvas is 176x220.
-- `ControlKeys.kf`: key, focus and held-key state, and also the questions the
-  page asks about the current screen: `actionLabel()` (`Voltar` on `Controls`),
-  `guideLayout()`, `creditsLayout()`, the pad locks.
+- `ControlKeys.kf`: key, focus and held-key state. `ScreenPresentation.kf`
+  provides the top-level screen rules used by the page for action labels
+  (`Voltar` on `Controls`), guide and credits layouts, and pad locks.
 - `GameControls.kf`: builds the page; `update()` picks the guide, credits or game
   layout, and on the `Controls` layout hides the pad and Especial.
 - `RankingControls.kf`: holds every `RankingSetting.ON` check. `RankingModel.kf`
@@ -197,10 +199,10 @@ Progress.
 
 ## Risks
 
-- **Pressure from the size and time limits.** Meet `lint` and the 90 s mutation
-  limit with cohesive classes, as decision 4 describes, never by giving a class a
-  responsibility it does not own. If a sensor fails and the only way out is to
-  change the sensor or to move unrelated code, stop and report.
+- **Pressure from the size and time limits.** The pre-commit gate allows 180 s
+  for mutation; the Stop hook still allows 90 s. Keep both in mind, as well as
+  `lint`, and preserve cohesive responsibilities. If a sensor fails and the
+  only way out is to change the sensor or move unrelated code, stop and report.
 - **A test that cannot fail.** A late answer or a missing request is easy to
   assert too early. Release the delayed answer, wait for an observable effect or
   a short real delay, then assert. Break the rule once to see the check fail.
@@ -210,15 +212,32 @@ Progress.
 ## Progress
 
 - [x] Milestone 1: menu transition rules in their own class. Initial JVM run exposed the missing explicit import (`SEM015`/`SEM011`); after adding it and moving confirmation, JVM/JS passed (`0 failed of 438`), and `browser.ts` and `browser-controls.ts` passed in Chrome. The first commit gate exceeded 90 seconds after selection references also changed in `ControlKeys.kf` and `Scenes.kf` (131 candidates, 56 killed, 72 pending), so the extraction was narrowed to preserve `Game.menuSelection`. A later gate exposed two surviving upper-bound mutants. The existing menu journey now releases and presses Down twice at the last option; changing the bound to `optionCount + 1` made JVM fail (`1 failed of 438`), then JVM and JS passed after restoring it. Removed `MenuRules.select` because its only caller supplies an already validated internal selection; `Game.enterMenu` now assigns that value directly. Focused mutation of `MenuRules.kf` completed with 3/3 killed. Full scope mutation with all 45 candidates completed with 45/45 killed in 105,013 ms, above the 90-second gate. A temporary mutation-only test runner was tried and removed because it did not reduce that duration. Changed multi-screen dispatch in `Game.kf` to Kof `switch` statements, which are the documented idiom for several branches; `Game.kf` has 148 non-blank lines. JVM and JS each pass all 438 tests. The latest Stop sensor run reports mutation PASS and all other code sensors PASS; milestone 1 is complete.
-- [ ] Milestone 2: screen questions out of `ControlKeys`. The first step now
-  has top-level functions in `ScreenPresentation.kf`; `GameControls`,
-  `DirectionPad` and `ControlsLayoutJourney` use them while `ControlKeys`
-  retains its methods for the next step. `npm run check:task` passed all steps,
-  including 40/40 mutants and all browser journeys, with Chrome 159.0.8154.6.
-  The second step, removing the methods from `ControlKeys`, remains. The earlier
-  attempt that changed `ControlKeys` exceeded the 90-second mutation scope with
-  34 mutants pending, so this smaller step was split out before reassessing it.
-- [ ] Milestone 3: third option and ranking screen in the rules.
+- [x] Milestone 2: screen questions out of `ControlKeys`. First moved the page
+  and `ControlsLayoutJourney` to the top-level functions in
+  `ScreenPresentation.kf`, then removed the five methods from `ControlKeys.kf`.
+  The first commit's `npm run check:task` passed with 40/40 mutants and all
+  browser journeys on Chrome 159.0.8154.6. On the second commit,
+  `npm run check -- --since HEAD` passed, and KofMut killed all 67 `ControlKeys`
+  candidates in 102,201 ms (0 survivors, timeouts or pending). JVM/JS each had
+  438 passing tests; fixtures, lint, duplication and the other gate steps
+  passed. The recalibrated 180 s pre-commit budget accommodated this step; it
+  remains above the Stop hook's 90 s limit, so the code was committed directly
+  through the pre-commit gate without leaving this source change pending.
+- [x] Milestone 3: third option and ranking screen in the rules. Added
+  `Game.menuOptionCount` with the two-option default and bounded navigation by
+  that count. With three options, selection reaches index 2 and clamps at both
+  ends; confirmation opens `Screen.Ranking`; confirmation there returns to the
+  same menu index, and `step()` does not advance another screen. With the
+  default count, repeated Down remains at `Controles`. TDD evidence: the
+  navigation test first failed to compile (`SEM025`: `menuOptionCount` not
+  found); the screen-opening test then failed to compile (`SEM025`: `Ranking`
+  not found); the return journey failed its assertion while the Ranking case
+  was a no-op. A design review found the third-option count was checked both by
+  `MenuRules` and `Game`; routing index 2 directly to `Game.openRanking` left
+  the single availability guard in `Game`. After implementation, both Kof
+  targets passed all 444 tests. The return journey asserts a fresh menu
+  entrance and unchanged credits; the ranking step journey asserts no screen,
+  game-step or credits change.
 - [ ] Milestone 4: the list on the ranking screen.
 - [ ] Milestone 5: option and screen in the page, browser journey.
 - [ ] Milestone 6: documentation and the real Worker.

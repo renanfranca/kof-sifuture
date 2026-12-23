@@ -7,6 +7,7 @@ class MenuRules {
 
     confirm(Game game, Int selection, Int seed) {
         if (selection == 0) { game.start(seed) }
-        else { game.openControls() }
+        else if (selection == 1) { game.openControls() }
+        else if (selection == 2) { game.openRanking() }
     }
 }

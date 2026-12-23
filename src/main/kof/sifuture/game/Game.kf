@@ -7,6 +7,7 @@ class Game {
     Screen screen = Screen.Credits
     Int pauseSelection = 0
     Int menuSelection = 0
+    Int menuOptionCount = 2
     MenuRules menuRules = MenuRules()
     Credits credits = Credits()
     MenuEntrance menuEntrance = MenuEntrance()
@@ -50,9 +51,7 @@ class Game {
         if (screen == Screen.Play) { input.steerByKeyboard(ship, direction, pressed) }
     }
 
-    padPressed(): Bool {
-        return input.pad.any()
-    }
+    padPressed(): Bool = input.pad.any()
 
     movement(Direction direction, Bool pressed) {
         if (!pressed) { input.releaseMenuArrow(direction) }
@@ -77,11 +76,15 @@ class Game {
         if (direction == Direction.Up) { offset = -1 }
         if (direction == Direction.Down) { offset = 1 }
         if (screen == Screen.Pause) { pauseSelection = math.clamp(pauseSelection + offset, 0, 2) }
-        if (screen == Screen.Menu) { menuSelection = menuRules.move(menuSelection, offset, 2) }
+        if (screen == Screen.Menu) { menuSelection = menuRules.move(menuSelection, offset, menuOptionCount) }
     }
 
     openControls() {
         if (screen == Screen.Menu) { menuEntrance.finish(); screen = Screen.Controls; clearMovement() }
+    }
+
+    openRanking() {
+        if (screen == Screen.Menu && menuOptionCount > 2) { menuEntrance.finish(); screen = Screen.Ranking; clearMovement() }
     }
 
     confirm() {
@@ -93,6 +96,7 @@ class Game {
             case Screen.Credits: enterMenu(0)
             case Screen.Menu: menuRules.confirm(this, menuSelection, seed)
             case Screen.Controls: enterMenu(menuSelection)
+            case Screen.Ranking: enterMenu(menuSelection)
             case Screen.Play: pause()
             case Screen.Pause: confirmPause(seed)
             case Screen.Result: confirmResult()
@@ -146,9 +150,7 @@ class Game {
         if (credits.advance()) { enterMenu(0) }
     }
 
-    canSpecial(): Bool {
-        return screen == Screen.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
-    }
+    canSpecial(): Bool = screen == Screen.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
 
     trySpecial(): Bool {
         if (!canSpecial()) { return false }
@@ -161,7 +163,7 @@ class Game {
         clearMovement()
     }
 
-    countComplete(): Bool { return displayedScore == score }
+    countComplete(): Bool = displayedScore == score
 
     stagePosition(): Int {
         Int width = Rules.WORLD_WIDTH
