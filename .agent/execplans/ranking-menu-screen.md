@@ -287,7 +287,7 @@ Progress.
   the generic menu-choice search. Since the deferred focus can only happen
   after Ranking, it now focuses the Ranking button directly. Both Kof targets
   pass all 457 tests, and the browser Ranking journey exits 0. The final commit
-  gate is pending.
+  gate passed with 32/32 mutants killed, no timeouts and no pending candidates.
 - [x] Milestone 6: documentation and the real Worker. Both development guides
   now say the local game shows the top ten on the completed result or the menu's
   Ranking screen. Ran `.agent/tmp/ranking-menu/real-worker-check.ts` on real
@@ -297,8 +297,31 @@ Progress.
   the entry; after stopping the Worker, the Ranking screen showed the load
   failure and `Voltar` returned to the menu. After restarting, `curl` confirmed
   exactly one ANA 3300. Both ports were free before and after the run; the
-  maintainer's `.agent/tmp/ranking-d1/` was not used.
-- [ ] Final validation.
+  maintainer's `.agent/tmp/ranking-d1/` was not used. Repeated after the final
+  code change with `RESET_RANKING_EVIDENCE=1 node
+  .agent/tmp/ranking-menu/real-worker-check.ts`: Chromium 159.0.8154.6 again
+  showed `1. ANA 3300`, retained it across a Worker restart, showed the load
+  failure while the Worker was stopped, returned with Voltar, and confirmed one
+  entry by curl after restart.
+- [x] Final validation. `npm run check:task` passed every step, including 202/202
+  mutants and all eight browser journeys; `worker:mutation` was the expected
+  skip because `ranking-worker/` was unchanged. `bash tests/ci-contract.sh`
+  first reported missing `yq`; the planned fallback
+  `PATH="$PWD/.agent/tmp/bin:$PATH" bash tests/ci-contract.sh` passed, including
+  `PASS Pages build keeps the ranking off`. The specified `git diff --stat main
+  -- ranking-worker src/main/kof/sifuture/RankingSetting.kf
+  src/main/kof/sifuture/RankingFormView.kf
+  src/main/kof/sifuture/RankingFormState.kf
+  src/main/kof/sifuture/RankingSendKeys.kf
+  src/main/kof/sifuture/RankingEntryRule.kf` produced no output. The real Worker
+  check above passed after the final code change. Acceptance items 1, 13 and 14
+  were rechecked in `node test/journeys/browser-ranking.ts` during
+  `check:task`: the off build has no Ranking option or GET and stops at
+  Controles; the on build opens Ranking from the third menu position, displays
+  entries without the result form, returns with Ranking focused, and handles
+  touch, click, failure and delayed responses; ten long entries fit at 320 and
+  1200 px without overlap or horizontal scrolling. No in-scope acceptance gap
+  remains.
 
 Acceptance recheck against the specification: `node test/journeys/browser-ranking.ts`
 passes. Item 1: the default build has no `#game-ranking`; after three Down
