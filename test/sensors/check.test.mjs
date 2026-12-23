@@ -617,7 +617,7 @@ function receivedConfig(root) {
   return JSON.parse(readFileSync(path.join(root, 'received-config.json'), 'utf8'));
 }
 
-test('check since HEAD gives KofMut an 85 s budget in a copy of kof-mut.json, while check alone keeps the project file', () => {
+test('check since HEAD gives KofMut a 175 s budget in a copy of kof-mut.json, while check alone keeps the project file', () => {
   const root = aCheckedProject();
   writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(1)\n}\n');
   const env = withScopeEchoingKofMut(root);
@@ -629,7 +629,7 @@ test('check since HEAD gives KofMut an 85 s budget in a copy of kof-mut.json, wh
 
   assert.equal(sinceHead.code, 0, sinceHead.out + sinceHead.err);
   assert.ok(path.isAbsolute(sinceHeadConfig), sinceHeadConfig);
-  assert.deepEqual(sinceHeadReceived, { ...kofMutConfig, budgetMs: 85000 });
+  assert.deepEqual(sinceHeadReceived, { ...kofMutConfig, budgetMs: 175000 });
   assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
   assert.equal(calls(root).at(-1), 'config kof-mut.json');
   assert.deepEqual(receivedConfig(root), kofMutConfig);
@@ -637,16 +637,19 @@ test('check since HEAD gives KofMut an 85 s budget in a copy of kof-mut.json, wh
 
 const timedOut = { id: 'src/main/kof/Game.kf:20:-', status: 'Timeout', phase: 'test', durationMs: 30000, evidence: 'test interrupted at its deadline' };
 
-test('check since HEAD tells to split the commit when KofMut ran out of its 85 s budget, and only then', () => {
+test('check since HEAD tells to split the commit when KofMut ran out of its 175 s budget, and only then', () => {
   const pending = { ...timedOut, status: 'Pending', durationMs: 0 };
   const sinceHead = (report) => checkWithKofMutReport(report, {}, undefined, '--since', 'HEAD');
 
-  const outOfBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 85012 });
+  const outOfBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 175012 });
+  const pastTheStopBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 95000 });
   const commandTimeout = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 31000 });
   const againstMain = checkWithKofMutReport({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 95000 });
 
-  assert.match(outOfBudget.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 90 s; split this commit\)\n/);
+  assert.match(outOfBudget.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 180 s; split this commit\)\n/);
   assert.equal(outOfBudget.code, 1);
+  assert.match(pastTheStopBudget.out, /\n {2}mutation +FAIL \(KofMut incomplete; quality not approved\)\n/);
+  assert.equal(pastTheStopBudget.code, 1);
   assert.match(commandTimeout.out, /\n {2}mutation +FAIL \(KofMut incomplete; quality not approved\)\n/);
   assert.equal(commandTimeout.code, 1);
   assert.match(againstMain.out, /\n {2}mutation +FAIL \(KofMut incomplete; quality not approved\)\n/);
@@ -662,7 +665,7 @@ test('check since HEAD stops a KofMut that outlives the outer time limit and tel
   const againstMain = runSensorWith(env, 'check.mjs', root);
 
   assert.equal(sinceHead.code, 1);
-  assert.match(sinceHead.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 90 s; split this commit\)\n/);
+  assert.match(sinceHead.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 180 s; split this commit\)\n/);
   assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
   assert.match(againstMain.out, /\n {2}mutation +PASS\n/);
 });

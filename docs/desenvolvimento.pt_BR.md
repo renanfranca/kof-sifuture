@@ -174,7 +174,7 @@ primeira falha, então a mutação nunca roda com testes vermelhos.
 
 Cada `git commit` roda `npm run check -- --since HEAD`: a mesma verificação,
 com lint, duplicação e mutação sobre o que ainda não foi commitado, no máximo
-25 arquivos `.kf` de produção e 90 s de mutação. Ele recusa o commit quando o
+25 arquivos `.kf` de produção e 180 s de mutação. Ele recusa o commit quando o
 worktree tem algo fora dele, mudança sem `git add` ou arquivo novo não
 adicionado, e lista esses arquivos. Acrescente-os ao commit, ou guarde-os com
 `git stash --include-untracked`, commite e rode `git stash pop`. Uma recusa

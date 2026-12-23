@@ -1,4 +1,4 @@
-import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
+import { MOST_FILES, mutate, PRODUCTION, STOP_LIMITS } from './mutation-step.mjs';
 
 const discarded = { write: () => true };
 
@@ -28,7 +28,7 @@ function knownBeforeTheEnd({ survivors, pending }) {
 }
 
 function exhausted(result) {
-  const said = `scope-too-large: mutation did not finish within the ${COMMIT_LIMITS.timeoutMs / 1000} s the Stop gives it. Commit part of the work or split it, then finish again.`;
+  const said = `scope-too-large: mutation did not finish within the ${STOP_LIMITS.timeoutMs / 1000} s the Stop gives it. Commit part of the work or split it, then finish again.`;
   const output = [said, '', ...knownBeforeTheEnd(result)].join('\n');
   return { name: 'mutation', status: 'FAIL', output, findings: [...survivorFindings(result.survivors ?? []), TOO_LARGE] };
 }
@@ -44,7 +44,7 @@ function unavailableMutation(detail, started) {
 function mutationTier(root, targets) {
   if (targets.length > MOST_FILES) return tooManyFiles(targets);
 
-  const result = mutate(root, targets, COMMIT_LIMITS, { stdout: discarded, stderr: discarded });
+  const result = mutate(root, targets, STOP_LIMITS, { stdout: discarded, stderr: discarded });
   if (result.state !== 'FAIL') return { name: 'mutation', status: result.state, output: result.detail ?? '', limited: result.limited };
   if (result.exhausted) return exhausted(result);
   if (result.survivors) return survived(result.survivors);

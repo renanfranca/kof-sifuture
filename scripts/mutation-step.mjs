@@ -6,7 +6,8 @@ import path from 'node:path';
 
 export const PRODUCTION = 'src/main/kof/';
 export const MOST_FILES = 25;
-export const COMMIT_LIMITS = { budgetMs: 85_000, timeoutMs: 90_000 };
+export const COMMIT_LIMITS = { budgetMs: 175_000, timeoutMs: 180_000 };
+export const STOP_LIMITS = { budgetMs: 85_000, timeoutMs: 90_000 };
 
 const VERDICTS = {
   0: { state: 'PASS' },

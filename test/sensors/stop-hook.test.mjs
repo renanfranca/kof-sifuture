@@ -112,6 +112,7 @@ import path from 'node:path';
 const argument = (name) => process.argv[process.argv.indexOf(name) + 1];
 const files = JSON.parse(readFileSync(argument('--files'), 'utf8'));
 appendFileSync(path.join(process.cwd(), 'calls.log'), \`kof-mut \${JSON.stringify(files)}\\n\`);
+writeFileSync(path.join(process.cwd(), 'received-config.json'), readFileSync(argument('--config'), 'utf8'));
 const dir = path.join(argument('--report-dir'), 'stub', argument('--run-id'));
 const file = path.join(dir, 'report.json');
 const report = {
@@ -206,6 +207,14 @@ test('exactly 25 production files are still mutated', () => {
   assert.equal(verdict.passed, true, verdict.report);
 });
 
+test('the Stop gives KofMut an 85 s budget in a copy of kof-mut.json', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+  mutatedVerdict(root, ['src/main/kof/A.kf']);
+
+  assert.deepEqual(JSON.parse(readFileSync(path.join(root, 'received-config.json'), 'utf8')), { budgetMs: 85000 });
+});
+
 const aMutant = (status, line, column, original, replacement) => ({ file: 'src/main/kof/A.kf', operator: 'boundary', original, replacement, location: { line, column }, status });
 
 test('a surviving mutant hands the turn back at its location with the replacement that survived', () => {
@@ -274,6 +283,7 @@ test('a budget that runs out shows the survivors already known and how many muta
   const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '3', KOF_MUT_REPORT: JSON.stringify(report) });
 
   assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9 < → <=' }, { rule: 'scope-too-large', where: 'mutation' }]);
+  assert.match(verdict.report, /within the 90 s the Stop gives it/);
   assert.match(verdict.report, /4 mutants were still pending/);
   assert.equal(verdict.passed, false);
 });
