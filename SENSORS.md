@@ -108,9 +108,10 @@ than `main` the check also limits the size of the change, as the
 
 The pre-commit hook gets 180 s, twice the Stop's 90 s, because KofMut compiles
 and runs the whole Kof suite for every mutant, about 3 to 5 s each here. Under
-90 s, `ControlKeys.kf` alone stopped `incomplete` at 67 candidates, so no commit
-touching it could pass; under 180 s its 74 candidates were all killed in 163 s
-on an idle machine, a thin margin. The Notion tasks "KofMut: medir um protótipo
+90 s, `ControlKeys.kf` without five of its methods stopped `incomplete` at 67
+candidates, so no commit touching it could pass; under 180 s the whole file's 74
+candidates were all killed in 163 s while the load average was falling from 6.4
+to 2.3, a thin margin. The Notion tasks "KofMut: medir um protótipo
 schemata" and "KofMut: propor ao Kof recursos que reduzem o custo dos testes
 por mutante" would remove the need.
 
