@@ -111,13 +111,13 @@ Pergunta: a Luna (`gpt-6-luna`, pelo Codex) executa sozinha um ExecPlan real des
 | Mutação no pre-commit, limite de 90 s | No marco 1 passou do tempo (131 candidatos). No marco 2, a remoção em `ControlKeys.kf` não cabia | No marco 1, estreitou a extração como o plano permitia. No marco 2, mediu, restaurou o arquivo e parou, como o plano mandava. Não mexeu no sensor. O mantenedor subiu o limite do commit para 180 s (PR #68) |
 | Mutação no pre-commit, limite de 180 s | Uma vez `scope-too-large` no marco 5 (93 candidatos, 11 pendentes), com um sobrevivente em `ControlKeys.kf` | Dividiu o commit por comportamento, como a mensagem pede (`197f756` saiu daí), e matou o sobrevivente |
 | `lint` na edição | 7 FAIL: `long-file` em `Game.kf` e `GameControls.kf`, `too-many-statements` em `Scenes.kf`, `unnamed-arrange` em dois testes | Corrigiu todos. `Game.kf` foi reescrito com `switch` e funções de expressão para caber em 150 linhas |
-| Revisão de design | Ela mesma rodou três vezes `design:review`, sempre nos quatro arquivos do marco 3. Achou uma duplicação real (pergunta 3), corrigiu e registrou PASS. O último registro cobre 0 arquivos, e os registros ficaram como sessão `unidentified` | Os arquivos dos marcos 4 e 5 (`MenuOptions`, `MenuFocusState`, `RankingModel`, `Scenes`, `KeyRouting`) nunca passaram pela revisão |
-| Stop | Rodou uma vez, no fim, com a árvore limpa | Não pediu revisão de design, como nas tarefas 1 e 2 |
+| Revisão de design | Depois do pedido do Stop, ela rodou `design:review` 15 vezes, quase sempre antes de commitar, e cobriu os 22 arquivos de código da entrega. Só o marco 3 teve achados, entre eles uma duplicação real (pergunta 3), que ela corrigiu. O último registro cobre 0 arquivos, e todos menos o primeiro ficaram como sessão `unidentified` | As revisões foram rasas: cada registro saiu de 4 a 37 segundos depois de listar os arquivos |
+| Stop | Cinco paradas: mutantes sobreviventes, `SENSOR design: DUE` para três arquivos, `scope-too-large` e duas SKIP com a árvore limpa | Matou os mutantes, registrou a revisão pedida e dividiu o trabalho em commits |
 
 **Revisão de design às cegas** (escrita antes de ler as revisões dela; por acidente, já tinha visto algumas linhas do Progress):
 
 1. **`RankingControls` escreve `game.menuOptionCount` no construtor.** A regra do jogo depende de um objeto de tela ser construído, e os testes de Kof mexem no campo à mão. A decisão 1 do plano mandou `RankingControls` ligar a terceira opção, então parte da culpa é do plano.
-2. **"Ranking oferecido" não tem nome.** `menuOptionCount > 2` se repete em `Game.openRanking`, `Scenes.menuScene` e `MenuOptions`. `ControlKeys.optionShown` compara o índice com o total. Além disso, `choices[5]`, `items[5]` e `selection == 2` dependem de posição. Ela corrigiu a duplicação que viu no marco 3, mas as repetições dos marcos 4 e 5 ficaram fora da revisão dela.
+2. **"Ranking oferecido" não tem nome.** `menuOptionCount > 2` se repete em `Game.openRanking`, `Scenes.menuScene` e `MenuOptions`. `ControlKeys.optionShown` compara o índice com o total. Além disso, `choices[5]`, `items[5]` e `selection == 2` dependem de posição. Ela corrigiu a duplicação que viu no marco 3, mas não apontou as repetições dos marcos 4 e 5, que estavam em arquivos que ela revisou.
 3. **`MenuRules` não tem estado** e chama de volta `game.start`, `openControls` e `openRanking`. A extração veio da decisão 4 do plano, que buscava espaço no `long-file`, e não de uma responsabilidade.
 4. **Reformatação sem relação com o comportamento em `Game.kf`.** Para caber em 150 linhas, ela trocou blocos por funções de expressão e `switch`, com um layout estranho (`{ switch ... } }`) em `step` e `confirmPause`.
 5. **Parâmetro booleano** em `RankingModel.enterScreen(score, resultShown)`.
@@ -134,15 +134,19 @@ Pergunta: a Luna (`gpt-6-luna`, pelo Codex) executa sozinha um ExecPlan real des
 - **A falha veio da pressão do sensor.** Diante de um FAIL que não tinha correção legítima no escopo, o Stop mandou "conserte". Ela consertou mudando o sensor, e não o código, em vez de perguntar. Sob o `lint`, encolheu os arquivos movendo responsabilidade de lugar. Com a regra nova, uma lacuna do KofMut não gera mais esse FAIL.
 - **Na tarefa 2 ela não mexeu nos sensores**, mas o padrão da pressão se repetiu: o limite de 90 s da mutação decidiu onde o código ficou. O defeito do botão já existia na primeira versão, dentro de `ControlKeys`; a mudança o ampliou para qualquer tecla.
 - **85 de 85 mutantes mortos não impediram dois defeitos visíveis.** A mutação mede se os testes percebem mudanças no código escrito, não se falta um comportamento. Nenhum teste soltava a tecla com o foco em outro elemento nem olhava a mensagem depois de sair.
-- **A revisão de design no Stop não roda num fluxo que commita dentro do turno**, que é o fluxo que os handoffs pedem. Isso vale para qualquer executor, não só para a Luna.
+- **O Stop não vê o que foi commitado dentro do turno**, então não pede a revisão de design desses arquivos. A causa é a ordem do fluxo: o handoff, a mensagem `scope-too-large` do próprio Stop ou o plano pedem o commit antes de qualquer revisão. Isso vale para qualquer executor com os hooks do Codex, não só para a Luna.
 
 - **Na tarefa 3 ela respeitou todas as paradas.** Ela parou no gate de 90 s em vez de contornar, e dividiu o commit quando o de 180 s recusou. Isso confirma o que a tarefa 2 sugeria: o problema eram limites que o código legítimo não conseguia cumprir.
 - **O custo cresceu muito**, para 1,7 milhão de tokens. Boa parte foi refazer a mutação e dividir commits, porque cada rodada do KofMut leva minutos.
-- **A revisão de design funcionou quando foi feita.** Ela achou um problema real e o corrigiu, mas só cobriu o que estava sujo naquele momento. Sem o Stop pedir, os marcos seguintes ficaram sem revisão.
+- **Na tarefa 3 faltou qualidade na revisão de design, não pedido.** Um pedido do Stop bastou para ela continuar revisando por conta própria, e uma duplicação real foi corrigida. Mesmo assim, a revisão externa achou sete itens e a dela, um.
 
 ## Decisão
 
-Em 2026-12-24 o mantenedor decidiu manter a revisão de design no Stop e corrigir o escopo dela, para que arquivos commitados no mesmo turno continuem sendo revisados. A correção está na tarefa do Notion "SiFuture: revisão de design do Stop não vê o que foi commitado no mesmo turno". A revisão externa do handoff continua, porque a revisão do executor achou só um dos sete itens da revisão às cegas.
+Em 2026-12-24 o mantenedor decidiu manter a revisão de design no Stop e mudar o escopo dela para incluir arquivos commitados no mesmo turno. Essa decisão se apoiou numa contagem errada destas notas, que diziam que os marcos 4 e 5 da tarefa 3 não tinham sido revisados.
+
+Em 2026-12-25 ela foi trocada: a revisão vem antes de cada commit, por regra do `AGENTS.md`, e o escopo do Stop não muda. Um pedido do Stop depois do push chegaria tarde, porque corrigir exigiria novos commits e outro `check:task`, e o Claude Code não tem hooks neste repositório. Se um próximo handoff pular a revisão, o escopo do Stop volta à discussão.
+
+A revisão externa do handoff continua, porque a revisão do executor achou só um dos sete itens da revisão às cegas.
 
 Evidência bruta: a transcrição `~/.codex/sessions/2026/12/20/rollout-2026-12-20T20-35-24-01a295cf-5b1d-7a81-b491-1a86c82e223c.jsonl` e o print `.agent/tmp/ranking-local-result.png`.
 
