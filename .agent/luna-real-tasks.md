@@ -126,6 +126,8 @@ Pergunta: a Luna (`gpt-6-luna`, pelo Codex) executa sozinha um ExecPlan real des
 
 **Comparação:** a revisão dela achou uma das sete, a do item 2, e só no marco 3. Nenhum defeito visível foi encontrado nesta entrega. Os achados são de design, e quase todos vêm do plano ou da pressão do `long-file` e da mutação.
 
+**Correção antes do PR:** os itens 1 a 4 foram corrigidos na mesma branch, pelo plano `ranking-menu-design-fixes`. A decisão de oferecer o ranking virou `Game.rankingOffered`, definida só em `Main.kf`; `MenuRules` virou funções que recebem o `Game`; e `step` e `confirmPause` voltaram ao layout normal. Os itens 5 e 6 ficaram fora do escopo.
+
 ## Leitura
 
 - **Disciplina de processo foi boa:** TDD com reds reais, parada correta no primeiro FAIL e validação completa.
