@@ -103,7 +103,8 @@ test "the ranking screen keeps only the title art on the game canvas" {
 test "the controls screen draws nothing on the game canvas" {
     var g = Game()
     g.confirm()
-    g.openControls()
+    g.navigate(Direction.Down)
+    g.confirm()
 
     var scene = sceneOf(g)
 

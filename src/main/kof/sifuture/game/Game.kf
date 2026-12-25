@@ -8,7 +8,6 @@ class Game {
     Int pauseSelection = 0
     Int menuSelection = 0
     Bool rankingOffered = false
-    MenuRules menuRules = MenuRules()
     Credits credits = Credits()
     MenuEntrance menuEntrance = MenuEntrance()
     Ship ship = Ship()
@@ -76,15 +75,7 @@ class Game {
         if (direction == Direction.Up) { offset = -1 }
         if (direction == Direction.Down) { offset = 1 }
         if (screen == Screen.Pause) { pauseSelection = math.clamp(pauseSelection + offset, 0, 2) }
-        if (screen == Screen.Menu) { menuSelection = menuRules.move(menuSelection, offset, menuChoiceCount(this)) }
-    }
-
-    openControls() {
-        if (screen == Screen.Menu) { menuEntrance.finish(); screen = Screen.Controls; clearMovement() }
-    }
-
-    openRanking() {
-        if (screen == Screen.Menu && rankingOffered) { menuEntrance.finish(); screen = Screen.Ranking; clearMovement() }
+        if (screen == Screen.Menu) { moveMenuSelection(this, offset) }
     }
 
     confirm() {
@@ -94,7 +85,7 @@ class Game {
     confirm(Int seed) {
         switch (screen) {
             case Screen.Credits: enterMenu(0)
-            case Screen.Menu: menuRules.confirm(this, menuSelection, seed)
+            case Screen.Menu: confirmMenu(this, seed)
             case Screen.Controls: enterMenu(menuSelection)
             case Screen.Ranking: enterMenu(menuSelection)
             case Screen.Play: pause()
@@ -103,11 +94,13 @@ class Game {
         }
     }
 
-    private confirmPause(Int seed) { switch (pauseSelection) {
+    private confirmPause(Int seed) {
+        switch (pauseSelection) {
             case 0: resume()
             case 1: restart(seed)
             default: abandon()
-    } }
+        }
+    }
 
     private confirmResult() {
         if (!countComplete()) { displayedScore = score }
@@ -138,13 +131,15 @@ class Game {
         if (screen == Screen.Pause) { screen = Screen.Play; clearMovement() }
     }
 
-    step() { switch (screen) {
+    step() {
+        switch (screen) {
             case Screen.Menu: menuEntrance.advance()
             case Screen.Credits: advanceCredits()
             case Screen.Result: advanceResult(this)
             case Screen.Play: advancePlay(this)
             default: return
-    } }
+        }
+    }
 
     private advanceCredits() {
         if (credits.advance()) { enterMenu(0) }

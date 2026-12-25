@@ -167,7 +167,8 @@ test "default main menu keeps two choices and clamps on controls" {
 test "ranking screen cannot open with the default two-option menu" {
     var g = Game()
     g.confirm()
-    g.openRanking()
+    g.menuSelection = 2
+    g.confirm()
 
     assert(g.screen == Screen.Menu)
 }

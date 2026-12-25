@@ -40,7 +40,8 @@ ControlKeys keysOnMenu() {
 
 ControlKeys keysOnControls() {
     var keys = keysOnMenu()
-    keys.game.openControls()
+    keys.game.navigate(Direction.Down)
+    keys.game.confirm()
     return keys
 }
 
