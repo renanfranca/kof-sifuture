@@ -200,10 +200,75 @@ changed. Then run the final validation.
 
 ## Progress
 
-- [ ] Milestone 1: evaluation committed.
-- [ ] Milestone 2: ranking offer named and decided in `Main.kf`.
-- [ ] Milestone 3: menu rules as functions; `Game.kf` layout.
-- [ ] Milestone 4: delivery plan reconciled; final validation.
+- [x] Milestone 1: evaluation committed. The hook refuses any file outside the
+  commit, untracked ones included, so this plan was committed first on its own
+  (`674e0b1`); the evaluation followed alone (`30947f1`). `sha256sum` gave
+  `878a4537...e523a8`, equal to the parked file; `SENSOR docs: PASS`.
+- [x] Milestone 2: ranking offer named and decided in `Main.kf`, in three
+  commits that each passed the gate. `35605fd`: top-level
+  `menuChoiceCount(Game g)` in `game/MenuRules.kf`, still reading the old
+  field, used by `navigate` so its mutants are covered. `5b37cea`:
+  `ControlKeys.optionShown` reads `menuChoiceCount(game)`; `ControlKeys.kf`
+  alone, whole commit 3 min 32 s. `3eb95b1`: `Bool rankingOffered = false`
+  replaces the count; `menuChoiceCount` derives 3 or 2 from it; `Main.kf` sets
+  it from `RankingSetting.ON`; `RankingControls` no longer writes the game;
+  `Scenes`, `MenuOptions` and the `Game` guard read the flag. The function is
+  named `menuChoiceCount`, not `menuOptionCount`, so the validation grep tells
+  it apart from the removed field. Tests changed only in setup
+  (`menuOptionCount = 3` to `rankingOffered = true`, `= 2` to `= false` in
+  `CreditsMenuSceneJourney`, `MenuJourney`, `MenuOptionsJourney`,
+  `ControlFocusJourney`); one title now said "three options are enabled" and
+  became "only when the ranking is offered" (`MenuOptionsJourney`). The other
+  titles still describe behavior and were kept. The optional reordering of
+  `initializeActions()` in `GameControls` was not done, to keep that file out
+  of the mutation scope; nothing depends on the order any more.
+- [x] Milestone 3: menu rules as functions; `Game.kf` layout (`97fd694`).
+  `game/MenuRules.kf` holds `menuChoiceCount`, `moveMenuSelection`,
+  `confirmMenu` and `leaveMenu`; the class, `Game.menuRules`,
+  `Game.openControls` and `Game.openRanking` are gone. Besides the planned
+  `MenuJourney` change (selection 2 with the ranking not offered, then
+  `confirm`; screen stays `Menu`), two tests not named in this plan called
+  `openControls()` directly: `KeyRoutingJourney.keysOnControls` and
+  `CreditsMenuSceneJourney` "the controls screen draws nothing". Both now take
+  the public path, `navigate(Direction.Down)` then `confirm()`. `step` and
+  `confirmPause` use the ordinary layout; `Game.kf` has 146 non-blank lines.
+- [x] Milestone 4: delivery plan reconciled; final validation. Context and
+  decision 1 of `ranking-menu-screen.md` describe the current shape; its
+  Progress keeps milestones 3 and 5 as history and gains one item pointing here.
+
+Final validation, after the last code change (`97fd694`):
+
+1. `npm run check:task`: exit 0, every step PASS, `worker:mutation` SKIP (no
+   Worker file changed). KofMut `complete`, 194/194 killed, 0 survived, no
+   limitation reported (the `SpawnStmt` one did not occur, since
+   `RankingView.kf` was not in scope). All eight browser journeys PASS.
+2. `bash tests/ci-contract.sh`: exit 0, including
+   `PASS Pages build keeps the ranking off`.
+3. The `git diff --stat 1b79dc7 -- ranking-worker ... SENSORS.md` command:
+   empty.
+4. Greps: `menuOptionCount\|OptionCount > 2\|> 2)` finds nothing;
+   `rankingOffered *=` finds the assignment in `Main.kf:9` and the field
+   declaration `Bool rankingOffered = false` in `game/Game.kf:10` (a default,
+   not a write); `class MenuRules\|menuRules\|openControls\|openRanking\|) {
+   switch` finds nothing; `SENSOR lint: PASS`.
+
+Success items rechecked against the final code:
+
+- Decision in one place: `rankingOffered *=` grep above; `RankingControls.kf`
+  has no write to the game (`git diff 1b79dc7` removes the only one).
+- Named concept, no count compared with 2: `Game.rankingOffered`; first grep
+  empty.
+- Menu rules as top-level functions taking `Game`: `game/MenuRules.kf`; third
+  grep empty.
+- `step` and `confirmPause` layout: third grep finds no `) { switch`; 146
+  non-blank lines, `SENSOR lint: PASS`.
+- Behavior on JVM, JS and browser with the ranking on and off: `check:task`
+  (both Kof targets, `browser-ranking` covering the on and off builds).
+- Evaluation committed: `30947f1`, hash equal to the parked file.
+- `game/` does not import `sifuture` nor read `RankingSetting`: grep of
+  `import sifuture\.[A-Z]\|RankingSetting` under `game/` empty.
+
+No success item is left unverified.
 
 ## Validation
 

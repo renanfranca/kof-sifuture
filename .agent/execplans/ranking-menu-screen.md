@@ -29,11 +29,13 @@ Removing the specification is left to the pull request, after the review.
 Current code, in `src/main/kof/sifuture/`:
 
 - `game/Game.kf`: the screen rules. `Screen` (in `game/State.kf`) is
-  `Credits, Menu, Controls, Ranking, Play, Pause, Result`. `menuOptionCount`
-  defaults to 2, and `navigate` clamps `menuSelection` to the configured count.
-  `MenuRules` starts a match or opens `Controls` for the first two choices and
-  routes index 2 to `Game.openRanking`; `Game` opens it only when the count is
-  greater than 2. Confirming on `Controls` or `Ranking` returns through
+  `Credits, Menu, Controls, Ranking, Play, Pause, Result`. `rankingOffered`
+  defaults to `false`; `Main.kf` sets it from `RankingSetting.ON` before the
+  page is built. `game/MenuRules.kf` holds top-level functions that take the
+  `Game`: `menuChoiceCount` (3 when the ranking is offered, otherwise 2),
+  `moveMenuSelection`, which clamps `menuSelection` to that count, and
+  `confirmMenu`, which starts a match, opens `Controls`, or opens `Ranking` only
+  when it is offered. Confirming on `Controls` or `Ranking` returns through
   `enterMenu(menuSelection)`, keeping the selection without replaying credits.
 - `MenuChoice.kf`: `menuChoices()` lists the five DOM options (two of the menu,
   three of the pause menu). `MenuOptions.kf` creates one `MenuOption` button
@@ -76,11 +78,12 @@ Facts measured while planning (2026-12-22):
 
 These fill gaps in the specification or answer the measurements above.
 
-1. **The game rules learn only the number of menu options.** The menu has two
-   options unless it is told to offer the third; `game/` never reads
-   `RankingSetting`. `RankingControls` stays the only place that checks
-   `RankingSetting.ON`, and it enables the third option. With the ranking off no
-   `Ranking` option exists in the page, not even hidden.
+1. **The game rules learn only whether the ranking is offered.** The menu has
+   two options unless `Game.rankingOffered` is true; `game/` never reads
+   `RankingSetting`. The composition root, `Main.kf`, decides the offer from
+   `RankingSetting.ON`; `RankingControls` checks the setting only for its own
+   parts of the page. With the ranking off no `Ranking` option exists in the
+   page, not even hidden.
 2. **The ranking screen is a screen of its own** (`Screen.Ranking`), not a variant
    of `Controls`. Confirming on it, or `Voltar`, returns as `Controls` does.
 3. **Screen layout:** the canvas shows the title art of the menu without options
@@ -333,6 +336,13 @@ on Ranking, a third Down in the off build, tap, failed load, and return. Item
 list stays within the viewport and does not overlap the canvas or action at 320
 and 1200 px; the result layout checks the list, form, and controls at those
 widths. No acceptance item in this scope remains unverified.
+
+- [x] Design fixes after review (`.agent/execplans/ranking-menu-design-fixes.md`).
+  Milestones 3 and 5 above record `Game.menuOptionCount`, the `MenuRules` class
+  and `RankingControls` setting the count as they were then. The count became
+  `Game.rankingOffered`, decided in `Main.kf`; `MenuRules` became top-level
+  functions and `Game.openControls`/`Game.openRanking` were removed. Context
+  and decision 1 describe the current shape.
 
 Commit this plan with its Progress filled in. The pull request removes it later,
 in a commit of its own, after the review.
