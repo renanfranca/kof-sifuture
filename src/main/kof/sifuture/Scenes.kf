@@ -10,11 +10,17 @@ Scene sceneOf(Game game) {
     var scene = Scene()
     if (game.screen == Screen.Credits) { creditsScene(scene, game.credits); return scene }
     if (game.screen == Screen.Menu) { menuScene(scene, game); return scene }
-    if (game.screen == Screen.Controls) { return scene }
+    if (game.screen == Screen.Controls || game.screen == Screen.Ranking) { return screenScene(game.screen) }
     worldScene(scene.world, game)
     hudScene(scene.hud, game)
     if (game.screen == Screen.Result) { resultScene(scene.hud, game) }
     if (game.screen == Screen.Pause) { pauseScene(scene, game) }
+    return scene
+}
+
+Scene screenScene(Screen screen) {
+    var scene = Scene()
+    if (screen == Screen.Ranking) { scene.hud.add(Sprite(Art.TITLE, 0, 11, 30)) }
     return scene
 }
 
@@ -37,6 +43,7 @@ menuScene(Scene scene, Game game) {
     scene.hud.add(Sprite(Art.TITLE, 0, 11, 30))
     scene.label("Novo Jogo", 120)
     scene.label("Controles", 139)
+    if (game.rankingOffered) { scene.label("Ranking", 158) }
     var selector = 1
     if (game.menuEntrance.phase == MenuEntrancePhase.Entry) { selector = 2 }
     scene.top.add(Sprite(Art.LIFE_SHIP, selector, game.menuEntrance.x, 120 + game.menuSelection * 19))

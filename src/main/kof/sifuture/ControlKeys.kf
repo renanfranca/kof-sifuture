@@ -71,7 +71,6 @@ class ControlKeys {
     blurAction() {
         game.clearKeyboard()
         actionFocused = false
-        discardEnterClick = false
     }
 
     actionPointerDown() { discardEnterClick = false }
@@ -138,34 +137,17 @@ class ControlKeys {
         else { game.pauseSelection = choice.index }
     }
 
-    optionShown(MenuChoice choice): Bool { return choice.screen == game.screen }
+    optionShown(MenuChoice choice): Bool {
+        return choice.screen == game.screen && (choice.screen != Screen.Menu || choice.index < menuChoiceCount(game))
+    }
 
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 
     surfaceFocused(): Bool { return keyboardFocused || optionTarget(focusedOption) }
-
-    guideLayout(): Bool { return game.screen == Screen.Controls }
-
-    creditsLayout(): Bool { return game.screen == Screen.Credits }
-
-    verticalPadLocked(): Bool { return horizontalPadLocked() && !navigating() }
-
-    horizontalPadLocked(): Bool { return game.screen != Screen.Play }
-
-    private navigating(): Bool { return game.screen == Screen.Menu || game.screen == Screen.Pause }
 
     specialAvailable(): Bool { return game.canSpecial() }
 
     specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld) }
 
     specialDisabled(): Bool { return !specialAvailable() && !specialRetained() }
-
-    actionLabel(): String {
-        if (creditsLayout()) { return "Pular créditos" }
-        if (navigating()) { return "Confirmar (Enter)" }
-        if (guideLayout()) { return "Voltar" }
-        if (!horizontalPadLocked()) { return "Pausar" }
-        if (game.countComplete()) { return "Voltar ao menu" }
-        return "Concluir contagem"
-    }
 }

@@ -1,11 +1,13 @@
 package sifuture.game
 import sifuture.game.DirectionInput
 import sifuture.game.Match
+import sifuture.game.MenuRules
 
 class Game {
     Screen screen = Screen.Credits
     Int pauseSelection = 0
     Int menuSelection = 0
+    Bool rankingOffered = false
     Credits credits = Credits()
     MenuEntrance menuEntrance = MenuEntrance()
     Ship ship = Ship()
@@ -48,9 +50,7 @@ class Game {
         if (screen == Screen.Play) { input.steerByKeyboard(ship, direction, pressed) }
     }
 
-    padPressed(): Bool {
-        return input.pad.any()
-    }
+    padPressed(): Bool = input.pad.any()
 
     movement(Direction direction, Bool pressed) {
         if (!pressed) { input.releaseMenuArrow(direction) }
@@ -75,36 +75,31 @@ class Game {
         if (direction == Direction.Up) { offset = -1 }
         if (direction == Direction.Down) { offset = 1 }
         if (screen == Screen.Pause) { pauseSelection = math.clamp(pauseSelection + offset, 0, 2) }
-        if (screen == Screen.Menu) { menuSelection = math.clamp(menuSelection + offset, 0, 1) }
-    }
-
-    openControls() {
-        if (screen == Screen.Menu) { menuEntrance.finish(); screen = Screen.Controls; clearMovement() }
+        if (screen == Screen.Menu) { moveMenuSelection(this, offset) }
     }
 
     confirm() {
-        Int seedBound = Rules.RANDOM_SEED_BOUND
-        this.confirm(random.int(seedBound))
+        this.confirm(random.int(Rules.RANDOM_SEED_BOUND))
     }
 
     confirm(Int seed) {
-        if (screen == Screen.Credits) { enterMenu(0) }
-        else if (screen == Screen.Menu) { confirmMenu(seed) }
-        else if (screen == Screen.Controls) { enterMenu(menuSelection) }
-        else if (screen == Screen.Play) { pause() }
-        else if (screen == Screen.Pause) { confirmPause(seed) }
-        else if (screen == Screen.Result) { confirmResult() }
-    }
-
-    private confirmMenu(Int seed) {
-        if (menuSelection == 0) { start(seed) }
-        else { openControls() }
+        switch (screen) {
+            case Screen.Credits: enterMenu(0)
+            case Screen.Menu: confirmMenu(this, seed)
+            case Screen.Controls: enterMenu(menuSelection)
+            case Screen.Ranking: enterMenu(menuSelection)
+            case Screen.Play: pause()
+            case Screen.Pause: confirmPause(seed)
+            case Screen.Result: confirmResult()
+        }
     }
 
     private confirmPause(Int seed) {
-        if (pauseSelection == 0) { resume() }
-        else if (pauseSelection == 1) { restart(seed) }
-        else { abandon() }
+        switch (pauseSelection) {
+            case 0: resume()
+            case 1: restart(seed)
+            default: abandon()
+        }
     }
 
     private confirmResult() {
@@ -121,9 +116,7 @@ class Game {
     }
 
     abandon() {
-        if (screen == Screen.Pause) {
-            enterMenu(0)
-        }
+        if (screen == Screen.Pause) { enterMenu(0) }
     }
 
     restart(Int seed) {
@@ -139,19 +132,20 @@ class Game {
     }
 
     step() {
-        if (screen == Screen.Menu) { menuEntrance.advance() }
-        else if (screen == Screen.Credits) { advanceCredits() }
-        else if (screen == Screen.Result) { advanceResult(this) }
-        else if (screen == Screen.Play) { advancePlay(this) }
+        switch (screen) {
+            case Screen.Menu: menuEntrance.advance()
+            case Screen.Credits: advanceCredits()
+            case Screen.Result: advanceResult(this)
+            case Screen.Play: advancePlay(this)
+            default: return
+        }
     }
 
     private advanceCredits() {
         if (credits.advance()) { enterMenu(0) }
     }
 
-    canSpecial(): Bool {
-        return screen == Screen.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
-    }
+    canSpecial(): Bool = screen == Screen.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
 
     trySpecial(): Bool {
         if (!canSpecial()) { return false }
@@ -164,7 +158,7 @@ class Game {
         clearMovement()
     }
 
-    countComplete(): Bool { return displayedScore == score }
+    countComplete(): Bool = displayedScore == score
 
     stagePosition(): Int {
         Int width = Rules.WORLD_WIDTH

@@ -1,10 +1,12 @@
 package sifuture
 
+import sifuture.RankingSetting
 import sifuture.game.*
 import kof.ui.*
 
 main() {
     var game = Game()
+    game.rankingOffered = RankingSetting.ON
     var canvas = Canvas(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
     var drawing = GameView(canvas)
     var controls = GameControls(game, drawing, canvas)

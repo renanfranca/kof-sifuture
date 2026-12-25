@@ -72,10 +72,39 @@ test "the ready menu selector is the smaller ship beside the selected option" {
     assert(assetsOf(scene.top) == "assets/2lives.png@18,139 ")
 }
 
+test "the enabled ranking option appears below controls and accepts the selector" {
+    var g = Game()
+    g.confirm()
+    g.rankingOffered = true
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+    g.menuEntrance.finish()
+
+    var scene = sceneOf(g)
+
+    assert(captionsOf(scene) == "Novo Jogo@48,134 Controles@48,153 Ranking@48,172 ")
+    assert(assetsOf(scene.top) == "assets/2lives.png@18,158 ")
+}
+
+test "the ranking screen keeps only the title art on the game canvas" {
+    var g = Game()
+    g.confirm()
+    g.rankingOffered = true
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+    g.confirm()
+
+    var scene = sceneOf(g)
+
+    assert(!scene.credits && assetsOf(scene.hud) == "assets/sifuture.png@11,30 ")
+    assert(scene.world.size == 0 && scene.captions.size == 0 && scene.top.size == 0)
+}
+
 test "the controls screen draws nothing on the game canvas" {
     var g = Game()
     g.confirm()
-    g.openControls()
+    g.navigate(Direction.Down)
+    g.confirm()
 
     var scene = sceneOf(g)
 

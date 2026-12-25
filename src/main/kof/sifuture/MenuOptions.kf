@@ -4,10 +4,12 @@ import sifuture.ControlKeys
 import sifuture.ControlStyles
 import sifuture.GameControls
 import sifuture.MenuOption
+import sifuture.MenuFocusState
 import kof.ui.*
 
 class MenuOptions {
     List<MenuOption> items = listOf<MenuOption>()
+    MenuFocusState focus = MenuFocusState()
 
     public constructor(GameControls controls) {
         var choices = controls.keys.choices
@@ -16,9 +18,13 @@ class MenuOptions {
         items.add(MenuOption(controls, choices[2], Style("position: absolute; left: 48; top: 80; width: 128; height: 19; padding: 0; pointer-events: none")))
         items.add(MenuOption(controls, choices[3], Style("position: absolute; left: 48; top: 99; width: 128; height: 19; padding: 0; pointer-events: none")))
         items.add(MenuOption(controls, choices[4], Style("position: absolute; left: 48; top: 118; width: 128; height: 19; padding: 0; pointer-events: none")))
+        if (controls.game.rankingOffered) {
+            items.add(MenuOption(controls, choices[5], Style("position: absolute; left: 48; top: 158; width: 128; height: 19; padding: 0; pointer-events: none")))
+        }
     }
 
     show(ControlKeys keys, ControlStyles styles) {
         for (var option in items) { option.show(keys, styles) }
+        if (focus.update(keys.game.screen)) { items[5].button.focus() }
     }
 }

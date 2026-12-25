@@ -123,7 +123,8 @@ The server of the online ranking is a Cloudflare Worker in
 [ranking-worker](../ranking-worker/package.json), written in TypeScript, with its
 own dependencies and a D1 database, Cloudflare's SQLite. It runs only on your
 machine for now. The local game can send a completed match score and display
-the updated top ten on the result screen. Install the Worker dependencies once
+the updated top ten on the result screen or on the Ranking screen from the main
+menu. Install the Worker dependencies once
 per checkout. To run both game and Worker together:
 
 ```bash

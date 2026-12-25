@@ -1,0 +1,19 @@
+package sifuture
+
+import sifuture.game.*
+
+class MenuFocusState {
+    Screen lastScreen = Screen.Credits
+    Bool selectionPending = false
+
+    public constructor() { }
+
+    update(Screen screen): Bool {
+        var returnedFromRanking = lastScreen == Screen.Ranking && screen == Screen.Menu
+        var focusSelection = selectionPending && screen == Screen.Menu
+        lastScreen = screen
+        selectionPending = returnedFromRanking
+        if (focusSelection) { selectionPending = false }
+        return focusSelection
+    }
+}

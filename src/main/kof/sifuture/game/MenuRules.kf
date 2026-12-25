@@ -1,0 +1,21 @@
+package sifuture.game
+
+menuChoiceCount(Game g): Int = if (g.rankingOffered) 3 else 2
+
+moveMenuSelection(Game g, Int offset) {
+    g.menuSelection = math.clamp(g.menuSelection + offset, 0, menuChoiceCount(g) - 1)
+}
+
+confirmMenu(Game g, Int seed) {
+    switch (g.menuSelection) {
+        case 0: g.start(seed)
+        case 1: leaveMenu(g, Screen.Controls)
+        case 2: if (g.rankingOffered) { leaveMenu(g, Screen.Ranking) }
+    }
+}
+
+leaveMenu(Game g, Screen destination) {
+    g.menuEntrance.finish()
+    g.screen = destination
+    g.clearMovement()
+}

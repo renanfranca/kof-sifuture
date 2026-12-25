@@ -49,7 +49,6 @@ confirmFresh(ControlKeys keys, Bool space, String target, KeyOutcome outcome) {
 
 releaseConfirm(ControlKeys keys, Bool space, KeyOutcome outcome) {
     if (!space) {
-        keys.discardEnterClick = false
         keys.discardOptionClick = ""
         keys.guide.discardClick = false
     }

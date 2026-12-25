@@ -21,31 +21,32 @@ class RankingModel {
 
     public constructor() { }
 
-    updateResult(Screen screen, Bool countComplete, Int score) {
-        var shouldShow = screen == Screen.Result && countComplete
+    updateScreen(Screen screen, Bool countComplete, Int score) {
+        var resultShown = screen == Screen.Result && countComplete
+        var shouldShow = resultShown || screen == Screen.Ranking
         if (shouldShow && !shown) {
-            enterResult(score)
+            enterScreen(score, resultShown)
         }
-        if (!shouldShow) {
+        if (!resultShown) {
             formShown = false
             message = ""
         }
         shown = shouldShow
     }
 
-    private enterResult(Int score) {
+    private enterScreen(Int score, Bool resultShown) {
         requestNumber = requestNumber + 1
         loadRequested = true
         lines.clear()
         lines.add("Carregando...")
-        formShown = RankingEntryRule().checkScore(score)
+        formShown = resultShown && RankingEntryRule().checkScore(score)
         sending = false
         sendRequested = false
         name = ""
         message = ""
         submittedName = ""
         submittedScore = 0
-        resultScore = score
+        resultScore = if (resultShown) score else 0
     }
 
     submit(String value) {

@@ -8,6 +8,7 @@ import sifuture.MenuChoice
 import sifuture.MenuOptions
 import sifuture.RankingControls
 import sifuture.SpecialButton
+import sifuture.ScreenPresentation
 import sifuture.game.*
 import kof.ui.*
 
@@ -35,6 +36,7 @@ class GameControls {
         this.game = game
         this.drawing = drawing
         keys = ControlKeys(game, guide)
+        initializeActions()
         keyboardSurface(canvas)
         pad = DirectionPad(this)
         special = SpecialButton(this)
@@ -42,7 +44,6 @@ class GameControls {
         gameColumn.setStyle(styles.gameColumn)
         movementControls = Row(listOf(gameColumn, special.column))
         movementControls.setStyle(styles.movement)
-        initializeActions()
         var parts = listOf(movementControls, guide.root, action)
         parts.addAll(ranking.contribution())
         root = Column(parts)
@@ -108,16 +109,16 @@ class GameControls {
 
     update() {
         special.show()
-        pad.lock(keys)
+        pad.lock(game)
         options.show(keys, styles)
         action.setStyle(if (keys.actionFocused) styles.focusedAction else styles.action)
         updateSurfaceFocus()
-        var credits = keys.creditsLayout()
+        var credits = creditsLayout(game)
         creditsBitmap.setStyle(if (credits) styles.creditsCanvas else styles.hidden)
         movementControls.setStyle(if (credits) styles.creditsMovement else styles.movement)
         root.setStyle(if (credits) styles.creditsRoot else styles.root)
-        action.text = keys.actionLabel()
-        if (keys.guideLayout()) { showGuideLayout() }
+        action.text = actionLabel(game)
+        if (guideLayout(game)) { showGuideLayout() }
         else if (credits) { showCreditsLayout() }
         else { showGameLayout() }
         ranking.update(game)
@@ -125,8 +126,8 @@ class GameControls {
 
     private updateSurfaceFocus() {
         var focused = keys.surfaceFocused()
-        if (keys.guideLayout()) { surface.setStyle(if (focused) styles.focusedGuideSurface else styles.guideSurface) }
-        else if (keys.creditsLayout()) { surface.setStyle(if (focused) styles.focusedCreditsSurface else styles.creditsSurface) }
+        if (guideLayout(game)) { surface.setStyle(if (focused) styles.focusedGuideSurface else styles.guideSurface) }
+        else if (creditsLayout(game)) { surface.setStyle(if (focused) styles.focusedCreditsSurface else styles.creditsSurface) }
         else { surface.setStyle(if (focused) styles.focusedSurface else styles.surface) }
     }
 
@@ -149,9 +150,10 @@ class GameControls {
     private showGameLayout() {
         guide.close()
         showSurfaceParts(styles.canvas, styles.hidden, styles.keyboard)
-        pad.column.setStyle(styles.pad)
+        var ranking = rankingLayout(game)
+        pad.column.setStyle(if (ranking) styles.hidden else styles.pad)
         gameColumn.setStyle(styles.gameColumn)
-        special.column.setStyle(styles.specialColumn)
+        special.column.setStyle(if (ranking) styles.hidden else styles.specialColumn)
     }
 
     private showSurfaceParts(Style canvas, Style heading, Style keyboard) {
