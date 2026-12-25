@@ -138,7 +138,7 @@ class ControlKeys {
     }
 
     optionShown(MenuChoice choice): Bool {
-        return choice.screen == game.screen && (choice.screen != Screen.Menu || choice.index < game.menuOptionCount)
+        return choice.screen == game.screen && (choice.screen != Screen.Menu || choice.index < menuChoiceCount(game))
     }
 
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
