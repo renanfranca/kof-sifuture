@@ -293,7 +293,8 @@ Limites conhecidos:
   forma da revisão, não a qualidade do julgamento, então um agente pode gravar
   `"findings": []` sem ler nada. Um arquivo já revisado e editado de novo
   depois não é pedido outra vez. O `npm run check`, o hook de pre-commit e a
-  CI não rodam revisão de design.
+  CI não rodam revisão de design. O Stop não vê arquivos commitados antes do
+  fim do turno, por isso o `AGENTS.md` pede a revisão antes de cada commit.
 
 ## Conferir e mutar um arquivo manualmente
 

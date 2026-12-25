@@ -302,7 +302,9 @@ Known limits:
   shape of the review, not the quality of the judgment, so an agent can
   record `"findings": []` without reading anything. A file already reviewed
   and edited again later is not asked for again. `npm run check`, the
-  pre-commit hook and CI run no design review.
+  pre-commit hook and CI run no design review. The Stop does not see files
+  committed before the turn ends, so `AGENTS.md` asks for the review before
+  each commit.
 
 ## Check and mutate a source file manually
 

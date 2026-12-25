@@ -188,7 +188,9 @@ and records them with `npm run design:review -- -`. This is a nudge, not a
 guarantee: the recorder checks the shape of the review, not the quality of the
 judgment, and the Stop does not check that the findings were fixed, although
 `AGENTS.md` tells the agent to fix them. `npm run check`, the pre-commit hook
-and CI run no design review. `SENSORS=git` turns the hooks off.
+and CI run no design review. The Stop does not see files committed before the
+turn ends, so `AGENTS.md` asks for the review before each commit.
+`SENSORS=git` turns the hooks off.
 [docs/desenvolvimento.md](docs/desenvolvimento.md#codex-hooks) explains the
 events, how to trust and approve them, and their limits.
 

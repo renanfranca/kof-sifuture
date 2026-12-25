@@ -112,6 +112,12 @@ facts, future plans, and hypotheses.
 
 - A failing sensor is unfinished work, not a follow-up.
 - Fix the design problem a sensor names before ending the turn.
+- Before each commit that changes files under `src/`, `test/`, `tests/` or
+  `scripts/`, review the design with the `design-sensor` skill: run
+  `npm run design:scope`, read the files it lists, fix the findings, and
+  record the review with `npm run design:review -- -`. Do it before the final
+  validation. The Stop hook does not see committed files, so it cannot ask
+  for this review later.
 
 ## Support tooling
 
