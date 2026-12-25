@@ -76,7 +76,7 @@ class Game {
         if (direction == Direction.Up) { offset = -1 }
         if (direction == Direction.Down) { offset = 1 }
         if (screen == Screen.Pause) { pauseSelection = math.clamp(pauseSelection + offset, 0, 2) }
-        if (screen == Screen.Menu) { menuSelection = menuRules.move(menuSelection, offset, menuOptionCount) }
+        if (screen == Screen.Menu) { menuSelection = menuRules.move(menuSelection, offset, menuChoiceCount(this)) }
     }
 
     openControls() {
