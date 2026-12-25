@@ -7,7 +7,7 @@ class Game {
     Screen screen = Screen.Credits
     Int pauseSelection = 0
     Int menuSelection = 0
-    Int menuOptionCount = 2
+    Bool rankingOffered = false
     MenuRules menuRules = MenuRules()
     Credits credits = Credits()
     MenuEntrance menuEntrance = MenuEntrance()
@@ -84,7 +84,7 @@ class Game {
     }
 
     openRanking() {
-        if (screen == Screen.Menu && menuOptionCount > 2) { menuEntrance.finish(); screen = Screen.Ranking; clearMovement() }
+        if (screen == Screen.Menu && rankingOffered) { menuEntrance.finish(); screen = Screen.Ranking; clearMovement() }
     }
 
     confirm() {

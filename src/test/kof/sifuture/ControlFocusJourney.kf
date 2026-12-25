@@ -173,9 +173,9 @@ test "the ranking option is available only when the menu has three choices" {
     var keys = keysOn(Screen.Menu)
 
     assert(!keys.optionAvailable("game-ranking"))
-    keys.game.menuOptionCount = 3
+    keys.game.rankingOffered = true
     assert(keys.optionAvailable("game-ranking"))
-    keys.game.menuOptionCount = 2
+    keys.game.rankingOffered = false
 
     assert(!keys.optionAvailable("game-ranking"))
 }

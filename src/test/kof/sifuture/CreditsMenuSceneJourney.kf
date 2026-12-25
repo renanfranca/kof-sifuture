@@ -75,7 +75,7 @@ test "the ready menu selector is the smaller ship beside the selected option" {
 test "the enabled ranking option appears below controls and accepts the selector" {
     var g = Game()
     g.confirm()
-    g.menuOptionCount = 3
+    g.rankingOffered = true
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
     g.menuEntrance.finish()
@@ -89,7 +89,7 @@ test "the enabled ranking option appears below controls and accepts the selector
 test "the ranking screen keeps only the title art on the game canvas" {
     var g = Game()
     g.confirm()
-    g.menuOptionCount = 3
+    g.rankingOffered = true
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
     g.confirm()

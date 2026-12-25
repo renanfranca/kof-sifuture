@@ -1,6 +1,6 @@
 package sifuture.game
 
-menuChoiceCount(Game g): Int = g.menuOptionCount
+menuChoiceCount(Game g): Int = if (g.rankingOffered) 3 else 2
 
 class MenuRules {
     move(Int selection, Int offset, Int optionCount): Int {

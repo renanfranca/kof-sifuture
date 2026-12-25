@@ -139,7 +139,7 @@ test "menu navigation clamps repeats and controls return preserves selection" {
 
 test "enabled third menu option is reachable and navigation clamps at both ends" {
     var g = Game()
-    g.menuOptionCount = 3
+    g.rankingOffered = true
     g.confirm()
 
     assert(g.menuSelection == 0)
@@ -174,7 +174,7 @@ test "ranking screen cannot open with the default two-option menu" {
 
 test "confirming the third menu option enters the ranking screen" {
     var g = Game()
-    g.menuOptionCount = 3
+    g.rankingOffered = true
     g.confirm()
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
@@ -186,7 +186,7 @@ test "confirming the third menu option enters the ranking screen" {
 
 test "confirming the ranking screen returns to its selection without replaying credits" {
     var g = Game()
-    g.menuOptionCount = 3
+    g.rankingOffered = true
     g.confirm()
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
@@ -201,7 +201,7 @@ test "confirming the ranking screen returns to its selection without replaying c
 
 test "stepping the ranking screen does not advance another game screen" {
     var g = Game()
-    g.menuOptionCount = 3
+    g.rankingOffered = true
     g.confirm()
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)

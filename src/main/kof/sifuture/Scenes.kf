@@ -43,7 +43,7 @@ menuScene(Scene scene, Game game) {
     scene.hud.add(Sprite(Art.TITLE, 0, 11, 30))
     scene.label("Novo Jogo", 120)
     scene.label("Controles", 139)
-    if (game.menuOptionCount > 2) { scene.label("Ranking", 158) }
+    if (game.rankingOffered) { scene.label("Ranking", 158) }
     var selector = 1
     if (game.menuEntrance.phase == MenuEntrancePhase.Entry) { selector = 2 }
     scene.top.add(Sprite(Art.LIFE_SHIP, selector, game.menuEntrance.x, 120 + game.menuSelection * 19))

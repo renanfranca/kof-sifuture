@@ -14,7 +14,6 @@ class RankingControls {
     RankingFormView form
 
     public constructor(GameControls controls) {
-        controls.game.menuOptionCount = if (RankingSetting.ON) 3 else 2
         form = RankingFormView(controls, model)
     }
 
