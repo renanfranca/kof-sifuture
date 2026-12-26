@@ -336,7 +336,32 @@ all 630 mutants were `Killed` with and without the key, no mutant hit
 against the 30 s timeout (17 s without it). Each command
 stderr log gains the notice `Picked up JAVA_TOOL_OPTIONS`. The key needs a
 KofMut installed from merge `1234290` (renanfranca/kof-mut#8) or later: an
-older KofMut ignores it without an error. The current explicit scope in
+older KofMut ignores it without an error.
+
+`warmTestCompiler: true` makes KofMut try each mutant on a faster path before
+the two configured commands. After the baseline, KofMut starts one long lived
+Kof compiler process per parallel slot, up to four here, and makes a trial.
+stdout shows exactly one line: `warmTestCompiler=ready`, or
+`warmTestCompiler=disabled: <reason>`, and a disabled run uses the configured
+commands for every mutant. The faster path can only record `Killed`, with
+`warm test compiler` in the mutant's `evidence`; every other outcome goes
+through `checkCommand` and then `testCommand` as before. A mutant killed on this
+path uses neither command, so one that only the type check would reject can be
+`Killed` instead of discarded. The suites share one JVM on this path, as they
+already do in `scripts/kof-tests.mjs`. Mutants that are not killed pay for the
+attempt too, so a run with many survivors, discarded candidates or timeouts can
+be slower with the key. The compiler processes stay alive during the run and use
+about 2.5 to 3 GiB of memory in total. In one indicative run of each
+configuration on `BossShot.kf` and `ControlKeys.kf`, the key took 40% of the
+time without it and all 86 mutants were `Killed` in both
+([measurement note](../.agent/mutation-performance.md#warmtestcompiler)). The
+key needs a KofMut installed from merge `33ba8b5` (renanfranca/kof-mut#20) or
+later, which limits the heap of each compiler process to 768 MiB unless
+`JAVA_TOOL_OPTIONS` already sets a limit. KofMut before 0.4.0 ignores the key
+without an error, and `kof-mut --version` does not show whether a 0.4.0 has the
+heap limit.
+
+The current explicit scope in
 [`kof-mut-scope.json`](../kof-mut-scope.json) selects the whole `Background.kf` and `Meteor.kf` files. Edit this JSON array to select other
 production `.kf` paths; entries are explicit paths, not globs. KofMut copies
 the configured inputs and evaluates this scope in isolated project copies.

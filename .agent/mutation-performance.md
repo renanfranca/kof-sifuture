@@ -1,6 +1,6 @@
-# Desempenho da mutação: `fastJvmCommands` no escopo amplo
+# Desempenho da mutação: `fastJvmCommands` e `warmTestCompiler`
 
-Medição de 06/12/2026 (America/Bahia) no commit `392f3a4` do SiFuture, que fecha a [issue #48](https://github.com/renanfranca/kof-sifuture/issues/48). Reescreva esta nota se medir de novo; não acrescente um log.
+A seção [`warmTestCompiler`](#warmtestcompiler) tem medição própria. O resto da nota trata de `fastJvmCommands` no escopo amplo: medição de 06/12/2026 (America/Bahia) no commit `392f3a4` do SiFuture, que fecha a [issue #48](https://github.com/renanfranca/kof-sifuture/issues/48). Reescreva esta nota se medir de novo; não acrescente um log.
 
 ## Pergunta
 
@@ -63,3 +63,28 @@ A chave também protege: sem ela, o mutante mediano já usava mais da metade dos
 - Temperatura e frequência da CPU não foram medidas.
 - Os 17 `.kf` de produção direto em `src/main/kof/sifuture/` (cenas, controles e `Main.kf`, 1114 linhas) ficaram fora do escopo.
 - A carga só foi registrada antes de cada rodada, não durante.
+
+## `warmTestCompiler`
+
+Medição de 25/12/2026 com o KofMut 0.4.0 instalado, num clone temporário do commit `45a6459`, com `fastJvmCommands` ligado nas duas configurações. Escopo: `BossShot.kf` e `ControlKeys.kf`. É outro escopo: não compare estes números com os dos 630 mutantes. Foi uma rodada de cada e a máquina não estava ociosa, então o tempo é só indicativo.
+
+| | Sem a chave | Com a chave |
+| --- | ---: | ---: |
+| `durationMs` | 155287 | 62474 (40%) |
+| `Killed` | 86 de 86 | 86 de 86 |
+| Mutante mais lento | 9089 ms | 11789 ms |
+
+Os estados e as fases foram idênticos.
+
+Quem não morre fica mais caro. Medido no mesmo dia e commit com arquivos de sonda, uma rodada de cada, também com a máquina não ociosa:
+
+| | Sem a chave | Com a chave |
+| --- | ---: | ---: |
+| Sobrevivente | cerca de 5,6 s | 6,7 a 8,2 s |
+| Candidato descartado | 0,8 s | 3,3 s |
+| Mutante que trava | 32,1 s | 41,7 s |
+| Rodada inteira (4 mortos, 4 sobreviventes, 1 travado, 1 descartado) | 37,5 s | 50,7 s |
+
+Os estados também foram idênticos nas sondas, inclusive o de um candidato que só o `checkCommand` rejeita, num arquivo que nenhum teste importa: continuou descartado. O limite de tempo da tentativa não é o `commandTimeoutMs`: são 5 s mais cinco vezes o ensaio, 7,6 s nessa medição.
+
+Memória dos quatro processos compiladores, numa rodada de 18 candidatos: 3,9 GB residentes sem limite de heap e, em 26/12/2026, 2,6 GB com o `-Xmx768m` do merge `33ba8b5` (renanfranca/kof-mut#20), com 0,7 GB no maior processo e os mesmos estados. A medição do próprio KofMut, com 70 e 112 mutantes, achou de 2,5 a 3,0 GiB no total, sem crescimento ao longo da rodada.
