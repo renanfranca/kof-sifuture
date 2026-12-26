@@ -52,6 +52,18 @@ Regra fixada antes de medir: com zero divergências confirmadas e folga de F at�
 
 A chave também protege: sem ela, o mutante mediano já usava mais da metade dos 30 s, e o maior chegou a 17 s. Sem a chave, uma máquina carregada ficaria bem mais perto de gerar `Timeout`.
 
+## Achados
+
+- Nenhum sobrevivente em nenhum dos 25 arquivos com candidatos.
+- Nenhum mutante trava (`Timeout`) nas duas configurações.
+
+## Lacunas
+
+- Uma rodada por configuração no escopo amplo; as repetições só aconteceriam onde houvesse divergência, e não houve.
+- Temperatura e frequência da CPU não foram medidas.
+- Os 17 `.kf` de produção direto em `src/main/kof/sifuture/` (cenas, controles e `Main.kf`, 1114 linhas) ficaram fora do escopo.
+- A carga só foi registrada antes de cada rodada, não durante.
+
 ## `warmTestCompiler`
 
 Medição de 25/12/2026 com o KofMut 0.4.0 instalado, num clone temporário do commit `45a6459`, com `fastJvmCommands` ligado nas duas configurações. Escopo: `BossShot.kf` e `ControlKeys.kf`. É outro escopo: não compare estes números com os dos 630 mutantes. Foi uma rodada de cada e a máquina não estava ociosa, então o tempo é só indicativo.
@@ -76,15 +88,3 @@ Quem não morre fica mais caro. Medido no mesmo dia e commit com arquivos de son
 Os estados também foram idênticos nas sondas, inclusive o de um candidato que só o `checkCommand` rejeita, num arquivo que nenhum teste importa: continuou descartado. O limite de tempo da tentativa não é o `commandTimeoutMs`: são 5 s mais cinco vezes o ensaio, 7,6 s nessa medição.
 
 Memória dos quatro processos compiladores, numa rodada de 18 candidatos: 3,9 GB residentes sem limite de heap e, em 26/12/2026, 2,6 GB com o `-Xmx768m` do merge `33ba8b5` (renanfranca/kof-mut#20), com 0,7 GB no maior processo e os mesmos estados. A medição do próprio KofMut, com 70 e 112 mutantes, achou de 2,5 a 3,0 GiB no total, sem crescimento ao longo da rodada.
-
-## Achados
-
-- Nenhum sobrevivente em nenhum dos 25 arquivos com candidatos.
-- Nenhum mutante trava (`Timeout`) nas duas configurações.
-
-## Lacunas
-
-- Uma rodada por configuração no escopo amplo; as repetições só aconteceriam onde houvesse divergência, e não houve.
-- Temperatura e frequência da CPU não foram medidas.
-- Os 17 `.kf` de produção direto em `src/main/kof/sifuture/` (cenas, controles e `Main.kf`, 1114 linhas) ficaram fora do escopo.
-- A carga só foi registrada antes de cada rodada, não durante.
