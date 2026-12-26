@@ -327,7 +327,33 @@ os 630 mutantes foram `Killed` com e sem a chave, nenhum mutante deu
 contra o timeout de 30 s (17 s sem ela). Cada log de
 stderr de comando ganha o aviso `Picked up JAVA_TOOL_OPTIONS`. A chave exige um
 KofMut instalado a partir do merge `1234290` (renanfranca/kof-mut#8) ou
-posterior: um KofMut antigo a ignora sem erro. O escopo explícito atual em
+posterior: um KofMut antigo a ignora sem erro.
+
+`warmTestCompiler: true` faz o KofMut tentar cada mutante num caminho mais
+rápido antes dos dois comandos configurados. Depois do baseline, o KofMut inicia
+um processo compilador do Kof de longa duração por vaga paralela, até quatro
+aqui, e faz um ensaio. O stdout mostra exatamente uma linha:
+`warmTestCompiler=ready`, ou `warmTestCompiler=disabled: <motivo>`, e uma rodada
+desativada usa os comandos configurados em todos os mutantes. O caminho rápido
+só pode registrar `Killed`, com `warm test compiler` no `evidence` do mutante;
+qualquer outro resultado passa por `checkCommand` e depois `testCommand`, como
+antes. Um mutante morto nesse caminho não usa nenhum dos dois comandos, então um
+que só o check de tipos rejeitaria pode ficar `Killed` em vez de descartado. As
+suítes dividem uma JVM nesse caminho, como já acontece no
+`scripts/kof-tests.mjs`. Os mutantes que não morrem também pagam pela tentativa,
+então uma rodada com muitos sobreviventes, candidatos descartados ou timeouts
+pode ficar mais lenta com a chave. Os processos compiladores ficam vivos durante
+a rodada e usam cerca de 2,5 a 3 GiB de memória no total. Em uma rodada
+indicativa de cada configuração com `BossShot.kf` e `ControlKeys.kf`, a chave
+levou 40% do tempo sem ela, e os 86 mutantes foram `Killed` nas duas
+([nota da medição](../.agent/mutation-performance.md#warmtestcompiler)). A chave
+exige um KofMut instalado a partir do merge `33ba8b5` (renanfranca/kof-mut#20)
+ou posterior, que limita o heap de cada processo compilador a 768 MiB, salvo
+quando `JAVA_TOOL_OPTIONS` já define um limite. O KofMut anterior ao 0.4.0
+ignora a chave sem erro, e `kof-mut --version` não mostra se um 0.4.0 tem o
+limite de heap.
+
+O escopo explícito atual em
 [`kof-mut-scope.json`](../kof-mut-scope.json) seleciona os arquivos inteiros `Background.kf` e `Meteor.kf`. Edite esse array JSON para escolher outros
 caminhos de produção `.kf`; são caminhos explícitos, sem glob. O KofMut copia
 as entradas configuradas e avalia o escopo em cópias isoladas do projeto.
