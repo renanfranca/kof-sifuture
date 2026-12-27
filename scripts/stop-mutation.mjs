@@ -41,14 +41,18 @@ function unavailableMutation(detail, started) {
   return { name: 'mutation', status: 'FAIL', output, findings: [{ rule: 'mutation-unavailable', where: 'kof-mut' }] };
 }
 
-function mutationTier(root, targets) {
-  if (targets.length > MOST_FILES) return tooManyFiles(targets);
-
-  const result = mutate(root, targets, STOP_LIMITS, { stdout: discarded, stderr: discarded });
+function tierResult(result) {
   if (result.state !== 'FAIL') return { name: 'mutation', status: result.state, output: result.detail ?? '', limited: result.limited };
   if (result.exhausted) return exhausted(result);
   if (result.survivors) return survived(result.survivors);
   return unavailableMutation(result.unavailable ?? result.detail, result.started !== false);
+}
+
+function mutationTier(root, targets) {
+  if (targets.length > MOST_FILES) return tooManyFiles(targets);
+
+  const result = mutate(root, targets, STOP_LIMITS, { stdout: discarded, stderr: discarded });
+  return { ...tierResult(result), notice: result.notice };
 }
 
 export const stopMutation = { name: 'mutation', targets: (files) => files.filter((file) => file.endsWith('.kf') && file.startsWith(PRODUCTION)), run: mutationTier };

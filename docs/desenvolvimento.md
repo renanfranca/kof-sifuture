@@ -339,7 +339,8 @@ KofMut installed from merge `1234290` (renanfranca/kof-mut#8) or later: an
 older KofMut ignores it without an error.
 
 `warmTestCompiler: true` makes KofMut try each mutant on a faster path before
-the two configured commands. After the baseline, KofMut starts one long lived
+the two configured commands. With `mutantSchemata` also on, as here, it runs only
+when schemata is disabled. After the baseline, KofMut starts one long lived
 Kof compiler process per parallel slot, up to four here, and makes a trial.
 stdout shows exactly one line: `warmTestCompiler=ready`, or
 `warmTestCompiler=disabled: <reason>`, and a disabled run uses the configured
@@ -360,6 +361,26 @@ later, which limits the heap of each compiler process to 768 MiB unless
 `JAVA_TOOL_OPTIONS` already sets a limit. KofMut before 0.4.0 ignores the key
 without an error, and `kof-mut --version` does not show whether a 0.4.0 has the
 heap limit.
+
+`mutantSchemata: true` makes KofMut compile the project once with every mutant
+inside and activate one at a time (mutant schemata). After the baseline, stdout
+shows exactly one line: `mutantSchemata=ready`, or
+`mutantSchemata=disabled: <reason>`. When it is `ready`, `warmTestCompiler` does
+not start and prints no line. When it is `disabled`, the run falls back to
+`warmTestCompiler` and then to the configured commands, and `check` and the Stop
+[show the reason](../SENSORS.md#commands). One file that KofMut cannot compile
+this way disables it for the whole run: today that happens with
+`WorldScene.kf`, with the compiler error `PARSE041`. Each mutant runs only the
+tests that reach it and stops at the first failure. This path can only record
+`Killed`, with `mutant schemata` in the mutant's `evidence`; every other outcome
+goes through `checkCommand` and then `testCommand` as before. A mutant killed on
+this path uses neither command, so one that only the type check would reject can
+be `Killed` instead of discarded. KofMut refuses this path when a test file
+declares hooks (`beforeAll`, `afterAll`, `setup`, `beforeEach`, `teardown` or
+`afterEach`), which this project does not use. The numbers are in the
+[measurement note](../.agent/mutation-performance.md#mutantschemata). The key
+needs KofMut 0.5.0 or later, which `kof-mut --version` shows; an older one
+ignores it without an error.
 
 The current explicit scope in
 [`kof-mut-scope.json`](../kof-mut-scope.json) selects the whole `Background.kf` and `Meteor.kf` files. Edit this JSON array to select other

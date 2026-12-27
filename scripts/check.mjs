@@ -100,10 +100,15 @@ export function runSteps(root, steps, comparison = {}) {
   return results;
 }
 
+function stateLine({ state, detail, notice }) {
+  const explanation = [detail, notice].filter(Boolean).join('; ');
+  return explanation ? `${state} (${explanation})` : state;
+}
+
 export function summary(title, results) {
   const width = Math.max(...results.map((result) => result.name.length));
   const failed = results.find((result) => result.state === 'FAIL');
-  const lines = results.map((result) => `  ${result.name.padEnd(width)}  ${result.state}${result.detail ? ` (${result.detail})` : ''}`);
+  const lines = results.map((result) => `  ${result.name.padEnd(width)}  ${stateLine(result)}`);
   const verdict = failed ? `${title}: FAIL at ${failed.name}` : `${title}: PASS`;
   return { text: `\n${title} SUMMARY\n${lines.join('\n')}\n${verdict}\n`, failed: Boolean(failed) };
 }

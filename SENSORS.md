@@ -79,6 +79,22 @@ rest of the file. A file made only of untraversed syntax does not fail the check
 even though nothing in it was mutated.
 The notice goes away by itself when KofMut learns the syntax.
 
+Mutation also says when KofMut turned its faster path, [mutant
+schemata](docs/desenvolvimento.md#check-and-mutate-a-source-file-manually), off
+for the run. The check adds the line KofMut printed, with its reason, to the
+state, after a `limited` detail when there is one; the Stop prints it on its own
+line:
+
+```text
+mutation  PASS (mutantSchemata=disabled: <reason>)
+```
+
+The run was slower, and its results are as valid as with schemata on. The notice
+appears on PASS and FAIL, adds no finding and never changes the verdict. SKIP
+does not show it, because nothing was evaluated there. Its absence does not prove
+that the whole run was fast: KofMut does not announce worker processes that stop
+working during the run.
+
 The [Ranking Worker](docs/desenvolvimento.md#ranking-worker) has its own
 dependencies in `ranking-worker/node_modules`. The gate never installs them;
 without them `worker:types` fails and says what to run:
@@ -106,16 +122,17 @@ than `main` the check also limits the size of the change, as the
   An `incomplete` for another reason, such as a single command timing out,
   follows the rule above.
 
-The pre-commit hook gets 180 s, twice the Stop's 90 s, because KofMut compiles
-and runs the whole Kof suite for every mutant. The numbers behind that limit were
-measured before `kof-mut.json` had `warmTestCompiler`, which makes killed mutants
-cheaper, and the limits did not change with it. At that time a mutant took about
-3 to 5 s here. Under 90 s, `ControlKeys.kf` without five of its methods stopped `incomplete` at 67
-candidates, so no commit touching it could pass; under 180 s the whole file's 74
-candidates were all killed in 163 s while the load average was falling from 6.4
-to 2.3, a thin margin. The Notion tasks "KofMut: medir um protótipo
-schemata" and "KofMut: propor ao Kof recursos que reduzem o custo dos testes
-por mutante" would remove the need.
+The pre-commit hook gets 180 s, twice the Stop's 90 s. The numbers behind that
+limit were measured before `kof-mut.json` had `warmTestCompiler` and
+`mutantSchemata`, which make killed mutants cheaper, and the limits did not
+change with them. A mutant that the faster path does not kill still compiles and
+runs the whole Kof suite. At the time of the measurement every mutant did, and
+took about 3 to 5 s here. Under 90 s, `ControlKeys.kf` without five of its
+methods stopped `incomplete` at 67 candidates, so no commit touching it could
+pass; under 180 s the whole file's 74 candidates were all killed in 163 s while
+the load average was falling from 6.4 to 2.3, a thin margin. The Notion task
+"KofMut: propor ao Kof recursos que reduzem o custo dos testes por mutante"
+would reduce the cost further.
 
 `npm run check` without the option has neither limit: it is the closing check
 of a branch before its pull request.

@@ -140,6 +140,21 @@ function outerTimeout(limits) {
   return Number(process.env.SIFUTURE_MUTATION_TIMEOUT_MS ?? limits.timeoutMs);
 }
 
+const SCHEMATA_DISABLED = /^mutantSchemata=disabled: .*$/m;
+
+function withSchemataNotice(verdict, stdout) {
+  const notice = verdict.state === 'SKIP' ? undefined : stdout.match(SCHEMATA_DISABLED)?.[0];
+  return notice ? { ...verdict, notice } : verdict;
+}
+
+function processVerdict({ status, stdout, error }, runId, scope, limits) {
+  if (error?.code === 'ETIMEDOUT') return tooSlow(limits);
+  if (error) return { state: 'FAIL', detail: `kof-mut did not run: ${error.code}; unavailable`, started: false };
+  if (status === 1) return exitOneVerdict(stdout, runId, scope);
+  if (status === 3) return exitThreeVerdict(stdout, runId, scope, limits);
+  return VERDICTS[status] ?? { state: 'FAIL', detail: `KofMut exit ${status}: unexpected` };
+}
+
 export function mutate(root, scope, limits, { stdout = process.stdout, stderr = process.stderr } = {}) {
   const runId = randomUUID();
   const workspace = mkdtempSync(path.join(tmpdir(), 'sifuture-mutation-'));
@@ -154,13 +169,8 @@ export function mutate(root, scope, limits, { stdout = process.stdout, stderr = 
     const result = spawnSync('kof-mut', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: outerTimeout(limits) });
     stdout.write(result.stdout ?? '');
     stderr.write(result.stderr ?? '');
-    if (result.error?.code === 'ETIMEDOUT') return tooSlow(limits);
-    if (result.error) return { state: 'FAIL', detail: `kof-mut did not run: ${result.error.code}; unavailable`, started: false };
-
-    evidence(root, runId, result);
-    if (result.status === 1) return exitOneVerdict(result.stdout ?? '', runId, scope);
-    if (result.status === 3) return exitThreeVerdict(result.stdout ?? '', runId, scope, limits);
-    return VERDICTS[result.status] ?? { state: 'FAIL', detail: `KofMut exit ${result.status}: unexpected` };
+    if (!result.error) evidence(root, runId, result);
+    return withSchemataNotice(processVerdict(result, runId, scope, limits), result.stdout ?? '');
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
