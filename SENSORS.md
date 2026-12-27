@@ -80,8 +80,10 @@ even though nothing in it was mutated.
 The notice goes away by itself when KofMut learns the syntax.
 
 Mutation also says when KofMut turned its faster path, [mutant
-schemata](docs/desenvolvimento.md#check-and-mutate-a-source-file-manually), off for the run. The check adds the line KofMut printed, with its reason, to the state,
-after a `limited` detail when there is one; the Stop prints it on its own line:
+schemata](docs/desenvolvimento.md#check-and-mutate-a-source-file-manually), off
+for the run. The check adds the line KofMut printed, with its reason, to the
+state, after a `limited` detail when there is one; the Stop prints it on its own
+line:
 
 ```text
 mutation  PASS (mutantSchemata=disabled: <reason>)
