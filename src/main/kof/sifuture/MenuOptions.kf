@@ -13,13 +13,13 @@ class MenuOptions {
 
     public constructor(GameControls controls) {
         var choices = controls.keys.choices
-        items.add(MenuOption(controls, choices[0], Style("position: absolute; left: 48; top: 120; width: 128; height: 19; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[1], Style("position: absolute; left: 48; top: 139; width: 128; height: 19; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[2], Style("position: absolute; left: 48; top: 80; width: 128; height: 19; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[3], Style("position: absolute; left: 48; top: 99; width: 128; height: 19; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[4], Style("position: absolute; left: 48; top: 118; width: 128; height: 19; padding: 0; pointer-events: none")))
+        items.add(MenuOption(controls, choices[0], Style("position: absolute; left: 96; top: 240; padding: 0; pointer-events: none")))
+        items.add(MenuOption(controls, choices[1], Style("position: absolute; left: 96; top: 278; padding: 0; pointer-events: none")))
+        items.add(MenuOption(controls, choices[2], Style("position: absolute; left: 96; top: 160; padding: 0; pointer-events: none")))
+        items.add(MenuOption(controls, choices[3], Style("position: absolute; left: 96; top: 198; padding: 0; pointer-events: none")))
+        items.add(MenuOption(controls, choices[4], Style("position: absolute; left: 96; top: 236; padding: 0; pointer-events: none")))
         if (controls.game.rankingOffered) {
-            items.add(MenuOption(controls, choices[5], Style("position: absolute; left: 48; top: 158; width: 128; height: 19; padding: 0; pointer-events: none")))
+            items.add(MenuOption(controls, choices[5], Style("position: absolute; left: 96; top: 316; padding: 0; pointer-events: none")))
         }
     }
 

@@ -12,7 +12,6 @@ main() {
     var status = Label("")
     status.setId("stage-status")
     var window = Window("SiFuture fase e resultado")
-    window.size(296, 850)
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)

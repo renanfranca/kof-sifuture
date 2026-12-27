@@ -235,7 +235,7 @@ async function main(): Promise<void> {
   await servedBuild({ fixture: path.join(ROOT, 'tests/subchief.kf') }, (url) => servedBuild({}, async (appUrl) => {
     const browser = await launch();
     try {
-      for (const width of [320, 1200]) {
+      for (const width of [360, 1200]) {
         const page = await browser.newPage({ viewport: { width, height: 1000 }, hasTouch: true });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
@@ -255,7 +255,7 @@ async function main(): Promise<void> {
         await app.close();
       }
       console.log('PASS midpoint combat, three shots, invulnerability, real special controls, ten explosion sprites, resumed track, defeat and new game');
-      console.log(`PASS Chrome ${browser.version()} at 320 and 1200 pixels; pause and repaint preserve simulation`);
+      console.log(`PASS Chrome ${browser.version()} at 360 and 1200 pixels; pause and repaint preserve simulation`);
     } finally {
       await browser.close();
     }

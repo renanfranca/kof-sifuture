@@ -46,46 +46,46 @@ String retainedChoices(ControlKeys keys) {
     return ids
 }
 
-test "the credits screen offers skipping the credits on a credits layout with the pad locked" {
+test "the credits screen offers skipping the credits on a credits layout" {
     var keys = keysOn(Screen.Credits)
 
     assert(actionLabel(keys.game) == "Pular créditos")
     assert(creditsLayout(keys.game) && !guideLayout(keys.game))
-    assert(verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
+    assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "")
 }
 
-test "the menu confirms with enter, shows its two options and unlocks only the vertical arrows" {
+test "the menu confirms with enter, shows its two options outside the match layout" {
     var keys = keysOn(Screen.Menu)
 
     assert(actionLabel(keys.game) == "Confirmar (Enter)")
     assert(!creditsLayout(keys.game) && !guideLayout(keys.game))
-    assert(!verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
+    assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "game-new game-controls ")
 }
 
-test "the pause confirms with enter, shows its three options and unlocks only the vertical arrows" {
+test "the pause confirms with enter, shows its three options outside the match layout" {
     var keys = keysOn(Screen.Pause)
 
     assert(actionLabel(keys.game) == "Confirmar (Enter)")
-    assert(!verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
+    assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "game-continue game-restart game-menu ")
 }
 
-test "a match offers pausing with every arrow unlocked and no option shown" {
+test "a match offers pausing on the match layout with no option shown" {
     var keys = keysOn(Screen.Play)
 
     assert(actionLabel(keys.game) == "Pausar")
-    assert(!verticalPadLocked(keys.game) && !horizontalPadLocked(keys.game))
+    assert(matchLayout(keys.game))
     assert(shownChoices(keys) == "")
 }
 
-test "the controls screen goes back on the guide layout with the pad locked" {
+test "the controls screen goes back on the guide layout" {
     var keys = keysOn(Screen.Controls)
 
     assert(actionLabel(keys.game) == "Voltar")
     assert(guideLayout(keys.game) && !creditsLayout(keys.game))
-    assert(verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
+    assert(!matchLayout(keys.game))
 }
 
 test "the result screen finishes the count first and then goes back to the menu" {
@@ -98,7 +98,7 @@ test "the result screen finishes the count first and then goes back to the menu"
 
     assert(counting == "Concluir contagem")
     assert(counted == "Voltar ao menu")
-    assert(verticalPadLocked(keys.game) && horizontalPadLocked(keys.game))
+    assert(!matchLayout(keys.game))
 }
 
 test "a focused option outside its screen is retained while the others are not" {

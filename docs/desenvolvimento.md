@@ -708,8 +708,8 @@ wait and the empty frame before the menu.
 The [Controls panel](../src/main/kof/sifuture/ControlsGuide.kf#L19) is 248
 pixels wide, with 16-pixel internal margins and 216 pixels of content,
 14-pixel sans-serif text, 20-pixel line spacing, and 16-pixel headings. Its
-44-pixel header replaces the drawing area; the directional pad and Special
-are collapsed. The Special section precedes More details. The window follows
+44-pixel header replaces the drawing area; Special is
+collapsed. The Special section precedes More details. The window follows
 its content and has no fixed footer instruction. The [panel commands](jogar.md)
 and [presentation evidence](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md) follow the
 same rules; this guide does not duplicate their recipes.
@@ -723,7 +723,7 @@ a closed set of states or directions, allowing values of the same type to be
 compared. [State.kf](../src/main/kof/sifuture/game/State.kf#L3) uses, for example:
 
 ```kof
-enum Screen { Credits, Menu, Controls, Play, Pause, Result }
+enum Screen { Credits, Menu, Controls, Ranking, Play, Pause, Result }
 enum ShipPhase { Normal, Explosion, Restart, Hidden }
 enum Direction { Left, Right, Up, Down }
 ```
@@ -806,8 +806,8 @@ that accept `--kof CAMINHO` are `browser.ts`, `browser-controls.ts`,
 
 | Journey | Coverage |
 | --- | --- |
-| `browser.ts` | Normal app at 320/1200 px: credits, wait/skip/empty frame, menu entry, text, closed/open guide, focus, keyboard, click/touch, and pause; captures at densities 1/2. Defeat, result, and new game use a fixture with three deterministic collisions. |
-| `browser-controls.ts` | Fresh contexts with 30 ms cycles: position, sprites, four diagonals, opposites, focus, click/Tab, release, and button/contact identity. |
+| `browser.ts` | Normal app at 360/1200 px: credits, wait/skip/empty frame, menu entry, text, closed/open guide, focus, keyboard, click/touch, and pause; captures at densities 1/2. Defeat, result, and new game use a fixture with three deterministic collisions. |
+| `browser-controls.ts` | Fresh contexts with 30 ms cycles: position, sprites, touch and mouse drag, finger over keyboard, pause, second finger on Special, no text selection, layout at 360 × 640 and 1200, focus, click/Tab, and release. |
 | `browser-meteor.ts` | Real-model fixture with one step per click: position and frames of a hit meteor. |
 | `browser-weapons.ts` | Pixels for items, effects, lasers, blaster, and all nine special frames; life 4, indicator, pause, held keys, rejected attempts, cancellation, and release order. Also opens the normal app. |
 | `browser-stage.ts` | Route, indicators, sprites, full journey, result, and redraws without advancing. |

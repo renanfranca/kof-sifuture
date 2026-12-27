@@ -57,7 +57,6 @@ main() {
     var status = Label("")
     status.setId("subchief-status")
     var window = Window("SiFuture subchefe")
-    window.size(296, 900)
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)

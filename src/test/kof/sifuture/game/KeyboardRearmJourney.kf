@@ -21,14 +21,6 @@ import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
 
-test "a new game reports no pad arrow pressed" {
-    var g = Game()
-
-    var pressed = g.padPressed()
-
-    assert(!pressed)
-}
-
 test "a first left arrow press moves the ship left" {
     var g = givenShipAt(321, 60, 100)
 

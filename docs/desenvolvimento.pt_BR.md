@@ -695,7 +695,7 @@ de seis segundos e o quadro vazio antes do menu.
 O [painel Controles](../src/main/kof/sifuture/ControlsGuide.kf#L19) usa 248 pixels
 de largura, margem interna de 16 e conteúdo de 216, texto sans-serif de 14,
 entrelinha de 20 e títulos de 16. Seu cabeçalho de 44 pixels substitui a área
-desenhada; direcional e Especial ficam recolhidos. A seção Especial precede
+desenhada; Especial fica recolhido. A seção Especial precede
 Mais detalhes. A janela acompanha o conteúdo, sem instrução fixa no rodapé.
 Os [comandos do painel](jogar.pt_BR.md) e a [prova de apresentação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md)
 ficam vinculados às mesmas regras, sem duplicar suas receitas neste guia.
@@ -708,7 +708,7 @@ comparar valores do mesmo tipo. [State.kf](../src/main/kof/sifuture/game/State.k
 usa, por exemplo:
 
 ```kof
-enum Screen { Credits, Menu, Controls, Play, Pause, Result }
+enum Screen { Credits, Menu, Controls, Ranking, Play, Pause, Result }
 enum ShipPhase { Normal, Explosion, Restart, Hidden }
 enum Direction { Left, Right, Up, Down }
 ```
@@ -788,8 +788,8 @@ que aceitam `--kof CAMINHO` são `browser.ts`, `browser-controls.ts`,
 
 | Percurso | Observações |
 | --- | --- |
-| `browser.ts` | Aplicação normal em 320/1200 px: créditos, espera/saída/quadro vazio, entrada no menu, textos, guia fechado/aberto, foco, teclado, clique/toque e pausa; capturas em densidades 1/2. Para derrota, resultado e nova partida usa fixture com três colisões determinísticas. |
-| `browser-controls.ts` | Contextos novos com ciclos de 30 ms: posição, sprites, quatro diagonais, opostos, foco, clique/Tab, soltura e identidade do botão/contato. |
+| `browser.ts` | Aplicação normal em 360/1200 px: créditos, espera/saída/quadro vazio, entrada no menu, textos, guia fechado/aberto, foco, teclado, clique/toque e pausa; capturas em densidades 1/2. Para derrota, resultado e nova partida usa fixture com três colisões determinísticas. |
+| `browser-controls.ts` | Contextos novos com ciclos de 30 ms: posição, sprites, arrasto por toque e mouse, dedo acima do teclado, pausa, segundo dedo no Especial, nenhuma seleção de texto, layout em 360 × 640 e 1200, foco, clique/Tab e soltura. |
 | `browser-meteor.ts` | Fixture do modelo real com um passo por clique: posição e quadros do meteoro atingido. |
 | `browser-weapons.ts` | Pixels de itens, efeitos, lasers, blaster e nove quadros do especial; vida 4, indicador, pausa, teclas mantidas, recusas, cancelamento e ordens de soltura. Também abre a aplicação normal. |
 | `browser-stage.ts` | Trilha, indicadores, sprites, percurso completo, resultado e redesenhos sem avanço. |

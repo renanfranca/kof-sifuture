@@ -236,7 +236,7 @@ async function main(): Promise<void> {
     const browser = await launch();
     try {
       console.log('Chrome', browser.version());
-      for (const width of [320, 1200]) {
+      for (const width of [360, 1200]) {
         const page = await browser.newPage({ viewport: { width, height: 1100 }, hasTouch: true });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));

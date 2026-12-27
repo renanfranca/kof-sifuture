@@ -76,7 +76,7 @@ async function run(): Promise<void> {
       await waitForEntry(menu, '1. ANA', '3300');
       assert.equal(menuLoads.count(), 1);
       assert.equal(await menu.locator('#ranking-name:visible, #ranking-send:visible, #ranking-message:visible').count(), 0);
-      assert.equal(await menu.locator('#game-pad:visible, #game-special:visible').count(), 0);
+      assert.equal(await menu.locator('#drag-hint:visible, #game-special:visible').count(), 0);
       assert.equal(await menu.locator('#game-new:visible, #game-controls:visible, #game-ranking:visible').count(), 0);
       assert.equal(await exactButton(menu, 'Voltar').isVisible(), true);
       await advance(menu, 5);
@@ -150,7 +150,7 @@ async function run(): Promise<void> {
       assert.equal(await delayedRanking.locator('#ranking-list').innerText(), 'Ranking\n1. NEW\n3');
       await delayedRanking.close();
 
-      for (const width of [320, 1200]) {
+      for (const width of [360, 1200]) {
         const layout = await opened(url, width);
         await intercept(layout, (route) => json(route, 200, JSON.stringify(Array.from({ length: 10 }, (_, index) => ({ name: LONG_NAMES[index % LONG_NAMES.length], score: 999999 - index })))));
         await exactButton(layout, 'Pular créditos').click();
@@ -584,7 +584,7 @@ async function run(): Promise<void> {
       assert.equal(unsafe.count(), 1);
       await plain.close();
 
-      for (const width of [320, 1200]) {
+      for (const width of [360, 1200]) {
         const layout = await opened(url, width);
         const entries = Array.from({ length: 10 }, (_, index) => ({ name: LONG_NAMES[index % LONG_NAMES.length], score: 999999 - index }));
         await intercept(layout, (route) => json(route, 200, JSON.stringify(entries)));
@@ -609,12 +609,11 @@ async function run(): Promise<void> {
             message: rect('#ranking-message'),
             action: rect('#game-action'),
             canvas: rect('canvas'),
-            pad: rect('#game-pad'),
             special: rect('#game-special'),
           };
         });
         assert.ok(boxes.scroll <= boxes.width, JSON.stringify(boxes));
-        for (const other of [boxes.form, boxes.action, boxes.canvas, boxes.pad, boxes.special]) {
+        for (const other of [boxes.form, boxes.action, boxes.canvas, boxes.special]) {
           assert.ok(boxes.ranking.bottom <= other.top || other.bottom <= boxes.ranking.top || boxes.ranking.right <= other.left || other.right <= boxes.ranking.left, JSON.stringify(boxes));
         }
         for (const item of [boxes.name, boxes.send, boxes.message]) {

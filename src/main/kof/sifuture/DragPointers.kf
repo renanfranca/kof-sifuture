@@ -1,0 +1,31 @@
+package sifuture
+
+import sifuture.game.*
+
+class DragPointers {
+    Game game
+    private Bool buttonLifted
+
+    public constructor(Game game) { this.game = game }
+
+    pressed(String target, Int x, Int y) {
+        buttonLifted = false
+        if (movesShip(target)) { game.dragStart(x, y) }
+    }
+
+    moved(String target, Int x, Int y) {
+        if (movesShip(target)) { game.dragTo(x, y) }
+    }
+
+    lifted(String target) {
+        buttonLifted = !movesShip(target)
+        if (!buttonLifted) { game.dragEnd() }
+    }
+
+    left() {
+        if (!buttonLifted) { game.dragEnd() }
+        buttonLifted = false
+    }
+
+    private movesShip(String target): Bool { return target != "game-special" && target != "game-action" }
+}

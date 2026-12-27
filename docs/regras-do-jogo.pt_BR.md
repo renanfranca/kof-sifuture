@@ -215,7 +215,7 @@ reward(): Int {
 O primeiro limite que aceita o contador determina o prêmio. Portanto, 30 dá
 600 e 31 passa à faixa de 300. [browser-subchief.ts](../test/journeys/browser-subchief.ts)
 verifica encontro, tiros, especial, explosão, pausa, retomada e nova partida
-com modelo, desenho e controles reais em 320/1200 pixels.
+com modelo, desenho e controles reais em 360/1200 pixels.
 
 ## Boss final
 
@@ -246,7 +246,7 @@ reward(): Int {
 Os limites escolhem a recompensa uma vez no golpe fatal;
 [browser-boss.ts](../test/journeys/browser-boss.ts) verifica entrada, fases, tiros,
 contatos, indicadores, explosão, pausa, redesenhos, encerramento e repetição com
-a mesma semente em 320/1200 pixels. Os quatorze assets adicionados nesse ciclo
+a mesma semente em 360/1200 pixels. Os quatorze assets adicionados nesse ciclo
 são cópias byte a byte dos históricos, conforme o
 [aceite do boss](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
 

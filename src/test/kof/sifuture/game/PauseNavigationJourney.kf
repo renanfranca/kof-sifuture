@@ -46,27 +46,6 @@ test "an arrow pressed outside the game in pause leaves the selection" {
     assert(g.pauseSelection == 0)
 }
 
-test "a pad down press in pause moves the selection one entry" {
-    var g = givenPausedAt(314, 0)
-
-    g.movement(Direction.Down, true)
-
-    assert(g.pauseSelection == 1)
-}
-
-test "a held pad up arrow in pause moves the selection once until released" {
-    var g = givenPausedAt(315, 2)
-
-    g.movement(Direction.Up, true)
-    g.movement(Direction.Up, true)
-    var heldSelection = g.pauseSelection
-    g.movement(Direction.Up, false)
-    g.movement(Direction.Up, true)
-
-    assert(heldSelection == 1)
-    assert(g.pauseSelection == 0)
-}
-
 Game givenPausedAt(Int seed, Int selection) {
     var g = Game()
     g.start(seed)

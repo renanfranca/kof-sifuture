@@ -232,7 +232,7 @@ reward(): Int {
 The first matching limit determines the reward. Thus 30 gives 600, while 31
 moves to the 300 range. [browser-subchief.ts](../test/journeys/browser-subchief.ts)
 checks the encounter, attacks, special, explosion, pause, resume, and new game
-with the real model, drawing, and controls at 320/1200 pixels.
+with the real model, drawing, and controls at 360/1200 pixels.
 
 <a id="boss-final"></a>
 
@@ -266,7 +266,7 @@ reward(): Int {
 
 The thresholds choose one reward on the fatal hit. [browser-boss.ts](../test/journeys/browser-boss.ts)
 checks entry, phases, attacks, contacts, indicators, explosion, pause,
-redraws, ending, and repeat play with the same seed at 320/1200 pixels. The
+redraws, ending, and repeat play with the same seed at 360/1200 pixels. The
 fourteen assets added in that cycle are byte-for-byte copies of historical
 assets, as recorded in the [boss acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
 

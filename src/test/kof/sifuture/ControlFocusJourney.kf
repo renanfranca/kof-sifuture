@@ -127,17 +127,6 @@ test "one pointer press on the special fires it once until the pointer is releas
     assert(again && keys.game.weapons.charges == 0)
 }
 
-test "pressing and releasing a pad arrow steers the ship in a match" {
-    var keys = keysInMatchWithCharge()
-
-    keys.padPressed(Direction.Right)
-    var steering = keys.game.ship.right
-    keys.padReleased(Direction.Right)
-
-    assert(steering)
-    assert(!keys.game.ship.right)
-}
-
 test "focusing an option on its own screen selects it and asks for a redraw" {
     var keys = keysWithGame()
     keys.game.confirm()

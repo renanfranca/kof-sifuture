@@ -1,0 +1,47 @@
+package sifuture.game
+
+class ShipDrag {
+    Bool held = false
+    private Int fingerX = 0
+    private Int fingerY = 0
+    private Int targetX = 0
+    private Int targetY = 0
+
+    public constructor() { }
+
+    start(Ship ship, Int x, Int y) {
+        held = true
+        fingerX = x
+        fingerY = y
+        aimAt(ship)
+    }
+
+    end() { held = false }
+
+    aimAt(Ship ship) {
+        targetX = ship.x * Rules.SCREEN_SCALE
+        targetY = ship.y * Rules.SCREEN_SCALE
+    }
+
+    follow(Int x, Int y) {
+        Int right = Rules.SHIP_RIGHT_BOUND * Rules.SCREEN_SCALE
+        Int top = Rules.HEADER_HEIGHT * Rules.SCREEN_SCALE
+        Int bottom = Rules.SHIP_BOTTOM_BOUND * Rules.SCREEN_SCALE
+        targetX = math.clamp(targetX + x - fingerX, 0, right)
+        targetY = math.clamp(targetY + y - fingerY, top, bottom)
+        fingerX = x
+        fingerY = y
+    }
+
+    pull(Ship ship) {
+        ship.x = ship.x + reachable(targetX / Rules.SCREEN_SCALE - ship.x)
+        ship.y = ship.y + reachable(targetY / Rules.SCREEN_SCALE - ship.y)
+    }
+
+    pullsRight(Ship ship): Bool { return targetX / Rules.SCREEN_SCALE > ship.x }
+
+    private reachable(Int distance): Int {
+        Int speed = Rules.SHIP_SPEED
+        return math.clamp(distance, -speed, speed)
+    }
+}

@@ -1,0 +1,31 @@
+package sifuture
+
+import sifuture.ControlKeys
+import sifuture.ControlStyles
+import sifuture.GameControls
+import sifuture.ScreenPresentation
+import kof.ui.*
+
+class ActionButton {
+    Button button
+    ControlKeys keys
+    ControlStyles styles
+
+    public constructor(GameControls controls) {
+        keys = controls.keys
+        styles = controls.styles
+        button = Button("Novo Jogo", () -> { if (this.keys.actionClicked()) { controls.refresh() } })
+        button.setId("game-action")
+        button.on("pointerdown", (e: Event) -> { this.keys.actionPointerDown() })
+        button.on("focus", (e: Event) -> { this.keys.focusAction(); this.show() })
+        button.on("blur", (e: Event) -> { this.keys.blurAction(); this.show() })
+    }
+
+    focus() { button.focus() }
+
+    show() {
+        button.text = actionLabel(keys.game)
+        if (matchLayout(keys.game)) { button.setStyle(if (keys.actionFocused) styles.focusedMatchAction else styles.matchAction) }
+        else { button.setStyle(if (keys.actionFocused) styles.focusedAction else styles.action) }
+    }
+}

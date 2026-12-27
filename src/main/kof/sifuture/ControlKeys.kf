@@ -102,10 +102,6 @@ class ControlKeys {
 
     specialPointerUp() { specialPointerHeld = false }
 
-    padPressed(Direction direction) { game.movement(direction, true) }
-
-    padReleased(Direction direction) { game.movement(direction, false) }
-
     optionFocused(MenuChoice choice): Bool {
         focusedOption = choice.id
         if (!optionShown(choice)) { return false }

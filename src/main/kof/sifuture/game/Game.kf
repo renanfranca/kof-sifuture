@@ -29,7 +29,7 @@ class Game {
     }
 
     clearMovement() {
-        input.clearPad(ship)
+        input.releaseShip(ship)
     }
 
     clearKeyboard() {
@@ -50,17 +50,14 @@ class Game {
         if (screen == Screen.Play) { input.steerByKeyboard(ship, direction, pressed) }
     }
 
-    padPressed(): Bool = input.pad.any()
-
-    movement(Direction direction, Bool pressed) {
-        if (!pressed) { input.releaseMenuArrow(direction) }
-        if (screen == Screen.Menu || screen == Screen.Pause) {
-            if (input.menuArrowPressed(direction, pressed)) { navigate(direction) }
-            return
-        }
-        if (pressed && screen != Screen.Play) { return }
-        input.steerByPad(ship, direction, pressed)
+    dragStart(Int x, Int y) {
+        ship.clearInput()
+        ship.drag.start(ship, x, y)
     }
+
+    dragTo(Int x, Int y) { ship.drag.follow(x, y) }
+
+    dragEnd() { ship.drag.end() }
 
     start(Int seed) {
         menuEntrance.finish()

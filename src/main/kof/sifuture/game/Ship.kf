@@ -1,4 +1,5 @@
 package sifuture.game
+import sifuture.game.ShipDrag
 
 class Ship {
     Int x = 0
@@ -14,6 +15,7 @@ class Ship {
     Direction lastX = Direction.Left
     Direction lastY = Direction.Up
     Bool rightFrame = false
+    ShipDrag drag = ShipDrag()
 
     reset() {
         x = 0
@@ -46,8 +48,9 @@ class Ship {
         if (phase == ShipPhase.Explosion) { advanceExplosion(); return }
         var restarting = phase == ShipPhase.Restart
         if (restarting) { advanceRestart() }
+        var thrust = if (drag.held) drag.pullsRight(this) else movingRight()
         steer()
-        if (!restarting) { rightFrame = movingRight() }
+        if (!restarting) { rightFrame = thrust }
     }
 
     advanceExplosion() {
@@ -62,6 +65,7 @@ class Ship {
         restartFrame = 0
         x = Rules.SHIP_RESPAWN_X
         y = Rules.SHIP_START_Y
+        drag.aimAt(this)
         rightFrame = false
     }
 
@@ -74,6 +78,7 @@ class Ship {
     }
 
     steer() {
+        if (drag.held) { drag.pull(this); keepInBounds(); return }
         if (movingLeft()) { x = x - Rules.SHIP_SPEED }
         if (movingRight()) { x = x + Rules.SHIP_SPEED }
         if (movingUp()) { y = y - Rules.SHIP_SPEED }

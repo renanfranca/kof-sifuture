@@ -28,8 +28,4 @@ class DirectionFlags {
         if (direction == Direction.Up) { up = pressed }
         if (direction == Direction.Down) { down = pressed }
     }
-
-    any(): Bool {
-        return left || right || up || down
-    }
 }

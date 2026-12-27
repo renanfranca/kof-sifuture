@@ -21,32 +21,12 @@ import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
 
-test "menu and pause touch directions select once per contact without becoming ship movement" {
-    var g = Game()
-    g.confirm()
-    g.movement(Direction.Down, true)
-    assert(g.menuSelection == 1 && !g.padPressed())
-    g.movement(Direction.Down, true)
-    assert(g.menuSelection == 1)
-    g.movement(Direction.Down, false)
-    g.movement(Direction.Up, true)
-    assert(g.menuSelection == 0)
-    g.movement(Direction.Up, false)
-    g.start(77)
-    g.pause()
-    g.movement(Direction.Down, true)
-    g.movement(Direction.Down, true)
-    assert(g.pauseSelection == 1 && !g.padPressed())
-    g.movement(Direction.Down, false)
-    g.movement(Direction.Down, true)
-    assert(g.pauseSelection == 2 && !g.padPressed())
-}
-
 test "pause main menu ends attempt clears contacts and selects a clean new game" {
     var g = Game()
     g.start(55)
     g.step()
-    g.movement(Direction.Right, true)
+    g.dragStart(200, 300)
+    g.dragTo(240, 260)
     g.keyboard(Direction.Down, true)
     g.pause()
     g.navigate(Direction.Up)
@@ -56,7 +36,7 @@ test "pause main menu ends attempt clears contacts and selects a clean new game"
     g.navigate(Direction.Down)
     assert(g.pauseSelection == 2)
     g.confirm()
-    assert(g.screen == Screen.Menu && g.menuSelection == 0 && !g.padPressed())
+    assert(g.screen == Screen.Menu && g.menuSelection == 0 && !g.ship.drag.held)
     var steps = g.steps
     var projectileX = g.weapons.lasers.shots[0].x
     g.step()
@@ -92,7 +72,7 @@ test "pause restart clears evolved combat and replays an injected seed" {
     assert(g.weapons.fireSteps == 0)
     assert(g.subchief.phase == SubchiefPhase.Inactive)
     assert(g.boss.phase == BossPhase.Inactive)
-    assert(!g.padPressed())
+    assert(!g.ship.drag.held)
     assert(!g.ship.right)
     assert(!g.ship.up)
     var meteorX = g.meteors[0].x
@@ -375,7 +355,8 @@ Game givenPausedEvolvedCombatWithHeldControls(Int seed) {
     g.boss.phase = BossPhase.Fury
     g.subchief.phase = SubchiefPhase.Normal
     g.keyboard(Direction.Right, true)
-    g.movement(Direction.Up, true)
+    g.dragStart(200, 300)
+    g.dragTo(240, 260)
     g.pause()
     return g
 }

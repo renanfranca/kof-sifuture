@@ -69,7 +69,6 @@ main() {
     var status = Label("")
     status.setId("boss-status")
     var window = Window("SiFuture boss")
-    window.size(296, 1000)
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)
