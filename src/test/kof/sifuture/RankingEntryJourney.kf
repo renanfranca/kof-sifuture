@@ -26,8 +26,8 @@ test "ranking entry rule matches every shared validation case the game can send"
 test "ranking entry boundaries count supplementary characters and reject controls" {
     var rule = RankingEntryRule()
 
-    assert(rule.checkName("ABCDEFG\ud800\udc00").accepted)
-    assert(rule.checkName("ABCDEFG\udbff\udfff").accepted)
+    assert(rule.checkName("ABCDEFGHIJK\ud800\udc00").accepted)
+    assert(rule.checkName("ABCDEFGHIJK\udbff\udfff").accepted)
     assert(!rule.checkName("A\u0000B").accepted)
     assert(!rule.checkName("A\u001fB").accepted)
     assert(!rule.checkName("A\u007fB").accepted)

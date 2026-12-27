@@ -2,6 +2,7 @@ package sifuture
 
 import sifuture.RankingEntry
 import sifuture.RankingEntryRule
+import sifuture.RankingLine
 import sifuture.game.*
 
 class RankingModel {
@@ -17,7 +18,7 @@ class RankingModel {
     Int sendRequestNumber = 0
     Int resultScore = 0
     Int submittedScore = 0
-    List<String> lines = listOf<String>()
+    List<RankingLine> lines = listOf<RankingLine>()
 
     public constructor() { }
 
@@ -37,8 +38,7 @@ class RankingModel {
     private enterScreen(Int score, Bool resultShown) {
         requestNumber = requestNumber + 1
         loadRequested = true
-        lines.clear()
-        lines.add("Carregando...")
+        showOnly("Carregando...")
         formShown = resultShown && RankingEntryRule().checkScore(score)
         sending = false
         sendRequested = false
@@ -54,7 +54,7 @@ class RankingModel {
         name = value
         var checked = RankingEntryRule().checkName(value)
         if (!checked.accepted) {
-            message = "Informe um nome de 1 a 8 caracteres."
+            message = "Informe um nome de 1 a " + RankingEntryRule.LONGEST_NAME + " caracteres."
             return
         }
         name = checked.name
@@ -81,9 +81,9 @@ class RankingModel {
         return requestNumber
     }
 
-    line(Int index): String {
+    line(Int index): RankingLine {
         if (index < lines.size) { return lines[index] }
-        return ""
+        return RankingLine("", "")
     }
 
     rowShown(Int index): Bool { return index < lines.size }
@@ -116,14 +116,14 @@ class RankingModel {
 
     private replaceEntries(String body) {
         var entries = json.decode<List<RankingEntry>>(body)
-        lines.clear()
         if (entries.isEmpty()) {
-            lines.add("Nenhuma pontuação ainda.")
+            showOnly("Nenhuma pontuação ainda.")
             return
         }
+        lines.clear()
         var position = 1
         for (var entry in entries) {
-            lines.add(position + ". " + entry.name + " " + entry.score)
+            lines.add(RankingLine(position + ". " + entry.name, entry.score.toString()))
             position = position + 1
         }
     }
@@ -139,7 +139,11 @@ class RankingModel {
     failed(Int request) {
         if (!shown) { return }
         if (request != requestNumber) { return }
+        showOnly("Não foi possível carregar o ranking.")
+    }
+
+    private showOnly(String text) {
         lines.clear()
-        lines.add("Não foi possível carregar o ranking.")
+        lines.add(RankingLine(text, ""))
     }
 }

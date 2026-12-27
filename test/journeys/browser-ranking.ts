@@ -10,6 +10,7 @@ import { servedBuild } from './served-build.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const FIXTURE = path.join(ROOT, 'tests/stage.kf');
+const LONG_NAMES = ['🚀'.repeat(12), 'W'.repeat(12), 'M'.repeat(12)];
 const FAILURE = 'Não foi possível carregar o ranking.';
 
 async function opened(url: string, width = 800, hasTouch = false): Promise<Page> {
@@ -37,6 +38,22 @@ async function waitFor(page: Page, selector: string, value: string): Promise<voi
   assert.equal(await page.locator(selector).innerText().then((text) => text.includes(value)), true);
 }
 
+async function waitForEntry(page: Page, name: string, score: string): Promise<void> {
+  await page.getByText(name, { exact: true }).waitFor({ state: 'visible' });
+  const text = await page.locator('#ranking-list').innerText();
+  assert.ok(text.includes(`${name}\n${score}`), text);
+}
+
+async function cutTexts(page: Page): Promise<string[]> {
+  return page.locator('#ranking-list').evaluate((list) => {
+    const right = list.getBoundingClientRect().right;
+    return [...list.querySelectorAll<HTMLElement>('*')]
+      .filter((item) => item.childElementCount === 0 && item.offsetWidth > 0)
+      .filter((item) => item.scrollWidth > item.clientWidth || item.getBoundingClientRect().right > right)
+      .map((item) => item.innerText);
+  });
+}
+
 async function finishResult(page: Page, score = 3300): Promise<void> {
   await exactButton(page, `Result ${score}`).click();
   await exactButton(page, 'Concluir contagem').click();
@@ -56,7 +73,7 @@ async function run(): Promise<void> {
       await menu.keyboard.press('ArrowDown');
       await menu.keyboard.press('ArrowDown');
       await menu.keyboard.press('Enter');
-      await waitFor(menu, '#ranking-list', '1. ANA 3300');
+      await waitForEntry(menu, '1. ANA', '3300');
       assert.equal(menuLoads.count(), 1);
       assert.equal(await menu.locator('#ranking-name:visible, #ranking-send:visible, #ranking-message:visible').count(), 0);
       assert.equal(await menu.locator('#game-pad:visible, #game-special:visible').count(), 0);
@@ -70,7 +87,7 @@ async function run(): Promise<void> {
       assert.equal(await menu.evaluate(() => document.activeElement?.id), 'game-ranking');
       assert.equal(await exactButton(menu, 'Pular créditos').count(), 0);
       await menu.locator('#game-ranking').click();
-      await waitFor(menu, '#ranking-list', '1. ANA 3300');
+      await waitForEntry(menu, '1. ANA', '3300');
       assert.equal(menuLoads.count(), 2);
       await menu.close();
 
@@ -100,6 +117,7 @@ async function run(): Promise<void> {
       await exactButton(failedRanking, 'Pular créditos').click();
       await failedRanking.locator('#game-ranking').click();
       await waitFor(failedRanking, '#ranking-list', FAILURE);
+      assert.deepEqual(await cutTexts(failedRanking), []);
       await exactButton(failedRanking, 'Voltar').click();
       await failedRanking.locator('#game-ranking').waitFor({ state: 'visible' });
       await failedRanking.close();
@@ -125,19 +143,20 @@ async function run(): Promise<void> {
       await waitFor(delayedRanking, '#ranking-list', 'Carregando...');
       await exactButton(delayedRanking, 'Voltar').click();
       await delayedRanking.locator('#game-ranking').click();
-      await waitFor(delayedRanking, '#ranking-list', '1. NEW 3');
+      await waitForEntry(delayedRanking, '1. NEW', '3');
       await releaseRanking!();
       await delayedRanking.waitForTimeout(20);
       assert.equal(rankingLoads, 2);
-      assert.equal(await delayedRanking.locator('#ranking-list').innerText(), 'Ranking\n1. NEW 3');
+      assert.equal(await delayedRanking.locator('#ranking-list').innerText(), 'Ranking\n1. NEW\n3');
       await delayedRanking.close();
 
       for (const width of [320, 1200]) {
         const layout = await opened(url, width);
-        await intercept(layout, (route) => json(route, 200, JSON.stringify(Array.from({ length: 10 }, (_, index) => ({ name: 'WWWWWWWW', score: 999999 - index })))));
+        await intercept(layout, (route) => json(route, 200, JSON.stringify(Array.from({ length: 10 }, (_, index) => ({ name: LONG_NAMES[index % LONG_NAMES.length], score: 999999 - index })))));
         await exactButton(layout, 'Pular créditos').click();
         await layout.locator('#game-ranking').click();
-        await waitFor(layout, '#ranking-list', '10. WWWWWWWW 999990');
+        await waitForEntry(layout, `10. ${LONG_NAMES[0]}`, '999990');
+        assert.deepEqual((await cutTexts(layout)).filter((text) => !text.includes('🚀')), []);
         const boxes = await layout.evaluate(() => {
           const rect = (selector: string) => {
             const item = document.querySelector(selector)!.getBoundingClientRect();
@@ -167,8 +186,8 @@ async function run(): Promise<void> {
       const filled = await opened(url);
       const loaded = await intercept(filled, (route) => json(route, 200, '[{"name":"ANA","score":3300},{"name":"BIA","score":10}]'));
       await exactButton(filled, 'Zero result').click();
-      await waitFor(filled, '#ranking-list', '1. ANA 3300');
-      await waitFor(filled, '#ranking-list', '2. BIA 10');
+      await waitForEntry(filled, '1. ANA', '3300');
+      await waitForEntry(filled, '2. BIA', '10');
       assert.equal(await filled.locator('#ranking-name:visible, #ranking-send:visible, #ranking-message:visible').count(), 0);
       await advance(filled, 5);
       assert.equal(loaded.count(), 1);
@@ -191,7 +210,7 @@ async function run(): Promise<void> {
       await sent.locator('#ranking-name').waitFor({ state: 'visible' });
       await sent.locator('#ranking-name').fill('ANA');
       await exactButton(sent, 'Enviar pontuação').click();
-      await waitFor(sent, '#ranking-list', '1. ANA 3300');
+      await waitForEntry(sent, '1. ANA', '3300');
       await waitFor(sent, '#ranking-message', 'Pontuação enviada.');
       assert.equal(posted, '{"name":"ANA","score":3300}');
       assert.equal(requests, 2);
@@ -243,19 +262,19 @@ async function run(): Promise<void> {
       const nameField = names.locator('#ranking-name');
       await nameField.fill('');
       await exactButton(names, 'Enviar pontuação').click();
-      await waitFor(names, '#ranking-message', 'Informe um nome de 1 a 8 caracteres.');
+      await waitFor(names, '#ranking-message', 'Informe um nome de 1 a 12 caracteres.');
       await nameField.fill('   ');
       await exactButton(names, 'Enviar pontuação').click();
       assert.equal(nameRequests, 0);
-      await nameField.fill('ABCDEFGHI');
+      await nameField.fill('ABCDEFGHIJKLM');
       await exactButton(names, 'Enviar pontuação').click();
-      await waitFor(names, '#ranking-message', 'Informe um nome de 1 a 8 caracteres.');
+      await waitFor(names, '#ranking-message', 'Informe um nome de 1 a 12 caracteres.');
       assert.equal(nameRequests, 0);
-      await nameField.fill('ABCDEFGH');
+      await nameField.fill('ABCDEFGHIJKL');
       await advance(names, 4);
-      assert.equal(await nameField.inputValue(), 'ABCDEFGH');
+      assert.equal(await nameField.inputValue(), 'ABCDEFGHIJKL');
       await exactButton(names, 'Enviar pontuação').click();
-      await waitFor(names, '#ranking-list', '1. ABCDEFGH 3300');
+      await waitForEntry(names, '1. ABCDEFGHIJKL', '3300');
       assert.equal(nameRequests, 1);
       await names.close();
 
@@ -393,7 +412,7 @@ async function run(): Promise<void> {
       await exactButton(releasedAway, 'Enviar pontuação').click();
       await releasedAway.waitForTimeout(100);
       assert.equal(releasedAwayPosts, 2);
-      await waitFor(releasedAway, '#ranking-list', '1. BIA 3300');
+      await waitForEntry(releasedAway, '1. BIA', '3300');
       await waitFor(releasedAway, '#ranking-message', 'Pontuação enviada.');
       await releasedAway.close();
 
@@ -441,7 +460,7 @@ async function run(): Promise<void> {
       await waitFor(delayedLoad, '#ranking-message', 'Pontuação enviada.');
       await releaseLoad!();
       await delayedLoad.waitForTimeout(20);
-      assert.equal(await delayedLoad.locator('#ranking-list').innerText(), 'Ranking\n1. ANA 3300');
+      assert.equal(await delayedLoad.locator('#ranking-list').innerText(), 'Ranking\n1. ANA\n3300');
       await delayedLoad.close();
 
       const staleSend = await opened(url);
@@ -560,20 +579,21 @@ async function run(): Promise<void> {
       const plain = await opened(url);
       const unsafe = await intercept(plain, (route) => json(route, 200, '[{"name":"<b>X</b","score":5}]'));
       await exactButton(plain, 'Zero result').click();
-      await waitFor(plain, '#ranking-list', '1. <b>X</b 5');
+      await waitForEntry(plain, '1. <b>X</b', '5');
       assert.equal(await plain.locator('#ranking-list b').count(), 0);
       assert.equal(unsafe.count(), 1);
       await plain.close();
 
       for (const width of [320, 1200]) {
         const layout = await opened(url, width);
-        const entries = Array.from({ length: 10 }, (_, index) => ({ name: 'WWWWWWWW', score: 999999 - index }));
+        const entries = Array.from({ length: 10 }, (_, index) => ({ name: LONG_NAMES[index % LONG_NAMES.length], score: 999999 - index }));
         await intercept(layout, (route) => json(route, 200, JSON.stringify(entries)));
         await finishResult(layout);
-        await waitFor(layout, '#ranking-list', '10. WWWWWWWW 999990');
-        await layout.locator('#ranking-name').fill('ABCDEFGHI');
+        await waitForEntry(layout, `10. ${LONG_NAMES[0]}`, '999990');
+        assert.deepEqual((await cutTexts(layout)).filter((text) => !text.includes('🚀')), []);
+        await layout.locator('#ranking-name').fill('ABCDEFGHIJKLM');
         await exactButton(layout, 'Enviar pontuação').click();
-        await waitFor(layout, '#ranking-message', 'Informe um nome de 1 a 8 caracteres.');
+        await waitFor(layout, '#ranking-message', 'Informe um nome de 1 a 12 caracteres.');
         const boxes = await layout.evaluate(() => {
           const rect = (selector: string) => {
             const item = document.querySelector(selector)!.getBoundingClientRect();
