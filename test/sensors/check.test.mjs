@@ -652,6 +652,14 @@ test('check says nothing about mutant schemata when KofMut used them', () => {
   assert.equal(report.code, 0);
 });
 
+test('check names the files that KofMut left out of mutant schemata without failing mutation', () => {
+  const report = checkWithKofMutReport({ status: 'complete', limitations: [] }, { KOF_MUT_EXIT: '0', KOF_MUT_SCHEMATA: 'partial (excluded 1 file: src/main/kof/Game.kf)' });
+
+  assert.match(report.out, /\n {2}mutation +PASS \(mutantSchemata=partial \(excluded 1 file: src\/main\/kof\/Game\.kf\)\)\n/);
+  assert.match(report.out, /\nCHECK: PASS\n$/);
+  assert.equal(report.code, 0);
+});
+
 test('check leaves the disabled schemata notice out when mutation is skipped for lack of mutants', () => {
   const report = checkWithKofMutReport({ status: 'no_mutants', limitations: [] }, { KOF_MUT_SCHEMATA: 'disabled: no candidates to evaluate' });
 

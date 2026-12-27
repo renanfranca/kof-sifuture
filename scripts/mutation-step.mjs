@@ -140,10 +140,10 @@ function outerTimeout(limits) {
   return Number(process.env.SIFUTURE_MUTATION_TIMEOUT_MS ?? limits.timeoutMs);
 }
 
-const SCHEMATA_DISABLED = /^mutantSchemata=disabled: .*$/m;
+const SCHEMATA_REDUCED = /^mutantSchemata=(?:disabled: |partial ).*$/m;
 
 function withSchemataNotice(verdict, stdout) {
-  const notice = verdict.state === 'SKIP' ? undefined : stdout.match(SCHEMATA_DISABLED)?.[0];
+  const notice = verdict.state === 'SKIP' ? undefined : stdout.match(SCHEMATA_REDUCED)?.[0];
   return notice ? { ...verdict, notice } : verdict;
 }
 

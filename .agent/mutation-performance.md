@@ -104,11 +104,18 @@ Escopo amplo, no commit `02be403`: os 41 arquivos de produção que têm mutante
 
 Os estados foram idênticos com e sem a chave nas três comparações. O mutante que trava ficou `Timeout` nas duas; a carga de 1 minuto era 7,1 sem a chave e 11,3 com ela.
 
-`WorldScene.kf` desativa o schemata em qualquer rodada que o inclua: o KofMut 0.5.0 escreve parênteses desbalanceados para `(a / b) % c == d`, e a compilação falha com `PARSE041`. A rodada volta à velocidade do `warmTestCompiler`.
+No 0.5.0, `WorldScene.kf` desativava o schemata em qualquer rodada que o incluísse: a reescrita de `(a / b) % c == d` saía com parênteses desbalanceados, e a compilação falhava com `PARSE041`. O 0.5.1 (renanfranca/kof-mut#22) corrigiu isso. Medido no mesmo dia, no commit `f58a025`, com uma rodada de cada e a máquina em uso:
+
+| KofMut 0.5.1 | Mutantes | Pelo schemata | Duração |
+| --- | ---: | ---: | ---: |
+| `WorldScene.kf` | 33, todos `Killed` | 33 | 12,0 s, processo inteiro |
+| Os 59 arquivos de produção juntos | 884, todos `Killed` | 880 | 30,9 s, no relatório |
+
+As duas rodadas imprimiram `mutantSchemata=ready`. A segunda terminou `incomplete` só pelo `SpawnStmt` de `RankingFormView.kf` e `RankingView.kf`, que o KofMut não percorre. Nenhum arquivo daqui produz hoje a linha `mutantSchemata=partial`; o aviso dela nos sensores só foi exercitado com um KofMut simulado.
 
 A primeira rodada de uma versão nova do KofMut soma cerca de 30 s de uma conferência de compatibilidade que as seguintes não repetem.
 
 Lacunas:
 
-- O KofMut não confere se cada grupo parcial de testes passa sem mutação. Conferido aqui à mão no commit `02be403`: os 381 grupos distintos, cada um dos 457 testes sozinho e a suíte em ordem inversa passam, então nenhum `Killed` falso foi achado. Isso vale só para os testes daquele commit.
+- O KofMut 0.5.0 não conferia se cada grupo parcial de testes passa sem mutação; o 0.5.1 confere antes de aceitar um `Killed`. No 0.5.0, conferido aqui à mão no commit `02be403`: os 381 grupos distintos, cada um dos 457 testes sozinho e a suíte em ordem inversa passam, então nenhum `Killed` falso foi achado. Isso vale só para os testes daquele commit.
 - A memória dos processos do schemata não foi medida.

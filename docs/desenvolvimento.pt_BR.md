@@ -356,14 +356,16 @@ limite de heap.
 
 `mutantSchemata: true` faz o KofMut compilar o projeto uma única vez com todos os
 mutantes dentro e ativar um por vez (mutant schemata). Depois do baseline, o
-stdout mostra exatamente uma linha: `mutantSchemata=ready`, ou
-`mutantSchemata=disabled: <motivo>`. Quando é `ready`, o `warmTestCompiler` não
-inicia nem imprime linha. Quando é `disabled`, a rodada recorre ao
-`warmTestCompiler` e depois aos comandos configurados, e o `check` e o Stop
-[mostram o motivo](../SENSORS.md#commands). Um único arquivo que o KofMut não
-consegue compilar desse jeito desativa o schemata na rodada inteira: hoje isso
-acontece com `WorldScene.kf`, com o erro de compilação `PARSE041`. Cada mutante
-roda só os testes que o alcançam e para na primeira falha. Esse caminho só pode
+stdout mostra exatamente uma linha: `mutantSchemata=ready`,
+`mutantSchemata=partial (excluded N file(s): <arquivos>)` ou
+`mutantSchemata=disabled: <motivo>`. Quando é `ready` ou `partial`, o
+`warmTestCompiler` não inicia nem imprime linha; numa rodada `partial`, os
+mutantes dos arquivos deixados de fora, que o KofMut não conseguiu compilar
+desse jeito, passam pelos comandos configurados. Quando é `disabled`, a rodada
+recorre ao `warmTestCompiler` e depois aos comandos configurados. O `check` e o
+Stop [mostram o motivo ou os arquivos](../SENSORS.md#commands). Cada mutante
+roda só os testes que o alcançam e para na primeira falha. Antes de registrar
+`Killed`, o KofMut confere que os testes executados passam sem a mutação. Esse caminho só pode
 registrar `Killed`, com `mutant schemata` no `evidence` do mutante; qualquer
 outro resultado passa por `checkCommand` e depois `testCommand`, como antes. Um
 mutante morto nesse caminho não usa nenhum dos dois comandos, então um que só o
@@ -373,7 +375,9 @@ recusa esse caminho quando um arquivo de teste declara ganchos (`beforeAll`,
 não usa. Os números estão na
 [nota da medição](../.agent/mutation-performance.md#mutantschemata). A chave
 exige o KofMut 0.5.0 ou posterior, o que `kof-mut --version` mostra; um mais
-antigo a ignora sem erro.
+antigo a ignora sem erro. Use o 0.5.1 ou posterior: o 0.5.0 não tem `partial`
+nem essa conferência, e desativa o schemata em qualquer rodada que inclua
+`WorldScene.kf`.
 
 O escopo explícito atual em
 [`kof-mut-scope.json`](../kof-mut-scope.json) seleciona os arquivos inteiros `Background.kf` e `Meteor.kf`. Edite esse array JSON para escolher outros

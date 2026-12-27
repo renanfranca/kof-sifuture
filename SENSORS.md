@@ -81,19 +81,20 @@ The notice goes away by itself when KofMut learns the syntax.
 
 Mutation also says when KofMut turned its faster path, [mutant
 schemata](docs/desenvolvimento.md#check-and-mutate-a-source-file-manually), off
-for the run. The check adds the line KofMut printed, with its reason, to the
-state, after a `limited` detail when there is one; the Stop prints it on its own
-line:
+for the run, or left some files out of it. The check adds the line KofMut
+printed, with the reason or the files, to the state, after a `limited` detail
+when there is one; the Stop prints it on its own line:
 
 ```text
 mutation  PASS (mutantSchemata=disabled: <reason>)
+mutation  PASS (mutantSchemata=partial (excluded 1 file: <file>))
 ```
 
-The run was slower, and its results are as valid as with schemata on. The notice
-appears on PASS and FAIL, adds no finding and never changes the verdict. SKIP
-does not show it, because nothing was evaluated there. Its absence does not prove
-that the whole run was fast: KofMut does not announce worker processes that stop
-working during the run.
+The run, or only the mutants of the files left out, was slower, and the results
+are as valid as with schemata on. The notice appears on PASS and FAIL, adds no
+finding and never changes the verdict. SKIP does not show it, because nothing
+was evaluated there. Its absence does not prove that the whole run was fast:
+KofMut does not announce worker processes that stop working during the run.
 
 The [Ranking Worker](docs/desenvolvimento.md#ranking-worker) has its own
 dependencies in `ranking-worker/node_modules`. The gate never installs them;

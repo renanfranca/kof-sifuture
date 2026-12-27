@@ -365,6 +365,18 @@ test('mutant schemata turned off lets the turn end and the user sees the reason'
   assert.equal(answer.decision, undefined);
 });
 
+test('files left out of mutant schemata let the turn end and the user sees their names', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_SCHEMATA: 'partial (excluded 1 file: src/main/kof/A.kf)' });
+  const answer = stopAnswer(root, { session_id: 'partial-schemata', stop_hook_active: false }, verdict);
+
+  assert.match(answer.systemMessage, /mutation PASS/);
+  assert.match(answer.systemMessage, /^mutantSchemata=partial \(excluded 1 file: src\/main\/kof\/A\.kf\)$/m);
+  assert.equal(verdict.passed, true);
+  assert.equal(answer.decision, undefined);
+});
+
 test('mutant schemata turned off adds no finding to a survivor and still shows the reason', () => {
   const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
   const report = { status: 'complete', mutants: [aMutant('Survived', 12, 9, '<', '<=')] };
