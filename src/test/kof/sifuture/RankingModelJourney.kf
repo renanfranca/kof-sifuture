@@ -35,7 +35,7 @@ test "an invalid name shows guidance without requesting a send" {
 
     model.submit("   ")
 
-    assert(model.message == "Informe um nome de 1 a 8 caracteres.")
+    assert(model.message == "Informe um nome de 1 a 12 caracteres.")
     assert(!model.sendRequested)
 }
 
@@ -88,7 +88,7 @@ test "a successful send replaces the list and closes the form" {
     var accepted = model.sendLoaded(send, "[{\"name\":\"ANA\",\"score\":3300}]")
 
     assert(accepted && !model.sending && !model.formShown)
-    assert(model.message == "Pontuação enviada." && model.line(0) == "1. ANA 3300")
+    assert(model.message == "Pontuação enviada." && model.line(0).text == "1. ANA" && model.line(0).score == "3300")
     assert(model.requestNumber > load)
 }
 
@@ -176,7 +176,7 @@ test "a list load can finish while sending without changing the sending message"
 
     model.loaded(load, "[{\"name\":\"BIA\",\"score\":12}]")
 
-    assert(model.line(0) == "1. BIA 12")
+    assert(model.line(0).text == "1. BIA" && model.line(0).score == "12")
     assert(model.sending && model.message == "Enviando...")
     model.sendFailed(send)
 }
@@ -192,7 +192,7 @@ test "a load that answers after a send cannot replace the returned list" {
     model.loaded(load, "[{\"name\":\"OLD\",\"score\":1}]")
     model.failed(load)
 
-    assert(model.line(0) == "1. ANA 3300")
+    assert(model.line(0).text == "1. ANA" && model.line(0).score == "3300")
     assert(model.message == "Pontuação enviada.")
 }
 
@@ -207,7 +207,7 @@ test "a send that answers after leaving cannot affect a new result" {
     var accepted = model.sendLoaded(oldSend, "[{\"name\":\"ANA\",\"score\":3300}]")
 
     assert(!accepted && model.formShown && model.name == "" && model.message == "")
-    assert(model.line(0) == "Carregando..." && model.submittedScore == 0)
+    assert(model.line(0).text == "Carregando..." && model.submittedScore == 0)
 }
 
 test "ranking requests a load only when a completed result first appears" {
@@ -219,7 +219,7 @@ test "ranking requests a load only when a completed result first appears" {
     assert(!model.loadRequested && !model.rowShown(0))
     model.updateScreen(Screen.Result, true, 0)
     assert(model.loadRequested)
-    assert(model.line(0) == "Carregando..." && !model.rowShown(1))
+    assert(model.line(0).text == "Carregando..." && !model.rowShown(1))
     model.takeLoadRequest()
     assert(!model.loadRequested)
     model.updateScreen(Screen.Result, true, 0)
@@ -231,7 +231,7 @@ test "ranking screen starts one list load without showing the result form" {
     model.updateScreen(Screen.Ranking, false, 0)
 
     assert(model.shown && !model.formShown)
-    assert(model.line(0) == "Carregando..." && model.loadRequested)
+    assert(model.line(0).text == "Carregando..." && model.loadRequested)
 }
 
 test "ranking screen clears a result form when it becomes visible" {
@@ -260,7 +260,8 @@ test "ranking screen displays returned entries in their order" {
 
     model.loaded(load, "[{\"name\":\"ANA\",\"score\":3300},{\"name\":\"BIA\",\"score\":10}]")
 
-    assert(model.line(0) == "1. ANA 3300" && model.line(1) == "2. BIA 10")
+    assert(model.line(0).scored() && model.line(1).scored())
+    assert(model.line(0).text == "1. ANA" && model.line(0).score == "3300" && model.line(1).text == "2. BIA" && model.line(1).score == "10")
 }
 
 test "ranking screen shows the empty message for an empty response" {
@@ -268,7 +269,7 @@ test "ranking screen shows the empty message for an empty response" {
     model.updateScreen(Screen.Ranking, false, 0)
     model.loaded(model.takeLoadRequest(), "[]")
 
-    assert(model.line(0) == "Nenhuma pontuação ainda." && !model.rowShown(1))
+    assert(model.line(0).text == "Nenhuma pontuação ainda." && !model.line(0).scored() && !model.rowShown(1))
 }
 
 test "ranking screen shows a failure after an unsuccessful load" {
@@ -277,7 +278,7 @@ test "ranking screen shows a failure after an unsuccessful load" {
 
     model.failed(model.takeLoadRequest())
 
-    assert(model.line(0) == "Não foi possível carregar o ranking.")
+    assert(model.line(0).text == "Não foi possível carregar o ranking." && model.line(0).score == "")
 }
 
 test "ranking screen ignores a late response after leaving and reopening" {
@@ -290,12 +291,12 @@ test "ranking screen ignores a late response after leaving and reopening" {
     assert(!model.shown)
     model.updateScreen(Screen.Ranking, false, 0)
     var current = model.takeLoadRequest()
-    assert(current > old && model.line(0) == "Carregando...")
+    assert(current > old && model.line(0).text == "Carregando...")
     model.loaded(old, "[{\"name\":\"STALE\",\"score\":2}]")
-    assert(model.line(0) == "Carregando...")
+    assert(model.line(0).text == "Carregando...")
     model.loaded(current, "[{\"name\":\"NEW\",\"score\":3}]")
 
-    assert(model.line(0) == "1. NEW 3")
+    assert(model.line(0).text == "1. NEW" && model.line(0).score == "3")
 }
 
 test "ranking model hides its list on other non-result screens" {
@@ -319,7 +320,7 @@ test "a new match after a shown result requests a new load" {
 
     assert(model.loadRequested)
     assert(model.takeLoadRequest() > first)
-    assert(model.line(0) == "Carregando..." && !model.rowShown(1))
+    assert(model.line(0).text == "Carregando..." && !model.rowShown(1))
 }
 
 test "ranking decodes entries in order and keeps names as plain text" {
@@ -328,11 +329,11 @@ test "ranking decodes entries in order and keeps names as plain text" {
 
     model.loaded(model.takeLoadRequest(), "[{\"name\":\"ANA\",\"score\":3300},{\"name\":\"BIA\",\"score\":10},{\"name\":\"<b>X</b\",\"score\":5}]")
 
-    assert(model.line(0) == "1. ANA 3300")
-    assert(model.line(1) == "2. BIA 10")
-    assert(model.line(2) == "3. <b>X</b 5")
-    assert(model.line(3) == "")
-    assert(model.line(9) == "")
+    assert(model.line(0).text == "1. ANA" && model.line(0).score == "3300")
+    assert(model.line(1).text == "2. BIA" && model.line(1).score == "10")
+    assert(model.line(2).text == "3. <b>X</b" && model.line(2).score == "5")
+    assert(model.line(3).text == "")
+    assert(model.line(9).text == "" && model.line(9).score == "")
     assert(model.rowShown(0) && model.rowShown(1) && model.rowShown(2) && !model.rowShown(3))
 }
 
@@ -340,19 +341,19 @@ test "ranking shows an empty message or the same failure for unusable bodies and
     var model = RankingModel()
     model.updateScreen(Screen.Result, true, 0)
     model.loaded(model.takeLoadRequest(), "[]")
-    assert(model.line(0) == "Nenhuma pontuação ainda." && !model.rowShown(1))
+    assert(model.line(0).text == "Nenhuma pontuação ainda." && !model.rowShown(1))
     model.updateScreen(Screen.Menu, true, 0)
     model.updateScreen(Screen.Result, true, 0)
     model.loaded(model.takeLoadRequest(), "{\"error\":\"not found\"}")
-    assert(model.line(0) == "Não foi possível carregar o ranking.")
+    assert(model.line(0).text == "Não foi possível carregar o ranking.")
     model.updateScreen(Screen.Menu, true, 0)
     model.updateScreen(Screen.Result, true, 0)
     model.loaded(model.takeLoadRequest(), "not json")
-    assert(model.line(0) == "Não foi possível carregar o ranking.")
+    assert(model.line(0).text == "Não foi possível carregar o ranking.")
     model.updateScreen(Screen.Menu, true, 0)
     model.updateScreen(Screen.Result, true, 0)
     model.failed(model.takeLoadRequest())
-    assert(model.line(0) == "Não foi possível carregar o ranking.")
+    assert(model.line(0).text == "Não foi possível carregar o ranking.")
 }
 
 test "ranking ignores older responses and every response while hidden" {
@@ -363,12 +364,12 @@ test "ranking ignores older responses and every response while hidden" {
     model.updateScreen(Screen.Result, true, 0)
     var current = model.takeLoadRequest()
     model.loaded(old, "[{\"name\":\"OLD\",\"score\":1}]")
-    assert(model.line(0) == "Carregando..." && !model.rowShown(1))
+    assert(model.line(0).text == "Carregando..." && !model.rowShown(1))
     model.loaded(current, "[]")
-    assert(model.line(0) == "Nenhuma pontuação ainda.")
+    assert(model.line(0).text == "Nenhuma pontuação ainda.")
     model.updateScreen(Screen.Menu, true, 0)
     model.failed(current)
-    assert(model.line(0) == "Nenhuma pontuação ainda.")
+    assert(model.line(0).text == "Nenhuma pontuação ainda.")
 }
 
 RankingModel givenSendingResult() {

@@ -6,6 +6,8 @@ class RankingEntryCheck {
 }
 
 class RankingEntryRule {
+    static final Int LONGEST_NAME = 12
+
     public constructor() { }
 
     checkName(String value): RankingEntryCheck {
@@ -32,7 +34,7 @@ class RankingEntryRule {
             if (code < 56320 || code > 57343) { length = length + 1 }
             i = i + 1
         }
-        return length >= 1 && length <= 8
+        return length >= 1 && length <= LONGEST_NAME
     }
 
     private noControlCharacters(String name): Bool {

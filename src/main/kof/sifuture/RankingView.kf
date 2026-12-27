@@ -1,19 +1,19 @@
 package sifuture
 
+import sifuture.RankingRow
 import kof.ui.*
 
 class RankingView {
     Column root
     ControlStyles styles = ControlStyles()
     Label heading = Label("Ranking")
-    List<Label> entries = listOf(Label(""), Label(""), Label(""), Label(""), Label(""), Label(""), Label(""), Label(""), Label(""), Label(""))
+    List<RankingRow> entries = listOf(RankingRow(styles), RankingRow(styles), RankingRow(styles), RankingRow(styles), RankingRow(styles), RankingRow(styles), RankingRow(styles), RankingRow(styles), RankingRow(styles), RankingRow(styles))
 
     public constructor() {
         heading.setId("ranking-heading")
         heading.setStyle(styles.rankingHeading)
-        var rows = listOf(heading)
-        rows.addAll(entries)
-        root = Column(rows)
+        var list = Column(entries.map((entry) -> entry.root))
+        root = Column(listOf(heading, list))
         root.setId("ranking-list")
         root.setStyle(styles.hidden)
     }
@@ -21,8 +21,7 @@ class RankingView {
     update(RankingModel model) {
         var index = 0
         for (var entry in entries) {
-            entry.text = model.line(index)
-            entry.setStyle(if (model.rowShown(index)) styles.rankingLine else styles.hidden)
+            entry.update(model.line(index), model.rowShown(index))
             index++
         }
         root.setStyle(if (model.shown) styles.ranking else styles.hidden)

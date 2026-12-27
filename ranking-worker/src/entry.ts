@@ -3,7 +3,7 @@ export interface Entry {
   score: number;
 }
 
-const LONGEST_NAME = 8;
+const LONGEST_NAME = 12;
 const HIGHEST_SCORE = 999999;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 

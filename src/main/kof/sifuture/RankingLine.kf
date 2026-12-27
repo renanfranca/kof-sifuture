@@ -1,0 +1,13 @@
+package sifuture
+
+class RankingLine {
+    String text
+    String score
+
+    public constructor(String text, String score) {
+        this.text = text
+        this.score = score
+    }
+
+    scored(): Bool { return score != "" }
+}
