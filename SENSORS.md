@@ -79,6 +79,20 @@ rest of the file. A file made only of untraversed syntax does not fail the check
 even though nothing in it was mutated.
 The notice goes away by itself when KofMut learns the syntax.
 
+Mutation also says when KofMut turned its faster path, mutant schemata, off for
+the run. The check adds the line KofMut printed, with its reason, to the state,
+after a `limited` detail when there is one; the Stop prints it on its own line:
+
+```text
+mutation  PASS (mutantSchemata=disabled: <reason>)
+```
+
+The run was slower, and its results are as valid as with schemata on. The notice
+appears on PASS and FAIL, adds no finding and never changes the verdict. SKIP
+does not show it, because nothing was evaluated there. Its absence does not prove
+that the whole run was fast: KofMut does not announce worker processes that stop
+working during the run.
+
 The [Ranking Worker](docs/desenvolvimento.md#ranking-worker) has its own
 dependencies in `ranking-worker/node_modules`. The gate never installs them;
 without them `worker:types` fails and says what to run:

@@ -124,6 +124,7 @@ const report = {
   mutants: [],
   ...JSON.parse(process.env.KOF_MUT_REPORT ?? '{}'),
 };
+if (process.env.KOF_MUT_SCHEMATA) process.stdout.write(\`mutantSchemata=\${process.env.KOF_MUT_SCHEMATA}\\n\`);
 process.stdout.write(\`reportPath=\${JSON.stringify(file)}\\n\`);
 setTimeout(() => {
   mkdirSync(dir, { recursive: true });
@@ -349,6 +350,29 @@ test('a survivor beside syntax KofMut does not traverse hands the turn back as a
 
   assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9 < → <=' }]);
   assert.match(verdict.report, /^src\/main\/kof\/A\.kf:12:9 ERROR mutant-survived\n {2}boundary: < → <=$/m);
+  assert.equal(verdict.passed, false);
+});
+
+test('mutant schemata turned off lets the turn end and the user sees the reason', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_SCHEMATA: 'disabled: compilation failed' });
+  const answer = stopAnswer(root, { session_id: 'schemata', stop_hook_active: false }, verdict);
+
+  assert.match(answer.systemMessage, /mutation PASS/);
+  assert.match(answer.systemMessage, /^mutantSchemata=disabled: compilation failed$/m);
+  assert.equal(verdict.passed, true);
+  assert.equal(answer.decision, undefined);
+});
+
+test('mutant schemata turned off adds no finding to a survivor and still shows the reason', () => {
+  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+  const report = { status: 'complete', mutants: [aMutant('Survived', 12, 9, '<', '<=')] };
+
+  const verdict = mutatedVerdict(root, ['src/main/kof/A.kf'], { KOF_MUT_EXIT: '1', KOF_MUT_REPORT: JSON.stringify(report), KOF_MUT_SCHEMATA: 'disabled: compilation failed' });
+
+  assert.match(verdict.report, /^mutantSchemata=disabled: compilation failed$/m);
+  assert.deepEqual(verdict.findings, [{ rule: 'mutant-survived', where: 'src/main/kof/A.kf:12:9 < → <=' }]);
   assert.equal(verdict.passed, false);
 });
 

@@ -335,6 +335,7 @@ function reportText(text) {
   }
 }
 
+if (process.env.KOF_MUT_SCHEMATA) process.stdout.write(\`mutantSchemata=\${process.env.KOF_MUT_SCHEMATA}\\n\`);
 mkdirSync(dir, { recursive: true });
 writeFileSync(file, reportText(process.env.KOF_MUT_REPORT ?? '{}'));
 const announce = (announced) => process.stdout.write(\`reportPath=\${JSON.stringify(announced)}\\n\`);
@@ -635,6 +636,46 @@ test('check since HEAD gives KofMut a 175 s budget in a copy of kof-mut.json, wh
   assert.deepEqual(receivedConfig(root), kofMutConfig);
 });
 
+test('check shows why KofMut turned mutant schemata off without failing mutation', () => {
+  const report = checkWithKofMutReport({ status: 'complete', limitations: [] }, { KOF_MUT_EXIT: '0', KOF_MUT_SCHEMATA: 'disabled: hooks (setup) declared' });
+
+  assert.match(report.out, /\n {2}mutation +PASS \(mutantSchemata=disabled: hooks \(setup\) declared\)\n/);
+  assert.match(report.out, /\nCHECK: PASS\n$/);
+  assert.equal(report.code, 0);
+});
+
+test('check says nothing about mutant schemata when KofMut used them', () => {
+  const report = checkWithKofMutReport({ status: 'complete', limitations: [] }, { KOF_MUT_EXIT: '0', KOF_MUT_SCHEMATA: 'ready' });
+
+  assert.match(report.out, /^mutantSchemata=ready$/m);
+  assert.match(report.out, /\n {2}mutation +PASS\n/);
+  assert.equal(report.code, 0);
+});
+
+test('check leaves the disabled schemata notice out when mutation is skipped for lack of mutants', () => {
+  const report = checkWithKofMutReport({ status: 'no_mutants', limitations: [] }, { KOF_MUT_SCHEMATA: 'disabled: no candidates to evaluate' });
+
+  assert.match(report.out, /^mutantSchemata=disabled: no candidates to evaluate$/m);
+  assert.match(report.out, /\n {2}mutation +SKIP \(KofMut no_mutants: no applicable mutants\)\n/);
+  assert.equal(report.code, 0);
+});
+
+test('check shows the disabled schemata notice after the limitation that mutation already reports', () => {
+  const report = checkWithKofMutReport(limitedBySyntax, { KOF_MUT_SCHEMATA: 'disabled: compilation failed' });
+
+  assert.match(report.out, /\n {2}mutation +PASS \(limited: src\/main\/kof\/Game\.kf: Unsupported AST node: dev\.kof\.compiler\.SpawnStmt; mutantSchemata=disabled: compilation failed\)\n/);
+  assert.match(report.out, /\nCHECK: PASS\n$/);
+  assert.equal(report.code, 0);
+});
+
+test('a survivor still decides the failure of check when mutant schemata was off', () => {
+  const report = checkWithKofMutReport({ status: 'complete', limitations: [] }, { KOF_MUT_EXIT: '1', KOF_MUT_SCHEMATA: 'disabled: compilation failed' });
+
+  assert.match(report.out, /\n {2}mutation +FAIL \(KofMut exit 1: at least one mutant survived; mutantSchemata=disabled: compilation failed\)\n/);
+  assert.match(report.out, /\nCHECK: FAIL at mutation\n$/);
+  assert.equal(report.code, 1);
+});
+
 const timedOut = { id: 'src/main/kof/Game.kf:20:-', status: 'Timeout', phase: 'test', durationMs: 30000, evidence: 'test interrupted at its deadline' };
 
 test('check since HEAD tells to split the commit when KofMut ran out of its 175 s budget, and only then', () => {
@@ -668,6 +709,18 @@ test('check since HEAD stops a KofMut that outlives the outer time limit and tel
   assert.match(sinceHead.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 180 s; split this commit\)\n/);
   assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
   assert.match(againstMain.out, /\n {2}mutation +PASS\n/);
+});
+
+test('check since HEAD shows the disabled schemata notice that KofMut printed before the outer time limit stopped it', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(1)\n}\n');
+  const env = { ...withKofMutStub(root), SIFUTURE_MUTATION_TIMEOUT_MS: '1000' };
+  writeInto(root, 'stub-bin/kof-mut', '#!/bin/sh\necho "mutantSchemata=disabled: compilation failed"\nexec sleep 5\n');
+
+  const report = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
+
+  assert.match(report.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 180 s; split this commit; mutantSchemata=disabled: compilation failed\)\n/);
+  assert.equal(report.code, 1);
 });
 
 function inAMergeWithAConflictResolved(root, resolution = 'main() {\n    println(3)\n}\n') {
