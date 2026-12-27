@@ -14,5 +14,6 @@
   "budgetMs": 0,
   "maxParallelMutants": 4,
   "fastJvmCommands": true,
-  "warmTestCompiler": true
+  "warmTestCompiler": true,
+  "mutantSchemata": true
 }

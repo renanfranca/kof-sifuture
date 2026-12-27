@@ -330,7 +330,8 @@ KofMut instalado a partir do merge `1234290` (renanfranca/kof-mut#8) ou
 posterior: um KofMut antigo a ignora sem erro.
 
 `warmTestCompiler: true` faz o KofMut tentar cada mutante num caminho mais
-rápido antes dos dois comandos configurados. Depois do baseline, o KofMut inicia
+rápido antes dos dois comandos configurados. Com `mutantSchemata` também ligado,
+como aqui, ele só roda quando o schemata é desativado. Depois do baseline, o KofMut inicia
 um processo compilador do Kof de longa duração por vaga paralela, até quatro
 aqui, e faz um ensaio. O stdout mostra exatamente uma linha:
 `warmTestCompiler=ready`, ou `warmTestCompiler=disabled: <motivo>`, e uma rodada
@@ -352,6 +353,27 @@ ou posterior, que limita o heap de cada processo compilador a 768 MiB, salvo
 quando `JAVA_TOOL_OPTIONS` já define um limite. O KofMut anterior ao 0.4.0
 ignora a chave sem erro, e `kof-mut --version` não mostra se um 0.4.0 tem o
 limite de heap.
+
+`mutantSchemata: true` faz o KofMut compilar o projeto uma única vez com todos os
+mutantes dentro e ativar um por vez (mutant schemata). Depois do baseline, o
+stdout mostra exatamente uma linha: `mutantSchemata=ready`, ou
+`mutantSchemata=disabled: <motivo>`. Quando é `ready`, o `warmTestCompiler` não
+inicia nem imprime linha. Quando é `disabled`, a rodada recorre ao
+`warmTestCompiler` e depois aos comandos configurados, e o `check` e o Stop
+[mostram o motivo](../SENSORS.md#commands). Um único arquivo que o KofMut não
+consegue compilar desse jeito desativa o schemata na rodada inteira: hoje isso
+acontece com `WorldScene.kf`, com o erro de compilação `PARSE041`. Cada mutante
+roda só os testes que o alcançam e para na primeira falha. Esse caminho só pode
+registrar `Killed`, com `mutant schemata` no `evidence` do mutante; qualquer
+outro resultado passa por `checkCommand` e depois `testCommand`, como antes. Um
+mutante morto nesse caminho não usa nenhum dos dois comandos, então um que só o
+check de tipos rejeitaria pode ficar `Killed` em vez de descartado. O KofMut
+recusa esse caminho quando um arquivo de teste declara ganchos (`beforeAll`,
+`afterAll`, `setup`, `beforeEach`, `teardown` ou `afterEach`), que este projeto
+não usa. Os números estão na
+[nota da medição](../.agent/mutation-performance.md#mutantschemata). A chave
+exige o KofMut 0.5.0 ou posterior, o que `kof-mut --version` mostra; um mais
+antigo a ignora sem erro.
 
 O escopo explícito atual em
 [`kof-mut-scope.json`](../kof-mut-scope.json) seleciona os arquivos inteiros `Background.kf` e `Meteor.kf`. Edite esse array JSON para escolher outros

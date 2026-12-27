@@ -1,6 +1,6 @@
-# Desempenho da mutação: `fastJvmCommands` e `warmTestCompiler`
+# Desempenho da mutação: `fastJvmCommands`, `warmTestCompiler` e `mutantSchemata`
 
-A seção [`warmTestCompiler`](#warmtestcompiler) tem medição própria. O resto da nota trata de `fastJvmCommands` no escopo amplo: medição de 06/12/2026 (America/Bahia) no commit `392f3a4` do SiFuture, que fecha a [issue #48](https://github.com/renanfranca/kof-sifuture/issues/48). Reescreva esta nota se medir de novo; não acrescente um log.
+As seções [`warmTestCompiler`](#warmtestcompiler) e [`mutantSchemata`](#mutantschemata) têm medição própria. O resto da nota trata de `fastJvmCommands` no escopo amplo: medição de 06/12/2026 (America/Bahia) no commit `392f3a4` do SiFuture, que fecha a [issue #48](https://github.com/renanfranca/kof-sifuture/issues/48). Reescreva esta nota se medir de novo; não acrescente um log.
 
 ## Pergunta
 
@@ -88,3 +88,27 @@ Quem não morre fica mais caro. Medido no mesmo dia e commit com arquivos de son
 Os estados também foram idênticos nas sondas, inclusive o de um candidato que só o `checkCommand` rejeita, num arquivo que nenhum teste importa: continuou descartado. O limite de tempo da tentativa não é o `commandTimeoutMs`: são 5 s mais cinco vezes o ensaio, 7,6 s nessa medição.
 
 Memória dos quatro processos compiladores, numa rodada de 18 candidatos: 3,9 GB residentes sem limite de heap e, em 26/12/2026, 2,6 GB com o `-Xmx768m` do merge `33ba8b5` (renanfranca/kof-mut#20), com 0,7 GB no maior processo e os mesmos estados. A medição do próprio KofMut, com 70 e 112 mutantes, achou de 2,5 a 3,0 GiB no total, sem crescimento ao longo da rodada.
+
+## `mutantSchemata`
+
+Medição de 27/12/2026 com o KofMut 0.5.0 instalado, em clones temporários, com `fastJvmCommands` e `warmTestCompiler` ligados em todas as configurações. Foi uma rodada de cada e a máquina não estava ociosa, então os tempos são só indicativos.
+
+Escopo amplo, no commit `02be403`: os 41 arquivos de produção que têm mutantes e compilam com schemata somam 850 mutantes, todos `Killed`, em 32,0 s no relatório. Desses, 846 morreram pelo schemata.
+
+| | Sem a chave | Com a chave |
+| --- | ---: | ---: |
+| Sonda com 2 mortos e 4 sobreviventes, rodada inteira | 34,9 s | 21,7 s |
+| Cada sobrevivente dessa sonda | 17,9 a 21,8 s | 9,1 a 9,6 s |
+| Mutante que trava (`i + i` vira `i - i` num laço) | 45,6 s | 37,2 s |
+| `WorldScene.kf`, que desativa o schemata (33 mutantes) | 42,9 s | 42,5 s |
+
+Os estados foram idênticos com e sem a chave nas três comparações. O mutante que trava ficou `Timeout` nas duas; a carga de 1 minuto era 7,1 sem a chave e 11,3 com ela.
+
+`WorldScene.kf` desativa o schemata em qualquer rodada que o inclua: o KofMut 0.5.0 escreve parênteses desbalanceados para `(a / b) % c == d`, e a compilação falha com `PARSE041`. A rodada volta à velocidade do `warmTestCompiler`.
+
+A primeira rodada de uma versão nova do KofMut soma cerca de 30 s de uma conferência de compatibilidade que as seguintes não repetem.
+
+Lacunas:
+
+- O KofMut não confere se cada grupo parcial de testes passa sem mutação. Conferido aqui à mão no commit `02be403`: os 381 grupos distintos, cada um dos 457 testes sozinho e a suíte em ordem inversa passam, então nenhum `Killed` falso foi achado. Isso vale só para os testes daquele commit.
+- A memória dos processos do schemata não foi medida.

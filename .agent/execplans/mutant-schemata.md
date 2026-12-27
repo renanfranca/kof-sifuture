@@ -244,9 +244,9 @@ Commit milestones 2 and 3 together with the plan, after the final validation.
 ## Progress
 
 - [x] Milestone 1: criteria 1 to 8, `SENSORS.md` notice, design review, commit
-- [ ] Milestone 2: key on, criteria 9 to 11, hang probe, clone deleted
-- [ ] Milestone 3: documentation, commit
-- [ ] Evidence recorded below for every criterion, and branch pushed
+- [x] Milestone 2: key on, criteria 9 to 11, hang probe, clone deleted
+- [x] Milestone 3: documentation, commit
+- [x] Evidence recorded below for every criterion; the push follows this commit
 
 ## Validation
 
@@ -294,3 +294,19 @@ In the Stop the notice comes before the output, because a long output is cut at
 each run, and `/tmp` ran out of inodes during this work. Later runs used a short
 `TMPDIR` inside `/tmp`, deleted after each run. A long `TMPDIR` breaks the
 browser tests of `tooling tests`: Chromium stops with `Socket path too long`.
+
+### Evidence for criteria 9 to 11 and the hang probe
+
+Real KofMut 0.5.0 in a temporary clone of `b688dcc` with the new `kof-mut.json`,
+on 2026-12-27, through the `run.mjs` of milestone 2. Every run exited as
+expected, the clone was deleted and no `kofmut` process was left.
+
+| # | Observed |
+| --- | --- |
+| 9 | `mutantSchemata=ready` once, no `warmTestCompiler=`; `complete`, 70 candidates, 70 `Killed`, all 70 with `mutant schemata` in the evidence, 9.7 s; `RESULT {"state":"PASS"}` |
+| 10 | `mutantSchemata=disabled: schemata compilation failed: WorldScene.kf:104:152: error: Unexpected token in expression: ) [PARSE041]`, then `warmTestCompiler=ready`; `RESULT` is `PASS` with that line as `notice`; 33 of 33 `Killed`, 42.5 s |
+| 11 | no `mutantSchemata=` line; the `id`, `status` and `phase` list has 33 entries and `diff` found no difference from 10; 42.9 s |
+| Hang | `Timeout` in both runs, exit 3: 37191 ms with the key, 45621 ms without it |
+
+The KofMut defect of criterion 10 is still in 0.5.0, so the documentation keeps
+the `PARSE041` example. No criterion is open.
