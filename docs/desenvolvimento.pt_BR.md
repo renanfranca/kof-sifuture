@@ -196,12 +196,16 @@ complexidade 10, parâmetros 4, profundidade 2, statements 17; CPD com 50 tokens
 e 5 linhas, fora do código de teste. O
 [SENSORS.md](../SENSORS.md) lista todos os comandos e regras (em inglês).
 
-## Hooks do Codex
+## Hooks dos agentes
 
-O [`.codex/hooks.json`](../.codex/hooks.json) liga os sensores a três eventos
-de uma sessão do Codex CLI: o `codex` do terminal, o app desktop e o
-`codex exec`, que é o que o `luna`, o `lc` e o `lp` usam. O estado fica em
-`.sensors/ledger/`, ignorado pelo Git.
+Os sensores ficam ligados a três eventos de uma sessão de agente, com os
+mesmos scripts para os dois agentes: o
+[`.codex/hooks.json`](../.codex/hooks.json) atende o Codex CLI (o `codex` do
+terminal, o app desktop e o `codex exec`, que é o que o `luna`, o `lc` e o `lp`
+usam), e o [`.claude/settings.json`](../.claude/settings.json) atende o Claude
+Code. O estado fica em `.sensors/ledger/`, ignorado pelo Git. Os eventos abaixo
+usam os nomes e as mensagens do Codex; [No Claude Code](#no-claude-code) lista
+o que muda.
 
 - **SessionStart** tira uma foto dos arquivos sujos do worktree. Ao retomar
   uma sessão, a foto antiga continua valendo, então uma mudança feita com a
@@ -265,7 +269,7 @@ de uma sessão do Codex CLI: o `codex` do terminal, o app desktop e o
   Codex lista a skill de `.agents/skills/` sem que ninguém a indique, e a
   mensagem do Stop cita o arquivo mesmo assim.
 
-Para ativar, são dois passos, ambos seus:
+Para ativar no Codex, são dois passos, ambos seus:
 
 1. Marque o projeto como confiável, aceitando o pedido ao abrir o Codex ou
    rodando `codex exec --trust`. A confiança vale para o caminho do checkout
@@ -275,11 +279,33 @@ Para ativar, são dois passos, ambos seus:
    `modified` e precisa de nova aprovação. Mudar o conteúdo dos scripts não
    pede nova aprovação.
 
-`npm run sensors:doctor` mostra, na seção `Codex hooks`, o manifesto, o script
-de cada evento, o último disparo de cada um e o `node` em `~/.local/bin`.
+### No Claude Code
+
+- Os sensores rodam depois de cada `Bash`, `Edit`, `Write` ou `NotebookEdit`.
+  O achado aparece junto do resultado da ferramenta.
+- Um comando `Bash` que falha dispara outro evento, o **PostToolUseFailure**.
+  Os mesmos sensores rodam, e o achado chega como contexto adicional que começa
+  com "The command failed, but its changes are on disk."
+- Eles não pedem aprovação própria: uma sessão interativa os roda depois que
+  você marca a pasta como confiável, e o `claude -p` os roda sem perguntar. O
+  `/hooks` só os lista.
+- O Stop também roda enquanto um comando em segundo plano está em andamento,
+  então pode disputar a máquina com ele.
+- Quando a sessão entra num worktree depois de iniciada, os hooks continuam
+  olhando o checkout em que ela começou.
+- O `.claude/settings.local.json` é para configurações pessoais, e o Git o
+  ignora.
+
+### Conferir e desligar
+
+`npm run sensors:doctor` mostra, nas seções `Codex hooks` e `Claude Code
+hooks`, o manifesto e o script de cada evento e, em `Last fired, by any agent`,
+o último disparo de cada evento. O `node` em `~/.local/bin` aparece em `Codex
+hooks`.
 
 `SENSORS=git` desliga os hooks numa sessão. Para tirá-los de vez, apague o
-`.codex/hooks.json`. O app desktop pode herdar um `PATH` que só tem
+`.codex/hooks.json` ou os `hooks` do `.claude/settings.json`. O app desktop do
+Codex pode herdar um `PATH` que só tem
 `~/.local/bin`, por isso `node`, `mvn` e `java` precisam ter links nessa
 pasta. O link do `node` aponta para uma versão fixa do nvm e precisa ser
 refeito quando a versão padrão mudar.

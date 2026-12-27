@@ -192,16 +192,17 @@ The hook does not run on `git commit --no-verify`, on rebases, or on merges
 without conflicts. `npm run check` against `main` before the pull request
 covers what passed that way.
 
-The Codex CLI hooks in [.codex/hooks.json](.codex/hooks.json) run the same
-sensors during a Codex session. After each `Bash` or `apply_patch`, they run
-`lint`, `dup` and Gitleaks on the files that changed. At the end of a turn,
-they run the cheap sensors, then the JVM and JS type checks, then the Kof
-tests, then mutation of the production Kof files that the session changed and
-that are still uncommitted, at most 25 files and 90 s. A passing verdict is
-reused while HEAD and every changed file stay the same. When all of that
-passes and the session changed source that no recorded design review covers,
-the Stop hands the turn back with `SENSOR design: DUE`, also right after a
-push back, at most twice until a review is recorded. The agent answers the
+The agent hooks run the same sensors during a session of the Codex CLI
+([.codex/hooks.json](.codex/hooks.json)) or of Claude Code
+([.claude/settings.json](.claude/settings.json)). After each shell command or
+file edit, they run `lint`, `dup` and Gitleaks on the files that changed. At the
+end of a turn, they run the cheap sensors, then the JVM and JS type checks, then
+the Kof tests, then mutation of the production Kof files that the session
+changed and that are still uncommitted, at most 25 files and 90 s. A passing
+verdict is reused while HEAD and every changed file stay the same. When all of
+that passes and the session changed source that no recorded design review
+covers, the Stop hands the turn back with `SENSOR design: DUE`, also right after
+a push back, at most twice until a review is recorded. The agent answers the
 twelve questions of
 [.agents/skills/design-sensor/SKILL.md](.agents/skills/design-sensor/SKILL.md)
 and records them with `npm run design:review -- -`. This is a nudge, not a
@@ -209,9 +210,9 @@ guarantee: the recorder checks the shape of the review, not the quality of the
 judgment, and the Stop does not check that the findings were fixed, although
 `AGENTS.md` tells the agent to fix them. `npm run check`, the pre-commit hook
 and CI run no design review. The Stop does not see files committed before the
-turn ends, so `AGENTS.md` asks for the review before each commit.
-`SENSORS=git` turns the hooks off.
-[docs/desenvolvimento.md](docs/desenvolvimento.md#codex-hooks) explains the
+turn ends, so `AGENTS.md` asks for the review before each commit. `SENSORS=git`
+turns the hooks off.
+[docs/desenvolvimento.md](docs/desenvolvimento.md#agent-hooks) explains the
 events, how to trust and approve them, and their limits.
 
 ## Rules and limits

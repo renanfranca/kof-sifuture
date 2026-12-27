@@ -60,12 +60,13 @@ function examineCommands(root) {
     .map((entry) => ({ label: entry.name, detail: entry.file, ok: existsSync(path.join(root, entry.file)) }));
 }
 
-const MANIFEST = '.codex/hooks.json';
-const ROOTED = /\$\(git rev-parse --show-toplevel\)\/([^"'\s]+)/;
+const CODEX_MANIFEST = '.codex/hooks.json';
+const CLAUDE_CODE_MANIFEST = '.claude/settings.json';
+const ROOTED = /(?:\$\(git rev-parse --show-toplevel\)|\$\{CLAUDE_PROJECT_DIR\})\/([^"'\s]+)/;
 
-function readManifest(root) {
+function readManifest(root, file) {
   try {
-    return JSON.parse(readFileSync(path.join(root, MANIFEST), 'utf8'));
+    return JSON.parse(readFileSync(path.join(root, file), 'utf8'));
   } catch {
     return null;
   }
@@ -87,14 +88,14 @@ function hookNode() {
   return { label: 'hook node', detail: version || '—', where: appNode, ok: Boolean(version) };
 }
 
-function examineHooks(root) {
-  const manifest = readManifest(root);
-  if (manifest === null) return [{ label: 'manifest', detail: MANIFEST, ok: false }];
+function examineHooks(root, file) {
+  const manifest = readManifest(root, file);
+  if (manifest === null) return [{ label: 'manifest', detail: file, ok: false }];
 
-  const scripts = HOOK_EVENTS.flatMap((event) =>
-    scriptsOf(manifest.hooks?.[event]).map((script) => ({ label: event, detail: script, ok: existsSync(path.join(root, script)) })),
+  const scripts = Object.entries(manifest.hooks ?? {}).flatMap(([event, groups]) =>
+    scriptsOf(groups).map((script) => ({ label: event, detail: script, ok: existsSync(path.join(root, script)) })),
   );
-  return [{ label: 'manifest', detail: MANIFEST, ok: true }, ...scripts, ...HOOK_EVENTS.map((event) => lastFired(root, event)), hookNode()];
+  return [{ label: 'manifest', detail: file, ok: true }, ...scripts];
 }
 
 const HUSKY_HOOKS = '.husky/_';
@@ -119,9 +120,11 @@ function section(title, entries) {
 const { root } = sensorArguments();
 const toolStates = tools.map(examineTool);
 const commandStates = examineCommands(root);
-const hookStates = examineHooks(root);
+const codexStates = [...examineHooks(root, CODEX_MANIFEST), hookNode()];
+const claudeCodeStates = examineHooks(root, CLAUDE_CODE_MANIFEST);
+const firedStates = HOOK_EVENTS.map((event) => lastFired(root, event));
 const gitHookStates = examineGitHooks(root);
-const broken = [...toolStates, ...commandStates, ...hookStates, ...gitHookStates].filter((entry) => !entry.ok);
+const broken = [...toolStates, ...commandStates, ...codexStates, ...claudeCodeStates, ...gitHookStates].filter((entry) => !entry.ok);
 
 process.stdout.write(
   [
@@ -131,7 +134,11 @@ process.stdout.write(
     '',
     section('Commands', commandStates),
     '',
-    section('Codex hooks', hookStates),
+    section('Codex hooks', codexStates),
+    '',
+    section('Claude Code hooks', claudeCodeStates),
+    '',
+    section('Last fired, by any agent', firedStates),
     '',
     section('Git hooks', gitHookStates),
     '',

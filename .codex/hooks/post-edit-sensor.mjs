@@ -7,11 +7,17 @@ import { agentTierFires } from '../../scripts/sensor-tier.mjs';
 import { record } from '../../scripts/session-ledger.mjs';
 import { changedSinceLastLook } from '../../scripts/worktree-watch.mjs';
 
-const RAN = [
-  'The command ran and its changes are on disk; do not run it again.',
-  'The cheap sensors flagged the files it changed. Fix these findings before you go on:',
-  '',
-].join('\n');
+const FAILED_CALL = 'PostToolUseFailure';
+
+const FIX = 'The cheap sensors flagged the files it changed. Fix these findings before you go on:';
+const RAN = `The command ran and its changes are on disk; do not run it again.\n${FIX}\n`;
+const FAILED = `The command failed, but its changes are on disk.\n${FIX}\n`;
+
+function findingsAnswer(event, report) {
+  if (event !== FAILED_CALL) return { decision: 'block', reason: `${RAN}${report}` };
+
+  return { hookSpecificOutput: { hookEventName: FAILED_CALL, additionalContext: `${FAILED}${report}` } };
+}
 
 if (agentTierFires()) {
   const { root } = sensorArguments();
@@ -22,5 +28,5 @@ if (agentTierFires()) {
   record(root, payload.session_id, changed);
 
   const verdict = inspect(root, changed);
-  if (verdict && !verdict.passed) answer({ decision: 'block', reason: `${RAN}${verdict.report}` });
+  if (verdict && !verdict.passed) answer(findingsAnswer(payload.hook_event_name, verdict.report));
 }
