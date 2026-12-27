@@ -205,12 +205,15 @@ parameters 4, depth 2, statements 17; CPD 50 tokens and 5 lines, not applied
 to test code. [SENSORS.md](../SENSORS.md) lists
 every command and rule.
 
-## Codex hooks
+## Agent hooks
 
-[`.codex/hooks.json`](../.codex/hooks.json) ties the sensors to three events
-of a Codex CLI session: `codex` in a terminal, the desktop app, and
-`codex exec`, which `luna`, `lc` and `lp` use. Their state lives in
-`.sensors/ledger/`, which Git ignores.
+The sensors are tied to three events of an agent session, with the same
+scripts for both agents: [`.codex/hooks.json`](../.codex/hooks.json) serves
+the Codex CLI (`codex` in a terminal, the desktop app, and `codex exec`, which
+`luna`, `lc` and `lp` use), and
+[`.claude/settings.json`](../.claude/settings.json) serves Claude Code. Their
+state lives in `.sensors/ledger/`, which Git ignores. The events below use the
+Codex names and messages; [In Claude Code](#in-claude-code) lists what differs.
 
 - **SessionStart** takes a snapshot of the dirty files in the worktree. A
   resumed session keeps its earlier snapshot, so a change made while the
@@ -275,7 +278,7 @@ of a Codex CLI session: `codex` in a terminal, the desktop app, and
   the skill from `.agents/skills/` without being told, and the Stop message
   names the file anyway.
 
-Turning them on takes two steps, both yours:
+Turning them on in Codex takes two steps, both yours:
 
 1. Trust the project, by accepting the prompt when Codex opens it or with
    `codex exec --trust`. Trust is recorded for the main checkout path. A
@@ -285,11 +288,32 @@ Turning them on takes two steps, both yours:
    `modified` and needs approval again. Changing the scripts themselves does
    not.
 
-`npm run sensors:doctor` shows, under `Codex hooks`, the manifest, the script
-of each event, when each one last fired, and the `node` in `~/.local/bin`.
+### In Claude Code
+
+- The sensors run after each `Bash`, `Edit`, `Write` or `NotebookEdit`. A
+  finding appears next to the result of the tool.
+- A `Bash` command that fails fires another event, **PostToolUseFailure**. The
+  same sensors run, and the finding arrives as added context that starts with
+  "The command failed, but its changes are on disk."
+- They need no approval of their own: an interactive session runs them once
+  you trust the folder, and `claude -p` runs them without asking. `/hooks`
+  only lists them.
+- The Stop also runs while a background command is still running, so it can
+  compete with that command for the machine.
+- When a session enters a worktree after it started, the hooks still look at
+  the checkout where it started.
+- `.claude/settings.local.json` is for personal settings, and Git ignores it.
+
+### Check them and turn them off
+
+`npm run sensors:doctor` shows, under `Codex hooks` and `Claude Code hooks`,
+the manifest and the script of each event, and, under `Last fired, by any
+agent`, when each event last fired. The `node` in `~/.local/bin` appears under
+`Codex hooks`.
 
 `SENSORS=git` turns the hooks off for a session. To remove them for good,
-delete `.codex/hooks.json`. The desktop app may inherit a `PATH` with only
+delete `.codex/hooks.json` or the `hooks` of `.claude/settings.json`. The Codex
+desktop app may inherit a `PATH` with only
 `~/.local/bin`, so `node`, `mvn` and `java` need links there. The `node` link
 points at a fixed nvm version and has to be redone when the default changes.
 

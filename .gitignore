@@ -4,3 +4,4 @@ node_modules/
 /.agent/tmp/
 ranking-worker/.wrangler/
 ranking-worker/.stryker-tmp/
+.claude/settings.local.json

@@ -115,3 +115,32 @@ test('a resumed session keeps its last look, so a file changed while it was clos
   assert.match(JSON.parse(answer.out).reason, /src\/main\/kof\/External\.kf:1:1 ERROR long-function/);
   assert.deepEqual(changedThisSession(root, 'resumed'), ['src/main/kof/External.kf']);
 });
+
+function afterFailedShell(root, session, command) {
+  return fireHook(POST_EDIT, root, { hook_event_name: 'PostToolUseFailure', session_id: session, tool_name: 'Bash', tool_input: { command }, error: 'Exit code 1' });
+}
+
+test('a shell command that fails after writing a 26-line function gives the finding as added context', () => {
+  const root = aSession();
+  start(root, 'failed');
+  writeInto(root, 'src/main/kof/Probe.kf', spanning(26));
+
+  const answer = afterFailedShell(root, 'failed', 'cat > src/main/kof/Probe.kf; exit 1');
+
+  const response = JSON.parse(answer.out);
+  assert.equal(response.hookSpecificOutput?.hookEventName, 'PostToolUseFailure');
+  assert.match(response.hookSpecificOutput.additionalContext, /^The command failed, but its changes are on disk\./);
+  assert.match(response.hookSpecificOutput.additionalContext, /src\/main\/kof\/Probe\.kf:1:1 ERROR long-function/);
+  assert.equal(response.decision, undefined);
+  assert.deepEqual(changedThisSession(root, 'failed'), ['src/main/kof/Probe.kf']);
+});
+
+test('a shell command that fails without changing a file gets no answer', () => {
+  const root = aSession();
+  start(root, 'harmless');
+
+  const answer = afterFailedShell(root, 'harmless', 'exit 1');
+
+  assert.equal(answer.code, 0, answer.err);
+  assert.equal(answer.out, '');
+});
