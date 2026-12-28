@@ -195,8 +195,15 @@ teclado interrompa um arrasto ainda em andamento.
 ## Android e limites do aceite
 
 A menor página suportada tem 360 × 640 pixels, com o aparelho em pé. Nesse
-tamanho, o jogo (352 × 440), **Pausar** e **Especial** cabem sem rolagem. O
-aparelho deitado ainda não é atendido.
+tamanho, o jogo (352 × 440), **Pausar** e **Especial** cabem sem rolagem,
+inclusive com a barra de endereço do navegador visível.
+
+O jogo é jogado em pé. Com o aparelho deitado, "Vire o celular para jogar" cobre
+todas as telas. Virar durante a partida a pausa, e ela continua pausada depois
+de desvirar, até **Continuar**. Uma página web não consegue travar a rotação;
+por isso, o aviso depende da forma da página: menos de 500 pixels de altura e
+largura maior que 1,5 vez a altura. Uma janela muito baixa no computador também
+o mostra.
 
 Os percursos automatizados verificam arrasto, soltura, cancelamento, pausa, um
 segundo dedo no Especial, o arrasto que começa perto do rodapé e que segurar o

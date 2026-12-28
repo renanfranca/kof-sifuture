@@ -10,6 +10,7 @@ import sifuture.MenuOptions
 import sifuture.RankingControls
 import sifuture.SpecialButton
 import sifuture.ScreenPresentation
+import sifuture.UprightNotice
 import sifuture.game.*
 import kof.ui.*
 
@@ -37,14 +38,15 @@ class GameControls {
         this.game = game
         this.drawing = drawing
         keys = ControlKeys(game, guide)
-        initializeActions()
+        action = ActionButton(this)
+        ranking = RankingControls(this)
         keyboardSurface(canvas)
         special = SpecialButton(this)
         gameColumn = Column(listOf(surface))
         gameColumn.setStyle(styles.gameColumn)
         drag = DragArea(game, surface)
         actionStrip = Row(listOf(action.button, special.column))
-        var parts = listOf(gameColumn, guide.root, actionStrip)
+        var parts = listOf(drag.backdrop, gameColumn, guide.root, actionStrip, UprightNotice(game).layer)
         parts.addAll(ranking.contribution())
         root = Column(parts)
         drag.watch(root)
@@ -81,11 +83,6 @@ class GameControls {
         overlay.on("pointerdown", (e: Event) -> { this.game.rearmKeyboard() })
         overlay.on("focus", (e: Event) -> { this.keys.focusKeyboard(); this.updateSurfaceFocus() })
         overlay.on("blur", (e: Event) -> { this.keys.blurKeyboard(); this.updateSurfaceFocus() })
-    }
-
-    private initializeActions() {
-        action = ActionButton(this)
-        ranking = RankingControls(this)
     }
 
     private applyKey(KeyOutcome outcome) {

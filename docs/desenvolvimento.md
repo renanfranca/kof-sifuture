@@ -678,6 +678,8 @@ a graphical window on the other targets.
 | [State.kf](../src/main/kof/sifuture/game/State.kf) | Screen types, states, and directions. |
 | [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Draws screens by reading the model. The fractional part of a position goes through `transform` because `drawImage` with `Double` coordinates crashes the Kof compiler on the JVM target. |
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) and [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Build controls, focus, and the in-game guide. |
+| [DragArea.kf](../src/main/kof/sifuture/DragArea.kf) | Listens to drags and shows the hint. Its fixed backdrop extends the drag area to the footer without adding page height; a minimum height in `vh` caused scrolling because Android ignores the visible address bar in that unit. |
+| [UprightNotice.kf](../src/main/kof/sifuture/UprightNotice.kf) | Covers the page when the phone is sideways. Kof has no rotation event, so the notice changes size by CSS and `transitionrun`, fired by that change, pauses the match. The size goes in `flex` because the Kof compiler rejects calculated values with spaces in `height`. |
 
 <a id="entrada-no-menu-e-apresentação-do-guia"></a>
 
@@ -807,7 +809,7 @@ that accept `--kof CAMINHO` are `browser.ts`, `browser-controls.ts`,
 | Journey | Coverage |
 | --- | --- |
 | `browser.ts` | Normal app at 360/1200 px: credits, wait/skip/empty frame, menu entry, text, closed/open guide, focus, keyboard, click/touch, and pause; captures at densities 1/2. Defeat, result, and new game use a fixture with three deterministic collisions. |
-| `browser-controls.ts` | Fresh contexts with 30 ms cycles: position, sprites, touch and mouse drag, finger over keyboard, pause, second finger on Special, no text selection, layout at 360 × 640 and 1200, focus, click/Tab, and release. |
+| `browser-controls.ts` | Fresh contexts with 30 ms cycles: position, sprites, touch and mouse drag, finger over keyboard, pause, second finger on Special, no text selection, layout at 360 × 640 and 1200, no scroll with the browser bar, sideways notice and automatic pause, focus, click/Tab, and release. |
 | `browser-meteor.ts` | Real-model fixture with one step per click: position and frames of a hit meteor. |
 | `browser-weapons.ts` | Pixels for items, effects, lasers, blaster, and all nine special frames; life 4, indicator, pause, held keys, rejected attempts, cancellation, and release order. Also opens the normal app. |
 | `browser-stage.ts` | Route, indicators, sprites, full journey, result, and redraws without advancing. |

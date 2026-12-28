@@ -618,12 +618,86 @@ async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void
   console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, hint over the lower part of the game, pause on the left, round special on the right, no arrows and no scroll');
 }
 
+async function browserBarCausesNoScroll(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page) => {
+    await page.addStyleTag({ content: 'body { height: calc(100% - 56px); }' });
+    const special = (await exactButton(page, 'Especial').boundingBox())!;
+    const footer = (await page.locator('#kof-status').boundingBox())!;
+    const touchedArea = await page.evaluate(pageFunction('y => getComputedStyle(document.elementFromPoint(180, y)).touchAction'), footer.y - 4);
+    assert.ok(footer.y + footer.height <= 667 && special.y + special.height <= footer.y, JSON.stringify([special, footer]));
+    assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]')), [0, 0]);
+    assert.equal(touchedArea, 'none');
+  });
+  console.log('PASS a visible browser bar that takes 56px of the page causes no scroll and the drag area still reaches the footer');
+}
+
+async function resized(page: Page, size: { width: number; height: number }): Promise<void> {
+  await page.setViewportSize(size);
+  await page.waitForTimeout(200);
+}
+
+const uprightNotice = (page: Page) => page.getByText('Vire o celular para jogar', { exact: true });
+
+async function coveredByNotice(page: Page): Promise<boolean[]> {
+  return page.evaluate(pageFunction(`() => [[2, 2], [innerWidth / 2, innerHeight / 2], [innerWidth - 2, innerHeight - 2]]
+    .map(([x, y]) => document.elementFromPoint(x, y).textContent === 'Vire o celular para jogar')`));
+}
+
+async function sidewaysPhoneShowsTheNotice(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page) => {
+    assert.deepEqual(await coveredByNotice(page), [false, false, false]);
+    for (const [width, height] of [[723, 360], [640, 360], [915, 412]] as const) {
+      await resized(page, { width, height });
+      assert.deepEqual(await coveredByNotice(page), [true, true, true], JSON.stringify([width, height]));
+    }
+    await page.screenshot({ path: path.join(ROOT, '.agent/tmp/sifuture-controls/sideways.png') });
+    await resized(page, { width: 360, height: 723 });
+    assert.deepEqual(await coveredByNotice(page), [false, false, false]);
+  });
+  console.log('PASS a phone held sideways shows only the notice to turn it and upright shows the game again');
+}
+
+async function turningThePhonePausesTheMatch(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page, run) => {
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 60, 0);
+    await run(1);
+    await observed(page, [65, 100, true]);
+    await resized(page, { width: 723, height: 360 });
+    assert.equal(await uprightNotice(page).isVisible(), true);
+    await run(3);
+    await resized(page, { width: 360, height: 723 });
+    assert.equal(await uprightNotice(page).isVisible(), false);
+    await run(3);
+    await exactButton(page, 'Continuar').click({ timeout: 2000 });
+    await run(2);
+    await observed(page, [65, 100, false]);
+    assert.equal(await exactButton(page, 'Pausar').isVisible(), true);
+  });
+  console.log('PASS turning the phone pauses the match, which stays paused upright until Continuar and drops the held finger');
+}
+
+async function openKeyboardKeepsTheScreen(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    await resized(page, { width: 412, height: 300 });
+    await run(2);
+    assert.equal(await uprightNotice(page).isVisible(), false);
+    assert.equal(await exactButton(page, 'Pausar').count(), 1);
+  });
+  console.log('PASS an upright page shortened to 412x300 by the phone keyboard shows no notice');
+}
+
 async function main(): Promise<void> {
   const args = journeyArguments(import.meta.filename, { kof: true });
   await servedBuild({ kof: args.kof, fixture: path.join(ROOT, 'tests/controls.kf') }, async (url) => {
     const browser = await launch();
     try {
       await doubledLayout(browser, url);
+      await browserBarCausesNoScroll(browser, url);
+      await sidewaysPhoneShowsTheNotice(browser, url);
+      await turningThePhonePausesTheMatch(browser, url);
+      await openKeyboardKeepsTheScreen(browser, url);
       await touchDragMovesShip(browser, url);
       await fractionalTouchesDoNotPullTheShip(browser, url);
       await slowDragDrawsBetweenGameUnits(browser, url);

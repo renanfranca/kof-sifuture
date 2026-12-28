@@ -10,6 +10,7 @@ class DragArea {
     Game game
     DragPointers pointers
     Label hint = Label("Arraste em qualquer lugar")
+    View backdrop = View(Style("display: none"))
 
     public constructor(Game game, View surface) {
         this.game = game
@@ -27,6 +28,7 @@ class DragArea {
     }
 
     show(ControlStyles styles) {
+        backdrop.setStyle(if (matchLayout(game)) styles.dragBackdrop else styles.hidden)
         hint.setStyle(if (dragHintShown(game)) styles.hint else styles.hidden)
     }
 }

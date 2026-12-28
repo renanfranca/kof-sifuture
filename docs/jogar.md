@@ -207,8 +207,15 @@ keyboard from interrupting a drag that is still in progress.
 ## Android acceptance limits
 
 The smallest supported page is 360 × 640 pixels, held upright. At that size the
-game (352 × 440), **Pausar** and **Especial** fit without scrolling. Rotating
-the phone sideways is not covered yet.
+game (352 × 440), **Pausar** and **Especial** fit without scrolling,
+including while the browser address bar is visible.
+
+The game is played upright. With the phone sideways, every screen is covered by
+"Vire o celular para jogar" (Turn the phone to play). Turning it during a match
+pauses the match, which stays paused after turning back until **Continuar**. A
+web page cannot lock rotation, so the notice depends on the page shape: less
+than 500 pixels high and more than 1.5 times wider than high. A very short
+browser window on a computer also shows it.
 
 Automated journeys check dragging, release, cancellation, pause, a second
 finger on Special, the drag that starts near the footer, and that holding a
