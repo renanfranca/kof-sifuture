@@ -386,9 +386,11 @@ async function run(): Promise<void> {
         await finishResult(retry);
         const input = retry.locator('#ranking-name');
         await input.fill('ANA');
+        await retry.locator('#ranking-username').fill('ana');
         await exactButton(retry, 'Enviar pontuação').click();
         await waitFor(retry, '#ranking-message', 'Não foi possível enviar. Tente de novo.');
         assert.equal(await input.inputValue(), 'ANA');
+        assert.equal(await retry.locator('#ranking-username').inputValue(), 'ana');
         await retry.waitForTimeout(20);
         assert.equal(posts, 1);
         await exactButton(retry, 'Enviar pontuação').click();

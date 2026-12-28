@@ -42,6 +42,7 @@ test "an entry without a name or a username shows guidance without requesting a 
 test "each refused entry says what to fix and keeps what was typed" {
     assert(refusalFor("ABCDEFGHIJKLMNOPQRSTU", "") == "O nome pode ter até 20 caracteres.")
     assert(refusalFor("A\u0000B", "") == "O nome tem um caractere que não pode ser usado.")
+    assert(refusalFor("", strings.repeat("a", 81)) == "O @ do Énóis pode ter até 80 caracteres.")
     assert(refusalFor("", "re nan") == "O @ do Énóis tem só letras sem acento, números, ponto, hífen e _.")
 
     var model = RankingModel()
