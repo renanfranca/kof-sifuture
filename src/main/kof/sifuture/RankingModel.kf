@@ -11,13 +11,13 @@ class RankingModel {
     Bool sending
     Bool sendRequested
     String name = ""
+    String username = ""
     String message = ""
-    String submittedName = ""
     Bool loadRequested
     Int requestNumber = 0
     Int sendRequestNumber = 0
     Int resultScore = 0
-    Int submittedScore = 0
+    RankingEntry submitted = RankingEntry()
     List<RankingLine> lines = listOf<RankingLine>()
 
     public constructor() { }
@@ -43,23 +43,25 @@ class RankingModel {
         sending = false
         sendRequested = false
         name = ""
+        username = ""
         message = ""
-        submittedName = ""
-        submittedScore = 0
+        submitted = RankingEntry()
         resultScore = if (resultShown) score else 0
     }
 
-    submit(String value) {
+    submit(String typedName, String typedUsername) {
         if (!formShown || sending) { return }
-        name = value
-        var checked = RankingEntryRule().checkName(value)
-        if (!checked.accepted) {
-            message = "Informe um nome de 1 a " + RankingEntryRule.LONGEST_NAME + " caracteres."
+        name = typedName
+        username = typedUsername
+        var checked = RankingEntryRule().check(typedName, typedUsername)
+        if (!checked.accepted()) {
+            message = checked.problem
             return
         }
-        name = checked.name
-        submittedName = checked.name
-        submittedScore = resultScore
+        submitted = checked.entry
+        submitted.score = resultScore
+        name = submitted.name
+        username = submitted.username
         sending = true
         message = "Enviando..."
         sendRequested = true
@@ -68,6 +70,10 @@ class RankingModel {
 
     updateName(String value) {
         if (formShown && !sending) { name = value }
+    }
+
+    updateUsername(String value) {
+        if (formShown && !sending) { username = value }
     }
 
     takeSendRequest(): Int {
@@ -123,7 +129,7 @@ class RankingModel {
         lines.clear()
         var position = 1
         for (var entry in entries) {
-            lines.add(RankingLine(position + ". " + entry.name, entry.score.toString()))
+            lines.add(lineFor(position, entry))
             position = position + 1
         }
     }

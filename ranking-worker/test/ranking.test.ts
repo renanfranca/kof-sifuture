@@ -12,15 +12,31 @@ test('an empty ranking is an empty array', async () => {
   expect(await response.json()).toEqual([]);
 });
 
-const send = (name: string, score: number) => worker.fetch('http://worker/ranking', { method: 'POST', body: JSON.stringify({ name, score }) });
+const send = (name: string, score: number, username = '') => worker.fetch('http://worker/ranking', { method: 'POST', body: JSON.stringify({ name, username, score }) });
 
 test('a sent entry is answered in the updated ranking and is listed afterwards', async () => {
   const sent = await send('ANA', 3300);
   const listed = await list();
 
   expect(sent.status).toBe(200);
-  expect(await sent.json()).toEqual([{ name: 'ANA', score: 3300 }]);
-  expect(await listed.json()).toEqual([{ name: 'ANA', score: 3300 }]);
+  expect(await sent.json()).toEqual([{ name: 'ANA', username: '', score: 3300 }]);
+  expect(await listed.json()).toEqual([{ name: 'ANA', username: '', score: 3300 }]);
+});
+
+test('the username is answered and listed with its entry', async () => {
+  const sent = await send('Renan', 3300, 'renan-franca');
+  const listed = await list();
+
+  expect(await sent.json()).toEqual([{ name: 'Renan', username: 'renan-franca', score: 3300 }]);
+  expect(await listed.json()).toEqual([{ name: 'Renan', username: 'renan-franca', score: 3300 }]);
+});
+
+test('an entry stored before usernames existed is listed without one', async () => {
+  await env.DB.prepare('INSERT INTO entries (name, score) VALUES (?, ?)').bind('ANA', 3300).run();
+
+  const listed = await list();
+
+  expect(await listed.json()).toEqual([{ name: 'ANA', username: '', score: 3300 }]);
 });
 
 test('only the ten best are listed, highest score first, and a tie keeps arrival order', async () => {
@@ -33,16 +49,16 @@ test('only the ten best are listed, highest score first, and a tie keeps arrival
   const response = await list();
 
   expect(await response.json()).toEqual([
-    { name: 'J', score: 1000 },
-    { name: 'I', score: 900 },
-    { name: 'H', score: 800 },
-    { name: 'ZOE', score: 700 },
-    { name: 'ANA', score: 700 },
-    { name: 'E', score: 500 },
-    { name: 'D', score: 400 },
-    { name: 'C', score: 300 },
-    { name: 'B', score: 200 },
-    { name: 'A', score: 100 },
+    { name: 'J', username: '', score: 1000 },
+    { name: 'I', username: '', score: 900 },
+    { name: 'H', username: '', score: 800 },
+    { name: 'ZOE', username: '', score: 700 },
+    { name: 'ANA', username: '', score: 700 },
+    { name: 'E', username: '', score: 500 },
+    { name: 'D', username: '', score: 400 },
+    { name: 'C', username: '', score: 300 },
+    { name: 'B', username: '', score: 200 },
+    { name: 'A', username: '', score: 100 },
   ]);
 });
 
@@ -59,7 +75,7 @@ test.each([
 });
 
 test('an entry answered as not stored is really not stored, so sending it again does not repeat it', async () => {
-  await env.DB.exec('DROP TABLE entries; CREATE TABLE entries (name TEXT, score INTEGER)');
+  await env.DB.exec('DROP TABLE entries; CREATE TABLE entries (name TEXT, username TEXT, score INTEGER)');
 
   const response = await send('ANA', 3300);
   const stored = await env.DB.prepare('SELECT name, score FROM entries').all();

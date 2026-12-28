@@ -150,7 +150,19 @@ curl -X POST --data '{"name":"ANA","score":3300}' http://127.0.0.1:8787/ranking
 curl http://127.0.0.1:8787/ranking
 ```
 
-Both answer `[{"name":"ANA","score":3300}]` on an empty database. An invalid
+Both answer `[{"name":"ANA","username":"","score":3300}]` on an empty database.
+
+An entry needs a name, an [Énóis](https://enois.ia.br) username, or both. The
+name has at most 20 characters, the most that fits a line of the list without a
+cut when every letter is a "W". The username has at most 80, the size of the
+column Énóis stores it in; a longer line than the screen ends in "…". Spaces
+around it, a leading `@` and capital letters are normalized. An entry with a
+username becomes a link to the profile, under the name when there is one. The
+server stores the username, never an address, so an entry cannot link to another
+site. **Nobody checks that the profile exists or belongs to the player**: decide
+that before the ranking goes online.
+
+An invalid
 entry, such as a score of 0, answers 400 and is not stored. The rules, with their
 expected outcomes, are in
 [validation-cases.json](../ranking-worker/validation-cases.json), which the Kof

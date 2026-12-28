@@ -6,21 +6,38 @@ import kof.ui.*
 class RankingRow {
     ControlStyles styles
     Label text = Label("")
+    Link profile = Link("", "")
     Label score = Label("")
     Row root
 
     public constructor(ControlStyles styles) {
         this.styles = styles
         text.setStyle(styles.rankingText)
+        profile.setStyle(styles.hidden)
         score.setStyle(styles.hidden)
-        root = Row(listOf(text, score))
+        root = Row(listOf(text, profile, score))
         root.setStyle(styles.hidden)
     }
 
     update(RankingLine line, Bool shown) {
-        text.text = line.text
+        if (line.linked()) { showProfile(line) } else { showText(line.text) }
         score.text = line.score
         score.setStyle(if (line.scored()) styles.rankingScore else styles.hidden)
         root.setStyle(if (shown) styles.rankingRow else styles.hidden)
+    }
+
+    private showProfile(RankingLine line) {
+        profile.setText(line.text)
+        profile.setUrl(line.profile)
+        profile.setStyle(styles.rankingProfile)
+        text.text = ""
+        text.setStyle(styles.hidden)
+    }
+
+    private showText(String shownText) {
+        text.text = shownText
+        text.setStyle(styles.rankingText)
+        profile.setText("")
+        profile.setStyle(styles.hidden)
     }
 }

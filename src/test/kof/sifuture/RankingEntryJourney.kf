@@ -8,30 +8,32 @@ class RankingValidationCase {
     String body = ""
     Bool accepted = false
     String storedName = ""
+    String storedUsername = ""
     Int storedScore = 0
 }
 
 class GameEntry {
     Bool produced = false
     String name = ""
+    String username = ""
     Int score = 0
 }
 
 test "ranking entry rule matches every shared validation case the game can send" {
     var cases = json.decode<List<RankingValidationCase>>(File("ranking-worker/validation-cases.json").readText())
 
-    assert(compareGameCases(cases, RankingEntryRule()) == 16)
+    assert(compareGameCases(cases, RankingEntryRule()) == 33)
 }
 
 test "ranking entry boundaries count supplementary characters and reject controls" {
     var rule = RankingEntryRule()
 
-    assert(rule.checkName("ABCDEFGHIJK\ud800\udc00").accepted)
-    assert(rule.checkName("ABCDEFGHIJK\udbff\udfff").accepted)
-    assert(!rule.checkName("A\u0000B").accepted)
-    assert(!rule.checkName("A\u001fB").accepted)
-    assert(!rule.checkName("A\u007fB").accepted)
-    assert(!rule.checkName("A\u009fB").accepted)
+    assert(rule.check("ABCDEFGHIJKLMNOPQRS\ud800\udc00", "").accepted())
+    assert(rule.check("ABCDEFGHIJKLMNOPQRS\udbff\udfff", "").accepted())
+    assert(!rule.check("A\u0000B", "").accepted())
+    assert(!rule.check("A\u001fB", "").accepted())
+    assert(!rule.check("A\u007fB", "").accepted())
+    assert(!rule.check("A\u009fB", "").accepted())
 }
 
 Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
@@ -39,10 +41,11 @@ Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
     for (var item in cases) {
         var entry = gameEntry(item.body)
         if (entry.produced) {
-            var checked = rule.checkName(entry.name)
-            var accepted = checked.accepted && rule.checkScore(entry.score)
+            var checked = rule.check(entry.name, entry.username)
+            var accepted = checked.accepted() && rule.checkScore(entry.score)
             assert(accepted == item.accepted, "acceptance differs from shared case")
-            assert(!accepted || checked.name == item.storedName, "stored name differs from shared case")
+            assert(!accepted || checked.entry.name == item.storedName, "stored name differs from shared case")
+            assert(!accepted || checked.entry.username == item.storedUsername, "stored username differs from shared case")
             assert(!accepted || entry.score == item.storedScore, "stored score differs from shared case")
             compared = compared + 1
         }
@@ -51,17 +54,24 @@ Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
 }
 
 GameEntry gameEntry(String body) {
-    var entry = GameEntry()
     try {
-        var fields = json.decode<Map<String, Object>>(body)
-        var name = fields.get("name")
-        var score = fields.get("score")
-        if (name != null && score != null && name instanceof String && !(score instanceof String) && digitsOnly((score as Object).toString())) {
-            entry.produced = true
-            entry.name = name as String
-            entry.score = (score as Object).toString().toInt()
-        }
+        return typedEntry(json.decode<Map<String, Object>>(body))
     } catch (String error) { }
+    return GameEntry()
+}
+
+GameEntry typedEntry(Map<String, Object> fields) {
+    var entry = GameEntry()
+    var name = fields.get("name")
+    var username = fields.get("username")
+    var score = fields.get("score")
+    if (name == null || !(name instanceof String)) { return entry }
+    if (username != null && !(username instanceof String)) { return entry }
+    if (score == null || score instanceof String || !digitsOnly((score as Object).toString())) { return entry }
+    entry.produced = true
+    entry.name = name as String
+    entry.username = if (username != null) username as String else ""
+    entry.score = (score as Object).toString().toInt()
     return entry
 }
 

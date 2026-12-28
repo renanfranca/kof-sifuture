@@ -2,5 +2,6 @@ package sifuture
 
 class RankingEntry {
     String name = ""
+    String username = ""
     Int score = 0
 }

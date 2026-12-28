@@ -1,8 +1,13 @@
 package sifuture
 
+import sifuture.RankingEntry
+
 class RankingLine {
+    static final String PROFILES = "https://enois.ia.br/perfil/"
+
     String text
     String score
+    String profile = ""
 
     public constructor(String text, String score) {
         this.text = text
@@ -10,4 +15,13 @@ class RankingLine {
     }
 
     scored(): Bool { return score != "" }
+
+    linked(): Bool { return profile != "" }
+}
+
+RankingLine lineFor(Int position, RankingEntry entry) {
+    var shownName = if (entry.name != "") entry.name else "@" + entry.username
+    var line = RankingLine(position + ". " + shownName, entry.score.toString())
+    if (entry.username != "") { line.profile = RankingLine.PROFILES + entry.username }
+    return line
 }

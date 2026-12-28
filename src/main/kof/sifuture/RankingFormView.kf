@@ -1,7 +1,6 @@
 package sifuture
 
 import sifuture.GameControls
-import sifuture.RankingEntry
 import sifuture.RankingFormState
 import sifuture.RankingModel
 import sifuture.RankingSendKeys
@@ -15,6 +14,7 @@ class RankingFormView {
     RankingSendKeys sendKeys = RankingSendKeys()
     ControlStyles styles = ControlStyles()
     Input nameField = Input("")
+    Input usernameField = Input("")
     Button sendButton
     Label message = Label("")
     Column root
@@ -22,13 +22,13 @@ class RankingFormView {
     public constructor(GameControls controls, RankingModel model) {
         this.controls = controls
         this.model = model
-        nameField.setId("ranking-name")
-        nameField.setPlaceholder("Seu nome")
-        nameField.setStyle(styles.rankingName)
+        identify(nameField, "ranking-name", "Seu nome")
         nameField.on("input", (e: Event) -> { this.model.updateName(e.value()) })
+        identify(usernameField, "ranking-username", "Seu @ no Énóis (vira link)")
+        usernameField.on("input", (e: Event) -> { this.model.updateUsername(e.value()) })
         sendButton = Button("Enviar pontuação", () -> {
             if (this.sendKeys.click()) {
-                this.model.submit(this.model.name)
+                this.model.submit(this.model.name, this.model.username)
                 this.controls.update()
             }
         })
@@ -36,9 +36,15 @@ class RankingFormView {
         sendButton.setStyle(styles.rankingSend)
         message.setId("ranking-message")
         message.setStyle(styles.hidden)
-        root = Column(listOf(nameField, sendButton, message))
+        root = Column(listOf(nameField, usernameField, sendButton, message))
         root.setId("ranking-form")
         root.setStyle(styles.hidden)
+    }
+
+    private identify(Input field, String id, String placeholder) {
+        field.setId(id)
+        field.setPlaceholder(placeholder)
+        field.setStyle(styles.rankingName)
     }
 
     keyDown(String key, String target) { sendKeys.keyDown(key, target) }
@@ -46,8 +52,9 @@ class RankingFormView {
     keyUp(String key) { sendKeys.keyUp(key) }
 
     update() {
-        if (presentation.newSession(model.requestNumber)) { nameField.text = model.name }
+        if (presentation.newSession(model.requestNumber)) { showTyped() }
         nameField.setStyle(if (model.formShown) styles.rankingName else styles.hidden)
+        usernameField.setStyle(if (model.formShown) styles.rankingName else styles.hidden)
         sendButton.setStyle(if (model.formShown) styles.rankingSend else styles.hidden)
         message.text = model.message
         message.setStyle(if (presentation.messageVisible(model.message)) styles.rankingMessage else styles.hidden)
@@ -55,11 +62,13 @@ class RankingFormView {
         if (model.sendRequested) { send(model.takeSendRequest()) }
     }
 
+    private showTyped() {
+        nameField.text = model.name
+        usernameField.text = model.username
+    }
+
     private send(Int request) {
-        var entry = RankingEntry()
-        entry.name = model.submittedName
-        entry.score = model.submittedScore
-        var body = json.encode(entry)
+        var body = json.encode(model.submitted)
         spawn {
             try {
                 var handle = spawn http.post(RankingSetting.ADDRESS, body)

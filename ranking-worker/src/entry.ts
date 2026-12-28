@@ -1,13 +1,16 @@
 export interface Entry {
   name: string;
+  username: string;
   score: number;
 }
 
-const LONGEST_NAME = 12;
+const LONGEST_NAME = 20;
+const LONGEST_USERNAME = 80;
 const HIGHEST_SCORE = 999999;
 const CONTROL_CHARACTER = /\p{Cc}/u;
+const USERNAME = /^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/;
 
-function fieldsIn(body: string): { name?: unknown; score?: unknown } {
+function fieldsIn(body: string): { name?: unknown; username?: unknown; score?: unknown } {
   try {
     return Object(JSON.parse(body));
   } catch {
@@ -19,8 +22,14 @@ function acceptedName(name: unknown): string | undefined {
   if (typeof name !== 'string') return undefined;
 
   const trimmed = name.trim();
-  const length = [...trimmed].length;
-  return length >= 1 && length <= LONGEST_NAME && !CONTROL_CHARACTER.test(trimmed) ? trimmed : undefined;
+  return [...trimmed].length <= LONGEST_NAME && !CONTROL_CHARACTER.test(trimmed) ? trimmed : undefined;
+}
+
+function acceptedUsername(username: unknown): string | undefined {
+  if (typeof username !== 'string') return undefined;
+
+  const normalized = username.trim().replace(/^@/, '').toLowerCase();
+  return normalized === '' || (normalized.length <= LONGEST_USERNAME && USERNAME.test(normalized)) ? normalized : undefined;
 }
 
 function acceptedScore(score: unknown): number | undefined {
@@ -28,8 +37,11 @@ function acceptedScore(score: unknown): number | undefined {
 }
 
 export function acceptedEntry(body: string): Entry | undefined {
-  const fields = fieldsIn(body);
-  const name = acceptedName(fields.name);
-  const score = acceptedScore(fields.score);
-  return name !== undefined && score !== undefined ? { name, score } : undefined;
+  const { name: sentName = '', username: sentUsername = '', score: sentScore } = fieldsIn(body);
+  const name = acceptedName(sentName);
+  const username = acceptedUsername(sentUsername);
+  const score = acceptedScore(sentScore);
+  if (name === undefined || username === undefined || score === undefined) return undefined;
+
+  return name !== '' || username !== '' ? { name, username, score } : undefined;
 }
