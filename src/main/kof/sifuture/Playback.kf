@@ -1,0 +1,36 @@
+package sifuture
+
+import sifuture.GameControls
+import sifuture.GameView
+import sifuture.Motion
+import sifuture.Scene
+import sifuture.Scenes
+import sifuture.game.*
+
+class Playback {
+    Game game
+    GameView drawing
+    GameControls controls
+    Scene lastStep
+    Bool stepDrawn = true
+
+    public constructor(Game game, GameView drawing, GameControls controls) {
+        this.game = game
+        this.drawing = drawing
+        this.controls = controls
+        lastStep = sceneOf(game)
+    }
+
+    tick() {
+        if (stepDrawn) { drawHalfway() } else { drawing.render(game) }
+        stepDrawn = !stepDrawn
+    }
+
+    private drawHalfway() {
+        game.step()
+        var scene = sceneOf(game)
+        drawing.show(halfwayScene(lastStep, scene))
+        lastStep = scene
+        controls.update()
+    }
+}

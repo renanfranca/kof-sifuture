@@ -42,6 +42,32 @@ async function matchWithoutSerialization(browser: JourneyBrowser, url: string): 
   console.log('PASS a match step does not turn the page into text');
 }
 
+async function twoPicturesPerStep(browser: JourneyBrowser, url: string): Promise<void> {
+  const page = await openedGame(browser, url);
+  await startMatch(page);
+  await page.clock.runFor(30);
+  await page.evaluate(`window.pictures = 0; window.tiles = [];
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.clearRect = function(...area) {
+      if (area[3] === this.canvas.height) { window.pictures++; window.tiles.push(null); }
+      return clear.apply(this, area);
+    };
+    CanvasRenderingContext2D.prototype.drawImage = function(image, x, y) {
+      if (window.tiles.at(-1) === null && image.src.endsWith('/background.png')) window.tiles[window.tiles.length - 1] = x / 4 + 4;
+      return draw.call(this, image, x, y);
+    };`);
+
+  await page.clock.runFor(3000);
+
+  const positions = await page.evaluate<number[]>('window.tiles');
+  assert.equal(await page.evaluate('window.pictures'), 200);
+  const moves = positions.slice(1).map((position, index) => (positions[index]! - position + 60) % 60);
+  assert.deepEqual([...new Set(moves)], [2.5]);
+  await page.close();
+  console.log('PASS three seconds are 100 steps and 200 pictures, one halfway and one on each step');
+}
+
 async function main(): Promise<void> {
   const args = journeyArguments(import.meta.filename, { url: true, kof: true });
   const journeys = async (url: string) => {
@@ -49,6 +75,7 @@ async function main(): Promise<void> {
     try {
       await gameOnItsOwnPage(browser, url);
       await matchWithoutSerialization(browser, url);
+      await twoPicturesPerStep(browser, url);
     } finally {
       await browser.close();
     }

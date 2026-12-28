@@ -22,8 +22,9 @@ class GameView {
         }
     }
 
-    render(Game game) {
-        var scene = sceneOf(game)
+    render(Game game) { show(sceneOf(game)) }
+
+    show(Scene scene) {
         if (scene.credits) { paintCredits(scene) }
         else { paint(scene) }
     }

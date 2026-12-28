@@ -1,0 +1,115 @@
+package sifuture
+
+import sifuture.GameControls
+import sifuture.GameView
+import sifuture.Motion
+import sifuture.Playback
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Scenes
+import sifuture.Sheet
+import sifuture.game.*
+
+Scene halfwayAfter(Game g, () -> Void change) {
+    var before = sceneOf(g)
+    change()
+    return halfwayScene(before, sceneOf(g))
+}
+
+Game givenMeteorAt(Int x) {
+    var g = Game()
+    g.screen = Screen.Play
+    for (var meteor in g.meteors) { meteor.active = false }
+    g.meteors[0].active = true
+    g.meteors[0].x = x
+    g.meteors[0].y = 50
+    return g
+}
+
+test "the halfway picture shows a moving sprite between its two steps" {
+    var g = givenMeteorAt(10)
+
+    var halfway = halfwayAfter(g, () -> { g.meteors[0].x = 20; g.meteors[0].y = 53 })
+
+    var meteor = spritesOf(halfway.world, "assets/meteor000.png")[0]
+    assert(meteor.x == 15.0 && meteor.y == 51.5)
+    assert(assetsOf(spritesOf(sceneOf(g).world, "assets/meteor000.png")) == "assets/meteor000.png@20,53 ")
+}
+
+test "a sprite that jumps more than twenty units is shown at once where it arrived" {
+    var leaving = givenMeteorAt(-25)
+    var limit = givenMeteorAt(20)
+
+    var jumped = halfwayAfter(leaving, () -> { leaving.meteors[0].x = 200 })
+    var fast = halfwayAfter(limit, () -> { limit.meteors[0].x = 40 })
+    var back = halfwayAfter(limit, () -> { limit.meteors[0].x = 20 })
+    var down = halfwayAfter(limit, () -> { limit.meteors[0].y = 71 })
+
+    assert(spritesOf(jumped.world, "assets/meteor000.png")[0].x == 200)
+    assert(spritesOf(fast.world, "assets/meteor000.png")[0].x == 30)
+    assert(spritesOf(back.world, "assets/meteor000.png")[0].x == 30)
+    assert(spritesOf(down.world, "assets/meteor000.png")[0].y == 71)
+}
+
+test "each meteor is followed on its own even when another one leaves the picture" {
+    var g = givenMeteorAt(10)
+    g.meteors[1].active = true
+    g.meteors[1].x = 100
+    g.meteors[1].y = 90
+
+    var halfway = halfwayAfter(g, () -> { g.meteors[0].active = false; g.meteors[1].x = 98 })
+
+    assert(assetsOf(spritesOf(halfway.world, "assets/meteor000.png")) == "assets/meteor000.png@99,90 ")
+}
+
+test "a sprite that was not in the last picture appears where it is" {
+    var g = givenMeteorAt(10)
+
+    var halfway = halfwayAfter(g, () -> {
+        g.weapons.lasers.shots[0].active = true
+        g.weapons.lasers.shots[0].x = 25
+    })
+
+    assert(spritesOf(halfway.world, "assets/laser00.png")[0].x == 25)
+}
+
+test "nothing is blended between two different screens" {
+    var g = givenMeteorAt(10)
+
+    var halfway = halfwayAfter(g, () -> { g.meteors[0].x = 12; g.pause() })
+
+    assert(spritesOf(halfway.world, "assets/meteor000.png")[0].x == 12)
+}
+
+test "the menu ship slides halfway and the options of the header stay whole" {
+    var g = Game()
+    g.confirm()
+
+    var halfway = halfwayAfter(g, () -> { g.step() })
+
+    assert(assetsOf(halfway.top) == "assets/3lives.png@-25,120 ")
+    assert(assetsOf(halfway.hud) == assetsOf(sceneOf(g).hud))
+}
+
+test "the space behind the match keeps sliding when its tiles start over" {
+    var g = givenMeteorAt(10)
+    g.background.offset = 55
+
+    var halfway = halfwayAfter(g, () -> { g.background.offset = 0 })
+
+    var tiles = spritesOf(halfway.world, "assets/background.png")
+    assert(tiles[0].x == -57.5 && tiles[1].x == 2.5 && tiles[3].x == 122.5 && tiles[5].x == 2.5)
+}
+
+test "the game advances one step for every two pictures, starting at the first one" {
+    var g = givenMeteorAt(10)
+    var drawing = GameView()
+    var playback = Playback(g, drawing, GameControls(g, drawing))
+
+    playback.tick()
+    assert(g.steps == 1)
+    playback.tick()
+    assert(g.steps == 1)
+    playback.tick()
+    assert(g.steps == 2)
+}

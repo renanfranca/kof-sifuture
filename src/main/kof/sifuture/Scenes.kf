@@ -8,7 +8,7 @@ import sifuture.HudScene
 import sifuture.game.*
 
 Scene sceneOf(Game game) {
-    var scene = Scene()
+    var scene = Scene(game.screen)
     if (game.screen == Screen.Credits) { creditsScene(scene, game.credits); return scene }
     if (game.screen == Screen.Menu) { menuScene(scene, game); return scene }
     if (game.screen == Screen.Controls || game.screen == Screen.Ranking) { return screenScene(game.screen) }
@@ -20,7 +20,7 @@ Scene sceneOf(Game game) {
 }
 
 Scene screenScene(Screen screen) {
-    var scene = Scene()
+    var scene = Scene(screen)
     if (screen == Screen.Ranking) { scene.hud.add(Sprite(Art.TITLE, 0, 11, 30)) }
     return scene
 }
@@ -44,5 +44,5 @@ menuScene(Scene scene, Game game) {
     scene.hud.add(Sprite(Art.TITLE, 0, 11, 30))
     var selector = 1
     if (game.menuEntrance.phase == MenuEntrancePhase.Entry) { selector = 2 }
-    scene.top.add(Sprite(Art.LIFE_SHIP, selector, game.menuEntrance.x, MenuRows.MENU_TOP + game.menuSelection * MenuRows.HEIGHT))
+    scene.top.add(Sprite(Art.LIFE_SHIP, selector, game.menuEntrance.x, MenuRows.MENU_TOP + game.menuSelection * MenuRows.HEIGHT).followed(Art.LIFE_SHIP, game.menuSelection))
 }

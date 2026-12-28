@@ -1,16 +1,34 @@
 package sifuture
 
+import sifuture.game.*
+
 class Sprite {
     Int art
     Int frame
     Double x
     Double y
+    Bool tracked
+    Int group = 0
+    Int slot = 0
+    Int cycle = 0
 
     public constructor(Int art, Int frame, Double x, Double y) {
         this.art = art
         this.frame = frame
         this.x = x
         this.y = y
+    }
+
+    followed(Int group, Int slot): Sprite {
+        tracked = true
+        this.group = group
+        this.slot = slot
+        return this
+    }
+
+    repeatingEvery(Int width): Sprite {
+        cycle = width
+        return this
     }
 }
 
@@ -27,11 +45,12 @@ class Caption {
 }
 
 class Scene {
+    Screen screen
     Bool credits = false
     List<Sprite> world = listOf<Sprite>()
     List<Sprite> hud = listOf<Sprite>()
     List<Caption> captions = listOf<Caption>()
     List<Sprite> top = listOf<Sprite>()
 
-    public constructor() { }
+    public constructor(Screen screen) { this.screen = screen }
 }
