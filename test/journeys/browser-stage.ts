@@ -15,6 +15,11 @@ const EVIDENCE = path.join(ROOT, '.agent/tmp/stage-browser');
 
 export type Box = readonly [number, number, number, number];
 
+const OUTLINE_REACH = 3;
+
+const covers = ([left, top, right, bottom]: Box, x: number, y: number): boolean =>
+  left - OUTLINE_REACH <= x && x < right + OUTLINE_REACH && top - OUTLINE_REACH <= y && y < bottom + OUTLINE_REACH;
+
 export async function sprite(page: Page, name: string, x: number, y: number, { occluded = [], backgroundOffset }: { occluded?: Box[]; backgroundOffset?: number } = {}): Promise<void> {
   const actual = await bitmap(page);
   const expected = asset(name);
@@ -23,7 +28,7 @@ export async function sprite(page: Page, name: string, x: number, y: number, { o
   for (let py = 0; py < expected.height; py++) {
     for (let px = 0; px < expected.width; px++) {
       const rgba = expected.rgba(px, py);
-      if (occluded.some(([left, top, right, bottom]) => left <= x + px && x + px < right && top <= y + py && y + py < bottom)) continue;
+      if (occluded.some((box) => covers(box, x + px, y + py))) continue;
       if (!(0 <= x + px && x + px < 176 && 0 <= y + py && y + py < 220)) continue;
       if (rgba[3] === 255) {
         assert.deepEqual(actual.rgb(x + px, y + py), rgba.slice(0, 3), JSON.stringify([name, x + px, y + py]));

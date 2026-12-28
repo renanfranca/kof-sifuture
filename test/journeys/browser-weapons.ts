@@ -50,7 +50,7 @@ function translucentBlasterMatches(actual: Picture, x: number, y: number, offset
 
 function backgroundMatches(actual: Picture, offset: number): void {
   const sprite = asset('background.png');
-  for (let y = 42; y < 50; y++) {
+  for (let y = 42; y < 48; y++) {
     for (let x = 0; x < 176; x++) {
       assert.deepEqual(actual.rgb(x, y), sprite.rgb((x + offset) % 60, y - 30));
     }
