@@ -82,11 +82,13 @@ prepareApproach(Game game) {
 }
 
 widgets(Game game, GameView drawing, GameControls controls, Label status): List<Component> {
-    var items = listOf<Component>(controls.root, status)
+    var items = listOf<Component>(status)
     for (var button in phaseButtons(game, drawing, controls, status)) { items.add(button) }
     for (var button in contactButtons(game, drawing, controls, status)) { items.add(button) }
     for (var button in shotButtons(game, drawing, controls, status)) { items.add(button) }
-    return items
+    var tools = Column(items)
+    tools.setStyle(Style("position: relative; padding: 0"))
+    return listOf<Component>(controls.root, tools)
 }
 
 phaseButtons(Game game, GameView drawing, GameControls controls, Label status): List<Button> {

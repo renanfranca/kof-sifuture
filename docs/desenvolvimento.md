@@ -769,6 +769,9 @@ not a new run claimed here.
 
 A **fixture** is a test entry that prepares a deterministic situation using
 the real model, drawing, and controls.
+Buttons that a fixture adds beside the game go in a
+`position: relative` column. Without it, the match drag backdrop, which covers
+the page down to the footer, receives their clicks.
 
 Install the pinned npm dependencies, Playwright among them, and the Chromium that ships
 with that Playwright version:

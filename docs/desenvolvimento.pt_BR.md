@@ -751,6 +751,9 @@ sequência. O experimento é uma orientação, sem nova execução atribuída aq
 
 Uma **fixture** é uma entrada de teste que prepara uma situação determinística
 usando modelo, desenho e controles reais.
+Os botões que uma fixture acrescenta ao lado do jogo ficam em uma coluna com
+`position: relative`. Sem isso, o fundo de arrasto da partida, que cobre a
+página até o rodapé, recebe os cliques deles.
 
 Instale as dependências npm fixadas, entre elas o Playwright, e o Chromium que
 vem com essa versão do Playwright:
