@@ -168,12 +168,16 @@ jq -e '
     .jobs.test.strategy == {"fail-fast":false,matrix:{target:["jvm","js"]}} and
     .jobs.test.needs == "resolve-kof" and
     .jobs["build-pages"].needs == ["resolve-kof","test"] and
-    .jobs["deploy-pages"].needs == "build-pages" and
+    .jobs["deploy-ranking"].needs == ["test","ranking-worker","build-pages"] and
+    .jobs["deploy-pages"].needs == ["build-pages","deploy-ranking"] and
+    .jobs["deploy-ranking"].concurrency == {group:"kof-sifuture-ranking", "cancel-in-progress":false,queue:"max"} and
+    .jobs["deploy-ranking"].environment.name == "cloudflare-ranking" and
+    (.jobs["deploy-ranking"] | has("permissions") | not) and
     .jobs["deploy-pages"].concurrency == {group:"kof-sifuture-pages", "cancel-in-progress":false,queue:"max"} and
     .jobs["deploy-pages"].permissions == {contents:"read",pages:"write","id-token":"write"} and
     ([.jobs[] | .steps[] | select(has("uses")) | .uses | test("^actions/[a-z-]+@[0-9a-f]{40}$")] | all) and
     ([.jobs[] | .steps[] | select(.uses // "" | startswith("actions/checkout@")) | .with.ref == "${{ github.sha }}"] | all) and
-    ([.jobs | to_entries[] | select(.key != "deploy-pages") | .value | has("environment") or has("permissions")] | any | not) and
+    ([.jobs | to_entries[] | select(.key != "deploy-pages" and .key != "deploy-ranking") | .value | has("environment") or has("permissions")] | any | not) and
     ([.jobs[] | .steps[] | .run // "" | test("--suite|playwright|Playwright|test/journeys|test/tooling")] | any | not)
 ' "$work/workflow.json" >/dev/null
 printf 'PASS documentation PR triggers, independent checks, gating, pins and permissions\n'
@@ -196,11 +200,33 @@ printf 'PASS Pages build runs on a pinned Node.js 24\n'
 
 jq -e '
     .jobs["build-pages"].steps[] |
-    select(.id == "build") | .run as $run |
-    ($run | contains("node scripts/kof-project.ts build")) and
-    ($run | contains("--ranking") | not)
+    select(.id == "build") |
+    (.run | contains("node scripts/kof-project.ts build") and contains("--ranking --ranking-address \"$RANKING_ADDRESS\"")) and
+    (.env.RANKING_ADDRESS | test("^https://kof-sifuture-ranking\\.[a-z0-9-]+\\.workers\\.dev/ranking$"))
 ' "$work/workflow.json" >/dev/null
-printf 'PASS Pages build keeps the ranking off\n'
+printf 'PASS Pages build turns the ranking on with the online address\n'
+
+jq -e '
+    .jobs["deploy-ranking"] as $deploy |
+    $deploy.steps as $steps |
+    ([$steps[] | .id == "freshness"] | index(true)) as $freshness |
+    $deploy.if == .jobs["build-pages"].if and
+    $freshness == ($steps | length) - 3 and
+    ($steps[$freshness].run | contains("check-main")) and
+    ($steps[$freshness + 1].run == "npx --no-install wrangler d1 migrations apply DB --remote --env production") and
+    ($steps[$freshness + 2].run == "npx --no-install wrangler deploy --env production") and
+    ([$steps[$freshness + 1:][] | .if == "${{ steps.freshness.outputs.fresh == '\''true'\'' }}"] | all) and
+    ([$steps[] | has("continue-on-error")] | any | not)
+' "$work/workflow.json" >/dev/null
+printf 'PASS the Worker is published only from current main, storage changes first\n'
+
+jq -e '
+    [paths(strings) as $path | select(getpath($path) | contains("secrets.")) | $path[:4]] | unique == [
+        ["jobs","deploy-ranking","steps",4],
+        ["jobs","deploy-ranking","steps",5]
+    ]
+' "$work/workflow.json" >/dev/null
+printf 'PASS the Cloudflare key reaches only the two publishing steps\n'
 
 cp "$FIXTURE_ROOT/releases-2.json" "$work/releases-before-body.json"
 jq 'map(. + {body:("x" * 150000)})' "$work/releases-before-body.json" > "$FIXTURE_ROOT/releases-2.json"
@@ -362,7 +388,8 @@ unset FAIL_TARGET
 printf 'PASS actual workflow test command discovers nested suites and preserves each target failure\n'
 
 build_command=$(yq -r '.jobs["build-pages"].steps[] | select(.id == "build") | .run' "$workflow")
-export SIFUTURE_SHA="$sha" PAGES_NAME=fixture-pages GITHUB_STEP_SUMMARY="$work/summary"
+RANKING_ADDRESS=$(yq -r '.jobs["build-pages"].steps[] | select(.id == "build") | .env.RANKING_ADDRESS' "$workflow")
+export RANKING_ADDRESS SIFUTURE_SHA="$sha" PAGES_NAME=fixture-pages GITHUB_STEP_SUMMARY="$work/summary"
 for problem in failure missing; do
     export FAIL_BUILD=false MISSING_BUILD=false
     [[ "$problem" != failure ]] || export FAIL_BUILD=true

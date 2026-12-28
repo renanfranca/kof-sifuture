@@ -86,6 +86,48 @@ test('ranking build rejects a missing or repeated setting without invoking Kof',
   }
 });
 
+const localSetting = 'package sifuture\nclass RankingSetting {\n    static final Bool ON = false\n    static final String ADDRESS = "http://127.0.0.1:8787/ranking"\n}\n';
+
+test('ranking build uses the local address unless another one is given, and only in the prepared source', (t) => {
+  const space = aSpace(t);
+  const root = aKofProject(space, { ...twoFileSources, 'src/main/kof/sifuture/RankingSetting.kf': localSetting });
+  const localKof = aFakeKof(space, { artifacts: 'new' }, 'local-kof');
+  const onlineKof = aFakeKof(space, { artifacts: 'new' }, 'online-kof');
+
+  const local = runKofProject(root, ['build', '--output', path.join(space, 'web-local'), '--ranking', '--kof', localKof]);
+  const online = runKofProject(root, ['build', '--output', path.join(space, 'web-online'), '--ranking', '--ranking-address', 'https://ranking.example/ranking', '--kof', onlineKof]);
+
+  assert.deepEqual([local.code, online.code], [0, 0], local.err + online.err);
+  assert.equal(readFileSync(path.join(recordOf(space, 'local-kof'), 'tree/sifuture/RankingSetting.kf'), 'utf8'), localSetting.replace('ON = false', 'ON = true'));
+  assert.equal(
+    readFileSync(path.join(recordOf(space, 'online-kof'), 'tree/sifuture/RankingSetting.kf'), 'utf8'),
+    'package sifuture\nclass RankingSetting {\n    static final Bool ON = true\n    static final String ADDRESS = "https://ranking.example/ranking"\n}\n',
+  );
+  assert.equal(readFileSync(path.join(root, 'src/main/kof/sifuture/RankingSetting.kf'), 'utf8'), localSetting);
+});
+
+test('build refuses a ranking address the game could not use, before invoking Kof', (t) => {
+  const space = aSpace(t);
+  const root = aKofProject(space, { ...twoFileSources, 'src/main/kof/sifuture/RankingSetting.kf': localSetting });
+  const kof = aFakeKof(space, { artifacts: 'new' });
+  const refused = [
+    ['--ranking', '--ranking-address', ''],
+    ['--ranking', '--ranking-address', 'ranking.example/ranking'],
+    ['--ranking', '--ranking-address', 'https://ranking.example/'],
+    ['--ranking', '--ranking-address', 'https://ranking.example/ranking"'],
+    ['--ranking', '--ranking-address', 'https://${host}/ranking'],
+    ['--ranking-address', 'https://ranking.example/ranking'],
+  ];
+
+  for (const options of refused) {
+    const run = runKofProject(root, ['build', '--output', path.join(space, 'web'), ...options, '--kof', kof]);
+
+    assert.equal(run.code, 2, options.join(' '));
+    assert.match(run.err, /error: argument --ranking-address: /, options.join(' '));
+  }
+  assert.equal(existsSync(recordOf(space)), false);
+});
+
 test('check does not accept the build-only ranking option', (t) => {
   const space = aSpace(t);
   const root = aKofProject(space);

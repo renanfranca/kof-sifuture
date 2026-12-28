@@ -80,10 +80,29 @@ function copySources(main: string, files: string[], source: string): void {
 }
 
 const MODEL = 'sifuture/game';
+const LOCAL_RANKING_ADDRESS = 'http://127.0.0.1:8787/ranking';
 
-type Preparation = { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean; ranking?: boolean };
+type RankingOptions = { ranking?: boolean; rankingAddress?: string };
 
-function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, ranking = false }: Preparation, use: (source: string) => T): T {
+function replacedOnce(contents: string, from: string, to: string): string {
+  if (contents.split(from).length !== 2) throw new PreparationError(`expected exactly one '${from}' in RankingSetting.kf`);
+  return contents.replace(from, to);
+}
+
+function turnRankingOn(setting: string, address: string | undefined): void {
+  let contents: string;
+  try {
+    contents = readFileSync(setting, 'utf8');
+  } catch (error) {
+    throw new PreparationError(`cannot read RankingSetting.kf: ${(error as Error).message}`);
+  }
+  const enabled = replacedOnce(contents, 'static final Bool ON = false', 'static final Bool ON = true');
+  writeFileSync(setting, address === undefined ? enabled : replacedOnce(enabled, LOCAL_RANKING_ADDRESS, address));
+}
+
+type Preparation = RankingOptions & { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean };
+
+function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, ranking = false, rankingAddress }: Preparation, use: (source: string) => T): T {
   return withTemporaryDirectory('sifuture-kof-', (temporary) => {
     const source = path.join(temporary, 'source');
     mkdirSync(source);
@@ -92,18 +111,7 @@ function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, ranki
     const copied = modelOnly ? path.join(main, MODEL) : main;
     const files = existingKofSources(copied);
     copySources(copied, files, modelOnly ? path.join(source, MODEL) : source);
-    if (ranking) {
-      const setting = path.join(source, 'sifuture/RankingSetting.kf');
-      let contents: string;
-      try {
-        contents = readFileSync(setting, 'utf8');
-      } catch (error) {
-        throw new PreparationError(`cannot read RankingSetting.kf: ${(error as Error).message}`);
-      }
-      const disabled = 'static final Bool ON = false';
-      if (contents.split(disabled).length !== 2) throw new PreparationError('expected exactly one disabled ranking setting in RankingSetting.kf');
-      writeFileSync(setting, contents.replace(disabled, 'static final Bool ON = true'));
-    }
+    if (ranking) turnRankingOn(path.join(source, 'sifuture/RankingSetting.kf'), rankingAddress);
     if (fixture === undefined) writeFileSync(path.join(source, 'Main.kf'), entry(main, files));
     else copyFileSync(fixture, path.join(source, 'Main.kf'));
     return use(source);
@@ -202,10 +210,10 @@ function copyAssets(assets: string[], destination: string): void {
   for (const asset of assets) copyFileSync(asset, path.join(destination, path.basename(asset)));
 }
 
-type BuildOptions = { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[]; ranking?: boolean };
+type BuildOptions = RankingOptions & { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[] };
 
-export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ranking }: BuildOptions): number {
-  return withPreparedSources({ root, entry: sifutureEntry, fixture, modelOnly, ranking }, (source) =>
+export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ranking, rankingAddress }: BuildOptions): number {
+  return withPreparedSources({ root, entry: sifutureEntry, fixture, modelOnly, ranking, rankingAddress }, (source) =>
     withTemporaryDirectory('sifuture-output-', (temporary) => {
       const web = path.join(temporary, 'web');
       const result = spawnSync(kofExecutable(kof), ['build', source, '--target', 'js', '--output', web], { stdio: 'inherit' });
@@ -220,13 +228,15 @@ export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ra
 }
 
 const USAGE = `usage: kof-project.ts [-h] [--kof KOF] {build,check} ...
-       kof-project.ts [--kof KOF] build --output OUTPUT [--ranking] [--kof KOF]
+       kof-project.ts [--kof KOF] build --output OUTPUT [--ranking [--ranking-address URL]] [--kof KOF]
        kof-project.ts [--kof KOF] check [--target {jvm,js}] [--json] [--fixture FIXTURE] [--kof KOF]
 `;
 
 class UsageError extends Error {}
 
-const SUBCOMMAND_OPTIONS: Record<string, string[]> = { build: ['kof', 'output', 'ranking'], check: ['kof', 'target', 'json', 'fixture'] };
+const RANKING_ADDRESS = /^https:\/\/[a-z0-9.-]+\/ranking$/;
+
+const SUBCOMMAND_OPTIONS: Record<string, string[]> = { build: ['kof', 'output', 'ranking', 'ranking-address'], check: ['kof', 'target', 'json', 'fixture'] };
 
 function parsedCommandLine(argv: string[]) {
   let parsed;
@@ -243,6 +253,7 @@ function parsedCommandLine(argv: string[]) {
         json: { type: 'boolean' },
         fixture: { type: 'string' },
         ranking: { type: 'boolean' },
+        'ranking-address': { type: 'string' },
       },
     });
   } catch (error) {
@@ -262,6 +273,11 @@ function parsedCommandLine(argv: string[]) {
     if (!permitted.includes(token.name)) throw new UsageError(`unrecognized arguments: ${token.rawName}`);
   }
   if (subcommand === 'build' && values.output === undefined) throw new UsageError('the following arguments are required: --output');
+  const address = values['ranking-address'];
+  if (address !== undefined && !values.ranking) throw new UsageError('argument --ranking-address: requires --ranking');
+  if (address !== undefined && !RANKING_ADDRESS.test(address)) {
+    throw new UsageError(`argument --ranking-address: invalid address: '${address}' (expected https://HOST/ranking)`);
+  }
   if (values.target !== undefined && values.target !== 'jvm' && values.target !== 'js') {
     throw new UsageError(`argument --target: invalid choice: '${values.target}' (choose from jvm, js)`);
   }
@@ -282,7 +298,7 @@ function main(argv: string[]): number {
     return 0;
   }
   const { subcommand, values } = commandLine;
-  if (subcommand === 'build') return build({ output: values.output ?? '', kof: values.kof, ranking: values.ranking });
+  if (subcommand === 'build') return build({ output: values.output ?? '', kof: values.kof, ranking: values.ranking, rankingAddress: values['ranking-address'] });
   return check({ target: values.target, json: values.json, kof: values.kof, fixture: values.fixture });
 }
 

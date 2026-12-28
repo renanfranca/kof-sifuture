@@ -121,8 +121,9 @@ teaches:
 
 The server of the online ranking is a Cloudflare Worker in
 [ranking-worker](../ranking-worker/package.json), written in TypeScript, with its
-own dependencies and a D1 database, Cloudflare's SQLite. It runs only on your
-machine for now. The local game can send a completed match score and display
+own dependencies and a D1 database, Cloudflare's SQLite. The
+published game and the local one each use their own Worker and database. The game
+can send a completed match score and display
 the updated top ten on the result screen or on the Ranking screen from the main
 menu. Install the Worker dependencies once
 per checkout. To run both game and Worker together:
@@ -134,9 +135,10 @@ npm run ranking:local
 
 This builds and serves the game at `http://127.0.0.1:8766/`, starts the Worker
 with its migrations at `http://127.0.0.1:8787/`, and prints both addresses.
-Press `Ctrl+C` to stop both. Only `ranking:local` turns the ranking on; the
-GitHub Pages build always leaves it off. The setting is a source constant, and
-the build option is intended for the local command:
+Press `Ctrl+C` to stop both. The ranking is off in the source, in
+`RankingSetting.kf`; the build options turn it on. `--ranking` alone uses the
+local address, and the [GitHub Pages build](ci-e-publicacao.md#ranking-publication)
+adds `--ranking-address` with the online one:
 
 ```bash
 node scripts/kof-project.ts build --output .agent/tmp/ranking-web --ranking
@@ -160,8 +162,7 @@ size of the column Énóis stores the username in, without counting the `@`; a
 line longer than the screen ends in "…". Spaces around the entry are removed,
 and capital letters after the `@` become small. The server stores the username,
 never an address, so an entry cannot link to another site. **Nobody checks that
-the profile exists or belongs to the player**: decide that before the ranking
-goes online.
+the profile exists or belongs to the player.**
 
 An invalid
 entry, such as a score of 0, answers 400 and is not stored. The rules, with their
@@ -169,7 +170,27 @@ expected outcomes, are in
 [validation-cases.json](../ranking-worker/validation-cases.json), which the Kof
 tests also read to check the game's entry rule.
 
-The data lives in `.agent/tmp/ranking-d1/`, outside Git, and survives a restart.
+A connection may send ten entries in any 60 seconds, invalid ones included; the
+next one answers 429 and is not stored. Reading has no limit. Each internet
+address has its own counter in memory
+([send-counter.ts](../ranking-worker/src/send-counter.ts)), and the address is
+never written to the database. People who share an address share the limit, and
+someone who changes address escapes it. Cloudflare's ready made `ratelimits`
+binding was tried first: online, it let 101 of 117 entries through in one minute.
+
+To see or remove entries:
+
+```bash
+npm run ranking:entries -- list
+npm run ranking:entries -- remove 12
+npm run ranking:entries -- list --online
+```
+
+Each line shows the id, the score and the name. The command changes the local
+database; only `--online` reaches the published one, and it needs
+`npx wrangler login` in `ranking-worker/`. A removal cannot be undone.
+
+The local data lives in `.agent/tmp/ranking-d1/`, outside Git, and survives a restart.
 To start over, stop the Worker and delete that directory. The tests use their own
 storage and never touch it.
 

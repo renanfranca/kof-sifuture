@@ -389,6 +389,7 @@ async function run(): Promise<void> {
       for (const failure of [
         async (route: Route) => json(route, 500, '{"error":"failed"}'),
         async (route: Route) => json(route, 400, '{"error":"invalid entry"}'),
+        async (route: Route) => json(route, 429, '{"error":"too many entries"}'),
         async (route: Route) => route.abort(),
       ]) {
         const retry = await opened(url);

@@ -1,5 +1,8 @@
 import { acceptedEntry, type Entry } from './entry.ts';
 import { tenBest, tenBestAfterStoring } from './ranking.ts';
+import { SendCounter } from './send-counter.ts';
+
+export { SendCounter };
 
 const METHODS = 'GET, POST, OPTIONS';
 
@@ -15,19 +18,26 @@ async function answerWith(ranking: Promise<Entry[]>): Promise<Response> {
   }
 }
 
-async function answerToPost(request: Request, db: D1Database): Promise<Response> {
+function maySend(request: Request, counters: DurableObjectNamespace<SendCounter>): Promise<boolean> {
+  const connection = String(request.headers.get('CF-Connecting-IP'));
+  return counters.getByName(connection).accept();
+}
+
+async function answerToPost(request: Request, { DB: db, SEND_COUNTER }: Cloudflare.Env): Promise<Response> {
+  if (!(await maySend(request, SEND_COUNTER))) return failure(429, 'too many entries');
+
   const entry = acceptedEntry(await request.text());
   return entry ? answerWith(tenBestAfterStoring(db, entry)) : failure(400, 'invalid entry');
 }
 
-async function answer(request: Request, db: D1Database): Promise<Response> {
+async function answer(request: Request, env: Cloudflare.Env): Promise<Response> {
   if (new URL(request.url).pathname !== '/ranking') return failure(404, 'not found');
 
   switch (request.method) {
     case 'GET':
-      return answerWith(tenBest(db));
+      return answerWith(tenBest(env.DB));
     case 'POST':
-      return answerToPost(request, db);
+      return answerToPost(request, env);
     case 'OPTIONS':
       return new Response(null, { status: 204 });
     default:
@@ -47,6 +57,6 @@ function readableByGame(gameOrigin: string, request: Request, response: Response
 
 export default {
   async fetch(request, env): Promise<Response> {
-    return readableByGame(env.GAME_ORIGIN, request, await answer(request, env.DB));
+    return readableByGame(env.GAME_ORIGIN, request, await answer(request, env));
   },
 } satisfies ExportedHandler<Cloudflare.Env>;
