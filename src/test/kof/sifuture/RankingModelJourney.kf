@@ -59,6 +59,13 @@ test "a username alone or with a name is sent normalized with the completed scor
 
     assert(model.sending && model.username == "renan-franca")
     assert(model.submitted.name == "" && model.submitted.username == "renan-franca" && model.submitted.score == 3300)
+
+    var both = RankingModel()
+    both.updateScreen(Screen.Result, true, 3300)
+
+    both.submit(" Renan ", "renan-franca")
+
+    assert(both.submitted.name == "Renan" && both.submitted.username == "renan-franca" && both.submitted.score == 3300)
 }
 
 test "an entry with a username links to its profile and shows the name or the username" {
