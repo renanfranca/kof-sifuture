@@ -210,10 +210,29 @@ test claims that.
 ## Progress
 
 - [x] Prototype approved and performance cause measured
-- [ ] Stage 1 delivered and accepted on the phone
+- [x] Stage 1 built; `npm run check:task` passed at 7b7832b
+- [ ] Stage 1 measured and accepted on the phone
 - [ ] Stage 2 delivered and accepted on the phone
 - [ ] Stage 3 delivered and accepted on the phone
 - [ ] Final validation, plan removed, pull request ready
+
+### Changes made during stage 1
+
+- The static world art (ships, creatures, weapons, space) moved from stage 2 to
+  stage 1. The moving background, the special and the top bar stay in stage 2.
+- The credits move by CSS, because Kof `Style` accepts only a literal string.
+  They still last 477 steps.
+- "Confirmar" and "Especial" already leave the screen in the opening, credits,
+  menu, hangar and pause.
+- `score`, `score1` and the `result*` images stay from 2006 until stages 2 and 3.
+- Existing assertions changed beyond the planned list: canvas text checks became
+  page text checks, `menuPixels` and the equality of the boss files with 2006
+  were removed, the tap beside the menu in `retainedOptions` moved, and `sprite`
+  got a tolerance for outlines and covered areas.
+- The keyboard journeys reach the match from `game-keyboard`, since
+  `game-action` is no longer shown before it.
+- The phone is measured by a script injected in a local copy of the build: the
+  menu draws about 70 images per picture, above the 60 the plan asks for.
 
 ## Validation
 
