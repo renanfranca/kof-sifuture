@@ -7,12 +7,12 @@ import sifuture.game.*
 
 hudScene(List<Sprite> hud, Game game) {
     for (var i = 0; i < 10; i++) { hud.add(Sprite(Art.STAGE_TRACK, 0, 8 + i * 18, 0)) }
-    hud.add(Sprite(Art.LIFE_SHIP, stageMarkerFrame(game.ship.lives), game.stagePosition(), 9))
+    hud.add(lifeShip(stageMarkerFrame(game.ship.lives), game.hangar.selection, game.stagePosition(), 9))
     hud.add(Sprite(Art.STAGE_START, 0, 0, 0))
     var scoreX = Rules.WORLD_WIDTH - numberWidth(game.score)
     numberSprites(hud, game.score, scoreX, 0)
     hud.add(Sprite(Art.SCORE_LABEL, 0, scoreX - 24, 7))
-    hud.add(Sprite(Art.LIFE_SHIP, 1, 146, 21))
+    hud.add(lifeShip(1, game.hangar.selection, 146, 21))
     hud.add(Sprite(Art.TIMES, 0, 140, 21))
     numberSprites(hud, game.ship.lives, 142 - numberWidth(game.ship.lives), 21)
     if (game.weapons.charges > 0) { hud.add(Sprite(Art.SPECIAL_ICON, 0, 50, 21)) }
@@ -34,8 +34,10 @@ resultScene(List<Sprite> hud, Game game) {
 }
 
 pauseScene(Scene scene, Game game) {
-    scene.top.add(Sprite(Art.LIFE_SHIP, 1, 18, MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
+    scene.top.add(lifeShip(1, game.hangar.selection, 18, MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
 }
+
+Sprite lifeShip(Int frame, Int fighter, Int x, Int y) { return Sprite(Art.LIFE_SHIP, fighter * 3 + frame, x, y) }
 
 Int numberWidth(Int value) {
     return value.toString().length * 16

@@ -1,0 +1,13 @@
+package sifuture
+
+import sifuture.EntranceSlices
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+
+openingScene(List<Sprite> hud, Int steps) {
+    EntranceSlices(Art.KOF_ROW, 14).place(hud, 56, 62, steps)
+    if (steps > 16) { hud.add(Sprite(Art.KOF_LINE, math.min(steps - 17, 7), 48, 126)) }
+    var shine = (steps - 22) / 2
+    if (steps >= 22 && shine < 10) { hud.add(Sprite(Art.KOF_SHINE, shine, 56, 62)) }
+}

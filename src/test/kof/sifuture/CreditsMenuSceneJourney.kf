@@ -1,92 +1,182 @@
 package sifuture
+
+import sifuture.Motion
 import sifuture.Scene
+import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.Sheet
-import sifuture.SceneLookup
-import sifuture.game.Background
-import sifuture.game.Blaster
-import sifuture.game.Boss
-import sifuture.game.BossShot
-import sifuture.game.BossSpecial
-import sifuture.game.BossWeapons
-import sifuture.game.Credits
-import sifuture.game.Game
-import sifuture.game.Item
-import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
-import sifuture.game.Meteor
-import sifuture.game.Rules
-import sifuture.game.Ship
-import sifuture.game.Shot
-import sifuture.game.SpecialBeam
-import sifuture.game.State
-import sifuture.game.Subchief
-import sifuture.game.SubchiefShot
-import sifuture.game.Weapons
+import sifuture.game.*
 
-test "the credits scene writes both blocks line by line on the credits canvas" {
+String withoutSky(Scene scene) { return assetsOf(scene.hud) + assetsOf(scene.top) }
+
+List<Sprite> openingAt(Int steps) {
     var g = Game()
-    g.credits.x = 7
-    g.credits.firstY = 40
-    g.credits.secondY = 136
-
-    var scene = sceneOf(g)
-
-    assert(scene.credits)
-    assert(captionsOf(scene) == "Copyright (c) 2006-2007@7,56 Renan Meneses@7,80 de Andrade Franca@7,104 contact:@7,152 renan.andradefranca@gmail.com@7,176 Inc. All rights reserved.@7,200 ")
-    assert(scene.world.size == 0 && scene.hud.size == 0 && scene.top.size == 0)
+    g.opening.steps = steps
+    return sceneOf(g).hud
 }
 
-test "the credits scene is empty once the credits have left" {
-    var g = Game()
-    g.credits.exitComplete = true
-
-    var scene = sceneOf(g)
-
-    assert(scene.credits)
-    assert(scene.captions.size == 0)
+List<Sprite> menuAt(Int steps) {
+    var g = givenMenu()
+    g.menuEntrance.steps = steps
+    return sceneOf(g).hud
 }
 
-test "the menu scene shows the title, both options and the entering selector ship" {
+Scene takeOffAt(Int steps) {
+    var g = givenHangar()
+    g.navigate(Direction.Down)
+    g.confirm(1)
+    g.hangar.steps = 40
+    g.hangar.takeOffSteps = steps
+    return sceneOf(g)
+}
+
+String onlyAt(List<Sprite> sprites, String asset) { return assetsOf(spritesOf(sprites, asset)) }
+
+test "the credits leave only the moving stars on the picture" {
     var g = Game()
     g.confirm()
+
+    var scene = sceneOf(g)
+
+    assert(withoutSky(scene) == "" && scene.world.size == 46 && !scene.headed)
+}
+
+test "the opening symbol slides in by slices and settles before its underline" {
+    var first = openingAt(0)
+    var arriving = openingAt(7)
+    var settled = openingAt(16)
+
+    assert(first.size == 14 && settled.size == 14)
+    assert(onlyAt(first, "assets/kof-row-0.png") == "assets/kof-row-0.png@-40,62 ")
+    assert(onlyAt(first, "assets/kof-row-1.png") == "assets/kof-row-1.png@152,66 ")
+    assert(onlyAt(arriving, "assets/kof-row-0.png") == "assets/kof-row-0.png@55,62 ")
+    assert(onlyAt(arriving, "assets/kof-row-13.png") == "assets/kof-row-13.png@129,114 ")
+    assert(onlyAt(settled, "assets/kof-row-13.png") == "assets/kof-row-13.png@56,114 ")
+}
+
+test "the opening underline grows and the light crosses the symbol once" {
+    var growing = openingAt(17)
+    var lit = openingAt(22)
+    var lastLight = openingAt(41)
+    var after = openingAt(42)
+
+    assert(growing.size == 15 && onlyAt(growing, "assets/kof-line-0.png") == "assets/kof-line-0.png@48,126 ")
+    assert(lit.size == 16 && onlyAt(lit, "assets/kof-shine-0.png") == "assets/kof-shine-0.png@56,62 ")
+    assert(onlyAt(lastLight, "assets/kof-shine-9.png") == "assets/kof-shine-9.png@56,62 ")
+    assert(after.size == 15 && onlyAt(after, "assets/kof-line-7.png") == "assets/kof-line-7.png@48,126 ")
+}
+
+test "stars drift at three speeds and come back on the other side" {
+    var g = givenMenu()
+    var start = sceneOf(g).world
+    g.skySteps = 10
+    var later = sceneOf(g).world
+
+    assert(start[0].x == -2 && start[1].x == 65 && start[2].x == 132 && start[2].y == 94)
+    assert(later[0].x == 173 && later[1].x == 55 && later[2].x == 117)
+    assert(assetOf(start[0]) == "assets/star-0.png" && assetOf(start[4]) == "assets/star-1.png")
+}
+
+test "a star leaving on one side is not dragged across the picture" {
+    var g = givenMenu()
+    var before = sceneOf(g)
+    g.skySteps = 1
+
+    var halfway = halfwayScene(before, sceneOf(g))
+
+    assert(halfway.world[0].x == -2.25 && halfway.world[1].x == 64.5)
+}
+
+test "the logo enters by slices while a fighter pulls its line" {
+    var before = menuAt(18)
+    var pulling = menuAt(19)
+    var ending = menuAt(43)
+    var almost = menuAt(42)
+    var whole = menuAt(44)
+
+    assert(before.size == 20 && spritesOf(before, "assets/logo-row-18.png").size == 1)
+    assert(spritesOf(pulling, "assets/swoosh-1.png").size == 1 && spritesOf(pulling, "assets/swoosh-3.png").size == 0)
+    assert(onlyAt(pulling, "assets/Middle2.png") == "assets/Middle2.png@9,62 ")
+    assert(onlyAt(ending, "assets/Middle2.png") == "assets/Middle2.png@151,79 ")
+    assert(onlyAt(ending, "assets/swoosh-19.png") == "assets/swoosh-19.png@157,23 ")
+    assert(spritesOf(almost, "assets/swoosh-19.png").size == 1 && spritesOf(almost, "assets/swoosh-20.png").size == 0)
+    assert(spritesOf(whole, "assets/Middle2.png").size == 0 && onlyAt(whole, "assets/swoosh.png") == "assets/swoosh.png@5,23 ")
+}
+
+test "the logo glow grows to three quarters behind the letters" {
+    var dark = menuAt(0)
+    var growing = menuAt(4)
+    var full = menuAt(40)
+
+    assert(dark[0].alpha == 0.0 && math.roundTo(growing[0].alpha, 2) == 0.3 && math.roundTo(full[0].alpha, 2) == 0.75)
+    assert(onlyAt(dark, "assets/logo-glow.png") == "assets/logo-glow.png@-15,4 ")
+}
+
+test "light crosses the letters and then the line again and again" {
+    var before = menuAt(60)
+    var first = menuAt(61)
+    var last = menuAt(94)
+    var after = menuAt(95)
+    var again = menuAt(191)
+
+    assert(spritesOf(before, "assets/logo-shine-0.png").size == 0 && spritesOf(first, "assets/logo-shine-0.png").size == 1)
+    assert(spritesOf(last, "assets/logo-shine-16.png").size == 1 && after.size == last.size - 1)
+    assert(spritesOf(again, "assets/logo-shine-0.png").size == 1)
+    assert(onlyAt(first, "assets/swoosh-lit-4.png") == "assets/swoosh-lit-4.png@37,23 ")
+}
+
+test "the light on the line rests between two crossings" {
+    var last = menuAt(127)
+    var resting = menuAt(128)
+    var again = menuAt(162)
+
+    assert(spritesOf(last, "assets/swoosh-lit-20.png").size == 1)
+    assert(resting.size == last.size - 1)
+    assert(spritesOf(again, "assets/swoosh-lit-0.png").size == 1)
+}
+
+test "the entering selector ship flies in front of its flame" {
+    var g = givenMenu()
     g.menuEntrance.x = 33
+    g.menuEntrance.steps = 6
 
     var scene = sceneOf(g)
 
-    assert(!scene.credits)
-    assert(scene.world.size == 0)
-    assert(assetsOf(scene.hud) == "assets/sifuture.png@11,30 ")
-    assert(assetsOf(scene.top) == "assets/3lives.png@33,120 ")
+    assert(scene.world.size == 46 && !scene.headed)
+    assert(assetsOf(scene.top) == "assets/selector-flame-2.png@18,126 assets/3lives.png@33,120 ")
 }
 
-test "the ready menu selector is the smaller ship beside the selected option" {
-    var g = Game()
-    g.confirm()
+test "the ready menu selector stays beside the selected option" {
+    var g = givenMenu()
     g.menuEntrance.finish()
     g.menuSelection = 1
 
+    assert(assetsOf(sceneOf(g).top) == "assets/selector-flame-0.png@3,148 assets/2lives.png@18,142 ")
+}
+
+test "the menu flies the fighter chosen in the hangar" {
+    var g = givenMenu()
+    g.hangar.selection = 1
+    g.menuEntrance.steps = 30
+
     var scene = sceneOf(g)
 
-    assert(assetsOf(scene.top) == "assets/2lives.png@18,142 ")
+    assert(onlyAt(scene.top, "assets/stealth-icon-3.png") == "assets/stealth-icon-3.png@-30,120 ")
+    assert(spritesOf(scene.hud, "assets/stealth-thrust.png").size == 1)
 }
 
 test "the enabled ranking option appears below controls and accepts the selector" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
     g.rankingOffered = true
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
     g.menuEntrance.finish()
 
-    var scene = sceneOf(g)
-
-    assert(assetsOf(scene.top) == "assets/2lives.png@18,164 ")
+    assert(onlyAt(sceneOf(g).top, "assets/2lives.png") == "assets/2lives.png@18,164 ")
 }
 
-test "the ranking screen keeps only the title art on the game canvas" {
-    var g = Game()
-    g.confirm()
+test "the ranking screen keeps only the resting logo on the game canvas" {
+    var g = givenMenu()
     g.rankingOffered = true
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
@@ -94,18 +184,81 @@ test "the ranking screen keeps only the title art on the game canvas" {
 
     var scene = sceneOf(g)
 
-    assert(!scene.credits && assetsOf(scene.hud) == "assets/sifuture.png@11,30 ")
-    assert(scene.world.size == 0 && scene.captions.size == 0 && scene.top.size == 0)
+    assert(withoutSky(scene) == "assets/logo-glow.png@-15,4 assets/swoosh.png@5,24 assets/logo.png@5,24 ")
+    assert(scene.world.size == 0)
 }
 
 test "the controls screen draws nothing on the game canvas" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
     g.navigate(Direction.Down)
     g.confirm()
 
     var scene = sceneOf(g)
 
-    assert(!scene.credits)
-    assert(scene.world.size == 0 && scene.hud.size == 0 && scene.captions.size == 0 && scene.top.size == 0)
+    assert(withoutSky(scene) == "" && scene.world.size == 0)
+}
+
+test "the hangar turns the selected fighter and dims the other one" {
+    var g = givenHangar()
+    g.hangar.steps = 131
+
+    var cards = sceneOf(g).hud
+
+    assert(assetsOf(cards) == "assets/hangar-lit.png@8,34 assets/hangar-heavy-0.png@32,22 assets/hangar-dark.png@8,126 assets/hangar-stealth-0.png@32,114 ")
+    assert(cards[1].alpha == 1.0 && cards[3].alpha == 0.45)
+    g.hangar.steps = 9
+    assert(spritesOf(sceneOf(g).hud, "assets/hangar-heavy-2.png").size == 1)
+}
+
+test "the chosen fighter steps back and then rushes out on a growing flame" {
+    var back = takeOffAt(6)
+    var rushing = takeOffAt(17)
+    var gone = takeOffAt(25)
+
+    assert(onlyAt(back.hud, "assets/hangar-stealth-0.png") == "assets/hangar-stealth-0.png@26,114 ")
+    assert(onlyAt(back.hud, "assets/take-off-2.png") == "assets/take-off-2.png@13,158 ")
+    assert(onlyAt(rushing.hud, "assets/hangar-stealth-0.png") == "assets/hangar-stealth-0.png@122,114 ")
+    assert(onlyAt(rushing.hud, "assets/take-off-6.png") == "assets/take-off-6.png@81,158 ")
+    assert(back.top.size == 0 && rushing.top[0].alpha == 0.1 && gone.top[0].alpha == 0.9)
+    assert(assetsOf(gone.top) == "assets/flash.png@0,0 " && spritesOf(gone.hud, "assets/take-off-8.png").size == 1)
+    assert(assetOf(rushing.world[0]) == "assets/star-3.png")
+}
+
+test "the chosen fighter is back in its place when it starts to rush" {
+    assert(onlyAt(takeOffAt(7).hud, "assets/hangar-stealth-0.png") == "assets/hangar-stealth-0.png@32,114 ")
+}
+
+test "stars rush only during the take off" {
+    var g = givenHangar()
+    var waiting = assetOf(sceneOf(g).world[0])
+    launchFromMenu(g, 1)
+    g.pause()
+    g.abandon()
+
+    assert(waiting == "assets/star-0.png" && assetOf(sceneOf(g).world[0]) == "assets/star-0.png")
+    assert(g.skySteps == 26)
+}
+
+test "the flash starts after sixteen steps of the take off" {
+    var g = givenHangar()
+    g.confirm(1)
+    g.hangar.takeOffSteps = 16
+
+    assert(sceneOf(g).top.size == 0)
+}
+
+test "the match flies the chosen fighter and shows its lives" {
+    var g = givenHangar()
+    g.navigate(Direction.Down)
+    launchFromMenu(g, 1)
+    var level = sceneOf(g)
+    g.ship.phase = ShipPhase.Normal
+    g.ship.rightFrame = true
+    var thrusting = sceneOf(g)
+
+    assert(level.headed && spritesOf(level.world, "assets/Middle.png").size == 0)
+    assert(spritesOf(thrusting.world, "assets/stealth-thrust.png").size == 1)
+    assert(spritesOf(thrusting.hud, "assets/stealth-icon-2.png").size == 1)
+    g.pause()
+    assert(spritesOf(sceneOf(g).top, "assets/stealth-icon-2.png").size == 1)
 }

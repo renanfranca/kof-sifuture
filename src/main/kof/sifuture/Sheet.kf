@@ -29,11 +29,32 @@ class Art {
     static final Int FINAL_SCORE_LABEL = 25
     static final Int TIMES = 26
     static final Int RESULT = 27
+    static final Int STAR = 28
+    static final Int KOF_ROW = 29
+    static final Int KOF_SHINE = 30
+    static final Int KOF_LINE = 31
+    static final Int LOGO_ROW = 32
+    static final Int LOGO_SHINE = 33
+    static final Int LOGO_GLOW = 34
+    static final Int SWOOSH = 35
+    static final Int SWOOSH_COLUMN = 36
+    static final Int SWOOSH_LIT = 37
+    static final Int SELECTOR_FLAME = 38
+    static final Int HANGAR_CARD = 39
+    static final Int HANGAR_FIGHTER = 40
+    static final Int TAKE_OFF_FLAME = 41
+    static final Int FLASH = 42
 }
 
 List<List<String>> sheetPaths() {
+    var paths = matchArt()
+    paths.addAll(screenArt())
+    return paths
+}
+
+List<List<String>> matchArt() {
     return listOf(
-        listOf("assets/sifuture.png"), listOf("assets/Middle.png"), listOf("assets/Middle2.png"),
+        listOf("assets/logo.png"), listOf("assets/Middle.png", "assets/stealth.png"), listOf("assets/Middle2.png", "assets/stealth-thrust.png"),
         listOf("assets/subchief.png"), listOf("assets/laser0.png"),
         listOf("assets/bos.png", "assets/bos1.png", "assets/bos2.png"),
         listOf("assets/shoot0.png", "assets/shoot1.png", "assets/shoot2.png", "assets/shoot3.png"),
@@ -49,8 +70,29 @@ List<List<String>> sheetPaths() {
         listOf("assets/ylwBlaster00.png", "assets/ylwBlaster01.png", "assets/ylwBlaster02.png", "assets/ylwBlaster03.png", "assets/ylwBlaster04.png", "assets/ylwBlaster05.png", "assets/ylwBlaster06.png", "assets/ylwBlaster07.png", "assets/ylwBlaster08.png"),
         listOf("assets/e0.png", "assets/e1.png", "assets/e2.png", "assets/e3.png", "assets/e4.png", "assets/e5.png", "assets/e6.png", "assets/e7.png", "assets/e8.png"),
         listOf("assets/laser03.png"), listOf("assets/StageBeginer.png"), listOf("assets/StageMiddle.png"),
-        listOf("assets/1lives.png", "assets/2lives.png", "assets/3lives.png"),
+        listOf("assets/1lives.png", "assets/2lives.png", "assets/3lives.png", "assets/stealth-icon-1.png", "assets/stealth-icon-2.png", "assets/stealth-icon-3.png"),
         listOf("assets/0.png", "assets/1.png", "assets/2.png", "assets/3.png", "assets/4.png", "assets/5.png", "assets/6.png", "assets/7.png", "assets/8.png", "assets/9.png"),
         listOf("assets/score.png"), listOf("assets/score1.png"), listOf("assets/x.png"),
         listOf("assets/result0.png", "assets/result1.png", "assets/result2.png", "assets/result3.png"))
+}
+
+List<List<String>> screenArt() {
+    return listOf(
+        frames("star-", 6), frames("kof-row-", 14), frames("kof-shine-", 10), frames("kof-line-", 8),
+        frames("logo-row-", 19), frames("logo-shine-", 17), listOf("assets/logo-glow.png"),
+        listOf("assets/swoosh.png"), frames("swoosh-", 21), frames("swoosh-lit-", 21), frames("selector-flame-", 4),
+        listOf("assets/hangar-dark.png", "assets/hangar-lit.png"), hangarFighters(),
+        frames("take-off-", 9), listOf("assets/flash.png"))
+}
+
+List<String> frames(String name, Int count) {
+    var paths = listOf<String>()
+    for (var frame = 0; frame < count; frame++) { paths.add("assets/" + name + frame + ".png") }
+    return paths
+}
+
+List<String> hangarFighters() {
+    var paths = frames("hangar-heavy-", 32)
+    paths.addAll(frames("hangar-stealth-", 32))
+    return paths
 }

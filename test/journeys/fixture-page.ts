@@ -31,6 +31,32 @@ export async function button(page: Page, name: string): Promise<void> {
   await exactButton(page, name).click();
 }
 
+export const TAKE_OFF_STEPS = 26;
+
+export async function skipToMenu(page: Page): Promise<void> {
+  await button(page, 'Pular abertura');
+  await button(page, 'Pular créditos');
+}
+
+export async function startMatch(page: Page, fighter = 'Pesado'): Promise<void> {
+  await button(page, 'Novo Jogo');
+  await button(page, fighter);
+  await advance(page, TAKE_OFF_STEPS);
+}
+
+export async function startMatchByTouch(page: Page): Promise<void> {
+  await exactButton(page, 'Novo Jogo').tap();
+  await exactButton(page, 'Pesado').tap();
+  await advance(page, TAKE_OFF_STEPS);
+}
+
+export async function noMatchButtons(page: Page): Promise<void> {
+  for (const id of ['game-action', 'game-special']) {
+    const box = await page.locator(`#${id}`).boundingBox();
+    assert.ok(box === null || box.x + box.width <= 0, `${id} is on the picture: ${JSON.stringify(box)}`);
+  }
+}
+
 export async function redraws(page: Page, state: (page: Page) => Promise<Status>): Promise<void> {
   const before = await state(page);
   const pixels = (await bitmap(page)).rgbBytes();

@@ -152,7 +152,7 @@ test "pausing and returning from result leave no directional movement" {
     g.step()
     assert(g.screen == Screen.Result && !g.ship.drag.held)
     g.confirm()
-    g.confirm()
+    launchFromMenu(g, 9)
     g.step()
     assert(g.screen == Screen.Play && !g.ship.drag.held && !g.ship.right)
 }

@@ -25,6 +25,8 @@ export function hangarPanel(selected: boolean): Pixels {
   return panel;
 }
 
+export const flash = (): Pixels => Pixels.drawn(176, 220, () => '#ffffff');
+
 const TAKE_OFF_FLAME = ['#ffffff', '#9fe4ff', '#4f8cff'];
 
 export function takeOffFlame(length: number): Pixels {

@@ -206,3 +206,16 @@ export function engineFlame(model: FighterModel, length: number): Pixels {
   }
   return flame;
 }
+
+const SELECTOR_FLAME_WIDTH = 18;
+
+export function selectorFlame(length: number): Pixels {
+  const flame = new Pixels(SELECTOR_FLAME_WIDTH, 6);
+  for (const nozzle of [2, 4]) {
+    for (let behind = 0; behind < length; behind++) {
+      const fade = behind / length;
+      flame.fill(SELECTOR_FLAME_WIDTH - 1 - behind, nozzle - (fade < 0.5 ? 1 : 0), 1, fade < 0.5 ? 2 : 1, FLAME[Math.min(3, Math.floor(fade * 4))]!);
+    }
+  }
+  return flame;
+}

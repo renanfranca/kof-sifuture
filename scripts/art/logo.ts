@@ -14,7 +14,7 @@ const LETTER_EDGE = '#080828';
 const NEAR_DEPTH = '#382cbe';
 const FAR_DEPTH = '#1e1478';
 const DOT_OF_THE_I = '#3c78ff';
-export const LOGO_GLOW_REACH = 20;
+const LOGO_GLOW_REACH = 20;
 
 const rows = shapeRows('logo');
 const [WIDTH, HEIGHT] = [rows[0]!.length, rows.length];

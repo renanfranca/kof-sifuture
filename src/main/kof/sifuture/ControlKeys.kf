@@ -15,6 +15,7 @@ class ControlKeys {
     String focusedOption = ""
     String discardOptionClick = ""
     Bool discardEnterClick = false
+    Bool discardSurfaceClick = false
     Bool oneHeld = false
     Bool enterHeld = false
     Bool spaceHeld = false
@@ -56,7 +57,7 @@ class ControlKeys {
     }
 
     keyboardReceiver(String id): Bool {
-        return id == "game-keyboard" || id == "game-action" || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
+        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && navigating(game)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
     }
 
     focusKeyboard() { keyboardFocused = true }
@@ -84,9 +85,18 @@ class ControlKeys {
         return true
     }
 
+    surfacePointerDown() {
+        discardSurfaceClick = false
+        game.rearmKeyboard()
+    }
+
     overlayClicked(): Bool {
-        if (game.screen != Screen.Credits) { return false }
-        return actionClicked()
+        if (discardSurfaceClick || !skippable(game)) {
+            discardSurfaceClick = false
+            return false
+        }
+        game.confirm()
+        return true
     }
 
     focusSpecial() { specialFocused = true }
@@ -129,8 +139,11 @@ class ControlKeys {
     }
 
     private select(MenuChoice choice) {
-        if (choice.screen == Screen.Menu) { game.menuSelection = choice.index }
-        else { game.pauseSelection = choice.index }
+        switch (choice.screen) {
+            case Screen.Menu: game.menuSelection = choice.index
+            case Screen.Hangar: game.hangar.select(choice.index)
+            default: game.pauseSelection = choice.index
+        }
     }
 
     optionShown(MenuChoice choice): Bool {
@@ -139,6 +152,7 @@ class ControlKeys {
 
     optionSelected(MenuChoice choice): Bool {
         if (choice.screen == Screen.Menu) { return game.menuSelection == choice.index }
+        if (choice.screen == Screen.Hangar) { return game.hangar.selection == choice.index }
         return game.pauseSelection == choice.index
     }
 
@@ -148,7 +162,7 @@ class ControlKeys {
 
     specialAvailable(): Bool { return game.canSpecial() }
 
-    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld) }
+    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || navigating(game)) }
 
     specialDisabled(): Bool { return !specialAvailable() && !specialRetained() }
 }

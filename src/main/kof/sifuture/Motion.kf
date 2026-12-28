@@ -10,8 +10,7 @@ class Motion {
 Scene halfwayScene(Scene before, Scene now) {
     if (before.screen != now.screen) { return now }
     var scene = Scene(now.screen)
-    scene.credits = now.credits
-    scene.captions = now.captions
+    scene.headed = now.headed
     scene.hud = now.hud
     scene.world = halfwaySprites(before.world, now.world)
     scene.top = halfwaySprites(before.top, now.top)
@@ -36,7 +35,7 @@ Sprite between(Sprite before, Sprite now) {
     var across = travelAcross(before, now)
     var down = now.y - before.y
     if (jumped(across) || jumped(down)) { return now }
-    return Sprite(now.art, now.frame, before.x + across / 2.0, before.y + down / 2.0)
+    return Sprite(now.art, now.frame, before.x + across / 2.0, before.y + down / 2.0).faded(now.alpha)
 }
 
 Double travelAcross(Sprite before, Sprite now) {

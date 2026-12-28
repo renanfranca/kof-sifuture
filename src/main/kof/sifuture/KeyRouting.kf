@@ -20,6 +20,7 @@ KeyOutcome routeConfirming(ControlKeys keys, Bool space, String target, Bool pre
     var fresh = pressed && !confirmHeld(keys, space)
     if (space) { keys.spaceHeld = pressed } else { keys.enterHeld = pressed }
     markDiscards(keys, pressed || space, target)
+    markSurfaceDiscard(keys, pressed && !space, target)
     if (pressed && keys.optionTarget(target)) { keys.discardOptionClick = target }
     var outcome = KeyOutcome()
     if (fresh) { confirmFresh(keys, space, target, outcome) }
@@ -32,6 +33,10 @@ markDiscards(ControlKeys keys, Bool marks, String target) {
     if (target == "game-details" && marks) { keys.guide.discardClick = true }
 }
 
+markSurfaceDiscard(ControlKeys keys, Bool enterPressed, String target) {
+    if (target == "game-keyboard" && enterPressed) { keys.discardSurfaceClick = true }
+}
+
 Bool confirmHeld(ControlKeys keys, Bool space) {
     if (space) { return keys.spaceHeld }
     return keys.enterHeld
@@ -40,7 +45,7 @@ Bool confirmHeld(ControlKeys keys, Bool space) {
 confirmFresh(ControlKeys keys, Bool space, String target, KeyOutcome outcome) {
     var game = keys.game
     if (target == "game-details" && game.screen == Screen.Controls) { keys.guide.toggle(); return }
-    if (target == "game-special") { game.trySpecial(); outcome.refresh(); return }
+    if (target == "game-special" && !navigating(game)) { game.trySpecial(); outcome.refresh(); return }
     if (target == "game-action" || (!space && keys.keyboardReceiver(target)) || keys.optionAvailable(target)) {
         game.confirm()
         outcome.refresh()

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { Page } from 'playwright';
 
-import { advance, bitmap, exactButton, pausedClock, statusOf } from './fixture-page.ts';
+import { advance, bitmap, exactButton, pausedClock, skipToMenu, startMatch, startMatchByTouch, statusOf } from './fixture-page.ts';
 import { asset, roundHalfEven } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
@@ -214,7 +214,7 @@ async function nativeConfirmation(page: Page): Promise<void> {
   assert.equal(await action.innerText(), 'Voltar ao menu');
   await page.keyboard.up('Enter');
   await page.keyboard.press('Enter');
-  assert.equal(await action.innerText(), 'Confirmar (Enter)');
+  assert.equal(await action.innerText(), 'Confirmar');
   assert.ok(await exactButton(page, 'Novo Jogo').isVisible());
 }
 
@@ -294,7 +294,7 @@ async function defeatProjectiles(page: Page, width: number): Promise<void> {
   assert.deepEqual(projectiles(current), [0, 0, 0]);
   await canvasShot(page, `defeat-flight-finished-${width}.png`);
   await exactButton(page, 'Voltar ao menu').click();
-  await exactButton(page, 'Novo Jogo').click();
+  await startMatch(page);
   await advance(page);
   assert.equal((await state(page)).lives, 3);
   assert.equal((await state(page)).score, 0);
@@ -403,7 +403,7 @@ async function pauseNavigation(page: Page, width: number): Promise<void> {
   assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
   assert.equal(ended.steps, 2);
   await sprite(page, '2lives.png', 63, 120);
-  await exactButton(page, 'Novo Jogo').tap();
+  await startMatchByTouch(page);
   await advance(page);
   assert.equal((await state(page)).steps, 1);
   assert.equal((await state(page)).shipX, 0);
@@ -442,8 +442,8 @@ async function main(): Promise<void> {
           await page.close();
         }
         const page = await openScene(browser, appUrl, width);
-        await exactButton(page, 'Pular créditos').click();
-        await exactButton(page, 'Novo Jogo').click();
+        await skipToMenu(page);
+        await startMatch(page);
         await advance(page, 10);
         await sprite(page, '3lives.png', 6, 9, { occluded: [[0, 0, 8, 30]] });
         assert.equal((await page.locator('canvas:visible').boundingBox())!.width, 352);

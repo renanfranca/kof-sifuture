@@ -83,3 +83,7 @@ export function starTile(): Pixels {
   }
   return tile;
 }
+
+export const skyStars = (): Pixels[] => [
+  ...['#2c2f58', '#5a5cc8', '#dfe6ff'].map((color) => Pixels.drawn(1, 1, () => color)),
+  ...[[4, '#2c2f58'], [8, '#5a5cc8'], [12, '#dfe6ff']].map(([length, color]) => Pixels.drawn(Number(length), 1, () => String(color)))];

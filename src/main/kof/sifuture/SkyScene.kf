@@ -1,0 +1,20 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+
+class Sky {
+    static final Int STARS = 46
+    static final Int WIDTH = 180
+    static final Int STRETCHED = 3
+}
+
+skySprites(List<Sprite> world, Int steps, Bool rushing) {
+    for (var star = 0; star < Sky.STARS; star++) {
+        var depth = star % 3
+        var x = (star * 67 % Sky.WIDTH + Sky.WIDTH - steps * (depth + 1) * 0.5 % Sky.WIDTH) % Sky.WIDTH
+        var frame = if (rushing) depth + Sky.STRETCHED else depth
+        world.add(Sprite(Art.STAR, frame, x - 2, star * (star * 37 + 83) % Rules.WORLD_HEIGHT).followed(Art.STAR, star).repeatingEvery(Sky.WIDTH))
+    }
+}

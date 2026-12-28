@@ -9,12 +9,10 @@ import kof.ui.*
 
 class GameView {
     Canvas canvas
-    Canvas creditsCanvas
     List<List<Image>> sheet = listOf<List<Image>>()
 
     public constructor() {
         canvas = Canvas(artPixels(Rules.WORLD_WIDTH), artPixels(Rules.WORLD_HEIGHT))
-        creditsCanvas = Canvas(Rules.CREDITS_WIDTH, Rules.CREDITS_HEIGHT)
         for (var paths in sheetPaths()) {
             var images = listOf<Image>()
             for (var path in paths) { images.add(Image(path)) }
@@ -25,20 +23,9 @@ class GameView {
     render(Game game) { show(sceneOf(game)) }
 
     show(Scene scene) {
-        if (scene.credits) { paintCredits(scene) }
-        else { paint(scene) }
-    }
-
-    private paintCredits(Scene scene) {
-        creditsCanvas.clearRect(0, 0, Rules.CREDITS_WIDTH, Rules.CREDITS_HEIGHT)
-        creditsCanvas.setFill(Palette.white)
-        for (var caption in scene.captions) { write(creditsCanvas, caption, Color(0, 128, 255)) }
-    }
-
-    private paint(Scene scene) {
         clearDown(Rules.WORLD_HEIGHT)
         drawAll(scene.world)
-        clearDown(Rules.HEADER_HEIGHT)
+        if (scene.headed) { clearDown(Rules.HEADER_HEIGHT) }
         drawAll(scene.hud)
         drawAll(scene.top)
     }
@@ -52,14 +39,7 @@ class GameView {
     }
 
     private draw(Sprite sprite) {
+        canvas.setGlobalAlpha(sprite.alpha)
         canvas.drawImage(sheet[sprite.art][sprite.frame], artOrigin(sprite.x), artOrigin(sprite.y))
-    }
-
-    private write(Canvas target, Caption caption, Color color) {
-        target.save()
-        target.setFill(color)
-        target.transform(1.6, 0.0, 0.0, 1.6, caption.x.toDouble(), caption.baseline.toDouble())
-        target.fillText(caption.text, 0, 0)
-        target.restore()
     }
 }

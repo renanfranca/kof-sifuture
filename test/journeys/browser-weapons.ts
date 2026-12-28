@@ -7,7 +7,7 @@ import type { Locator, Page } from 'playwright';
 
 import { recordKeyboard, tabTo } from './browser.ts';
 import { GAME_AREA, gamePoint, TouchContacts } from './browser-controls.ts';
-import { advance, bitmap, exactButton, pausedClock, statusOf } from './fixture-page.ts';
+import { advance, bitmap, exactButton, noMatchButtons, pausedClock, skipToMenu, startMatch, statusOf } from './fixture-page.ts';
 import { asset, roundHalfEven, sameRgb, type Picture, type Rgb } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
@@ -562,6 +562,24 @@ async function specialTouchExtent(browser: JourneyBrowser, url: string): Promise
   console.log('PASS special touch at top/middle/bottom in 360/1200: actual game-special target, active beams, charges 2 -> 1, held/released without repeat');
 }
 
+async function pauseWithTheSpecialFocused(browser: JourneyBrowser, url: string): Promise<void> {
+  await withScene(browser, url, async (page) => {
+    await collect(page, 5);
+    await exactButton(page, 'Especial').focus();
+    await exactButton(page, 'Pausar').evaluate((action) => (action as HTMLElement).click());
+    await noMatchButtons(page);
+    assert.equal(await page.evaluate('document.activeElement.id'), 'game-special');
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+
+    assert.ok(await exactButton(page, 'Pausar').isVisible());
+    assert.equal((await status(page)).charges, 2);
+  });
+  console.log('PASS the pause answers arrows and Enter while the special keeps the focus');
+}
+
 async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise<void> {
   mkdirSync(EVIDENCE, { recursive: true });
   const releaseEvidence = path.join(ROOT, '.agent/tmp/special-key-release');
@@ -602,11 +620,13 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
       assert.deepEqual(await specialPresentation(special), presentation);
       spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
       await exactButton(page, 'Pausar').click();
-      assert.deepEqual(await specialPresentation(special), presentation);
+      await noMatchButtons(page);
       const frozen = (await bitmap(page)).rgbBytes();
       await advance(page, 20);
       assert.ok((await bitmap(page)).rgbBytes().equals(frozen));
       spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
+      await exactButton(page, 'Continuar').click();
+      assert.deepEqual(await specialPresentation(special), presentation);
     }, width);
     await withScene(browser, url, async (page) => {
       await collect(page, 5);
@@ -653,6 +673,7 @@ async function main(): Promise<void> {
       await keyboardEdges(browser, url);
       await simultaneousTouch(browser, url);
       await layoutAndIndicator(browser, url);
+      await pauseWithTheSpecialFocused(browser, url);
       await specialTouchExtent(browser, url);
     } finally {
       await browser.close();
@@ -665,9 +686,9 @@ async function main(): Promise<void> {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
         await pausedClock(page);
         await page.goto(url);
-        await exactButton(page, 'Pular créditos').click();
+        await skipToMenu(page);
         await advance(page);
-        await exactButton(page, 'Novo Jogo').click();
+        await startMatch(page);
         await advance(page, 45);
         assert.ok(await exactButton(page, 'Especial').isDisabled());
         await page.screenshot({ path: path.join(EVIDENCE, `application-${width}.png`), fullPage: true });

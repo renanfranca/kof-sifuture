@@ -32,11 +32,7 @@ ControlKeys keysInMatch() {
     return keys
 }
 
-ControlKeys keysOnMenu() {
-    var keys = ControlKeys(Game(), ControlsGuide())
-    keys.game.confirm()
-    return keys
-}
+ControlKeys keysOnMenu() { return ControlKeys(givenMenu(), ControlsGuide()) }
 
 ControlKeys keysOnControls() {
     var keys = keysOnMenu()
@@ -90,8 +86,8 @@ test "enter on the main action confirms once per press and marks the coming clic
     var screen = keys.game.screen
     var repeat = keys.keyDown("Enter", "game-action")
 
-    assert(screen == Screen.Play && press.render && press.update && !press.updateSpecial)
-    assert(keys.game.screen == Screen.Play && !repeat.render && !repeat.update)
+    assert(screen == Screen.Hangar && press.render && press.update && !press.updateSpecial)
+    assert(keys.game.screen == Screen.Hangar && !repeat.render && !repeat.update)
     assert(keys.discardEnterClick && keys.enterHeld)
 }
 
@@ -160,7 +156,7 @@ test "space on the main action confirms and its release keeps the click discarde
     var screen = keys.game.screen
     var release = keys.keyUp(" ", "game-action")
 
-    assert(screen == Screen.Play)
+    assert(screen == Screen.Hangar)
     assert(keys.discardEnterClick && !keys.spaceHeld && release.update)
 }
 
@@ -171,7 +167,7 @@ test "a held enter does not block a fresh space" {
 
     keys.keyDown(" ", "game-action")
 
-    assert(keys.game.screen == Screen.Play)
+    assert(keys.game.screen == Screen.Hangar)
     assert(keys.enterHeld && keys.spaceHeld)
 }
 
@@ -183,7 +179,7 @@ test "enter on the game area confirms but space there does not" {
     keys.keyDown("Enter", "game-keyboard")
 
     assert(afterSpace == Screen.Menu)
-    assert(keys.game.screen == Screen.Play)
+    assert(keys.game.screen == Screen.Hangar)
 }
 
 test "enter on an unrelated control neither confirms nor marks discards" {
@@ -339,4 +335,71 @@ test "an up arrow from the game area steers only up" {
 
     assert(keys.game.ship.up)
     assert(!keys.game.ship.left && !keys.game.ship.right && !keys.game.ship.down)
+}
+
+test "holding enter on new game opens the hangar and takes off only after a new press" {
+    var keys = keysWithMenuOnPlayChoice()
+    keys.focusedOption = "game-new"
+    keys.keyDown("Enter", "game-new")
+    keys.keyDown("Enter", "game-new")
+    var click = keys.optionClicked(keys.choices[0])
+
+    assert(keys.game.screen == Screen.Hangar && !click && !keys.game.hangar.takingOff())
+    keys.keyUp("Enter", "game-new")
+    keys.keyDown("Enter", "game-new")
+
+    assert(keys.game.hangar.takingOff())
+}
+
+test "holding enter on the opening skips only the opening" {
+    var keys = ControlKeys(Game(), ControlsGuide())
+    keys.keyDown("Enter", "game-keyboard")
+    var firstClick = keys.overlayClicked()
+    keys.keyDown("Enter", "game-keyboard")
+    var repeatedClick = keys.overlayClicked()
+
+    assert(keys.game.screen == Screen.Credits && !firstClick && !repeatedClick)
+    keys.keyUp("Enter", "game-keyboard")
+    keys.keyDown("Enter", "game-keyboard")
+
+    assert(keys.game.screen == Screen.Menu)
+}
+
+test "the click that follows enter is swallowed only once" {
+    var keys = ControlKeys(Game(), ControlsGuide())
+    keys.keyDown("Enter", "game-keyboard")
+
+    assert(!keys.overlayClicked() && keys.overlayClicked())
+    assert(keys.game.screen == Screen.Menu)
+}
+
+test "space on the opening waits for its click and then skips the opening" {
+    var keys = ControlKeys(Game(), ControlsGuide())
+    keys.keyDown(" ", "game-keyboard")
+    keys.keyUp(" ", "game-keyboard")
+
+    assert(keys.game.screen == Screen.Opening)
+    assert(keys.overlayClicked() && keys.game.screen == Screen.Credits)
+}
+
+test "a new touch on the surface forgets the click discarded for enter" {
+    var keys = ControlKeys(Game(), ControlsGuide())
+    keys.keyDown("Enter", "game-keyboard")
+
+    keys.surfacePointerDown()
+
+    assert(keys.overlayClicked() && keys.game.screen == Screen.Menu)
+}
+
+test "enter and arrows on the special button drive the pause" {
+    var keys = keysInMatch()
+    keys.game.pause()
+    keys.focusSpecial()
+
+    keys.keyDown("ArrowDown", "game-special")
+    assert(keys.game.pauseSelection == 1 && !keys.specialDisabled())
+    keys.keyDown("ArrowUp", "game-special")
+    keys.keyDown("Enter", "game-special")
+
+    assert(keys.game.screen == Screen.Play && keys.game.weapons.charges == 2)
 }

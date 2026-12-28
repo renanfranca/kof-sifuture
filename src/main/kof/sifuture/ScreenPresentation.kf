@@ -12,11 +12,24 @@ Bool matchLayout(Game game) { return game.screen == Screen.Play }
 
 Bool dragHintShown(Game game) { return matchLayout(game) && !game.ship.moved }
 
-Bool navigating(Game game) { return game.screen == Screen.Menu || game.screen == Screen.Pause }
+Bool openingLayout(Game game) { return game.screen == Screen.Opening }
+
+Bool menuLayout(Game game) { return game.screen == Screen.Menu }
+
+Bool hangarLayout(Game game) { return game.screen == Screen.Hangar }
+
+Bool skippable(Game game) { return openingLayout(game) || creditsLayout(game) }
+
+Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || game.screen == Screen.Pause }
+
+String surfaceName(Game game) {
+    if (openingLayout(game)) { return "Pular abertura" }
+    if (creditsLayout(game)) { return "Pular créditos" }
+    return "Área do jogo"
+}
 
 String actionLabel(Game game) {
-    if (creditsLayout(game)) { return "Pular créditos" }
-    if (navigating(game)) { return "Confirmar (Enter)" }
+    if (navigating(game)) { return "Confirmar" }
     if (guideLayout(game) || rankingLayout(game)) { return "Voltar" }
     if (matchLayout(game)) { return "Pausar" }
     if (game.countComplete()) { return "Voltar ao menu" }

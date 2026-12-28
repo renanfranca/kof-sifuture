@@ -10,6 +10,7 @@ import sifuture.MenuOptions
 import sifuture.RankingControls
 import sifuture.SpecialButton
 import sifuture.ScreenPresentation
+import sifuture.ScreenTexts
 import sifuture.UprightNotice
 import sifuture.game.*
 import kof.ui.*
@@ -27,7 +28,7 @@ class GameControls {
     DragArea drag
     View surface
     View bitmap
-    View creditsBitmap
+    ScreenTexts texts
     Label controlsHeading
     Column gameColumn
     Row actionStrip
@@ -65,14 +66,12 @@ class GameControls {
         bitmap = View(styles.canvas)
         bitmap.bind(drawing.canvas)
         surface.bind(bitmap)
-        creditsBitmap = View(styles.creditsCanvas)
-        creditsBitmap.bind(drawing.creditsCanvas)
-        surface.bind(creditsBitmap)
         controlsHeading = Label("Controles")
         controlsHeading.setId("controls-heading")
         controlsHeading.setStyle(styles.hidden)
         surface.bind(controlsHeading)
         surface.bind(overlay)
+        texts = ScreenTexts(surface, styles)
         options = MenuOptions(this)
     }
 
@@ -80,7 +79,7 @@ class GameControls {
         overlay = Button("", () -> { if (this.keys.overlayClicked()) { this.refresh() } })
         overlay.setId("game-keyboard")
         overlay.setStyle(styles.keyboard)
-        overlay.on("pointerdown", (e: Event) -> { this.game.rearmKeyboard() })
+        overlay.on("pointerdown", (e: Event) -> { this.keys.surfacePointerDown() })
         overlay.on("focus", (e: Event) -> { this.keys.focusKeyboard(); this.updateSurfaceFocus() })
         overlay.on("blur", (e: Event) -> { this.keys.blurKeyboard(); this.updateSurfaceFocus() })
     }
@@ -102,10 +101,9 @@ class GameControls {
         action.show()
         drag.show(styles)
         updateSurfaceFocus()
-        var credits = creditsLayout(game)
-        creditsBitmap.setStyle(if (credits) styles.creditsCanvas else styles.hidden)
+        overlay.setAccessibleName(surfaceName(game))
+        texts.show(game)
         if (guideLayout(game)) { showGuideLayout() }
-        else if (credits) { showCreditsLayout() }
         else if (rankingLayout(game)) { showRankingLayout() }
         else { showGameLayout() }
         ranking.update(game)
@@ -114,7 +112,6 @@ class GameControls {
     private updateSurfaceFocus() {
         var focused = keys.surfaceFocused()
         if (guideLayout(game)) { surface.setStyle(if (focused) styles.focusedGuideSurface else styles.guideSurface) }
-        else if (creditsLayout(game)) { surface.setStyle(if (focused) styles.focusedCreditsSurface else styles.creditsSurface) }
         else if (rankingLayout(game)) { surface.setStyle(if (focused) styles.focusedRankingSurface else styles.rankingSurface) }
         else { surface.setStyle(if (focused) styles.focusedSurface else styles.surface) }
     }
@@ -125,16 +122,7 @@ class GameControls {
         root.setStyle(styles.readingRoot)
         actionStrip.setStyle(styles.centeredStrip)
         gameColumn.setStyle(styles.readingColumn)
-        special.column.setStyle(if (keys.specialRetained()) styles.retainedOption else styles.hidden)
-    }
-
-    private showCreditsLayout() {
-        guide.close()
-        showSurfaceParts(styles.hidden, styles.hidden, styles.creditsKeyboard)
-        root.setStyle(styles.root)
-        actionStrip.setStyle(styles.centeredStrip)
-        gameColumn.setStyle(styles.creditsColumn)
-        special.column.setStyle(styles.hidden)
+        special.column.setStyle(hiddenSpecial())
     }
 
     private showRankingLayout() {
@@ -152,8 +140,12 @@ class GameControls {
         root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
         actionStrip.setStyle(styles.strip)
         gameColumn.setStyle(styles.gameColumn)
-        special.column.setStyle(styles.specialColumn)
+        special.column.setStyle(specialPlace())
     }
+
+    private specialPlace(): Style = if (navigating(game)) hiddenSpecial() else styles.specialColumn
+
+    private hiddenSpecial(): Style = if (keys.specialRetained()) styles.retainedOption else styles.hidden
 
     private showSurfaceParts(Style canvas, Style heading, Style keyboard) {
         bitmap.setStyle(canvas)

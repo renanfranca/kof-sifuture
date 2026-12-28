@@ -1,19 +1,18 @@
 import { comet, COMET_COLORS } from './comets.ts';
 import { armouredFish, seaBeast } from './creatures.ts';
-import { engineFlame, fighter, type FighterModel } from './fighters.ts';
-import { hangarPanel, takeOffFlame } from './hangar.ts';
+import { engineFlame, fighter, selectorFlame, type FighterModel } from './fighters.ts';
+import { flash, hangarPanel, takeOffFlame } from './hangar.ts';
 import { digits, timesSign, trackStart, trackTile } from './hud.ts';
 import { collectedSparkle, evolutionCrystal, missile, wingedHeart } from './items.ts';
 import { kofOpening } from './kof-symbol.ts';
-import { logo, LOGO_GLOW_REACH } from './logo.ts';
+import { logo } from './logo.ts';
 import { Pixels, sprite, type Sprite } from './pixels.ts';
 import { blasterFlight, blasterShock, laser, laserImpact, plasmaBall, spine, venomBlast } from './projectiles.ts';
-import { explosion, meteor, shatteredMeteor, starTile } from './space.ts';
+import { explosion, meteor, shatteredMeteor, skyStars, starTile } from './space.ts';
 
 export type Sheet = Record<string, Sprite>;
 
 const frames = <Picture>(count: number, draw: (frame: number) => Picture): Picture[] => Array.from({ length: count }, (_frame, index) => draw(index));
-const pad = (index: number): string => String(index).padStart(2, '0');
 
 function numbered(name: (index: number) => string, pictures: Pixels[], left = 0, top = 0): Sheet {
   return Object.fromEntries(pictures.map((picture, index) => [`${name(index)}.png`, sprite(picture, left, top)]));
@@ -34,8 +33,8 @@ function shipSheet(model: FighterModel, names: ShipNames): Sheet {
   return {
     [`${names.level}.png`]: sprite(level, -1, -1),
     [`${names.thrust}.png`]: thrusting(model, level, 7),
-    ...numbered(names.icon, frames(3, () => icon), 0, -1),
-    ...Object.fromEntries(turning.map((picture, index) => [`${names.turning}-${pad(index)}.png`, sprite(picture, 0, 0, 2)])),
+    ...numbered(names.icon, frames(3, () => icon), 0, 1),
+    ...Object.fromEntries(turning.map((picture, index) => [`${names.turning}-${index}.png`, sprite(picture)])),
   };
 }
 
@@ -100,16 +99,18 @@ function openingSheet(): Sheet {
   const title = logo();
   return {
     'kof-symbol.png': sprite(kof.symbol),
-    ...numbered((slice) => `kof-row-${pad(slice)}`, kof.symbolRows),
+    ...numbered((slice) => `kof-row-${slice}`, kof.symbolRows),
     ...numbered((frame) => `kof-shine-${frame}`, kof.shine),
     ...numbered((frame) => `kof-line-${frame}`, kof.underline),
     'logo.png': sprite(title.letters),
-    ...numbered((slice) => `logo-row-${pad(slice)}`, title.letterRows),
+    ...numbered((slice) => `logo-row-${slice}`, title.letterRows),
     'swoosh.png': sprite(title.swoosh),
-    ...numbered((slice) => `swoosh-${pad(slice)}`, title.swooshColumns),
-    ...numbered((slice) => `swoosh-lit-${pad(slice)}`, title.litColumns),
-    ...numbered((frame) => `logo-shine-${pad(frame)}`, title.shine),
-    'logo-glow.png': sprite(title.glow, 4 - LOGO_GLOW_REACH, 4 - LOGO_GLOW_REACH),
+    ...numbered((slice) => `swoosh-${slice}`, title.swooshColumns),
+    ...numbered((slice) => `swoosh-lit-${slice}`, title.litColumns),
+    ...numbered((frame) => `logo-shine-${frame}`, title.shine),
+    'logo-glow.png': sprite(title.glow),
+    ...numbered((frame) => `selector-flame-${frame}`, frames(4, (frame) => selectorFlame(13 + Math.round(frame * 1.6)))),
+    ...numbered((star) => `star-${star}`, skyStars()),
   };
 }
 
@@ -117,6 +118,7 @@ function hangarSheet(): Sheet {
   return {
     'hangar-dark.png': sprite(hangarPanel(false), -2, -2),
     'hangar-lit.png': sprite(hangarPanel(true), -2, -2),
+    'flash.png': sprite(flash()),
     ...numbered((frame) => `take-off-${frame}`, frames(9, (frame) => takeOffFlame((frame + 1) * 7))),
   };
 }

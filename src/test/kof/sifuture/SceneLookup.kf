@@ -22,12 +22,6 @@ String assetsOf(List<Sprite> sprites) {
     return names
 }
 
-String captionsOf(Scene scene) {
-    var lines = ""
-    for (var caption in scene.captions) { lines = lines + caption.text + "@" + caption.x + "," + caption.baseline + " " }
-    return lines
-}
-
 String assetAt(List<Sprite> sprites, Int x, Int y) {
     for (var sprite in sprites) {
         if (sprite.x == x && sprite.y == y) { return assetOf(sprite) }

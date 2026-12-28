@@ -24,7 +24,9 @@ import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
 
 ControlKeys keysWithGame() {
-    return ControlKeys(Game(), ControlsGuide())
+    var game = Game()
+    game.confirm()
+    return ControlKeys(game, ControlsGuide())
 }
 
 ControlKeys keysInMatchWithCharge() {

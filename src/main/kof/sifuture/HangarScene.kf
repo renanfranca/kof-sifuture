@@ -1,0 +1,41 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+
+class HangarCards {
+    static final Int LEFT = 8
+    static final Int TOP = 34
+    static final Int SPACING = 92
+    static final Int TURN_FRAMES = 32
+    static final Int FLASH_START = 16
+}
+
+hangarScene(Scene scene, Hangar hangar) {
+    for (var fighter = 0; fighter <= Hangar.LAST_FIGHTER; fighter++) { fighterCard(scene.hud, hangar, fighter) }
+    if (hangar.takeOffSteps > HangarCards.FLASH_START) {
+        scene.top.add(Sprite(Art.FLASH, 0, 0, 0).faded((hangar.takeOffSteps - HangarCards.FLASH_START) / 10.0))
+    }
+}
+
+private fighterCard(List<Sprite> hud, Hangar hangar, Int fighter) {
+    var top = HangarCards.TOP + fighter * HangarCards.SPACING
+    var selected = fighter == hangar.selection
+    hud.add(Sprite(Art.HANGAR_CARD, if (selected) 1 else 0, HangarCards.LEFT, top))
+    if (!selected) { hud.add(turningFighter(fighter, 0, 0, top).faded(0.45)); return }
+    if (!hangar.takingOff()) { hud.add(turningFighter(fighter, hangar.steps / 4 % HangarCards.TURN_FRAMES, 0, top)); return }
+    var away = takeOffDistance(hangar.takeOffSteps)
+    var flame = math.min(hangar.takeOffSteps * 3 / 8, 8)
+    hud.add(Sprite(Art.TAKE_OFF_FLAME, flame, 40 + away - (flame + 1) * 7, top + 32))
+    hud.add(turningFighter(fighter, 0, away, top))
+}
+
+private Sprite turningFighter(Int fighter, Int frame, Int away, Int top) {
+    return Sprite(Art.HANGAR_FIGHTER, fighter * HangarCards.TURN_FRAMES + frame, 32 + away, top - 12)
+}
+
+Int takeOffDistance(Int steps) {
+    if (steps < 7) { return -steps }
+    return (steps - 7) * (steps - 7) * 9 / 10
+}

@@ -202,3 +202,16 @@ Boss givenNormalBossAt(Int x, Int y) {
     boss.y = y
     return boss
 }
+
+Game givenMenu() {
+    var g = Game()
+    g.confirm()
+    g.confirm()
+    return g
+}
+
+launchFromMenu(Game g, Int seed) {
+    g.confirm(seed)
+    g.confirm(seed)
+    advanceSteps(g, 26)
+}

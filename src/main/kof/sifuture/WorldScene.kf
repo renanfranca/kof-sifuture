@@ -12,7 +12,7 @@ worldScene(List<Sprite> world, Game game) {
     subchiefSprites(world, game.subchief)
     meteorSprites(world, game.meteors)
     weaponSprites(world, game.weapons)
-    shipSprites(world, game.ship)
+    shipSprites(world, game.ship, game.hangar.selection)
 }
 
 backgroundTiles(List<Sprite> world, Int offset) {
@@ -100,12 +100,12 @@ Int blasterImpactLift(Int impactSteps) {
     return 0
 }
 
-shipSprites(List<Sprite> world, Ship ship) {
+shipSprites(List<Sprite> world, Ship ship, Int fighter) {
     if (ship.phase == ShipPhase.Explosion && ship.explosionSteps < Rules.SHIP_EXPLOSION_STEPS) {
         world.add(Sprite(Art.EXPLOSION, ship.explosionSteps / Rules.SHIP_EXPLOSION_FRAME_STEPS, ship.exactX(), ship.exactY()).followed(Art.EXPLOSION, 2))
     }
-    if (ship.phase == ShipPhase.Normal && ship.rightFrame) { world.add(Sprite(Art.SHIP_RIGHT, 0, ship.exactX(), ship.exactY()).followed(Art.SHIP, 0)) }
-    else if (shipVisible(ship)) { world.add(Sprite(Art.SHIP, 0, ship.exactX(), ship.exactY()).followed(Art.SHIP, 0)) }
+    if (ship.phase == ShipPhase.Normal && ship.rightFrame) { world.add(Sprite(Art.SHIP_RIGHT, fighter, ship.exactX(), ship.exactY()).followed(Art.SHIP, 0)) }
+    else if (shipVisible(ship)) { world.add(Sprite(Art.SHIP, fighter, ship.exactX(), ship.exactY()).followed(Art.SHIP, 0)) }
 }
 
 Bool shipVisible(Ship ship) {

@@ -7,6 +7,7 @@ class Sprite {
     Int frame
     Double x
     Double y
+    Double alpha = 1.0
     Bool tracked
     Int group = 0
     Int slot = 0
@@ -26,30 +27,22 @@ class Sprite {
         return this
     }
 
+    faded(Double opacity): Sprite {
+        alpha = opacity
+        return this
+    }
+
     repeatingEvery(Int width): Sprite {
         cycle = width
         return this
     }
 }
 
-class Caption {
-    String text
-    Int x
-    Int baseline
-
-    public constructor(String text, Int x, Int baseline) {
-        this.text = text
-        this.x = x
-        this.baseline = baseline
-    }
-}
-
 class Scene {
     Screen screen
-    Bool credits = false
+    Bool headed
     List<Sprite> world = listOf<Sprite>()
     List<Sprite> hud = listOf<Sprite>()
-    List<Caption> captions = listOf<Caption>()
     List<Sprite> top = listOf<Sprite>()
 
     public constructor(Screen screen) { this.screen = screen }

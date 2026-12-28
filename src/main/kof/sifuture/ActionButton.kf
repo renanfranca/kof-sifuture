@@ -25,6 +25,7 @@ class ActionButton {
 
     show() {
         button.text = actionLabel(keys.game)
+        if (navigating(keys.game)) { button.setStyle(if (keys.actionFocused) styles.retainedOption else styles.hidden); return }
         if (matchLayout(keys.game)) { button.setStyle(if (keys.actionFocused) styles.focusedMatchAction else styles.matchAction) }
         else { button.setStyle(if (keys.actionFocused) styles.focusedAction else styles.action) }
     }

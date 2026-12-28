@@ -54,10 +54,44 @@ String retainedChoices(ControlKeys keys) {
     return ids
 }
 
-test "the credits screen offers skipping the credits on a credits layout" {
+test "the opening and the credits are skipped by touching the picture" {
+    var opening = keysOn(Screen.Opening).game
+    var credits = keysOn(Screen.Credits).game
+    var match = keysOn(Screen.Play).game
+
+    assert(surfaceName(opening) == "Pular abertura" && openingLayout(opening) && skippable(opening))
+    assert(surfaceName(credits) == "Pular créditos" && !openingLayout(credits) && skippable(credits))
+    assert(surfaceName(match) == "Área do jogo" && !skippable(match))
+}
+
+test "only a match its result and the reading screens show the action button" {
+    assert(navigating(keysOn(Screen.Opening).game) && navigating(keysOn(Screen.Credits).game))
+    assert(navigating(keysOn(Screen.Menu).game) && navigating(keysOn(Screen.Hangar).game))
+    assert(navigating(keysOn(Screen.Pause).game) && !navigating(keysOn(Screen.Play).game))
+    assert(!navigating(keysOn(Screen.Result).game) && !navigating(keysOn(Screen.Controls).game))
+}
+
+test "the hangar shows both fighters and marks the chosen one" {
+    var keys = keysOn(Screen.Hangar)
+    keys.game.hangar.selection = 1
+
+    assert(shownChoices(keys) == "hangar-heavy hangar-stealth ")
+    assert(selectedChoices(keys) == "hangar-stealth ")
+    assert(hangarLayout(keys.game) && !menuLayout(keys.game))
+}
+
+test "tapping a fighter chooses it and a second tap changes nothing" {
+    var keys = keysOn(Screen.Hangar)
+
+    keys.optionClicked(keys.choices[7])
+    keys.optionClicked(keys.choices[6])
+
+    assert(keys.game.hangar.selection == 1 && keys.game.hangar.takingOff())
+}
+
+test "the credits screen uses the credits layout" {
     var keys = keysOn(Screen.Credits)
 
-    assert(actionLabel(keys.game) == "Pular créditos")
     assert(creditsLayout(keys.game) && !guideLayout(keys.game))
     assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "")
@@ -66,8 +100,8 @@ test "the credits screen offers skipping the credits on a credits layout" {
 test "the menu confirms with enter, shows its two options outside the match layout" {
     var keys = keysOn(Screen.Menu)
 
-    assert(actionLabel(keys.game) == "Confirmar (Enter)")
-    assert(!creditsLayout(keys.game) && !guideLayout(keys.game))
+    assert(actionLabel(keys.game) == "Confirmar")
+    assert(!creditsLayout(keys.game) && !guideLayout(keys.game) && menuLayout(keys.game))
     assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "game-new game-controls ")
 }
@@ -75,7 +109,7 @@ test "the menu confirms with enter, shows its two options outside the match layo
 test "the pause confirms with enter, shows its three options outside the match layout" {
     var keys = keysOn(Screen.Pause)
 
-    assert(actionLabel(keys.game) == "Confirmar (Enter)")
+    assert(actionLabel(keys.game) == "Confirmar")
     assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "game-continue game-restart game-menu ")
 }

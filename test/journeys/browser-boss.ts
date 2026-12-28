@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 
 import { sprite } from './browser-stage.ts';
-import { advance, button, freeze as frozenBy, pausedClock, redraws as redrawnBy, statusOf } from './fixture-page.ts';
+import { advance, button, freeze as frozenBy, pausedClock, redraws as redrawnBy, startMatch, statusOf } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -190,7 +190,7 @@ async function journey(page: Page, width: number): Promise<void> {
   await advance(page);
   assert.equal((await state(page)).displayed, 1650);
   await button(page, 'Voltar ao menu');
-  await button(page, 'Novo Jogo');
+  await startMatch(page);
   await advance(page);
   assert.equal((await state(page)).phase, 0);
   assert.equal((await state(page)).hp, 100);

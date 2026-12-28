@@ -10,11 +10,11 @@ test "the menu adds a ranking choice only when the ranking is offered" {
     var game = Game()
     var controls = GameControls(game, GameView())
 
-    assert(controls.options.items.size == 5)
+    assert(controls.options.items.size == 7)
     game.rankingOffered = true
     var rankingOptions = MenuOptions(controls)
 
-    assert(rankingOptions.items.size == 6)
+    assert(rankingOptions.items.size == 8)
 }
 
 test "returning from ranking focuses the selected option on the next update" {

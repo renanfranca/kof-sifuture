@@ -82,12 +82,11 @@ test "nothing is blended between two different screens" {
 }
 
 test "the menu ship slides halfway and the options of the header stay whole" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
 
     var halfway = halfwayAfter(g, () -> { g.step() })
 
-    assert(assetsOf(halfway.top) == "assets/3lives.png@-25,120 ")
+    assert(assetsOf(spritesOf(halfway.top, "assets/3lives.png")) == "assets/3lives.png@-25,120 ")
     assert(assetsOf(halfway.hud) == assetsOf(sceneOf(g).hud))
 }
 
