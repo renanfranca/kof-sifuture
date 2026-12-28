@@ -11,3 +11,32 @@ binding = "DB"
 database_name = "kof-sifuture-ranking"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "SEND_COUNTER"
+class_name = "SendCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SendCounter"]
+
+[env.production]
+name = "kof-sifuture-ranking"
+workers_dev = true
+preview_urls = false
+
+[env.production.vars]
+GAME_ORIGIN = "https://renanfranca.github.io"
+
+[env.production.observability]
+enabled = false
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "kof-sifuture-ranking"
+database_id = "fb39a1ed-b679-4fc8-8e3e-633e43430dea"
+migrations_dir = "migrations"
+
+[[env.production.durable_objects.bindings]]
+name = "SEND_COUNTER"
+class_name = "SendCounter"

@@ -12,6 +12,7 @@
     "dup:sensor": "node scripts/dup-sensor.mjs",
     "lint:sensor": "node scripts/lint-sensor.mjs",
     "ranking:worker": "npm run dev --prefix ranking-worker",
+    "ranking:entries": "node scripts/ranking-entries.ts",
     "ranking:local": "node scripts/ranking-local.ts",
     "secret:sensor": "node scripts/gitleaks-sensor.mjs",
     "sensors:debt": "node scripts/sensors-debt.mjs",

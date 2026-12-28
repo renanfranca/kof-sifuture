@@ -147,10 +147,11 @@ jobs:
         env:
           SIFUTURE_SHA: ${{ github.sha }}
           PAGES_NAME: pages-${{ github.run_id }}-${{ github.run_attempt }}
+          RANKING_ADDRESS: https://kof-sifuture-ranking.renan-andradefranca.workers.dev/ranking
         run: |
           set -euo pipefail
           output=$(mktemp -d "$RUNNER_TEMP/sifuture-pages.XXXXXX")
-          node scripts/kof-project.ts build --output "$output" 2>&1 | tee "$RUNNER_TEMP/kof-build.log"
+          node scripts/kof-project.ts build --output "$output" --ranking --ranking-address "$RANKING_ADDRESS" 2>&1 | tee "$RUNNER_TEMP/kof-build.log"
           {
             echo "path=$output"
             echo "name=$PAGES_NAME"
@@ -172,10 +173,56 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  deploy-ranking:
+    name: Publish the Ranking Worker
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [test, ranking-worker, build-pages]
+    runs-on: ubuntu-24.04
+    environment:
+      name: cloudflare-ranking
+    concurrency:
+      group: kof-sifuture-ranking
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Install the Worker dependencies
+        working-directory: ranking-worker
+        run: npm ci
+      - name: Check main inside the deployment lock
+        id: freshness
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SIFUTURE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SIFUTURE_SHA"
+          bash scripts/kof_ci.sh check-main "$REPOSITORY" "$SIFUTURE_SHA"
+      - name: Update the online storage
+        if: ${{ steps.freshness.outputs.fresh == 'true' }}
+        working-directory: ranking-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler d1 migrations apply DB --remote --env production
+      - name: Publish the verified Worker
+        if: ${{ steps.freshness.outputs.fresh == 'true' }}
+        working-directory: ranking-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler deploy --env production
+
   deploy-pages:
     name: Publish current main
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: build-pages
+    needs: [build-pages, deploy-ranking]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

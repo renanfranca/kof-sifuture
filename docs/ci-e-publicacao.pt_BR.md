@@ -30,7 +30,7 @@ os testes de regras têm um check para JVM e outro para JS.
 
 O workflow [Kof CI and GitHub Pages](../.github/workflows/kof-ci-and-pages.yml) executa em todo **PR destinado a `main`** e todo **push em `main`**, inclusive alterações apenas em documentação ou assets. Os checks **Kof tests (jvm)** e **Kof tests (js)** executam separadamente o comando completo `node scripts/kof-tests.mjs --target ALVO`. A matriz usa `fail-fast: false`: a falha de um alvo não cancela o outro e impede build e publicação. A descoberta recursiva inclui novas suítes aninhadas. Eles rodam pelo Node.js 24 instalado pelo `actions/setup-node` travado por SHA.
 
-O check **Ranking Worker** usa o mesmo Node.js 24 travado. Dentro de `ranking-worker/`, ele instala as dependências próprias do Worker com `npm ci`, confere os tipos e roda os testes dentro do `workerd`, o runtime que a Cloudflare usa. Não precisa da distribuição de Kof e não impede build nem publicação, porque o jogo publicado não usa o Worker. A mutação dele roda só na verificação local.
+O check **Ranking Worker** usa o mesmo Node.js 24 travado. Dentro de `ranking-worker/`, ele instala as dependências próprias do Worker com `npm ci`, confere os tipos e roda os testes dentro do `workerd`, o runtime que a Cloudflare usa. Não precisa da distribuição de Kof. O jogo publicado usa o Worker, então uma falha aqui impede a publicação dos dois; o build em si não espera por ele. A mutação dele roda só na verificação local.
 
 Esse CI não executa os testes das ferramentas nem as jornadas de navegador, e não instala Playwright nem navegadores. O build do Pages usa o mesmo Node.js 24 travado.
 
@@ -69,7 +69,7 @@ neste mesmo endereço quando os testes, o build e a publicação terminam com
 sucesso. A URL permanece a mesma; seu conteúdo é atualizado.
 
 O merge produz um push em `main`, observado pelo workflow. O
-[build](../.github/workflows/kof-ci-and-pages.yml#L94) exige testes aprovados:
+[build](../.github/workflows/kof-ci-and-pages.yml#L118) exige testes aprovados:
 
 ```yaml
   build-pages:
@@ -79,13 +79,14 @@ O merge produz um push em `main`, observado pelo workflow. O
 ```
 
 `needs` faz o build esperar a distribuição e ambos os alvos de teste.
-A [publicação](../.github/workflows/kof-ci-and-pages.yml#L148) depende do build:
+A [publicação](../.github/workflows/kof-ci-and-pages.yml#L222) depende do build
+e da [publicação do ranking](#publicacao-do-ranking):
 
 ```yaml
   deploy-pages:
     name: Publish current main
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: build-pages
+    needs: [build-pages, deploy-ranking]
 ```
 
 Antes de publicar, [check-main](../scripts/kof_ci.sh#L185) compara a revisão:
@@ -113,6 +114,27 @@ Somente push em `main`, após ambos os checks aprovados, executa o build existen
 Os jobs comuns têm somente `contents: read`. Apenas o deploy recebe `pages: write` e `id-token: write`, entra no ambiente `github-pages` e expõe a URL publicada. PRs não entram nesse ambiente nem produzem artefato Pages.
 
 O deploy inteiro mantém o grupo fixo `kof-sifuture-pages`, com `cancel-in-progress: false` e `queue: max`. Dentro dele, `check-main` compara o SHA construído com o `main` atual imediatamente antes de `actions/deploy-pages`. A [documentação de concorrência](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) explica que a fila segue a chegada à exclusividade, que pode diferir da ordem dos commits. Assim, um build antigo concluído depois ou reexecutado pula publicação. Se `main` avançar durante um deploy já iniciado, a exclusividade continua até ele terminar; a publicação nova precisa aguardar e não pode ser substituída ao final pela antiga.
+
+<a id="publicacao-do-ranking"></a>
+
+### Publicação do ranking
+
+O job **Publish the Ranking Worker** roda antes da publicação do jogo, depois que
+os testes, as verificações do Worker e o build do jogo passam. Ele aplica as
+migrações pendentes no banco D1 da internet e então publica o Worker com a
+configuração `production` do [wrangler.toml](../ranking-worker/wrangler.toml). Se
+um dos passos falhar, o jogo não é publicado e o site atual continua. O job usa a
+mesma regra `check-main`, então uma revisão antiga nunca substitui um Worker mais
+novo. O Worker já está atualizado quando o jogo começa a ser publicado: uma mudança
+nele precisa continuar funcionando com o jogo que ainda está no site.
+
+O build do jogo recebe `--ranking --ranking-address` com o endereço público do
+Worker. Para desligar o ranking no site, remova as duas opções.
+
+O job roda no ambiente `cloudflare-ranking`, que só aceita a `main`. Ele guarda o
+segredo `CLOUDFLARE_API_TOKEN`, uma chave limitada a uma conta e com permissão
+para editar Workers e D1, e a variável `CLOUDFLARE_ACCOUNT_ID`. Só os dois passos
+de publicação recebem a chave.
 
 ## Diagnóstico, reprodução e reexecução
 

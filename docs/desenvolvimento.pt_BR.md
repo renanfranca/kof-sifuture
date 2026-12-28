@@ -111,8 +111,8 @@ ensina:
 
 O servidor do ranking online é um Cloudflare Worker em
 [ranking-worker](../ranking-worker/package.json), escrito em TypeScript, com
-dependências próprias e um banco D1, o SQLite da Cloudflare. Por enquanto ele
-roda só na sua máquina. O jogo local pode enviar a pontuação da partida e mostrar
+dependências próprias e um banco D1, o SQLite da Cloudflare. O jogo
+publicado e o local usam cada um o seu Worker e o seu banco. O jogo pode enviar a pontuação da partida e mostrar
 as dez melhores atualizadas na tela de resultado ou na tela Ranking, acessível
 pelo menu principal. Instale as dependências do
 Worker uma vez por checkout. Para iniciar o jogo e o Worker juntos:
@@ -124,9 +124,11 @@ npm run ranking:local
 
 O comando compila e serve o jogo em `http://127.0.0.1:8766/`, inicia o Worker
 com as migrações em `http://127.0.0.1:8787/` e imprime os dois endereços.
-Pressione `Ctrl+C` para parar ambos. Só `ranking:local` ativa o ranking; a
-compilação para o GitHub Pages sempre o deixa desligado. A configuração é uma
-constante no código-fonte, e a opção de compilação destina-se ao comando local:
+Pressione `Ctrl+C` para parar ambos. O ranking está desligado no
+código, em `RankingSetting.kf`; as opções de compilação o ligam. `--ranking`
+sozinho usa o endereço local, e a
+[compilação para o GitHub Pages](ci-e-publicacao.pt_BR.md#publicacao-do-ranking)
+acrescenta `--ranking-address` com o endereço da internet:
 
 ```bash
 node scripts/kof-project.ts build --output .agent/tmp/ranking-web --ranking
@@ -150,8 +152,7 @@ até 80 caracteres, o tamanho da coluna em que o Énóis guarda o username, sem 
 o `@`; uma linha maior que a tela termina em "…". Espaços em volta são removidos, e
 letras maiúsculas depois do `@` viram minúsculas. O servidor guarda o username,
 nunca um endereço, então uma entrada não consegue levar a outro site. **Ninguém
-confere se o perfil existe ou pertence a quem jogou**: decida isso antes de publicar
-o ranking na internet.
+confere se o perfil existe ou pertence a quem jogou.**
 
 Uma entrada
 inválida, como uma pontuação 0, recebe 400 e não é gravada. As regras, com o
@@ -159,7 +160,27 @@ resultado esperado de cada caso, estão em
 [validation-cases.json](../ranking-worker/validation-cases.json), que os testes
 Kof também leem para verificar a regra de entrada do jogo.
 
-Os dados ficam em `.agent/tmp/ranking-d1/`, fora do Git, e sobrevivem a um
+Uma conexão pode enviar dez entradas a cada 60 segundos, contando as inválidas; a
+seguinte recebe 429 e não é gravada. Consultar não tem limite. Cada endereço de
+internet tem seu contador em memória
+([send-counter.ts](../ranking-worker/src/send-counter.ts)), e o endereço nunca é
+gravado no banco. Quem divide o mesmo endereço divide o limite, e quem troca de
+endereço escapa dele. O recurso pronto da Cloudflare, `ratelimits`, foi testado
+antes: na internet, deixou passar 101 de 117 entradas em um minuto.
+
+Para ver ou remover entradas:
+
+```bash
+npm run ranking:entries -- list
+npm run ranking:entries -- remove 12
+npm run ranking:entries -- list --online
+```
+
+Cada linha mostra o id, a pontuação e o nome. O comando mexe no banco local; só
+`--online` alcança o publicado, e exige `npx wrangler login` em
+`ranking-worker/`. Uma remoção não pode ser desfeita.
+
+Os dados locais ficam em `.agent/tmp/ranking-d1/`, fora do Git, e sobrevivem a um
 reinício. Para recomeçar, pare o Worker e apague esse diretório. Os testes usam
 armazenamento próprio e nunca mexem nele.
 

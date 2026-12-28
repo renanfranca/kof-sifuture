@@ -42,8 +42,9 @@ They run through Node.js 24 installed by `actions/setup-node` pinned by SHA.
 The **Ranking Worker** check uses the same pinned Node.js 24. Inside
 `ranking-worker/` it installs the Worker's own dependencies with `npm ci`, checks
 its types and runs its tests inside `workerd`, the runtime Cloudflare uses. It
-needs no Kof distribution and does not block the build or publishing, because the
-published game does not use the Worker. Its mutation runs only in the local gate.
+needs no Kof distribution. The published game uses the Worker, so a failure here
+stops the publication of both; the build itself does not wait for it. Its
+mutation runs only in the local gate.
 
 This CI does not run the tooling tests or the browser journeys, and installs
 neither Playwright nor browsers.
@@ -102,7 +103,7 @@ succeed for the current revision, it updates this same address. The URL stays
 the same; its content is updated.
 
 A merge creates a push to `main`, which the workflow watches. The
-[build](../.github/workflows/kof-ci-and-pages.yml#L94) requires passing tests:
+[build](../.github/workflows/kof-ci-and-pages.yml#L118) requires passing tests:
 
 ```yaml
   build-pages:
@@ -112,14 +113,14 @@ A merge creates a push to `main`, which the workflow watches. The
 ```
 
 `needs` makes the build wait for the distribution and both test targets. The
-[publishing job](../.github/workflows/kof-ci-and-pages.yml#L148) depends on
-the build:
+[publishing job](../.github/workflows/kof-ci-and-pages.yml#L222) depends on
+the build and on the [publication of the ranking](#ranking-publication):
 
 ```yaml
   deploy-pages:
     name: Publish current main
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: build-pages
+    needs: [build-pages, deploy-ranking]
 ```
 
 Before publishing, [check-main](../scripts/kof_ci.sh#L185) compares the revision:
@@ -136,6 +137,27 @@ fi
 Only `fresh=true` authorizes deployment. If another commit has advanced
 `main`, the superseded run skips publishing. A merge starts the workflow, but
 it does not promise that every intermediate revision will replace the site.
+
+<a id="ranking-publication"></a>
+
+### Ranking publication
+
+The **Publish the Ranking Worker** job runs before the game is published, after
+the tests, the Worker's checks and the game build pass. It applies the pending
+migrations to the online D1 database and then deploys the Worker with the
+`production` configuration of [wrangler.toml](../ranking-worker/wrangler.toml).
+If either step fails, the game is not published and the current site stays. The
+job uses the same `check-main` rule, so an older revision never replaces a newer
+Worker. The Worker is already updated when the game starts to publish: a change
+to the Worker must keep working with the game that is still on the site.
+
+The game build receives `--ranking --ranking-address` with the Worker's public
+address. To turn the ranking off on the site, remove both options.
+
+The job runs in the `cloudflare-ranking` environment, which accepts only `main`.
+It holds the secret `CLOUDFLARE_API_TOKEN`, a key limited to one account with
+permission to edit Workers and D1, and the variable `CLOUDFLARE_ACCOUNT_ID`.
+Only the two publishing steps receive the key.
 
 Before the first publication, enable **Settings → Pages → Source: GitHub
 Actions**. The workflow uses `actions/configure-pages` with `enablement: false`:

@@ -12,7 +12,9 @@ test('an empty ranking is an empty array', async () => {
   expect(await response.json()).toEqual([]);
 });
 
-const send = (name: string, score: number) => worker.fetch('http://worker/ranking', { method: 'POST', body: JSON.stringify({ name, score }) });
+const sendFrom = (connection: string, name: string, score: number) =>
+  worker.fetch('http://worker/ranking', { method: 'POST', headers: { 'CF-Connecting-IP': connection }, body: JSON.stringify({ name, score }) });
+const send = (name: string, score: number) => sendFrom('203.0.113.1', name, score);
 
 test('a sent entry is answered in the updated ranking and is listed afterwards', async () => {
   const sent = await send('ANA', 3300);
@@ -28,7 +30,7 @@ test('only the ten best are listed, highest score first, and a tie keeps arrival
     ['C', 300], ['LOWEST', 50], ['ZOE', 700], ['A', 100], ['I', 900], ['ANA', 700],
     ['B', 200], ['J', 1000], ['E', 500], ['D', 400], ['H', 800],
   ];
-  for (const [name, score] of arrivals) await send(name, score);
+  for (const [name, score] of arrivals) await sendFrom(`connection of ${name}`, name, score);
 
   const response = await list();
 
