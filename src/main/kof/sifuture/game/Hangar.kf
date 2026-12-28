@@ -1,0 +1,40 @@
+package sifuture.game
+
+class Hangar {
+    static final Int TAKE_OFF_STEPS = 26
+    static final Int LAST_FIGHTER = 1
+
+    Int selection = 0
+    Int steps = 0
+    Int takeOffSteps = 0
+    Int seed = 0
+    private Bool chosen
+
+    public constructor() { }
+
+    open() {
+        steps = 0
+        takeOffSteps = 0
+        chosen = false
+    }
+
+    takingOff(): Bool { return chosen }
+
+    move(Int offset) { select(math.clamp(selection + offset, 0, Hangar.LAST_FIGHTER)) }
+
+    select(Int fighter) {
+        if (!chosen) { selection = fighter }
+    }
+
+    choose(Int seed) {
+        if (chosen) { return }
+        this.seed = seed
+        chosen = true
+    }
+
+    advance(): Bool {
+        steps = steps + 1
+        if (chosen) { takeOffSteps = takeOffSteps + 1 }
+        return takeOffSteps == Hangar.TAKE_OFF_STEPS
+    }
+}

@@ -4,11 +4,13 @@ enum MenuEntrancePhase { Entry, Braking, Ready }
 
 class MenuEntrance {
     Int x = -30
+    Int steps = 0
     MenuEntrancePhase phase = MenuEntrancePhase.Entry
 
     public constructor() { }
 
     advance() {
+        steps = steps + 1
         if (phase == MenuEntrancePhase.Ready) { return }
         if (phase == MenuEntrancePhase.Entry) {
             if (x < 80) { x = x + 10; return }
