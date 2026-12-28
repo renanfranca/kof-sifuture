@@ -2,6 +2,7 @@ package sifuture
 
 class RankingEntry {
     String name = ""
-    String username = ""
     Int score = 0
 }
+
+Bool linksToProfile(String name) { return name.startsWith("@") }

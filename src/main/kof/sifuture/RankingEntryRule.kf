@@ -1,42 +1,49 @@
 package sifuture
 
-import sifuture.RankingEntry
-
 class RankingEntryCheck {
+    String name = ""
     String problem = ""
-    RankingEntry entry = RankingEntry()
 
     accepted(): Bool { return problem == "" }
+
+    advice(): String {
+        if (!accepted()) { return problem }
+        if (linksToProfile(name)) { return "Vai aparecer como link para o perfil " + name + "." }
+        return "Vai aparecer sem link. Para virar link, comece com @."
+    }
 }
 
 class RankingEntryRule {
-    static final Int LONGEST_NAME = 20
-    static final Int LONGEST_USERNAME = 80
+    static final Int LONGEST_NAME = 80
+    static final String MISSING = "Informe seu nome ou @ do Énóis."
 
     public constructor() { }
 
-    check(String name, String username): RankingEntryCheck {
+    check(String typed): RankingEntryCheck {
         var result = RankingEntryCheck()
-        result.entry.name = name.trim()
-        result.entry.username = normalized(username)
-        result.problem = problemWith(result.entry.name, result.entry.username)
+        result.name = typed.trim()
+        if (linksToProfile(result.name)) {
+            result.name = result.name.toLowerCase()
+            result.problem = problemWithProfile(result.name.substring(1))
+        } else {
+            result.problem = problemWithPlainName(result.name)
+        }
         return result
     }
 
     checkScore(Int score): Bool { return score >= 1 && score <= 999999 }
 
-    private normalized(String username): String {
-        var trimmed = username.trim()
-        if (trimmed.startsWith("@")) { trimmed = trimmed.substring(1) }
-        return trimmed.toLowerCase()
+    private problemWithProfile(String username): String {
+        if (username == "") { return MISSING }
+        if (username.length > LONGEST_NAME) { return "O @ do Énóis pode ter até " + LONGEST_NAME + " caracteres." }
+        if (!profileCharacters(username)) { return "O @ do Énóis tem só letras sem acento, números e, no meio, ponto, hífen ou _." }
+        return ""
     }
 
-    private problemWith(String name, String username): String {
-        if (name == "" && username == "") { return "Informe seu nome ou seu @ do Énóis." }
+    private problemWithPlainName(String name): String {
+        if (name == "") { return MISSING }
         if (characters(name) > LONGEST_NAME) { return "O nome pode ter até " + LONGEST_NAME + " caracteres." }
         if (!noControlCharacters(name)) { return "O nome tem um caractere que não pode ser usado." }
-        if (username.length > LONGEST_USERNAME) { return "O @ do Énóis pode ter até " + LONGEST_USERNAME + " caracteres." }
-        if (!profileCharacters(username)) { return "O @ do Énóis tem só letras sem acento, números, ponto, hífen e _." }
         return ""
     }
 

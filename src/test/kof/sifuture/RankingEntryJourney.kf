@@ -1,6 +1,5 @@
 package sifuture
 
-import sifuture.RankingEntry
 import sifuture.RankingEntryRule
 import kof.io.File
 
@@ -9,43 +8,41 @@ class RankingValidationCase {
     String body = ""
     Bool accepted = false
     String storedName = ""
-    String storedUsername = ""
     Int storedScore = 0
 }
 
 class GameEntry {
     Bool produced = false
-    RankingEntry sent = RankingEntry()
+    String name = ""
+    Int score = 0
 }
 
 test "ranking entry rule matches every shared validation case the game can send" {
     var cases = json.decode<List<RankingValidationCase>>(File("ranking-worker/validation-cases.json").readText())
 
-    assert(compareGameCases(cases, RankingEntryRule()) == 33)
+    assert(compareGameCases(cases, RankingEntryRule()) == 32)
 }
 
 test "ranking entry boundaries count supplementary characters and reject controls" {
     var rule = RankingEntryRule()
 
-    assert(rule.check("ABCDEFGHIJKLMNOPQRS\ud800\udc00", "").accepted())
-    assert(rule.check("ABCDEFGHIJKLMNOPQRS\udbff\udfff", "").accepted())
-    assert(!rule.check("A\u0000B", "").accepted())
-    assert(!rule.check("A\u001fB", "").accepted())
-    assert(!rule.check("A\u007fB", "").accepted())
-    assert(!rule.check("A\u009fB", "").accepted())
+    assert(rule.check(strings.repeat("A", 79) + "\ud800\udc00").accepted())
+    assert(rule.check(strings.repeat("A", 79) + "\udbff\udfff").accepted())
+    assert(!rule.check("A\u0000B").accepted())
+    assert(!rule.check("A\u001fB").accepted())
+    assert(!rule.check("A\u007fB").accepted())
+    assert(!rule.check("A\u009fB").accepted())
 }
 
 Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
     var compared = 0
     for (var item in cases) {
-        var typed = gameEntry(item.body)
-        if (typed.produced) {
-            var entry = typed.sent
-            var checked = rule.check(entry.name, entry.username)
+        var entry = gameEntry(item.body)
+        if (entry.produced) {
+            var checked = rule.check(entry.name)
             var accepted = checked.accepted() && rule.checkScore(entry.score)
             assert(accepted == item.accepted, "acceptance differs from shared case")
-            assert(!accepted || checked.entry.name == item.storedName, "stored name differs from shared case")
-            assert(!accepted || checked.entry.username == item.storedUsername, "stored username differs from shared case")
+            assert(!accepted || checked.name == item.storedName, "stored name differs from shared case")
             assert(!accepted || entry.score == item.storedScore, "stored score differs from shared case")
             compared = compared + 1
         }
@@ -54,25 +51,18 @@ Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
 }
 
 GameEntry gameEntry(String body) {
+    var entry = GameEntry()
     try {
-        return typedEntry(json.decode<Map<String, Object>>(body))
+        var fields = json.decode<Map<String, Object>>(body)
+        var name = fields.get("name")
+        var score = fields.get("score")
+        if (name != null && score != null && name instanceof String && !(score instanceof String) && digitsOnly((score as Object).toString())) {
+            entry.produced = true
+            entry.name = name as String
+            entry.score = (score as Object).toString().toInt()
+        }
     } catch (String error) { }
-    return GameEntry()
-}
-
-GameEntry typedEntry(Map<String, Object> fields) {
-    var typed = GameEntry()
-    var name = fields.get("name")
-    var username = fields.get("username")
-    var score = fields.get("score")
-    if (name == null || !(name instanceof String)) { return typed }
-    if (username != null && !(username instanceof String)) { return typed }
-    if (score == null || score instanceof String || !digitsOnly((score as Object).toString())) { return typed }
-    typed.produced = true
-    typed.sent.name = name as String
-    typed.sent.username = if (username != null) username as String else ""
-    typed.sent.score = (score as Object).toString().toInt()
-    return typed
+    return entry
 }
 
 Bool digitsOnly(String text) {

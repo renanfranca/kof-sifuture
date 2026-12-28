@@ -6,12 +6,13 @@ import sifuture.RankingLine
 import sifuture.game.*
 
 class RankingModel {
+    static final String GUIDANCE = "Comece com @ para virar link do seu perfil no Énóis."
+
     Bool shown
     Bool formShown
     Bool sending
     Bool sendRequested
     String name = ""
-    String username = ""
     String message = ""
     Bool loadRequested
     Int requestNumber = 0
@@ -43,25 +44,23 @@ class RankingModel {
         sending = false
         sendRequested = false
         name = ""
-        username = ""
-        message = ""
+        message = if (formShown) GUIDANCE else ""
         submitted = RankingEntry()
         resultScore = if (resultShown) score else 0
     }
 
-    submit(String typedName, String typedUsername) {
+    submit(String typed) {
         if (!formShown || sending) { return }
-        name = typedName
-        username = typedUsername
-        var checked = RankingEntryRule().check(typedName, typedUsername)
+        name = typed
+        var checked = RankingEntryRule().check(typed)
         if (!checked.accepted()) {
             message = checked.problem
             return
         }
-        submitted = checked.entry
+        name = checked.name
+        submitted = RankingEntry()
+        submitted.name = name
         submitted.score = resultScore
-        name = submitted.name
-        username = submitted.username
         sending = true
         message = "Enviando..."
         sendRequested = true
@@ -69,11 +68,9 @@ class RankingModel {
     }
 
     updateName(String value) {
-        if (formShown && !sending) { name = value }
-    }
-
-    updateUsername(String value) {
-        if (formShown && !sending) { username = value }
+        if (!formShown || sending) { return }
+        name = value
+        message = RankingEntryRule().check(value).advice()
     }
 
     takeSendRequest(): Int {

@@ -20,8 +20,7 @@ class RankingLine {
 }
 
 RankingLine lineFor(Int position, RankingEntry entry) {
-    var shownName = if (entry.name != "") entry.name else "@" + entry.username
-    var line = RankingLine(position + ". " + shownName, entry.score.toString())
-    if (entry.username != "") { line.profile = RankingLine.PROFILES + entry.username }
+    var line = RankingLine(position + ". " + entry.name, entry.score.toString())
+    if (linksToProfile(entry.name)) { line.profile = RankingLine.PROFILES + entry.name.substring(1) }
     return line
 }
