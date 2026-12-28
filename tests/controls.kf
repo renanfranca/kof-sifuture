@@ -9,13 +9,13 @@ main() {
     game.ship.x = 60
     game.ship.y = 100
     game.ship.phase = ShipPhase.Normal
+    game.weapons.charges = 1
     for (var meteor in game.meteors) { meteor.y = 30 }
 
     var canvas = Canvas(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
     var drawing = GameView(canvas)
     var controls = GameControls(game, drawing, canvas)
     var window = Window("SiFuture controles")
-    window.size(296, 510)
     window.bind(controls.root)
     window.show()
     drawing.render(game)

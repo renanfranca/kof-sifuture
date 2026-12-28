@@ -1,14 +1,16 @@
 package sifuture
 
+import sifuture.ActionButton
 import sifuture.ControlKeys
 import sifuture.ControlStyles
 import sifuture.ControlsGuide
-import sifuture.DirectionPad
+import sifuture.DragArea
 import sifuture.MenuChoice
 import sifuture.MenuOptions
 import sifuture.RankingControls
 import sifuture.SpecialButton
 import sifuture.ScreenPresentation
+import sifuture.UprightNotice
 import sifuture.game.*
 import kof.ui.*
 
@@ -20,15 +22,15 @@ class GameControls {
     ControlsGuide guide = ControlsGuide()
     MenuOptions options
     Button overlay
-    Button action
+    ActionButton action
     SpecialButton special
-    DirectionPad pad
+    DragArea drag
     View surface
     View bitmap
     View creditsBitmap
     Label controlsHeading
     Column gameColumn
-    Row movementControls
+    Row actionStrip
     Column root
     RankingControls ranking
 
@@ -36,18 +38,18 @@ class GameControls {
         this.game = game
         this.drawing = drawing
         keys = ControlKeys(game, guide)
-        initializeActions()
+        action = ActionButton(this)
+        ranking = RankingControls(this)
         keyboardSurface(canvas)
-        pad = DirectionPad(this)
         special = SpecialButton(this)
-        gameColumn = Column(listOf(surface, pad.column))
+        gameColumn = Column(listOf(surface))
         gameColumn.setStyle(styles.gameColumn)
-        movementControls = Row(listOf(gameColumn, special.column))
-        movementControls.setStyle(styles.movement)
-        var parts = listOf(movementControls, guide.root, action)
+        drag = DragArea(game, surface)
+        actionStrip = Row(listOf(action.button, special.column))
+        var parts = listOf(drag.backdrop, gameColumn, guide.root, actionStrip, UprightNotice(game).layer)
         parts.addAll(ranking.contribution())
         root = Column(parts)
-        root.setStyle(styles.root)
+        drag.watch(root)
         keyboardListeners()
         update()
     }
@@ -83,19 +85,6 @@ class GameControls {
         overlay.on("blur", (e: Event) -> { this.keys.blurKeyboard(); this.updateSurfaceFocus() })
     }
 
-    private actionButton() {
-        action = Button("Novo Jogo", () -> { if (this.keys.actionClicked()) { this.refresh() } })
-        action.setId("game-action")
-        action.on("pointerdown", (e: Event) -> { this.keys.actionPointerDown() })
-        action.on("focus", (e: Event) -> { this.keys.focusAction(); this.action.setStyle(this.styles.focusedAction) })
-        action.on("blur", (e: Event) -> { this.keys.blurAction(); this.action.setStyle(this.styles.action) })
-    }
-
-    private initializeActions() {
-        actionButton()
-        ranking = RankingControls(this)
-    }
-
     private applyKey(KeyOutcome outcome) {
         if (outcome.render) { drawing.render(game) }
         if (outcome.update) { update() }
@@ -109,17 +98,15 @@ class GameControls {
 
     update() {
         special.show()
-        pad.lock(game)
         options.show(keys, styles)
-        action.setStyle(if (keys.actionFocused) styles.focusedAction else styles.action)
+        action.show()
+        drag.show(styles)
         updateSurfaceFocus()
         var credits = creditsLayout(game)
         creditsBitmap.setStyle(if (credits) styles.creditsCanvas else styles.hidden)
-        movementControls.setStyle(if (credits) styles.creditsMovement else styles.movement)
-        root.setStyle(if (credits) styles.creditsRoot else styles.root)
-        action.text = actionLabel(game)
         if (guideLayout(game)) { showGuideLayout() }
         else if (credits) { showCreditsLayout() }
+        else if (rankingLayout(game)) { showRankingLayout() }
         else { showGameLayout() }
         ranking.update(game)
     }
@@ -128,32 +115,44 @@ class GameControls {
         var focused = keys.surfaceFocused()
         if (guideLayout(game)) { surface.setStyle(if (focused) styles.focusedGuideSurface else styles.guideSurface) }
         else if (creditsLayout(game)) { surface.setStyle(if (focused) styles.focusedCreditsSurface else styles.creditsSurface) }
+        else if (rankingLayout(game)) { surface.setStyle(if (focused) styles.focusedRankingSurface else styles.rankingSurface) }
         else { surface.setStyle(if (focused) styles.focusedSurface else styles.surface) }
     }
 
     private showGuideLayout() {
         guide.show()
         showSurfaceParts(styles.hidden, styles.heading, styles.guideKeyboard)
-        pad.column.setStyle(styles.hidden)
-        gameColumn.setStyle(styles.guideColumn)
+        root.setStyle(styles.readingRoot)
+        actionStrip.setStyle(styles.centeredStrip)
+        gameColumn.setStyle(styles.readingColumn)
         special.column.setStyle(if (keys.specialRetained()) styles.retainedOption else styles.hidden)
     }
 
     private showCreditsLayout() {
         guide.close()
         showSurfaceParts(styles.hidden, styles.hidden, styles.creditsKeyboard)
-        pad.column.setStyle(styles.hidden)
+        root.setStyle(styles.root)
+        actionStrip.setStyle(styles.centeredStrip)
         gameColumn.setStyle(styles.creditsColumn)
+        special.column.setStyle(styles.hidden)
+    }
+
+    private showRankingLayout() {
+        guide.close()
+        showSurfaceParts(styles.rankingCanvas, styles.hidden, styles.rankingKeyboard)
+        root.setStyle(styles.readingRoot)
+        actionStrip.setStyle(styles.centeredStrip)
+        gameColumn.setStyle(styles.readingColumn)
         special.column.setStyle(styles.hidden)
     }
 
     private showGameLayout() {
         guide.close()
         showSurfaceParts(styles.canvas, styles.hidden, styles.keyboard)
-        var ranking = rankingLayout(game)
-        pad.column.setStyle(if (ranking) styles.hidden else styles.pad)
+        root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
+        actionStrip.setStyle(styles.strip)
         gameColumn.setStyle(styles.gameColumn)
-        special.column.setStyle(if (ranking) styles.hidden else styles.specialColumn)
+        special.column.setStyle(styles.specialColumn)
     }
 
     private showSurfaceParts(Style canvas, Style heading, Style keyboard) {

@@ -57,7 +57,6 @@ main() {
     var status = Label("")
     status.setId("subchief-status")
     var window = Window("SiFuture subchefe")
-    window.size(296, 900)
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)
@@ -71,11 +70,13 @@ prepareApproach(Game game) {
 }
 
 widgets(Game game, GameView drawing, GameControls controls, Label status): List<Component> {
-    var items = listOf<Component>(controls.root, status)
+    var items = listOf<Component>(status)
     for (var button in encounterButtons(game, drawing, controls, status)) { items.add(button) }
     for (var button in boundaryButtons(game, drawing, controls, status)) { items.add(button) }
     for (var button in shotButtons(game, drawing, controls, status)) { items.add(button) }
-    return items
+    var tools = Column(items)
+    tools.setStyle(Style("position: relative; padding: 0"))
+    return listOf<Component>(controls.root, tools)
 }
 
 encounterButtons(Game game, GameView drawing, GameControls controls, Label status): List<Button> {

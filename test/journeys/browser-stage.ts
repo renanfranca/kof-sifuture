@@ -420,7 +420,7 @@ async function main(): Promise<void> {
   await servedBuild({ fixture: path.join(ROOT, 'tests/stage.kf') }, (url) => servedBuild({}, async (appUrl) => {
     const browser = await launch();
     try {
-      for (const width of [320, 1200]) {
+      for (const width of [360, 1200]) {
         for (const journey of [pauseNavigation, hudAndPause, movingResult, rightHeldResult, rightInputClearing, defeatProjectiles, defeatEffects]) {
           const page = await openScene(browser, url, width);
           const errors: string[] = [];
@@ -442,7 +442,7 @@ async function main(): Promise<void> {
         await exactButton(page, 'Novo Jogo').click();
         await advance(page, 10);
         await sprite(page, '3lives.png', 6, 9, { occluded: [[0, 0, 8, 30]] });
-        assert.equal((await page.locator('canvas:visible').boundingBox())!.width, 176);
+        assert.equal((await page.locator('canvas:visible').boundingBox())!.width, 352);
         await page.screenshot({ path: path.join(EVIDENCE, `app-${width}.png`) });
         await page.close();
       }
@@ -450,7 +450,7 @@ async function main(): Promise<void> {
       console.log('PASS held right restores Middle.png on result entry and release, frozen ship and exact score at both widths');
       console.log('PASS pause and lost canvas focus immediately restore Middle.png at both widths');
       console.log('PASS defeat projectiles finish without respawn, effects finish at 1/4/6 steps, and restart restores fire');
-      console.log('PASS Chrome', browser.version(), 'at 320 and 1200 pixels; repaint does not advance simulation');
+      console.log('PASS Chrome', browser.version(), 'at 360 and 1200 pixels; repaint does not advance simulation');
     } finally {
       await browser.close();
     }

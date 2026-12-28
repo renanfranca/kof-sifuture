@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 
 import type { CDPSession, Page } from 'playwright';
 
@@ -60,8 +59,8 @@ async function shipObservation(page: Page): Promise<Observation> {
 
 type Run = (steps: number) => Promise<void>;
 
-async function withControlPage(browser: JourneyBrowser, url: string, { touch = false, width = 800 }, use: (page: Page, run: Run) => Promise<void>): Promise<void> {
-  const context = await browser.newContext({ viewport: { width, height: 700 }, hasTouch: touch, isMobile: touch });
+async function withControlPage(browser: JourneyBrowser, url: string, { touch = false, width = 800, height = 700 }, use: (page: Page, run: Run) => Promise<void>): Promise<void> {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   try {
     const page = await context.newPage();
     await recordKeyboard(page);
@@ -91,7 +90,7 @@ const observed = async (page: Page, expected: Observation) => assert.deepEqual(a
 async function keyboardOriginAndRelease(browser: JourneyBrowser, url: string): Promise<void> {
   await withControlPage(browser, url, {}, async (page, run) => {
     const overlay = page.locator('#game-keyboard');
-    await exactButton(page, '↓').focus();
+    await exactButton(page, 'Especial').focus();
     await page.keyboard.down('ArrowRight');
     await run(4);
     await observed(page, [60, 100, false]);
@@ -101,7 +100,7 @@ async function keyboardOriginAndRelease(browser: JourneyBrowser, url: string): P
     await run(4);
     await observed(page, [60, 100, false]);
 
-    await exactButton(page, '↓').focus();
+    await exactButton(page, 'Especial').focus();
     await page.keyboard.up('ArrowRight');
     await overlay.focus();
     await page.keyboard.down('ArrowRight');
@@ -113,7 +112,7 @@ async function keyboardOriginAndRelease(browser: JourneyBrowser, url: string): P
     await observed(page, [80, 100, false]);
   });
 
-  for (const width of [320, 1200]) {
+  for (const width of [360, 1200]) {
     for (const reverse of [false, true]) {
       await withControlPage(browser, url, { width }, async (page, run) => {
         await page.evaluate('window.pointerdowns = 0; window.keyboardEvents = []');
@@ -175,7 +174,7 @@ async function tabKeepsLostReleaseBlocked(browser: JourneyBrowser, url: string):
     await run(4);
     await observed(page, [80, 100, true]);
 
-    await page.mouse.click(500, 500);
+    await page.mouse.click(20, 60);
     await run(4);
     await observed(page, [80, 100, false]);
 
@@ -205,7 +204,7 @@ async function clickRearmsHeldArrow(browser: JourneyBrowser, url: string): Promi
     await run(4);
     await observed(page, [80, 100, true]);
 
-    await page.mouse.click(500, 500);
+    await page.mouse.click(20, 60);
     await run(4);
     await observed(page, [80, 100, false]);
 
@@ -231,7 +230,7 @@ async function clickRearmsAfterExternalRelease(browser: JourneyBrowser, url: str
     await run(4);
     await observed(page, [80, 100, true]);
 
-    await page.mouse.click(500, 500);
+    await page.mouse.click(20, 60);
     await page.keyboard.up('ArrowRight');
     await run(4);
     await observed(page, [80, 100, false]);
@@ -250,107 +249,6 @@ async function clickRearmsAfterExternalRelease(browser: JourneyBrowser, url: str
   });
 }
 
-async function mousePadExitAndCancel(browser: JourneyBrowser, url: string): Promise<void> {
-  await withControlPage(browser, url, {}, async (page, run) => {
-    const east = exactButton(page, '→');
-    const box = (await east.boundingBox())!;
-    await page.mouse.move(box.x + 24, box.y + 24);
-    await page.mouse.down();
-    await run(3);
-    await observed(page, [75, 100, true]);
-
-    await page.mouse.move(box.x + 150, box.y + 24);
-    await run(3);
-    await observed(page, [75, 100, false]);
-
-    await page.mouse.move(box.x + 24, box.y + 24);
-    await run(3);
-    await observed(page, [75, 100, false]);
-    await page.mouse.up();
-
-    await east.dispatchEvent('pointerdown');
-    await run(3);
-    await observed(page, [90, 100, true]);
-
-    await east.dispatchEvent('pointercancel');
-    await run(3);
-    await observed(page, [90, 100, false]);
-  });
-}
-
-async function padOwnsMovement(browser: JourneyBrowser, url: string): Promise<void> {
-  await withControlPage(browser, url, {}, async (page, run) => {
-    const overlay = page.locator('#game-keyboard');
-    const east = exactButton(page, '→');
-    const box = (await east.boundingBox())!;
-    await overlay.click();
-    await page.keyboard.down('ArrowLeft');
-    await run(3);
-    await observed(page, [45, 100, false]);
-
-    await page.mouse.move(box.x + 24, box.y + 24);
-    await page.mouse.down();
-    assert.ok(await east.evaluate(pageFunction('node => document.activeElement === node')));
-    await run(3);
-    await observed(page, [60, 100, true]);
-
-    await page.keyboard.down('ArrowUp');
-    await run(3);
-    await observed(page, [75, 100, true]);
-
-    await page.mouse.up();
-    await run(3);
-    await observed(page, [75, 100, false]);
-
-    await page.keyboard.down('ArrowLeft');
-    await page.keyboard.down('ArrowUp');
-    await run(3);
-    await observed(page, [75, 100, false]);
-
-    await overlay.focus();
-    await page.keyboard.down('ArrowLeft');
-    await run(3);
-    await observed(page, [75, 100, false]);
-    await page.keyboard.up('ArrowLeft');
-    await page.keyboard.up('ArrowUp');
-  });
-}
-
-async function touchPadDragReleaseAndCancel(browser: JourneyBrowser, url: string): Promise<void> {
-  await withControlPage(browser, url, { touch: true }, async (page, run) => {
-    const touch = await TouchContacts.open(page);
-    await touch.press('→');
-    await run(1);
-    await observed(page, [65, 100, true]);
-    await touch.drag('→', '↑');
-    await run(1);
-    await observed(page, [70, 100, true]);
-    await touch.press('↓');
-    await run(1);
-    await observed(page, [75, 105, true]);
-    await touch.release('→');
-    await run(1);
-    await observed(page, [75, 110, false]);
-    await touch.cancel();
-    await run(1);
-    await observed(page, [75, 110, false]);
-    await touch.press('←', '↑');
-    await run(1);
-    await observed(page, [70, 105, false]);
-    await touch.cancel();
-    await run(1);
-    await observed(page, [70, 105, false]);
-    await touch.press('→');
-    await run(1);
-    await observed(page, [75, 105, true]);
-    await touch.release('→');
-    await run(1);
-    await observed(page, [75, 105, false]);
-    TOUCH_EVIDENCE.push({ case: 'drag-cancel', events: await touch.events() });
-  });
-  console.log('PASS captured drag retains its initial arrow, selective release preserves other axis, total cancel permits new press');
-}
-
 async function touchClickRearmsArrow(browser: JourneyBrowser, url: string): Promise<void> {
   await withControlPage(browser, url, { touch: true }, async (page, run) => {
     const overlay = page.locator('#game-keyboard');
@@ -359,7 +257,7 @@ async function touchClickRearmsArrow(browser: JourneyBrowser, url: string): Prom
     await run(4);
     await observed(page, [80, 100, true]);
 
-    await page.touchscreen.tap(500, 500);
+    await page.touchscreen.tap(20, 60);
     await page.keyboard.up('ArrowRight');
     await run(3);
     await observed(page, [80, 100, false]);
@@ -398,13 +296,13 @@ export class TouchContacts {
     const touch = new TouchContacts(page, await page.context().newCDPSession(page));
     await page.evaluate(pageFunction(`() => {
             window.controlEvents = [];
+            window.lastMove = null;
             for (const type of ['pointerdown', 'pointerup', 'pointercancel']) {
                 document.addEventListener(type, e => {
-                    if (e.target.tagName === 'BUTTON') {
-                        window.controlEvents.push({type, label: e.target.textContent, id: e.pointerId});
-                    }
+                    window.controlEvents.push({type, label: e.target.textContent || e.target.id, id: e.pointerId});
                 }, true);
             }
+            document.addEventListener('pointermove', e => { window.lastMove = [e.clientX, e.clientY]; }, true);
         }`));
     return touch;
   }
@@ -458,219 +356,336 @@ export class TouchContacts {
     this.contacts.clear();
   }
 
-  async drag(label: string, destination: string): Promise<void> {
-    const box = (await exactButton(this.page, destination).boundingBox())!;
+  async moveBy(label: string, dx: number, dy: number): Promise<void> {
     const contact = this.contacts.get(label)!;
-    contact.x = box.x + box.width / 2;
-    contact.y = box.y + box.height / 2;
+    contact.x += dx;
+    contact.y += dy;
     await this.session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [...this.contacts.values()] });
+    await this.page.waitForFunction(pageFunction('([x, y]) => window.lastMove && Math.abs(window.lastMove[0] - x) < 1 && Math.abs(window.lastMove[1] - y) < 1'), [contact.x, contact.y], { polling: 20 });
   }
 }
 
-async function touchOnCanvasAxis(browser: JourneyBrowser, url: string): Promise<void> {
-  for (const width of [320, 1200]) {
+export const GAME_AREA = 'game-keyboard';
+
+export async function gamePoint(page: Page): Promise<Point> {
+  const canvas = (await page.locator('canvas:visible').boundingBox())!;
+  return [Math.round(canvas.x + canvas.width / 2), Math.round(canvas.y + canvas.height / 2)];
+}
+
+async function touchDragMovesShip(browser: JourneyBrowser, url: string): Promise<void> {
+  for (const width of [360, 1200]) {
     await withControlPage(browser, url, { touch: true, width }, async (page, run) => {
-      const canvas = (await page.locator('canvas:visible').boundingBox())!;
-      const north = (await exactButton(page, '↑').boundingBox())!;
-      const point: Point = [canvas.x + canvas.width / 2, north.y + north.height / 2];
-      const target = await page.evaluate(pageFunction('p => document.elementFromPoint(p[0], p[1]).textContent'), point);
-      assert.ok(target === '↑', JSON.stringify([width, point, target]));
-
       const touch = await TouchContacts.open(page);
-      await touch.pressAt(new Map([['↑', point]]));
-      await run(1);
-      await observed(page, [60, 95, false]);
-      await run(1);
-      await observed(page, [60, 90, false]);
-      await touch.release('↑');
+      await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
       await run(2);
-      await observed(page, [60, 90, false]);
-      TOUCH_EVIDENCE.push({ case: 'canvas-axis', viewport: width, point, after_one_step: [60, 95], stopped: [60, 90], events: await touch.events() });
+      await observed(page, [60, 100, false]);
+      await touch.moveBy(GAME_AREA, 6, -4);
+      await run(1);
+      await observed(page, [63, 98, true]);
+      await touch.moveBy(GAME_AREA, 40, -40);
+      await run(1);
+      await observed(page, [68, 93, true]);
+      await run(3);
+      await observed(page, [83, 78, true]);
+      await run(1);
+      await observed(page, [83, 78, false]);
+      await touch.moveBy(GAME_AREA, -40, 0);
+      await run(1);
+      await observed(page, [78, 78, false]);
+      await touch.release(GAME_AREA);
+      await run(3);
+      await observed(page, [78, 78, false]);
+      await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+      await touch.moveBy(GAME_AREA, 20, 0);
+      await touch.cancel();
+      await run(3);
+      await observed(page, [78, 78, false]);
+      TOUCH_EVIDENCE.push({ case: 'drag', viewport: width, events: await touch.events() });
     });
   }
-  console.log('PASS touch on canvas axis at 320/1200: (60,100) -> (60,95), held -> (60,90), release stops');
+  console.log('PASS touch drag at 360/1200: ship covers the finger distance at five units a step, release and cancel stop it');
 }
 
-async function touchDiagonals(browser: JourneyBrowser, url: string): Promise<void> {
-  const cases = [['→', '↑', 5, -5], ['→', '↓', 5, 5], ['←', '↑', -5, -5], ['←', '↓', -5, 5]] as const;
-  for (const [horizontal, vertical, dx, dy] of cases) {
-    for (const pressVerticalFirst of [false, true]) {
-      for (const releaseVerticalFirst of [false, true]) {
-        await withControlPage(browser, url, { touch: true }, async (page, run) => {
-          const touch = await TouchContacts.open(page);
-          const [first, second] = pressVerticalFirst ? [vertical, horizontal] : [horizontal, vertical];
-          await touch.press(first);
-          await run(1);
-          await observed(page, [60 + (pressVerticalFirst ? 0 : dx), 100 + (pressVerticalFirst ? dy : 0), first === '→']);
-          await touch.press(second);
-          await run(1);
-          let x = 60 + (pressVerticalFirst ? dx : 2 * dx);
-          let y = 100 + (pressVerticalFirst ? 2 * dy : dy);
-          await observed(page, [x, y, horizontal === '→']);
-          const [released, held] = releaseVerticalFirst ? [vertical, horizontal] : [horizontal, vertical];
-          await touch.release(released);
-          await run(1);
-          x += releaseVerticalFirst ? dx : 0;
-          y += releaseVerticalFirst ? 0 : dy;
-          await observed(page, [x, y, held === '→']);
-          await touch.release(held);
-          await run(1);
-          await observed(page, [x, y, false]);
-          TOUCH_EVIDENCE.push({ case: 'diagonal', press: [first, second], release: [released, held], stopped: [x, y], events: await touch.events() });
-        });
-      }
+async function fractionalTouchesDoNotPullTheShip(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    const touch = await TouchContacts.open(page);
+    const [x, y] = await gamePoint(page);
+    await touch.pressAt(new Map([[GAME_AREA, [x + 0.25, y + 0.25]]]));
+    for (let swing = 0; swing < 10; swing++) {
+      await touch.moveBy(GAME_AREA, 20.5, 20.5);
+      assert.ok(await page.evaluate('window.lastMove.every(position => !Number.isInteger(position))'));
+      await touch.moveBy(GAME_AREA, -20.5, -20.5);
     }
-  }
-  console.log('PASS four touch diagonals in both press/release orders: 16 journeys with x/y, propulsion and exact pointerup target/id');
+    await run(5);
+    await observed(page, [60, 100, false]);
+  });
+  console.log('PASS a finger that swings through fractional positions and comes back leaves the ship where it was');
 }
 
-async function touchOpposites(browser: JourneyBrowser, url: string): Promise<void> {
-  const cases = [['→', '←', 5, 0], ['←', '→', -5, 0], ['↑', '↓', 0, -5], ['↓', '↑', 0, 5]] as const;
-  for (const [first, second, dx, dy] of cases) {
-    for (const releaseWinner of [false, true]) {
-      await withControlPage(browser, url, { touch: true }, async (page, run) => {
-        const touch = await TouchContacts.open(page);
-        await touch.press(first);
-        await run(1);
-        await observed(page, [60 + dx, 100 + dy, first === '→']);
-        await touch.press(second);
-        await run(1);
-        await observed(page, [60, 100, second === '→']);
-        const [released, held] = releaseWinner ? [second, first] : [first, second];
-        await touch.release(released);
-        await run(1);
-        const [x, y] = releaseWinner ? [60 + dx, 100 + dy] : [60 - dx, 100 - dy];
-        await observed(page, [x, y, held === '→']);
-        await touch.release(held);
-        await run(1);
-        await observed(page, [x, y, false]);
-        TOUCH_EVIDENCE.push({ case: 'opposites', press: [first, second], release: [released, held], stopped: [x, y], events: await touch.events() });
-      });
-    }
-  }
-  console.log('PASS last opposite touch wins in both axes and orders: 8 journeys with resumed/retained movement and propulsion');
+async function slowDragDrawsBetweenGameUnits(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 20.5, -20.5);
+    await run(3);
+    assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [70.25, 89.75]);
+    await touch.release(GAME_AREA);
+    await run(2);
+    assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [70.25, 89.75]);
+  });
+  console.log('PASS a fractional drag draws the ship between game units and lifting the finger does not shift it');
 }
 
-const OFFSETS: Record<string, readonly [number, number]> = { '→': [5, 0], '←': [-5, 0], '↑': [0, -5], '↓': [0, 5] };
-
-async function simultaneousDirectionEvents(browser: JourneyBrowser, url: string): Promise<void> {
-  const cases = [['→', '↑'], ['←', '↓'], ['→', '←'], ['↑', '↓']];
-  for (const labels of cases) {
-    await withControlPage(browser, url, { touch: true }, async (page, run) => {
-      const touch = await TouchContacts.open(page);
-      const delivered = await touch.press(...labels);
-      const order = delivered.filter((event) => event.type === 'pointerdown').map((event) => event.label);
-      await run(1);
-      const opposite = [['→', '←'], ['↑', '↓']].some((pair) => isDeepStrictEqual(new Set(labels), new Set(pair)));
-      const [dx, dy] = opposite
-        ? OFFSETS[order.at(-1)!]!
-        : [labels.reduce((sum, label) => sum + OFFSETS[label]![0], 0), labels.reduce((sum, label) => sum + OFFSETS[label]![1], 0)];
-      await observed(page, [60 + dx, 100 + dy, dx > 0]);
-      await touch.release(order.at(-1)!);
-      await run(1);
-      const [hx, hy] = OFFSETS[order[0]!]!;
-      await observed(page, [60 + dx + hx, 100 + dy + hy, hx > 0]);
-      await touch.release(order[0]!);
-      await run(1);
-      await observed(page, [60 + dx + hx, 100 + dy + hy, false]);
-      TOUCH_EVIDENCE.push({ case: 'simultaneous', delivered: order, events: await touch.events() });
-    });
-  }
-  console.log('PASS simultaneous contacts combine axes or resolve opposites by the browser-delivered event order');
+async function hintLeavesWithTheFirstMove(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    const hint = page.locator('#drag-hint');
+    const box = (await hint.boundingBox())!;
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, [box.x + box.width / 2, box.y + box.height / 2]]]));
+    await run(1);
+    assert.equal(await hint.isVisible(), true);
+    await touch.moveBy(GAME_AREA, 20, 0);
+    await run(2);
+    await observed(page, [70, 100, true]);
+    assert.equal(await hint.isVisible(), false);
+    await touch.release(GAME_AREA);
+    await run(2);
+    assert.equal(await hint.isVisible(), false);
+  });
+  console.log('PASS a drag may start on the hint and the hint leaves with the first move');
 }
 
-async function touchPauseClearsDiagonal(browser: JourneyBrowser, url: string): Promise<void> {
+async function touchDragStartsNearTheFooter(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    const special = (await exactButton(page, 'Especial').boundingBox())!;
+    const touch = await TouchContacts.open(page);
+    const point: Point = [206, special.y + special.height + 50];
+    await touch.pressAt(new Map([[await page.evaluate(pageFunction('p => { const n = document.elementFromPoint(p[0], p[1]); return n.textContent || n.id; }'), point), point]]));
+    const [label] = [...touch.contacts.keys()];
+    await touch.moveBy(label!, 20, 0);
+    await run(2);
+    await observed(page, [70, 100, true]);
+  });
+  console.log('PASS touch drag that starts between the buttons and the footer moves the ship');
+}
+
+async function mouseDragStopsOutsideTheArea(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { width: 1200 }, async (page, run) => {
+    const [x, y] = await gamePoint(page);
+    await page.mouse.move(x, y);
+    await page.mouse.move(x + 40, y);
+    await run(2);
+    await observed(page, [60, 100, false]);
+    await page.mouse.down();
+    await page.mouse.move(x + 80, y);
+    await run(1);
+    await observed(page, [65, 100, true]);
+    await page.mouse.move(x + 500, y);
+    await run(2);
+    await observed(page, [65, 100, false]);
+    await page.mouse.move(x, y);
+    await run(2);
+    await observed(page, [65, 100, false]);
+    await page.mouse.up();
+  });
+  console.log('PASS mouse drag moves the ship only while pressed and stops when it leaves the area');
+}
+
+async function fingerOwnsMovement(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true }, async (page, run) => {
+    await page.locator('#game-keyboard').focus();
+    await page.keyboard.down('ArrowLeft');
+    await run(3);
+    await observed(page, [45, 100, false]);
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 20, 0);
+    await run(3);
+    await observed(page, [55, 100, false]);
+    await touch.release(GAME_AREA);
+    await run(3);
+    await observed(page, [55, 100, false]);
+    await page.keyboard.up('ArrowLeft');
+    await page.keyboard.down('ArrowLeft');
+    await run(2);
+    await observed(page, [45, 100, false]);
+    await page.keyboard.up('ArrowLeft');
+  });
+  console.log('PASS the finger owns the ship and a held key waits for a new press after release');
+}
+
+async function pauseDropsTheFinger(browser: JourneyBrowser, url: string): Promise<void> {
   await withControlPage(browser, url, { touch: true }, async (page, run) => {
     const touch = await TouchContacts.open(page);
-    await touch.press('↓');
-    await run(11);
-    await touch.release('↓');
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 60, 0);
     await run(1);
-    await observed(page, [60, 155, false]);
-    await touch.press('→', '↑');
-    await run(1);
-    await observed(page, [65, 150, true]);
+    await observed(page, [65, 100, true]);
     await exactButton(page, 'Pausar').click();
-    await run(3);
-    await observed(page, [65, 150, false]);
+    await exactButton(page, 'Continuar').click();
+    await touch.moveBy(GAME_AREA, 20, 0);
+    await run(2);
+    await observed(page, [65, 100, false]);
+    await touch.release(GAME_AREA);
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 10, 0);
+    await run(1);
+    await observed(page, [70, 100, true]);
+    await touch.release(GAME_AREA);
+
+    await exactButton(page, 'Pausar').click();
+    const label = 'Reiniciar';
+    await touch.press(label);
+    await touch.moveBy(label, 0, -60);
+    await run(2);
+    await touch.session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert.equal(await exactButton(page, 'Continuar').count(), 1);
     await exactButton(page, 'Continuar').click();
     await run(2);
-    await observed(page, [65, 150, false]);
-    await touch.release('↑');
-    await touch.release('→');
-    await run(1);
-    await observed(page, [65, 150, false]);
-    await touch.press('↓');
-    await run(1);
-    await observed(page, [65, 155, false]);
-    await touch.release('↓');
-    await touch.press('→', '↑');
-    await run(1);
-    await exactButton(page, 'Pausar').click();
-    await exactButton(page, 'Menu principal').click();
-    await run(2);
-    assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
-    assert.equal(await exactButton(page, 'Pular créditos').count(), 0);
-    await exactButton(page, 'Novo Jogo').click();
-    await run(1);
-    await observed(page, [0, 100, false]);
-    await touch.release('→');
-    await touch.release('↑');
-    await run(1);
-    await observed(page, [0, 100, false]);
-    TOUCH_EVIDENCE.push({ case: 'pause', events: await touch.events() });
+    await observed(page, [70, 100, false]);
   });
-  console.log('PASS pause with two held fingers clears both axes; Continue and Main Menu keep held contacts from moving the resumed or new ship');
+  console.log('PASS pause drops the held finger until a new touch and a drag over the pause options does nothing');
 }
 
-async function crossLayout(browser: JourneyBrowser, url: string): Promise<void> {
+async function specialFiresDuringDrag(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 360, height: 640 }, async (page, run) => {
+    await page.evaluate(`window.beams = 0;
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function(image, ...rest) {
+        if (/\\/e\\d\\.png$/.test(image.src)) window.beams++;
+        return draw.call(this, image, ...rest);
+      };`);
+    const special = exactButton(page, 'Especial');
+    const color = () => special.evaluate(pageFunction('n => getComputedStyle(n).backgroundColor'));
+    assert.deepEqual([await special.isDisabled(), await color()], [false, 'rgb(255, 90, 31)']);
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.press('Especial');
+    await touch.moveBy(GAME_AREA, 20, 0);
+    await run(2);
+    assert.ok(await page.evaluate('window.beams') as number > 0);
+    assert.deepEqual([await special.isDisabled(), await color()], [true, 'rgb(26, 13, 16)']);
+    assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [70, 100]);
+    await touch.release('Especial');
+    await touch.moveBy(GAME_AREA, 20, 0);
+    await run(2);
+    assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [80, 100]);
+  });
+  console.log('PASS the special fires with a second finger, dims without a charge and the ship keeps following the first finger');
+}
+
+async function longPressSelectsNothing(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page) => {
+    await page.evaluate("window.selections = 0; document.addEventListener('selectstart', () => window.selections++, true)");
+    const pause = (await exactButton(page, 'Pausar').boundingBox())!;
+    const special = (await exactButton(page, 'Especial').boundingBox())!;
+    const session = await page.context().newCDPSession(page);
+    const middle = (pause.x + pause.width + special.x) / 2;
+    const points: Point[] = [await gamePoint(page), [middle, special.y + special.height / 2], [middle, special.y + 4], [special.x - 6, special.y + special.height + 6], [206, special.y + special.height + 50]];
+    for (const [x, y] of points) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(1100);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      assert.equal(await page.evaluate('window.selections'), 0, JSON.stringify([x, y]));
+    }
+  });
+  console.log('PASS holding a finger on the game, between the buttons and below them starts no text selection');
+}
+
+async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void> {
   const evidence = path.join(ROOT, '.agent/tmp/sifuture-controls');
   mkdirSync(evidence, { recursive: true });
-  for (const width of [320, 1200]) {
-    await withControlPage(browser, url, { width }, async (page) => {
-      const buttons = new Map(['↑', '←', '→', '↓'].map((label) => [label, exactButton(page, label)]));
-      for (const button of buttons.values()) {
-        const box = (await button.boundingBox())!;
-        assert.ok(isDeepStrictEqual([box.width, box.height], [56, 56]), JSON.stringify(box));
-      }
-      for (const label of ['↖', '↗', '↙', '↘']) {
-        assert.equal(await exactButton(page, label).count(), 0);
-      }
-      const boxes: Record<string, { x: number; y: number; width: number; height: number }> = {};
-      for (const [label, button] of buttons) boxes[label] = (await button.boundingBox())!;
-      const [north, west, east, south] = ['↑', '←', '→', '↓'].map((label) => boxes[label]!) as [typeof boxes[string], typeof boxes[string], typeof boxes[string], typeof boxes[string]];
-      assert.ok(north.x === south.x && south.x === west.x + 56 && west.x + 56 === east.x - 56);
-      assert.ok(west.y === east.y && east.y === north.y + 56 && north.y + 56 === south.y - 56);
-      assert.ok(south.y + 56 - north.y === east.x + 56 - west.x && east.x + 56 - west.x === 168);
-      for (const [row, column] of [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]] as const) {
-        const point = { x: west.x + column * 56 + 28, y: north.y + row * 56 + 28 };
-        assert.notEqual(await page.evaluate(pageFunction('p => document.elementFromPoint(p.x, p.y).tagName'), point), 'BUTTON');
-      }
-      const special = (await exactButton(page, 'Especial').boundingBox())!;
-      assert.deepEqual([special.width, special.height], [56, 220]);
-      assert.equal(await exactButton(page, 'Especial').evaluate(pageFunction('button => getComputedStyle(button).writingMode')), 'vertical-rl');
+  for (const [width, height] of [[360, 640], [412, 760], [1200, 700]] as const) {
+    await withControlPage(browser, url, { width, height }, async (page) => {
       const canvas = (await page.locator('canvas:visible').boundingBox())!;
-      assert.deepEqual([canvas.width, canvas.height], [176, 220]);
-      const canvasCenter = canvas.x + canvas.width / 2;
-      for (const label of ['↑', '↓']) {
-        const arrow = boxes[label]!;
-        assert.ok(Math.abs(arrow.x + arrow.width / 2 - canvasCenter) <= 1, JSON.stringify([width, canvas, arrow]));
-      }
-      assert.ok(Math.abs(special.x - canvas.x - canvas.width - 16) <= 1, JSON.stringify([canvas, special]));
-      assert.ok(Math.abs(special.y - canvas.y) <= 1, JSON.stringify([canvas, special]));
-      assert.ok(Math.abs(special.y + special.height - canvas.y - canvas.height) <= 1, JSON.stringify([canvas, special]));
-      assert.ok(Math.abs(special.x + special.width - canvas.x - 248) <= 1);
-      for (const box of [...Object.values(boxes), canvas, special]) {
-        assert.ok(0 <= box.x && box.x + box.width <= width, JSON.stringify([width, box]));
-      }
-      assert.ok(canvas.y + canvas.height <= north.y);
-      assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'));
-      const geometry = { viewport: width, canvas, arrows: boxes, special };
-      writeFileSync(path.join(evidence, `geometry-${width}.json`), `${JSON.stringify(geometry, null, 2)}\n`);
-      await page.screenshot({ path: path.join(evidence, `cross-${width}.png`), fullPage: true });
+      const pause = (await exactButton(page, 'Pausar').boundingBox())!;
+      const special = (await exactButton(page, 'Especial').boundingBox())!;
+      const hint = page.getByText('Arraste em qualquer lugar', { exact: true });
+      const hintBox = (await hint.boundingBox())!;
+      const footer = (await page.locator('#kof-status').boundingBox())!;
+      assert.deepEqual([canvas.width, canvas.height], [352, 440]);
+      assert.deepEqual([special.width, special.height], [92, 92]);
+      assert.ok(Math.abs(pause.x - canvas.x) <= 1 && Math.abs(special.x + special.width - canvas.x - canvas.width) <= 1, JSON.stringify([canvas, pause, special]));
+      assert.ok(canvas.y + canvas.height * 0.8 <= hintBox.y && hintBox.y + hintBox.height <= canvas.y + canvas.height, JSON.stringify([canvas, hintBox]));
+      for (const box of [pause, special]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= footer.y, JSON.stringify([height, box, footer]));
+      assert.ok(0 <= canvas.x && canvas.x + canvas.width <= width);
+      for (const label of ['↑', '↓', '←', '→']) assert.equal(await exactButton(page, label).count(), 0);
+      assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollWidth <= n.clientWidth, n.scrollHeight <= n.clientHeight]')), [true, true]);
+      writeFileSync(path.join(evidence, `geometry-${width}.json`), `${JSON.stringify({ width, height, canvas, pause, hint: hintBox, special }, null, 2)}\n`);
+      await page.screenshot({ path: path.join(evidence, `drag-${width}.png`) });
     });
   }
-  console.log('PASS 320/1200: up/down aligned with 176x220 canvas; empty 168x168 cross; 56x220 vertical special aligned with canvas, 16px gap, 248px total, no horizontal scroll');
+  console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, hint over the lower part of the game, pause on the left, round special on the right, no arrows and no scroll');
+}
+
+async function browserBarCausesNoScroll(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page) => {
+    await page.addStyleTag({ content: 'body { height: calc(100% - 56px); }' });
+    const special = (await exactButton(page, 'Especial').boundingBox())!;
+    const footer = (await page.locator('#kof-status').boundingBox())!;
+    const touchedArea = await page.evaluate(pageFunction('y => getComputedStyle(document.elementFromPoint(180, y)).touchAction'), footer.y - 4);
+    assert.ok(footer.y + footer.height <= 667 && special.y + special.height <= footer.y, JSON.stringify([special, footer]));
+    assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]')), [0, 0]);
+    assert.equal(touchedArea, 'none');
+  });
+  console.log('PASS a visible browser bar that takes 56px of the page causes no scroll and the drag area still reaches the footer');
+}
+
+async function resized(page: Page, size: { width: number; height: number }): Promise<void> {
+  await page.setViewportSize(size);
+  await page.waitForTimeout(200);
+}
+
+const uprightNotice = (page: Page) => page.getByText('Vire o celular para jogar', { exact: true });
+
+async function coveredByNotice(page: Page): Promise<boolean[]> {
+  return page.evaluate(pageFunction(`() => [[2, 2], [innerWidth / 2, innerHeight / 2], [innerWidth - 2, innerHeight - 2]]
+    .map(([x, y]) => document.elementFromPoint(x, y).textContent === 'Vire o celular para jogar')`));
+}
+
+async function sidewaysPhoneShowsTheNotice(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page) => {
+    assert.deepEqual(await coveredByNotice(page), [false, false, false]);
+    for (const [width, height] of [[723, 360], [640, 360], [915, 412]] as const) {
+      await resized(page, { width, height });
+      assert.deepEqual(await coveredByNotice(page), [true, true, true], JSON.stringify([width, height]));
+    }
+    await page.screenshot({ path: path.join(ROOT, '.agent/tmp/sifuture-controls/sideways.png') });
+    await resized(page, { width: 360, height: 723 });
+    assert.deepEqual(await coveredByNotice(page), [false, false, false]);
+  });
+  console.log('PASS a phone held sideways shows only the notice to turn it and upright shows the game again');
+}
+
+async function turningThePhonePausesTheMatch(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page, run) => {
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 60, 0);
+    await run(1);
+    await observed(page, [65, 100, true]);
+    await resized(page, { width: 723, height: 360 });
+    assert.equal(await uprightNotice(page).isVisible(), true);
+    await run(3);
+    await resized(page, { width: 360, height: 723 });
+    assert.equal(await uprightNotice(page).isVisible(), false);
+    await run(3);
+    await exactButton(page, 'Continuar').click({ timeout: 2000 });
+    await run(2);
+    await observed(page, [65, 100, false]);
+    assert.equal(await exactButton(page, 'Pausar').isVisible(), true);
+  });
+  console.log('PASS turning the phone pauses the match, which stays paused upright until Continuar and drops the held finger');
+}
+
+async function openKeyboardKeepsTheScreen(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    await resized(page, { width: 412, height: 300 });
+    await run(2);
+    assert.equal(await uprightNotice(page).isVisible(), false);
+    assert.equal(await exactButton(page, 'Pausar').count(), 1);
+  });
+  console.log('PASS an upright page shortened to 412x300 by the phone keyboard shows no notice');
 }
 
 async function main(): Promise<void> {
@@ -678,20 +693,26 @@ async function main(): Promise<void> {
   await servedBuild({ kof: args.kof, fixture: path.join(ROOT, 'tests/controls.kf') }, async (url) => {
     const browser = await launch();
     try {
-      await touchOnCanvasAxis(browser, url);
-      await crossLayout(browser, url);
-      await touchDiagonals(browser, url);
-      await touchOpposites(browser, url);
-      await simultaneousDirectionEvents(browser, url);
-      await touchPauseClearsDiagonal(browser, url);
+      await doubledLayout(browser, url);
+      await browserBarCausesNoScroll(browser, url);
+      await sidewaysPhoneShowsTheNotice(browser, url);
+      await turningThePhonePausesTheMatch(browser, url);
+      await openKeyboardKeepsTheScreen(browser, url);
+      await touchDragMovesShip(browser, url);
+      await fractionalTouchesDoNotPullTheShip(browser, url);
+      await slowDragDrawsBetweenGameUnits(browser, url);
+      await hintLeavesWithTheFirstMove(browser, url);
+      await touchDragStartsNearTheFooter(browser, url);
+      await mouseDragStopsOutsideTheArea(browser, url);
+      await fingerOwnsMovement(browser, url);
+      await pauseDropsTheFinger(browser, url);
+      await specialFiresDuringDrag(browser, url);
+      await longPressSelectsNothing(browser, url);
       await keyboardOriginAndRelease(browser, url);
       await opposingArrows(browser, url);
       await tabKeepsLostReleaseBlocked(browser, url);
       await clickRearmsHeldArrow(browser, url);
       await clickRearmsAfterExternalRelease(browser, url);
-      await mousePadExitAndCancel(browser, url);
-      await padOwnsMovement(browser, url);
-      await touchPadDragReleaseAndCancel(browser, url);
       await touchClickRearmsArrow(browser, url);
     } finally {
       await browser.close();

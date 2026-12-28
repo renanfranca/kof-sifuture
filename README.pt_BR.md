@@ -37,8 +37,8 @@ sendo um objetivo que precisa ser demonstrado em cada ambiente.
 
 Toque ou clique em **Pular créditos**, depois em **Novo Jogo**. Pelo teclado,
 use Tab para obter foco, Enter para pular os créditos e uma nova pressão de
-Enter para confirmar Novo Jogo. Mova a nave com as setas ou com o direcional
-abaixo do jogo. A opção **Controles** no menu explica teclado, toque e especial;
+Enter para confirmar Novo Jogo. Mova a nave com as setas ou arraste o
+dedo em qualquer lugar da tela. A opção **Controles** no menu explica teclado, toque e especial;
 o [guia de jogo](docs/jogar.pt_BR.md) acompanha o percurso completo.
 
 Após cada merge em `main`, o workflow publica automaticamente a nova versão

@@ -232,7 +232,7 @@ reward(): Int {
 The first matching limit determines the reward. Thus 30 gives 600, while 31
 moves to the 300 range. [browser-subchief.ts](../test/journeys/browser-subchief.ts)
 checks the encounter, attacks, special, explosion, pause, resume, and new game
-with the real model, drawing, and controls at 320/1200 pixels.
+with the real model, drawing, and controls at 360/1200 pixels.
 
 <a id="boss-final"></a>
 
@@ -266,7 +266,7 @@ reward(): Int {
 
 The thresholds choose one reward on the fatal hit. [browser-boss.ts](../test/journeys/browser-boss.ts)
 checks entry, phases, attacks, contacts, indicators, explosion, pause,
-redraws, ending, and repeat play with the same seed at 320/1200 pixels. The
+redraws, ending, and repeat play with the same seed at 360/1200 pixels. The
 fourteen assets added in that cycle are byte-for-byte copies of historical
 assets, as recorded in the [boss acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
 
@@ -329,8 +329,9 @@ while moving vertically. Pause, result, and loss of focus clear commands and
 restore the normal frame. The original kept the thrust frame after release.
 
 The approved miniboss and final-boss cycles include the body-contact exceptions
-during invulnerable restart. Controls where dragging keeps the initial arrow
-are the current contract; they do not represent the full future v1.
+during invulnerable restart. Dragging the ship replaces the original on-screen
+arrows. The ship is drawn at the finger's fractional position, while contacts
+and shots use the nearest whole position.
 
 The special attack's three groups use `e0`–`e2`, `e3`–`e5`, and `e6`–`e8`,
 for orange, light blue, and dark blue. Historical

@@ -8,17 +8,17 @@ Bool rankingLayout(Game game) { return game.screen == Screen.Ranking }
 
 Bool creditsLayout(Game game) { return game.screen == Screen.Credits }
 
-Bool horizontalPadLocked(Game game) { return game.screen != Screen.Play }
+Bool matchLayout(Game game) { return game.screen == Screen.Play }
+
+Bool dragHintShown(Game game) { return matchLayout(game) && !game.ship.moved }
 
 Bool navigating(Game game) { return game.screen == Screen.Menu || game.screen == Screen.Pause }
-
-Bool verticalPadLocked(Game game) { return horizontalPadLocked(game) && !navigating(game) }
 
 String actionLabel(Game game) {
     if (creditsLayout(game)) { return "Pular créditos" }
     if (navigating(game)) { return "Confirmar (Enter)" }
     if (guideLayout(game) || rankingLayout(game)) { return "Voltar" }
-    if (!horizontalPadLocked(game)) { return "Pausar" }
+    if (matchLayout(game)) { return "Pausar" }
     if (game.countComplete()) { return "Voltar ao menu" }
     return "Concluir contagem"
 }

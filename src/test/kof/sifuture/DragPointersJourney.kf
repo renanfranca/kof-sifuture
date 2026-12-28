@@ -1,0 +1,91 @@
+package sifuture
+
+import sifuture.DragPointers
+import sifuture.game.*
+
+DragPointers pointersInMatch() {
+    var game = Game()
+    game.confirm()
+    game.confirm()
+    game.ship.x = 60
+    return DragPointers(game)
+}
+
+test "a finger on the game drags the ship until it is lifted" {
+    var pointers = pointersInMatch()
+    pointers.pressed("game-keyboard", 200, 300)
+    pointers.moved("game-keyboard", 240, 300)
+
+    pointers.game.step()
+    pointers.lifted("game-keyboard")
+    pointers.game.step()
+
+    assert(pointers.game.ship.x == 65)
+}
+
+test "a finger on the special button does not take the ship" {
+    var pointers = pointersInMatch()
+
+    pointers.pressed("game-special", 300, 500)
+
+    assert(!pointers.game.ship.drag.held)
+}
+
+test "a finger on the main button does not take the ship" {
+    var pointers = pointersInMatch()
+
+    pointers.pressed("game-action", 40, 500)
+
+    assert(!pointers.game.ship.drag.held)
+}
+
+test "a second finger sliding on the special button does not pull the ship" {
+    var pointers = pointersInMatch()
+    pointers.pressed("game-keyboard", 200, 300)
+
+    pointers.moved("game-special", 300, 500)
+    pointers.game.step()
+
+    assert(pointers.game.ship.x == 60)
+}
+
+test "lifting the special finger keeps the ship on the first finger even when the area reports a leave" {
+    var pointers = pointersInMatch()
+    pointers.pressed("game-keyboard", 200, 300)
+    pointers.pressed("game-special", 300, 500)
+
+    pointers.lifted("game-special")
+    pointers.left()
+
+    assert(pointers.game.ship.drag.held)
+}
+
+test "leaving the area stops the drag" {
+    var pointers = pointersInMatch()
+    pointers.pressed("game-keyboard", 200, 300)
+
+    pointers.left()
+
+    assert(!pointers.game.ship.drag.held)
+}
+
+test "the leave of a lifted button is forgiven only once" {
+    var pointers = pointersInMatch()
+    pointers.pressed("game-keyboard", 200, 300)
+    pointers.lifted("game-special")
+    pointers.left()
+
+    pointers.left()
+
+    assert(!pointers.game.ship.drag.held)
+}
+
+test "a new press after a lifted button lets the next leave stop the drag" {
+    var pointers = pointersInMatch()
+    pointers.lifted("game-action")
+    pointers.pressed("game-keyboard", 200, 300)
+
+    pointers.left()
+
+    assert(!pointers.game.ship.drag.held)
+}

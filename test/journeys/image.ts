@@ -41,6 +41,14 @@ export class Picture {
     return new Picture(width, height, data);
   }
 
+  everyOtherPixel(): Picture {
+    const half = filled(this.width / 2, this.height / 2, [0, 0, 0]);
+    for (let y = 0; y < half.height; y++) {
+      for (let x = 0; x < half.width; x++) half.data.set(this.rgba(x * 2, y * 2), (y * half.width + x) * 4);
+    }
+    return half;
+  }
+
   rgbBytes(): Buffer {
     const bytes = Buffer.alloc(this.width * this.height * 3);
     for (let index = 0; index < this.width * this.height; index++) this.data.copy(bytes, index * 3, index * 4, index * 4 + 3);

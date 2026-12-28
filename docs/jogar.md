@@ -17,8 +17,8 @@
 
 1. On the opening screen, click or tap **“Pular créditos” (Skip credits)**. You can also tap the credits area, or press Tab until a control is focused and then press Enter.
 2. In the menu, click or tap **“Novo Jogo” (New Game)**. With a keyboard, release Enter and press it again on **Confirmar (Enter)** while New Game is selected. Up/Down changes the selection; the ship marks the current option.
-3. Move the ship with the keyboard arrows or hold the directional pad below the game. The control used in the menu already has keyboard focus for play.
-4. To pause, press Enter or activate **Pausar** (Pause). Choose **Continuar** (Continue), then press a direction again to move.
+3. Move the ship with the keyboard arrows or drag a finger anywhere on the screen. The control used in the menu already has keyboard focus for play.
+4. To pause, press Enter or activate **Pausar** (Pause). Choose **Continuar** (Continue), then drag again or press a direction again to move.
 5. When the session ends, **Concluir contagem** (Finish count) immediately shows the final score. Confirm **Voltar ao menu** (Back to menu) to return.
 
 Normal shots fire automatically. To learn all controls first, open **Controles** (Controls) from the menu. **Voltar** (Back) returns with Controls selected; select New Game to begin. **Mais detalhes** (More details) starts closed, changes to **Menos detalhes** (Fewer details) when opened, and closes on the next entry. Opening details does not start the game.
@@ -76,7 +76,7 @@ a focus-retaining option; external buttons have their own outline. A retained
 option outside its original screen is given the accessible name **Teclado do
 jogo** (Game keyboard); its name returns when the original screen returns.
 Losing focus ends this retention and clears keyboard movement while preserving
-a directional pad that is still held. Losing focus does not pause the game in
+a drag that is still in progress. Losing focus does not pause the game in
 this slice.
 
 The game must observe Enter being released on one of its controls before it
@@ -87,24 +87,35 @@ keys elsewhere on the page. WASD is not a game command.
 
 <a id="toque-mouse-e-direções-combinadas"></a>
 
-## Touch, mouse, and combined directions
+## Drag the ship with touch or mouse
 
-The four arrows are below the game in a cross, with empty center and corners.
-Each button is 56 × 56 pixels. Hold Right and Up for a diagonal. For opposing
-directions, the most recently pressed one wins; releasing it restores the
-other direction if it is still held. Releasing one arrow preserves the other;
-releasing the last one stops movement.
+Put a finger anywhere on the page area of the game, including the empty space
+below the buttons, and drag. The ship moves the same distance as the finger,
+in any direction, at up to 5 game pixels per step: after a fast drag it keeps
+going until it reaches the finger's position. Lifting the finger stops it at
+once. The hint **Arraste em qualquer lugar** (Drag anywhere) appears over the
+lower part of the game when a match starts and leaves as soon as the ship
+moves, by drag or keyboard.
 
-With a mouse, leaving an arrow ends that press; returning without pressing
-does not resume it. With touch, dragging keeps the initial arrow until release
-or cancellation: sliding to another arrow does not change direction during
-that gesture. The directional pad is disabled outside a game.
+For example, dragging 40 screen pixels to the right moves the ship 20 game
+pixels, because the game is drawn at twice its size. At an edge the ship
+stops, and dragging back moves it immediately.
 
-While any directional pad arrow is held, it has priority over the keyboard.
-After releasing the pad, a keyboard arrow that was already held does not take
-over by itself: release and press it again. Demonstrated multitouch uses
-separate fingers on separate buttons; it does not cover several fingers on
-the same button.
+A mouse drags the ship in the same way while its button is held; leaving the
+game area stops the ship. In menus, dragging does nothing: tap an option.
+
+After losing a life with the finger still down, the ship returns still and
+follows the finger again as soon as it moves. After a pause, a new touch is
+required.
+
+While a finger drags, it has priority over the keyboard. After lifting it, a
+keyboard arrow that was already held does not take over by itself: release and
+press it again. With arrows, the most recently pressed of two opposing
+directions wins; releasing it restores the other one if it is still held.
+
+One finger drags while another uses **Especial** (Special). Two fingers
+dragging at the same time are not told apart; the ship still respects its
+speed and the edges.
 
 <a id="pausa-reinício-e-retorno"></a>
 
@@ -112,7 +123,7 @@ the same button.
 
 | Pause option | Result |
 | --- | --- |
-| **Continuar** (Continue) | Keeps the game and all its counters; new presses are required to move. |
+| **Continuar** (Continue) | Keeps the game and all its counters; a new touch or new presses are required to move. |
 | **Reiniciar** (Restart) | Starts over with the ship at its initial position, three lives, zero score, the beginning of the stage, the basic weapon, no charges, and inactive bosses. |
 | **Menu principal** (Main Menu) | Ends the attempt and selects New Game in the menu. |
 
@@ -129,12 +140,11 @@ the third weapon upgrade, further upgrade-item pickups store charges; the
 [item collection rules](regras-do-jogo.md#collection-and-upgrades) explain
 this progression.
 
-The **Especial** (Special) button is to the right of the game area and is
-56 × 220 pixels. Its word is centered vertically and reads from top to bottom.
-Its top and bottom align with the game, with a 16-pixel gap. Press it with a
-mouse or touch, or press **1** while the game has focus. Enter and Space on the
-button also attempt the shot. Two fingers can hold a diagonal while a third
-tries the special attack.
+The **Especial** (Special) button is round and sits below the game, on the
+right. It is lit in orange when it can be used and dim otherwise. Press it with
+a mouse or touch, or press **1** while the game has focus. Enter and Space on
+the button also attempt the shot. A second finger can use it while the first
+one drags the ship.
 
 Holding a key or button does not repeat the shot. A rejected attempt does
 not remain pending: release and press again. The special attack is unavailable
@@ -145,10 +155,10 @@ count.
 
 Focus is retained so the game can observe a release: if the Special button is
 focused and **1**, Enter, or Space remains held, the button may remain enabled
-to receive events, with opacity `0.5` while unavailable. This does not permit
+to receive events, with the dim colors while unavailable. This does not permit
 another shot. The final release or leaving the button applies availability
-immediately. If the beams end before release and a charge remains, opacity
-returns to `1`, but another attempt still requires release and a new press.
+immediately. If the beams end before release and a charge remains, it
+lights up again, but another attempt still requires release and a new press.
 
 Releasing **1**, Enter, or Space on any game control clears the special
 attack's lock. Releasing outside preserves it. The [regression record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/special-key-release.md)
@@ -167,43 +177,50 @@ the controls, that memory can continue to block a new press.
 | Right was released outside; return with Tab | Tab preserves the memory. Release Right inside the controls, then press again. |
 | Enter was released outside; return by clicking the game area | The click preserves Enter's lock. Release Enter inside the controls, then press again. |
 | An arrow was pressed on another control; return with Tab | Release the arrow inside the controls before pressing it again to move. |
-| The directional pad was released while a keyboard arrow was held | Release and press the keyboard arrow again. |
+| The finger was lifted while a keyboard arrow was held | Release and press the keyboard arrow again. |
 
 These cases preserve the contract in the [delivered-slice specification](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md#implemented-browser-slice-issue-3):
 
 > A pointer press on the canvas overlay clears remembered arrow presses and effective keyboard movement without ending any held pad direction.
 
-In other words, pressing the game area with a pointer clears remembered
-keyboard arrows without ending a held directional pad input. This clearing
+The pad in that specification was replaced by dragging. Pressing the game area
+with a pointer clears remembered keyboard arrows. This clearing
 applies to arrows; Enter's shared lock depends on its own release. The model
-implements the clearing in [Game.rearmKeyboard](../src/main/kof/sifuture/game/Game.kf#L50):
+implements the clearing in [DirectionInput.rearmKeyboard](../src/main/kof/sifuture/game/DirectionInput.kf#L16):
 
 ```kof
-rearmKeyboard() {
-    heldLeft = false
-    heldRight = false
-    heldUp = false
-    heldDown = false
-    if (!padPressed()) { ship.clearInput() }
+releaseKeyboard(Ship ship) {
+    if (!ship.drag.held) { ship.clearInput() }
+}
+
+rearmKeyboard(Ship ship) {
+    keys.clear()
+    releaseKeyboard(ship)
 }
 ```
 
-The four fields represent only arrow keys. `padPressed()` prevents clearing
-the keyboard from interrupting a directional pad that is still held.
+`keys` represents only the arrow keys. `ship.drag.held` prevents clearing the
+keyboard from interrupting a drag that is still in progress.
 
 <a id="android-e-limites-do-aceite"></a>
 
 ## Android acceptance limits
 
-In the examined 320-pixel viewport, the window is 296 pixels wide. The game
-area remains 176 × 220; the set with Special is 248 pixels wide, and the
-cross is 168 × 168, with no gap between arrows.
+The smallest supported page is 360 × 640 pixels, held upright. At that size the
+game (352 × 440), **Pausar** and **Especial** fit without scrolling,
+including while the browser address bar is visible.
 
-Automated journeys checked diagonals, opposing directions, dragging, release,
-cancellation, pause, and two fingers on the directional pad with a third on
-Special. Touch in these journeys is simulated through CDP, the browser
-automation interface; the [controls record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sifuture-controls.md) keeps
-the earlier acceptance.
+The game is played upright. With the phone sideways, every screen is covered by
+"Vire o celular para jogar" (Turn the phone to play). Turning it during a match
+pauses the match, which stays paused after turning back until **Continuar**. A
+web page cannot lock rotation, so the notice depends on the page shape: less
+than 500 pixels high and more than 1.5 times wider than high. A very short
+browser window on a computer also shows it.
+
+Automated journeys check dragging, release, cancellation, pause, a second
+finger on Special, the drag that starts near the footer, and that holding a
+finger starts no text selection. Touch in these journeys is simulated through
+CDP, the browser automation interface.
 
 Comfort, finger reach, and a miniboss fight on a physical Android device
 still require manual acceptance. No APK has been produced yet;

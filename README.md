@@ -44,7 +44,7 @@ be demonstrated separately in each environment.
 Tap or click **“Pular créditos” (Skip credits)**, then **“Novo Jogo” (New
 Game)**. With a keyboard, press Tab to focus a control, press Enter to skip
 the credits, then press Enter again to confirm New Game. Move the ship with
-the arrow keys or the directional pad below the game. **Controles** (Controls)
+the arrow keys or by dragging a finger anywhere on the screen. **Controles** (Controls)
 in the menu explains the keyboard, touch, and special attack; the [gameplay
 guide](docs/jogar.md) walks through the full session.
 

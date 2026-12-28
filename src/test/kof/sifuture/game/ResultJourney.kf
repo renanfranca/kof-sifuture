@@ -105,7 +105,8 @@ test "result keeps scenery and pending effects moving with frozen gameplay" {
     var meteorX = g.meteors[0].x
     var itemX = g.items[1].x
     g.keyboard(Direction.Right, true)
-    g.movement(Direction.Right, true)
+    g.dragStart(200, 300)
+    g.dragTo(240, 300)
     assert(!g.trySpecial())
     g.step()
     assert(g.background.offset != background)

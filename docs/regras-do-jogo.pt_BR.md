@@ -215,7 +215,7 @@ reward(): Int {
 O primeiro limite que aceita o contador determina o prêmio. Portanto, 30 dá
 600 e 31 passa à faixa de 300. [browser-subchief.ts](../test/journeys/browser-subchief.ts)
 verifica encontro, tiros, especial, explosão, pausa, retomada e nova partida
-com modelo, desenho e controles reais em 320/1200 pixels.
+com modelo, desenho e controles reais em 360/1200 pixels.
 
 ## Boss final
 
@@ -246,7 +246,7 @@ reward(): Int {
 Os limites escolhem a recompensa uma vez no golpe fatal;
 [browser-boss.ts](../test/journeys/browser-boss.ts) verifica entrada, fases, tiros,
 contatos, indicadores, explosão, pausa, redesenhos, encerramento e repetição com
-a mesma semente em 320/1200 pixels. Os quatorze assets adicionados nesse ciclo
+a mesma semente em 360/1200 pixels. Os quatorze assets adicionados nesse ciclo
 são cópias byte a byte dos históricos, conforme o
 [aceite do boss](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
 
@@ -307,8 +307,9 @@ restauram o quadro normal. O histórico conservava o quadro de propulsão
 depois da soltura.
 
 As exceções de contato corporal durante reinício invulnerável estão nos
-ciclos aprovados de subchefe e boss. Os controles com arrasto que conserva
-a seta inicial são o contrato atual; não representam toda a v1 futura.
+ciclos aprovados de subchefe e boss. Arrastar a nave substitui as setas
+originais da tela. A nave é desenhada na posição fracionada do dedo, enquanto
+contatos e tiros usam a posição inteira mais próxima.
 
 Os três grupos do especial usam `e0`–`e2`, `e3`–`e5` e `e6`–`e8`,
 respectivamente laranja, azul claro e azul escuro. O histórico

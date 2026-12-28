@@ -1,0 +1,34 @@
+package sifuture
+
+import sifuture.ControlStyles
+import sifuture.DragPointers
+import sifuture.ScreenPresentation
+import sifuture.game.*
+import kof.ui.*
+
+class DragArea {
+    Game game
+    DragPointers pointers
+    Label hint = Label("Arraste em qualquer lugar")
+    View backdrop = View(Style("display: none"))
+
+    public constructor(Game game, View surface) {
+        this.game = game
+        pointers = DragPointers(game)
+        hint.setId("drag-hint")
+        surface.bind(hint)
+    }
+
+    watch(Column area) {
+        area.on("pointerdown", (e: Event) -> { this.pointers.pressed(e.target(), e.x(), e.y()) })
+        area.on("pointermove", (e: Event) -> { this.pointers.moved(e.target(), e.x(), e.y()) })
+        area.on("pointerup", (e: Event) -> { this.pointers.lifted(e.target()) })
+        area.on("pointercancel", (e: Event) -> { this.pointers.lifted(e.target()) })
+        area.on("pointerleave", (e: Event) -> { this.pointers.left() })
+    }
+
+    show(ControlStyles styles) {
+        backdrop.setStyle(if (matchLayout(game)) styles.dragBackdrop else styles.hidden)
+        hint.setStyle(if (dragHintShown(game)) styles.hint else styles.hidden)
+    }
+}

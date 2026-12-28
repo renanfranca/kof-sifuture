@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Locator, Page } from 'playwright';
 
 import { recordKeyboard, tabTo } from './browser.ts';
-import { TouchContacts } from './browser-controls.ts';
+import { GAME_AREA, gamePoint, TouchContacts } from './browser-controls.ts';
 import { advance, bitmap, exactButton, pausedClock, statusOf } from './fixture-page.ts';
 import { fromFile, roundHalfEven, sameRgb, type Picture, type Rgb } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
@@ -187,10 +187,12 @@ async function weaponFrames(browser: JourneyBrowser, url: string): Promise<void>
 }
 
 const isFocused = (locator: Locator) => locator.evaluate(pageFunction('button => button === document.activeElement'));
-const opacityOf = (locator: Locator) => locator.evaluate(pageFunction('button => getComputedStyle(button).opacity'));
+const LIT = 'rgb(255, 90, 31)';
+const DIMMED = 'rgb(26, 13, 16)';
+const colorOf = (locator: Locator) => locator.evaluate(pageFunction('button => getComputedStyle(button).backgroundColor'));
 
 async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void> {
-  for (const width of [320, 1200]) {
+  for (const width of [360, 1200]) {
     for (const receiver of ['game-action', 'game-continue']) {
       await withScene(browser, url, async (page) => {
         const evolution = exactButton(page, 'Collect evolution');
@@ -260,38 +262,19 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
     await withScene(browser, url, async (page) => {
       await collect(page, 5);
       const special = exactButton(page, 'Especial');
-      await exactButton(page, '→').focus();
-      await page.keyboard.down(key);
-      await advance(page);
-      assert.equal((await status(page)).charges, 2, key);
-      await special.focus();
-      await page.keyboard.down(key);
-      await advance(page);
-      assert.equal((await status(page)).charges, 2, key);
-      await page.keyboard.up(key);
-      await page.keyboard.down(key);
-      await advance(page);
-      assert.equal((await status(page)).charges, 1, key);
-      await page.keyboard.up(key);
-    });
-  }
-  for (const key of ['1', 'Enter', 'Space']) {
-    await withScene(browser, url, async (page) => {
-      await collect(page, 5);
-      const special = exactButton(page, 'Especial');
       await special.focus();
       await page.keyboard.down(key);
       await advance(page);
       assert.equal((await status(page)).charges, 1);
       assert.ok(await isFocused(special), key);
       assert.ok(await special.isEnabled(), key);
-      assert.equal(await opacityOf(special), '0.5', key);
+      assert.equal(await colorOf(special), DIMMED, key);
 
       await page.keyboard.up(key);
       assert.ok(await special.isDisabled(), key);
       await advance(page, 170);
       assert.ok(await special.isEnabled(), key);
-      assert.equal(await opacityOf(special), '1', key);
+      assert.equal(await colorOf(special), LIT, key);
       await special.focus();
       await page.keyboard.down(key);
       await advance(page);
@@ -299,7 +282,7 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
       await page.keyboard.up(key);
     });
   }
-  for (const destination of ['#game-keyboard', 'button:has-text("→")']) {
+  for (const destination of ['#game-keyboard', '#game-action']) {
     await withScene(browser, url, async (page) => {
       await collect(page, 5);
       const special = exactButton(page, 'Especial');
@@ -378,7 +361,7 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
       await advance(page, 170);
       assert.ok(await isFocused(special), key);
       assert.ok(await special.isEnabled(), key);
-      assert.equal(await opacityOf(special), '1', key);
+      assert.equal(await colorOf(special), LIT, key);
       await page.keyboard.down(key);
       await advance(page);
       assert.equal((await status(page)).charges, 1);
@@ -459,11 +442,6 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
   console.log('PASS key 1 and button keyboard repeat suppression, no queued attempts and native click deduplication');
 }
 
-function permutations<T>(items: readonly T[]): T[][] {
-  if (items.length <= 1) return [[...items]];
-  return items.flatMap((item, index) => permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]));
-}
-
 const position = async (page: Page) => {
   const current = await status(page);
   return [current.x, current.y, current.charges];
@@ -471,7 +449,7 @@ const position = async (page: Page) => {
 
 async function simultaneousTouch(browser: JourneyBrowser, url: string): Promise<void> {
   const evidence: unknown[] = [];
-  for (const releaseOrder of permutations(['→', '↑', 'Especial'])) {
+  for (const releaseOrder of [[GAME_AREA, 'Especial'], ['Especial', GAME_AREA]]) {
     await withScene(browser, url, async (page) => {
       await collect(page, 5);
       await exactButton(page, 'Center ship').click();
@@ -479,23 +457,21 @@ async function simultaneousTouch(browser: JourneyBrowser, url: string): Promise<
       await advance(page);
       assert.deepEqual(await position(page), [60, 100, 2]);
       const touch = await TouchContacts.open(page);
-      await touch.press('→');
+      await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+      await touch.moveBy(GAME_AREA, 100, -60);
       await advance(page);
-      assert.deepEqual((await position(page)).slice(0, 2), [65, 100]);
-      await touch.press('↑');
-      await advance(page);
-      assert.deepEqual((await position(page)).slice(0, 2), [70, 95]);
+      assert.deepEqual(await position(page), [65, 95, 2]);
       await touch.press('Especial');
       await advance(page);
-      assert.deepEqual(await position(page), [75, 90, 1]);
-      let x = 75;
+      assert.deepEqual(await position(page), [70, 90, 1]);
+      let x = 70;
       let y = 90;
       const snapshots: unknown[] = [];
       for (const label of releaseOrder) {
         await touch.release(label);
         await advance(page);
-        x += touch.contacts.has('→') ? 5 : 0;
-        y -= touch.contacts.has('↑') ? 5 : 0;
+        x += touch.contacts.has(GAME_AREA) ? 5 : 0;
+        y -= touch.contacts.has(GAME_AREA) ? 5 : 0;
         const observed = await status(page);
         assert.ok(isDeepStrictEqual([observed.x, observed.y, observed.charges], [x, y, 1]), JSON.stringify([releaseOrder, label, observed]));
         snapshots.push({ released: label, x, y, charges: observed.charges });
@@ -510,7 +486,8 @@ async function simultaneousTouch(browser: JourneyBrowser, url: string): Promise<
     await exactButton(page, 'Center ship').click();
     await page.locator('canvas:visible').scrollIntoViewIfNeeded();
     const touch = await TouchContacts.open(page);
-    await touch.press('→', '↑');
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 100, -60);
     await touch.press('Especial');
     await advance(page, 2);
     assert.deepEqual(await position(page), [70, 90, 1]);
@@ -526,11 +503,11 @@ async function simultaneousTouch(browser: JourneyBrowser, url: string): Promise<
   const destination = path.join(ROOT, '.agent/tmp/sifuture-controls');
   mkdirSync(destination, { recursive: true });
   writeFileSync(path.join(destination, 'special-touch-events.json'), `${JSON.stringify(evidence, null, 2)}\n`);
-  console.log('PASS diagonal + third-finger special: six release orders, exact pointerup targets/ids, one charge, total cancel and new press');
+  console.log('PASS drag + second-finger special: both release orders, exact pointerup targets/ids, one charge, total cancel and new press');
 }
 
 type Box = { x: number; y: number; width: number; height: number };
-type Presentation = { box: Box; writing_mode: string; text: string; id: string; text_box: Box };
+type Presentation = { box: Box; text: string; id: string; text_box: Box };
 
 function specialPresentation(special: Locator): Promise<Presentation> {
   return special.evaluate(pageFunction(`button => {
@@ -538,24 +515,24 @@ function specialPresentation(special: Locator): Promise<Presentation> {
         range.selectNodeContents(button);
         const text = range.getBoundingClientRect();
         const box = button.getBoundingClientRect();
-        return {box: {x: box.x, y: box.y, width: box.width, height: box.height},
-                writing_mode: getComputedStyle(button).writingMode,
+        const canvas = Array.from(document.querySelectorAll('canvas')).find(node => node.offsetParent).getBoundingClientRect();
+        return {box: {x: box.x - canvas.x, y: box.y - canvas.y, width: box.width, height: box.height},
                 text: button.textContent, id: button.id,
-                text_box: {x: text.x, y: text.y, width: text.width, height: text.height}};
+                text_box: {x: text.x - canvas.x, y: text.y - canvas.y, width: text.width, height: text.height}};
     }`));
 }
 
 async function specialTouchExtent(browser: JourneyBrowser, url: string): Promise<void> {
   const evidence: unknown[] = [];
-  for (const width of [320, 1200]) {
-    for (const [region, offset] of [['top', 8], ['middle', 110], ['bottom', 212]] as const) {
+  for (const width of [360, 1200]) {
+    for (const [region, offset] of [['top', 8], ['middle', 46], ['bottom', 84]] as const) {
       await withScene(browser, url, async (page) => {
         await collect(page, 5);
         await page.locator('canvas:visible').scrollIntoViewIfNeeded();
         const special = exactButton(page, 'Especial');
         const presentation = await specialPresentation(special);
         const canvas = (await page.locator('canvas:visible').boundingBox())!;
-        const point = { x: canvas.x + 176 + 16 + 28, y: canvas.y + offset };
+        const point = { x: canvas.x + presentation.box.x + 46, y: canvas.y + presentation.box.y + offset };
         assert.equal((await status(page)).charges, 2);
         assert.ok(await special.isEnabled());
         assert.equal(await page.evaluate(pageFunction('p => document.elementFromPoint(p.x, p.y).id'), point), 'game-special');
@@ -582,14 +559,14 @@ async function specialTouchExtent(browser: JourneyBrowser, url: string): Promise
   }
   mkdirSync(EVIDENCE, { recursive: true });
   writeFileSync(path.join(EVIDENCE, 'vertical-touch-extent.json'), `${JSON.stringify(evidence, null, 2)}\n`);
-  console.log('PASS special touch at top/middle/bottom in 320/1200: actual game-special target, active beams, charges 2 -> 1, held/released without repeat');
+  console.log('PASS special touch at top/middle/bottom in 360/1200: actual game-special target, active beams, charges 2 -> 1, held/released without repeat');
 }
 
 async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise<void> {
   mkdirSync(EVIDENCE, { recursive: true });
   const releaseEvidence = path.join(ROOT, '.agent/tmp/special-key-release');
   mkdirSync(releaseEvidence, { recursive: true });
-  for (const width of [320, 1200]) {
+  for (const width of [360, 1200]) {
     await withScene(browser, url, async (page) => {
       const special = exactButton(page, 'Especial');
       assert.ok(await special.isDisabled());
@@ -599,24 +576,22 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
       assert.ok(await special.isEnabled());
       assert.deepEqual(await specialPresentation(special), presentation);
       await page.locator('#game-keyboard').focus();
-      for (const label of ['↑', '←', '→', '↓', 'Especial', 'Pausar']) {
+      for (const label of ['Pausar', 'Especial']) {
         await page.keyboard.press('Tab');
         assert.ok(await exactButton(page, label).evaluate(pageFunction('node => node === document.activeElement')), label);
       }
       const canvas = (await page.locator('canvas:visible').boundingBox())!;
-      assert.deepEqual([box.width, box.height], [56, 220]);
-      assert.equal(presentation.writing_mode, 'vertical-rl');
+      assert.deepEqual([box.width, box.height], [92, 92]);
       assert.ok(presentation.text === 'Especial' && presentation.id === 'game-special');
       const text = presentation.text_box;
-      assert.ok(text.height > text.width && text.width > 0);
+      assert.ok(text.width > text.height && text.height > 0);
       for (const [axis, size] of [['x', 'width'], ['y', 'height']] as const) {
         assert.ok(box[axis] <= text[axis] && text[axis] + text[size] <= box[axis] + box[size]);
         assert.ok(Math.abs(text[axis] + text[size] / 2 - box[axis] - box[size] / 2) <= 1);
       }
       writeFileSync(path.join(EVIDENCE, `vertical-presentation-${width}.json`), `${JSON.stringify(presentation, null, 2)}\n`);
-      assert.ok(Math.abs(box.x - canvas.x - canvas.width - 16) <= 1);
-      assert.ok(Math.abs(box.y - canvas.y) <= 1);
-      assert.ok(Math.abs(box.y + box.height - canvas.y - canvas.height) <= 1);
+      assert.ok(Math.abs(box.x + box.width - canvas.width) <= 1);
+      assert.ok(box.y >= canvas.height);
       assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'));
       spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
       await page.screenshot({ path: path.join(EVIDENCE, `layout-${width}.png`), fullPage: true });
@@ -642,7 +617,7 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
       await advance(page);
       assert.ok(await special.isEnabled());
       assert.deepEqual(await specialPresentation(special), presentation);
-      assert.equal(await opacityOf(special), '0.5');
+      assert.equal(await colorOf(special), DIMMED);
       await page.screenshot({ path: path.join(releaseEvidence, `held-${width}.png`), fullPage: true });
       await page.keyboard.up('1');
       assert.ok(await special.isDisabled());
@@ -651,7 +626,7 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
       await advance(page, 170);
       assert.ok(await special.isEnabled());
       assert.deepEqual(await specialPresentation(special), presentation);
-      assert.equal(await opacityOf(special), '1');
+      assert.equal(await colorOf(special), LIT);
       await page.screenshot({ path: path.join(releaseEvidence, `available-${width}.png`), fullPage: true });
     }, width);
   }
@@ -665,7 +640,7 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
     spriteMatches(await bitmap(page), 'StageMiddle.png', 80, 0);
     spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
   });
-  console.log('PASS 320/1200: special centered beside canvas, 56x220 vertical text, 16px gap; position retained through availability, firing, held key, release and pause');
+  console.log('PASS 360/1200: round 92x92 special under the right edge of the game; position retained through availability, firing, held key, release and pause');
 }
 
 async function main(): Promise<void> {
@@ -686,7 +661,7 @@ async function main(): Promise<void> {
   await servedBuild({ kof: args.kof }, async (url) => {
     const browser = await launch();
     try {
-      for (const width of [320, 1200]) {
+      for (const width of [360, 1200]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
         await pausedClock(page);
         await page.goto(url);

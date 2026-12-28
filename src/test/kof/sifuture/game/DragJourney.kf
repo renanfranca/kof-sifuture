@@ -1,0 +1,225 @@
+package sifuture.game
+import sifuture.game.JourneyScenarios
+import sifuture.game.Game
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.State
+
+test "a short drag moves the ship by the distance the finger covered on the doubled screen" {
+    var g = givenNormalShipWithClearSky(400, 60, 100)
+    g.dragStart(200, 300)
+
+    g.dragTo(206, 296)
+    g.step()
+
+    assert(g.ship.x == 63 && g.ship.y == 98)
+}
+
+test "a long drag is reached at five units a step on each axis and never passed" {
+    var g = givenNormalShipWithClearSky(401, 60, 100)
+    g.dragStart(200, 300)
+    g.dragTo(240, 260)
+
+    g.step()
+    assert(g.ship.x == 65 && g.ship.y == 95)
+    advanceSteps(g, 3)
+    assert(g.ship.x == 80 && g.ship.y == 80)
+    g.step()
+    assert(g.ship.x == 80 && g.ship.y == 80)
+}
+
+test "lifting the finger stops the ship before it reaches the finger" {
+    var g = givenNormalShipWithClearSky(402, 60, 100)
+    g.dragStart(200, 300)
+    g.dragTo(240, 300)
+    g.step()
+
+    g.dragEnd()
+    g.dragTo(260, 300)
+    advanceSteps(g, 3)
+
+    assert(g.ship.x == 65 && g.ship.y == 100)
+}
+
+test "a finger that swings through fractional positions and comes back leaves the ship in place" {
+    var g = givenNormalShipWithClearSky(403, 60, 100)
+    g.dragStart(200.25, 300.25)
+
+    swingFingerAndComeBack(g)
+    g.step()
+
+    assert(g.ship.x == 60 && g.ship.y == 100)
+}
+
+test "a slow drag adds up and the rules use the nearest whole position" {
+    var g = givenNormalShipWithClearSky(415, 60, 100)
+    g.dragStart(200, 300)
+
+    g.dragTo(200.5, 299.5)
+    g.step()
+    assert(g.ship.x == 60 && g.ship.y == 100)
+    g.dragTo(201.5, 298.5)
+    g.step()
+    assert(g.ship.x == 61 && g.ship.y == 99)
+}
+
+test "a finger past the right edge turns the ship back at once" {
+    var g = givenNormalShipWithClearSky(404, 126, 100)
+    g.dragStart(200, 300)
+
+    g.dragTo(300, 300)
+    g.step()
+    assert(g.ship.x == 126)
+    g.dragTo(290, 300)
+    g.step()
+    assert(g.ship.x == 121)
+}
+
+test "a finger past the bottom edge turns the ship back at once" {
+    var g = givenNormalShipWithClearSky(405, 60, 200)
+    g.dragStart(200, 300)
+
+    g.dragTo(200, 400)
+    g.step()
+    assert(g.ship.y == 200)
+    g.dragTo(200, 390)
+    g.step()
+    assert(g.ship.y == 195)
+}
+
+test "a finger past the top left corner turns the ship back at once" {
+    var g = givenNormalShipWithClearSky(406, 0, 30)
+    g.dragStart(200, 300)
+
+    g.dragTo(100, 200)
+    g.step()
+    assert(g.ship.x == 0 && g.ship.y == 30)
+    g.dragTo(110, 210)
+    g.step()
+    assert(g.ship.x == 5 && g.ship.y == 35)
+}
+
+test "the thrust image shows only while the drag takes the ship to the right" {
+    var g = givenNormalShipWithClearSky(407, 60, 100)
+    g.dragStart(200, 300)
+    g.dragTo(212, 300)
+
+    g.step()
+    assert(g.ship.x == 65 && g.ship.rightFrame)
+    g.step()
+    assert(g.ship.x == 66 && g.ship.rightFrame)
+    g.step()
+    assert(g.ship.x == 66 && !g.ship.rightFrame)
+    g.dragTo(202, 300)
+    g.step()
+    assert(g.ship.x == 61 && !g.ship.rightFrame)
+}
+
+test "pausing drops the held finger until a new touch" {
+    var g = givenNormalShipWithClearSky(408, 60, 100)
+    g.dragStart(200, 300)
+    g.dragTo(240, 300)
+    g.step()
+
+    g.pause()
+    g.resume()
+    g.dragTo(260, 300)
+    g.step()
+    assert(g.ship.x == 65)
+    g.dragStart(100, 300)
+    g.dragTo(110, 300)
+    g.step()
+    assert(g.ship.x == 70)
+}
+
+test "restarting the match drops the held finger" {
+    var g = givenNormalShipWithClearSky(409, 60, 100)
+    g.dragStart(200, 300)
+    g.dragTo(240, 300)
+
+    g.pause()
+    g.restart(410)
+    g.dragTo(260, 300)
+    g.step()
+
+    assert(g.ship.x == 0 && g.ship.y == 100)
+}
+
+test "the finger owns the ship and a key held meanwhile must be pressed again" {
+    var g = givenNormalShipWithClearSky(411, 60, 100)
+    g.keyboard(Direction.Right, true)
+    g.dragStart(200, 300)
+    g.keyboard(Direction.Up, true)
+
+    g.step()
+    assert(g.ship.x == 60 && g.ship.y == 100)
+    g.dragEnd()
+    g.step()
+    assert(g.ship.x == 60 && g.ship.y == 100)
+    g.keyboard(Direction.Up, false)
+    g.keyboard(Direction.Up, true)
+    g.step()
+    assert(g.ship.x == 60 && g.ship.y == 95)
+}
+
+test "losing the keyboard focus keeps the ship on the finger" {
+    var g = givenNormalShipWithClearSky(412, 60, 100)
+    g.dragStart(200, 300)
+    g.dragTo(240, 300)
+
+    g.clearKeyboard()
+    g.rearmKeyboard()
+    g.step()
+
+    assert(g.ship.x == 65 && g.ship.rightFrame)
+}
+
+test "a ship that comes back from an explosion waits for the finger to move" {
+    var g = givenShipOneStepFromComingBack(413)
+    g.dragStart(200, 300)
+    g.dragTo(280, 260)
+
+    g.step()
+    assert(g.ship.lives == 2 && g.ship.x == 5 && g.ship.y == 100)
+    advanceSteps(g, 3)
+    assert(g.ship.x == 5 && g.ship.y == 100)
+    g.dragTo(300, 260)
+    advanceSteps(g, 2)
+    assert(g.ship.x == 15 && g.ship.y == 100)
+}
+
+test "the special fires once and spends one charge while the finger moves the ship" {
+    var g = givenNormalShipWithClearSky(414, 60, 100)
+    g.weapons.charges = 2
+    g.dragStart(200, 300)
+    g.dragTo(240, 300)
+
+    assert(g.trySpecial())
+    g.step()
+
+    assert(g.weapons.charges == 1)
+    assert(!g.canSpecial())
+    assert(g.ship.x == 65)
+}
+
+swingFingerAndComeBack(Game g) {
+    for (var swing = 0; swing < 10; swing++) {
+        g.dragTo(220.75, 320.75)
+        g.dragTo(200.25, 300.25)
+    }
+}
+
+Game givenNormalShipWithClearSky(Int seed, Int x, Int y) {
+    var g = givenShipAt(seed, x, y)
+    g.ship.phase = ShipPhase.Normal
+    givenMeteorsAway(g)
+    givenItemsAway(g)
+    return g
+}
+
+Game givenShipOneStepFromComingBack(Int seed) {
+    var g = givenNormalShipWithClearSky(seed, 60, 100)
+    g.ship.explode()
+    g.ship.explosionSteps = Rules.SHIP_EXPLOSION_STEPS - 1
+    return g
+}
