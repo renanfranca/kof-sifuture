@@ -137,6 +137,11 @@ class ControlKeys {
         return choice.screen == game.screen && (choice.screen != Screen.Menu || choice.index < menuChoiceCount(game))
     }
 
+    optionSelected(MenuChoice choice): Bool {
+        if (choice.screen == Screen.Menu) { return game.menuSelection == choice.index }
+        return game.pauseSelection == choice.index
+    }
+
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 
     surfaceFocused(): Bool { return keyboardFocused || optionTarget(focusedOption) }

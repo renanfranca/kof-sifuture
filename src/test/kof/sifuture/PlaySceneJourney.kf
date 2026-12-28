@@ -204,8 +204,8 @@ test "the ship is drawn between two game units while the finger moves slowly" {
 
     var ship = spritesOf(sceneOf(g).world, "assets/Middle2.png")[0]
 
-    assert(ship.wholeX() == 40 && ship.partX() == 0.25)
-    assert(ship.wholeY() == 109 && ship.partY() == 0.75)
+    assert(ship.x == 40.25)
+    assert(ship.y == 109.75)
 }
 
 test "lifting the finger keeps the ship drawn where it stopped" {

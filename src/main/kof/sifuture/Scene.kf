@@ -12,14 +12,6 @@ class Sprite {
         this.x = x
         this.y = y
     }
-
-    wholeX(): Int { return x as Int }
-
-    wholeY(): Int { return y as Int }
-
-    partX(): Double { return x - wholeX() }
-
-    partY(): Double { return y - wholeY() }
 }
 
 class Caption {
@@ -42,8 +34,4 @@ class Scene {
     List<Sprite> top = listOf<Sprite>()
 
     public constructor() { }
-
-    label(String text, Int y) {
-        captions.add(Caption(text, 48, y + 14))
-    }
 }

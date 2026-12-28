@@ -38,6 +38,14 @@ String shownChoices(ControlKeys keys) {
     return ids
 }
 
+String selectedChoices(ControlKeys keys) {
+    var ids = ""
+    for (var choice in keys.choices) {
+        if (keys.optionShown(choice) && keys.optionSelected(choice)) { ids = ids + choice.id + " " }
+    }
+    return ids
+}
+
 String retainedChoices(ControlKeys keys) {
     var ids = ""
     for (var choice in keys.choices) {
@@ -99,6 +107,16 @@ test "the result screen finishes the count first and then goes back to the menu"
     assert(counting == "Concluir contagem")
     assert(counted == "Voltar ao menu")
     assert(!matchLayout(keys.game))
+}
+
+test "only the option chosen on its own screen looks selected" {
+    var menu = keysOn(Screen.Menu)
+    menu.game.menuSelection = 1
+    var pause = keysOn(Screen.Pause)
+    pause.game.pauseSelection = 2
+
+    assert(selectedChoices(menu) == "game-controls ")
+    assert(selectedChoices(pause) == "game-menu ")
 }
 
 test "a focused option outside its screen is retained while the others are not" {

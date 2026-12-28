@@ -8,7 +8,7 @@ import type { Locator, Page } from 'playwright';
 import { recordKeyboard, tabTo } from './browser.ts';
 import { GAME_AREA, gamePoint, TouchContacts } from './browser-controls.ts';
 import { advance, bitmap, exactButton, pausedClock, statusOf } from './fixture-page.ts';
-import { fromFile, roundHalfEven, sameRgb, type Picture, type Rgb } from './image.ts';
+import { asset, roundHalfEven, sameRgb, type Picture, type Rgb } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -17,7 +17,7 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const EVIDENCE = path.join(ROOT, '.agent/tmp/background-items-weapons');
 
 function spriteMatches(actual: Picture, name: string, x: number, y: number): void {
-  const sprite = fromFile(path.join(ROOT, 'assets', name));
+  const sprite = asset(name);
   const included: Array<[number, number, Rgb]> = [];
   for (let py = 0; py < sprite.height; py++) {
     for (let px = 0; px < sprite.width; px++) {
@@ -31,8 +31,8 @@ function spriteMatches(actual: Picture, name: string, x: number, y: number): voi
 }
 
 function translucentBlasterMatches(actual: Picture, x: number, y: number, offset: number): void {
-  const sprite = fromFile(path.join(ROOT, 'assets/ylwBlaster07.png'));
-  const background = fromFile(path.join(ROOT, 'assets/background.png'));
+  const sprite = asset('ylwBlaster07.png');
+  const background = asset('background.png');
   let samples = 0;
   for (let py = 0; py < 15; py++) {
     for (let px = 0; px < sprite.width; px++) {
@@ -49,7 +49,7 @@ function translucentBlasterMatches(actual: Picture, x: number, y: number, offset
 }
 
 function backgroundMatches(actual: Picture, offset: number): void {
-  const sprite = fromFile(path.join(ROOT, 'assets/background.png'));
+  const sprite = asset('background.png');
   for (let y = 42; y < 50; y++) {
     for (let x = 0; x < 176; x++) {
       assert.deepEqual(actual.rgb(x, y), sprite.rgb((x + offset) % 60, y - 30));

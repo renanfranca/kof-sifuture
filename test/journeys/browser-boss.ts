@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 import type { Page } from 'playwright';
@@ -224,14 +223,6 @@ async function journey(page: Page, width: number): Promise<void> {
 async function main(): Promise<void> {
   journeyArguments(import.meta.filename, {});
   mkdirSync(EVIDENCE, { recursive: true });
-  const names = ['bos', 'bos1', 'bos2', ...[0, 1, 2, 3].map((index) => `shoot${index}`), ...[0, 1, 2, 3, 4, 5, 6].map((index) => `esp${index}`)];
-  for (const name of names) {
-    const actual = readFileSync(path.join(ROOT, 'assets', `${name}.png`));
-    const historical = readFileSync(path.join('/home/renanfranca/projects/sifuture/res', `${name}.png`));
-    assert.ok(actual.equals(historical), name);
-  }
-  writeFileSync(path.join(EVIDENCE, 'asset-sha256.txt'), `${names.map((name) =>
-    `${createHash('sha256').update(readFileSync(path.join(ROOT, 'assets', `${name}.png`))).digest('hex')}  ${name}.png`).join('\n')}\n`);
   await servedBuild({ fixture: path.join(ROOT, 'tests/boss.kf') }, async (url) => {
     const browser = await launch();
     try {

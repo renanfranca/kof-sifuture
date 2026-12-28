@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { fromFile } from '../test/journeys/image.ts';
+import { decoded } from '../test/journeys/image.ts';
 import { launch } from '../test/journeys/journey-browser.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -79,7 +79,7 @@ function captures(run: string): Set<string> {
 }
 
 function pixels(run: string, name: string): string {
-  const picture = fromFile(path.join(run, 'png', name));
+  const picture = decoded(readFileSync(path.join(run, 'png', name)));
   return `${picture.width}x${picture.height}:${createHash('sha256').update(picture.rgbBytes()).digest('hex')}`;
 }
 

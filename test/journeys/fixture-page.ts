@@ -13,7 +13,7 @@ export async function statusOf(page: Page, selector: string, pattern: RegExp): P
 }
 
 export async function bitmap(page: Page): Promise<Picture> {
-  return fromBase64(await page.locator('canvas:visible').evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]")));
+  return fromBase64(await page.locator('canvas:visible').evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]"))).worldUnits();
 }
 
 export async function pausedClock(page: Page): Promise<void> {

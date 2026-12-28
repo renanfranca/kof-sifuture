@@ -5,21 +5,20 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 
 import { advance, bitmap, exactButton, pausedClock, statusOf } from './fixture-page.ts';
-import { fromFile, roundHalfEven } from './image.ts';
+import { asset, roundHalfEven } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const ASSETS = path.join(ROOT, 'assets');
 const EVIDENCE = path.join(ROOT, '.agent/tmp/stage-browser');
 
 export type Box = readonly [number, number, number, number];
 
 export async function sprite(page: Page, name: string, x: number, y: number, { occluded = [], backgroundOffset }: { occluded?: Box[]; backgroundOffset?: number } = {}): Promise<void> {
   const actual = await bitmap(page);
-  const expected = fromFile(path.join(ASSETS, name));
-  const background = backgroundOffset !== undefined ? fromFile(path.join(ASSETS, 'background.png')) : undefined;
+  const expected = asset(name);
+  const background = backgroundOffset !== undefined ? asset('background.png') : undefined;
   let samples = 0;
   for (let py = 0; py < expected.height; py++) {
     for (let px = 0; px < expected.width; px++) {
@@ -223,7 +222,7 @@ async function verticalAndFullJourney(page: Page): Promise<void> {
   await sprite(page, 'meteor0C2.png', 80, 62);
   await advance(page);
   const actual = await bitmap(page);
-  const background = fromFile(path.join(ASSETS, 'background.png'));
+  const background = asset('background.png');
   const offset = ((await state(page)).steps! * 5) % 60;
   assert.deepEqual(actual.rgb(85, 65), background.rgb((85 + offset) % 60, 35));
   await exactButton(page, 'Full journey').click();

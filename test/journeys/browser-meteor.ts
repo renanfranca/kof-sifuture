@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { fromFile, decoded, sameRgb, type Rgb } from './image.ts';
+import { bitmap } from './fixture-page.ts';
+import { asset, sameRgb, type Rgb } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -10,8 +11,8 @@ import type { Page } from 'playwright';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
 async function spriteMatches(page: Page, x: number, frame: number): Promise<boolean> {
-  const actual = decoded(await page.locator('canvas:visible').screenshot());
-  const expected = fromFile(path.join(ROOT, 'assets', `meteor0C${frame}.png`));
+  const actual = await bitmap(page);
+  const expected = asset(`meteor0C${frame}.png`);
   const samples: Array<[number, number, Rgb]> = [];
   for (let py = 0; py < expected.height; py++) {
     for (let px = 0; px < expected.width; px++) {

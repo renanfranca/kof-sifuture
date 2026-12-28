@@ -1,5 +1,6 @@
 package sifuture
 
+import sifuture.ArtPixels
 import sifuture.Scene
 import sifuture.Scenes
 import sifuture.Sheet
@@ -11,8 +12,8 @@ class GameView {
     Canvas creditsCanvas
     List<List<Image>> sheet = listOf<List<Image>>()
 
-    public constructor(Canvas canvas) {
-        this.canvas = canvas
+    public constructor() {
+        canvas = Canvas(artPixels(Rules.WORLD_WIDTH), artPixels(Rules.WORLD_HEIGHT))
         creditsCanvas = Canvas(Rules.CREDITS_WIDTH, Rules.CREDITS_HEIGHT)
         for (var paths in sheetPaths()) {
             var images = listOf<Image>()
@@ -34,12 +35,10 @@ class GameView {
     }
 
     private paint(Scene scene) {
-        canvas.clearRect(0, 0, Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
-        canvas.setFill(Palette.white)
+        clearDown(Rules.WORLD_HEIGHT)
         drawAll(scene.world)
-        canvas.clearRect(0, 0, Rules.WORLD_WIDTH, Rules.HEADER_HEIGHT)
+        clearDown(Rules.HEADER_HEIGHT)
         drawAll(scene.hud)
-        for (var caption in scene.captions) { write(canvas, caption, Palette.white) }
         drawAll(scene.top)
     }
 
@@ -47,11 +46,12 @@ class GameView {
         for (var sprite in sprites) { draw(sprite) }
     }
 
+    private clearDown(Int height) {
+        canvas.clearRect(0, 0, artPixels(Rules.WORLD_WIDTH), artPixels(height))
+    }
+
     private draw(Sprite sprite) {
-        canvas.save()
-        canvas.transform(1.0, 0.0, 0.0, 1.0, sprite.partX(), sprite.partY())
-        canvas.drawImage(sheet[sprite.art][sprite.frame], sprite.wholeX(), sprite.wholeY())
-        canvas.restore()
+        canvas.drawImage(sheet[sprite.art][sprite.frame], artOrigin(sprite.x), artOrigin(sprite.y))
     }
 
     private write(Canvas target, Caption caption, Color color) {

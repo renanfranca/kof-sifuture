@@ -6,7 +6,7 @@ import type { CDPSession, Page } from 'playwright';
 
 import { recordKeyboard, tabTo } from './browser.ts';
 import { bitmap, exactButton, pausedClock } from './fixture-page.ts';
-import { fromFile, sameRgb, type Rgb } from './image.ts';
+import { asset, sameRgb, type Rgb } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -15,8 +15,8 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
 const TOUCH_EVIDENCE: unknown[] = [];
 
-const SHIP = fromFile(path.join(ROOT, 'assets/Middle.png'));
-const SHIP_RIGHT = fromFile(path.join(ROOT, 'assets/Middle2.png'));
+const SHIP = asset('Middle.png');
+const SHIP_RIGHT = asset('Middle2.png');
 
 type Sample = readonly [number, number, Rgb];
 

@@ -63,9 +63,8 @@ flag(Bool value): Int {
 main() {
     var game = Game()
     prepareApproach(game)
-    var canvas = Canvas(176, 220)
-    var drawing = GameView(canvas)
-    var controls = GameControls(game, drawing, canvas)
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
     var status = Label("")
     status.setId("boss-status")
     var window = Window("SiFuture boss")

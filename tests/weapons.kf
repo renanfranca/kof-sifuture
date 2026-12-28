@@ -6,9 +6,8 @@ import kof.ui.*
 main() {
     var game = Game()
     prepareOpening(game)
-    var canvas = Canvas(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
-    var drawing = GameView(canvas)
-    var controls = GameControls(game, drawing, canvas)
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
     var status = Label("")
     status.setId("test-status")
     var window = Window("SiFuture armamento")

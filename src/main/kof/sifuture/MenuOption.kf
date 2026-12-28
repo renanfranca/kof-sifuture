@@ -10,12 +10,12 @@ class MenuOption {
     MenuChoice choice
     Button button
 
-    public constructor(GameControls controls, MenuChoice choice, Style bounds) {
+    public constructor(GameControls controls, MenuChoice choice) {
         this.choice = choice
         var keys = controls.keys
         button = Button(choice.name, () -> { if (keys.optionClicked(choice)) { controls.refresh() } })
         button.setId(choice.id)
-        var slot = View(bounds)
+        var slot = View(controls.styles.optionSlot(choice.id))
         button.on("pointerdown", (e: Event) -> { keys.optionPointerDown() })
         button.on("focus", (e: Event) -> {
             if (keys.optionFocused(choice)) { controls.drawing.render(controls.game) }
@@ -27,7 +27,7 @@ class MenuOption {
     }
 
     show(ControlKeys keys, ControlStyles styles) {
-        if (keys.optionShown(choice)) { button.text = choice.name; button.setStyle(styles.option) }
+        if (keys.optionShown(choice)) { button.text = choice.name; button.setStyle(if (keys.optionSelected(choice)) styles.selectedOption else styles.option) }
         else if (keys.optionRetained(choice)) { button.text = "Teclado do jogo"; button.setStyle(styles.retainedOption) }
         else { button.setStyle(styles.hidden) }
     }

@@ -9,7 +9,7 @@ main() {
     meteor.y = 80
     meteor.collide()
 
-    var canvas = Canvas(176, 220)
+    var canvas = Canvas(704, 880)
     var impacts = listOf(Image("assets/meteor0C0.png"), Image("assets/meteor0C1.png"), Image("assets/meteor0C2.png"))
     var label = Label("impact:100:0")
     var next = Button("Next step", () -> { game.step(); label.text = motionText(meteor) })
@@ -28,8 +28,8 @@ motionText(Meteor meteor): String {
 }
 
 drawImpact(Canvas canvas, List<Image> impacts, Meteor meteor) {
-    canvas.clearRect(0, 0, 176, 220)
+    canvas.clearRect(0, 0, 704, 880)
     if (meteor.collided) {
-        canvas.drawImage(impacts[meteor.impactFrame()], meteor.x, meteor.y)
+        canvas.drawImage(impacts[meteor.impactFrame()], (meteor.x - 4) * 4, (meteor.y - 4) * 4)
     }
 }

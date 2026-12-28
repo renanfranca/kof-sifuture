@@ -57,7 +57,6 @@ test "the menu scene shows the title, both options and the entering selector shi
     assert(!scene.credits)
     assert(scene.world.size == 0)
     assert(assetsOf(scene.hud) == "assets/sifuture.png@11,30 ")
-    assert(captionsOf(scene) == "Novo Jogo@48,134 Controles@48,153 ")
     assert(assetsOf(scene.top) == "assets/3lives.png@33,120 ")
 }
 
@@ -69,7 +68,7 @@ test "the ready menu selector is the smaller ship beside the selected option" {
 
     var scene = sceneOf(g)
 
-    assert(assetsOf(scene.top) == "assets/2lives.png@18,139 ")
+    assert(assetsOf(scene.top) == "assets/2lives.png@18,142 ")
 }
 
 test "the enabled ranking option appears below controls and accepts the selector" {
@@ -82,8 +81,7 @@ test "the enabled ranking option appears below controls and accepts the selector
 
     var scene = sceneOf(g)
 
-    assert(captionsOf(scene) == "Novo Jogo@48,134 Controles@48,153 Ranking@48,172 ")
-    assert(assetsOf(scene.top) == "assets/2lives.png@18,158 ")
+    assert(assetsOf(scene.top) == "assets/2lives.png@18,164 ")
 }
 
 test "the ranking screen keeps only the title art on the game canvas" {

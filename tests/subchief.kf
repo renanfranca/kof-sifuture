@@ -51,9 +51,8 @@ prepareBoundarySpecial(Game game, Int lifetime) {
 main() {
     var game = Game()
     prepareApproach(game)
-    var canvas = Canvas(176, 220)
-    var drawing = GameView(canvas)
-    var controls = GameControls(game, drawing, canvas)
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
     var status = Label("")
     status.setId("subchief-status")
     var window = Window("SiFuture subchefe")

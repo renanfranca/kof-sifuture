@@ -1,5 +1,6 @@
 package sifuture
 
+import sifuture.MenuRows
 import sifuture.Scene
 import sifuture.Sheet
 import sifuture.game.*
@@ -33,10 +34,7 @@ resultScene(List<Sprite> hud, Game game) {
 }
 
 pauseScene(Scene scene, Game game) {
-    scene.label("Continuar", 80)
-    scene.label("Reiniciar", 99)
-    scene.label("Menu principal", 118)
-    scene.top.add(Sprite(Art.LIFE_SHIP, 1, 18, 80 + game.pauseSelection * 19))
+    scene.top.add(Sprite(Art.LIFE_SHIP, 1, 18, MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
 }
 
 Int numberWidth(Int value) {
