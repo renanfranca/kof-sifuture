@@ -3,9 +3,10 @@ export interface Entry {
   score: number;
 }
 
-const LONGEST_NAME = 12;
+const LONGEST_NAME = 80;
 const HIGHEST_SCORE = 999999;
 const CONTROL_CHARACTER = /\p{Cc}/u;
+const PROFILE = /^@[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/;
 
 function fieldsIn(body: string): { name?: unknown; score?: unknown } {
   try {
@@ -19,8 +20,16 @@ function acceptedName(name: unknown): string | undefined {
   if (typeof name !== 'string') return undefined;
 
   const trimmed = name.trim();
-  const length = [...trimmed].length;
-  return length >= 1 && length <= LONGEST_NAME && !CONTROL_CHARACTER.test(trimmed) ? trimmed : undefined;
+  return trimmed.startsWith('@') ? acceptedProfile(trimmed.toLowerCase()) : acceptedPlainName(trimmed);
+}
+
+function acceptedProfile(name: string): string | undefined {
+  return name.length <= '@'.length + LONGEST_NAME && PROFILE.test(name) ? name : undefined;
+}
+
+function acceptedPlainName(name: string): string | undefined {
+  const length = [...name].length;
+  return length >= 1 && length <= LONGEST_NAME && !CONTROL_CHARACTER.test(name) ? name : undefined;
 }
 
 function acceptedScore(score: unknown): number | undefined {

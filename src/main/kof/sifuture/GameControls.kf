@@ -140,7 +140,7 @@ class GameControls {
     private showRankingLayout() {
         guide.close()
         showSurfaceParts(styles.rankingCanvas, styles.hidden, styles.rankingKeyboard)
-        root.setStyle(styles.readingRoot)
+        root.setStyle(styles.root)
         actionStrip.setStyle(styles.centeredStrip)
         gameColumn.setStyle(styles.readingColumn)
         special.column.setStyle(styles.hidden)

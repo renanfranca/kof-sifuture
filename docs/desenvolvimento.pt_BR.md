@@ -140,7 +140,20 @@ curl -X POST --data '{"name":"ANA","score":3300}' http://127.0.0.1:8787/ranking
 curl http://127.0.0.1:8787/ranking
 ```
 
-Com o banco vazio, os dois respondem `[{"name":"ANA","score":3300}]`. Uma entrada
+Com o banco vazio, os dois respondem `[{"name":"ANA","score":3300}]`.
+
+Uma entrada tem um campo só: um nome ou um username do
+[Énóis](https://enois.ia.br) que começa com `@`, nunca os dois. Um nome que começa
+com `@` vira um link para o perfil, e nada mais aparece ao lado, então ninguém
+consegue pôr um nome ofensivo em um link para o perfil de outra pessoa. Os dois têm
+até 80 caracteres, o tamanho da coluna em que o Énóis guarda o username, sem contar
+o `@`; uma linha maior que a tela termina em "…". Espaços em volta são removidos, e
+letras maiúsculas depois do `@` viram minúsculas. O servidor guarda o username,
+nunca um endereço, então uma entrada não consegue levar a outro site. **Ninguém
+confere se o perfil existe ou pertence a quem jogou**: decida isso antes de publicar
+o ranking na internet.
+
+Uma entrada
 inválida, como uma pontuação 0, recebe 400 e não é gravada. As regras, com o
 resultado esperado de cada caso, estão em
 [validation-cases.json](../ranking-worker/validation-cases.json), que os testes

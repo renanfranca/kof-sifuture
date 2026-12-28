@@ -21,22 +21,72 @@ test "the result form is shown only for a final score from 1 to 999999" {
     assert(!formShownFor(0) && !formShownFor(1000000))
 }
 
-test "a new result starts with an empty name and no message" {
+test "a new result starts with an empty name and says how to become a link" {
     var model = RankingModel()
 
     model.updateScreen(Screen.Result, true, 3300)
 
-    assert(model.name == "" && model.message == "")
+    assert(model.name == "" && model.message == "Comece com @ para virar link do seu perfil no Énóis.")
 }
 
-test "an invalid name shows guidance without requesting a send" {
+test "an entry without a name shows guidance without requesting a send" {
     var model = RankingModel()
     model.updateScreen(Screen.Result, true, 3300)
 
     model.submit("   ")
 
-    assert(model.message == "Informe um nome de 1 a 12 caracteres.")
+    assert(model.message == "Informe seu nome ou @ do Énóis.")
     assert(!model.sendRequested)
+}
+
+test "each refused entry says what to fix and keeps what was typed" {
+    assert(refusalFor(strings.repeat("A", 81)) == "O nome pode ter até 80 caracteres.")
+    assert(refusalFor("A\u0000B") == "O nome tem um caractere que não pode ser usado.")
+    assert(refusalFor("@") == "Informe seu nome ou @ do Énóis.")
+    assert(refusalFor("@" + strings.repeat("a", 81)) == "O @ do Énóis pode ter até 80 caracteres.")
+    assert(refusalFor("@re nan") == "O @ do Énóis tem só letras sem acento, números e, no meio, ponto, hífen ou _.")
+
+    var model = RankingModel()
+    model.updateScreen(Screen.Result, true, 3300)
+    model.submit("@Re Nan")
+
+    assert(model.name == "@Re Nan" && !model.sending)
+}
+
+test "typing says before sending whether the entry becomes a link" {
+    assert(adviceFor("@Renan") == "Vai aparecer como link para o perfil @renan.")
+    assert(adviceFor("Renan") == "Vai aparecer sem link. Para virar link, comece com @.")
+    assert(adviceFor("@re nan") == "O @ do Énóis tem só letras sem acento, números e, no meio, ponto, hífen ou _.")
+}
+
+test "typing after a failed send replaces the failure with the advice" {
+    var model = givenSendingResult()
+    model.sendFailed(model.takeSendRequest())
+
+    model.updateName("@renan")
+
+    assert(model.message == "Vai aparecer como link para o perfil @renan.")
+}
+
+test "a profile is sent normalized with the completed score" {
+    var model = RankingModel()
+    model.updateScreen(Screen.Result, true, 3300)
+
+    model.submit(" @Renan-Franca ")
+
+    assert(model.sending && model.name == "@renan-franca")
+    assert(model.submitted.name == "@renan-franca" && model.submitted.score == 3300)
+}
+
+test "only an entry that starts with @ links to a profile" {
+    var model = RankingModel()
+    model.updateScreen(Screen.Ranking, false, 0)
+
+    model.loaded(model.takeLoadRequest(), "[{\"name\":\"@renan-franca\",\"score\":3},{\"name\":\"ANA@CASA\",\"score\":2}]")
+
+    assert(model.line(0).text == "1. @renan-franca" && model.line(0).profile == "https://enois.ia.br/perfil/renan-franca")
+    assert(model.line(1).text == "2. ANA@CASA" && model.line(1).profile == "")
+    assert(model.line(0).linked() && !model.line(1).linked())
 }
 
 test "a valid name starts one trimmed entry with the completed score" {
@@ -46,7 +96,7 @@ test "a valid name starts one trimmed entry with the completed score" {
     model.submit(" ANA ")
 
     assert(model.message == "Enviando..." && model.sending)
-    assert(model.sendRequested && model.submittedName == "ANA" && model.submittedScore == 3300)
+    assert(model.sendRequested && model.submitted.name == "ANA" && model.submitted.score == 3300)
 }
 
 test "name input changes only while the result form accepts edits" {
@@ -56,7 +106,7 @@ test "name input changes only while the result form accepts edits" {
     model.submit("BIA")
     model.updateName("CAI")
 
-    assert(model.name == "BIA" && model.submittedName == "BIA")
+    assert(model.name == "BIA" && model.submitted.name == "BIA")
 
     model.updateScreen(Screen.Menu, true, 3300)
     model.updateName("DAN")
@@ -73,7 +123,7 @@ test "pressing again while an entry is sending does not request another send" {
     model.submit("BIA")
 
     assert(request > 0)
-    assert(model.name == "ANA" && model.submittedName == "ANA")
+    assert(model.name == "ANA" && model.submitted.name == "ANA")
     assert(model.sending && !model.sendRequested)
 }
 
@@ -206,8 +256,8 @@ test "a send that answers after leaving cannot affect a new result" {
 
     var accepted = model.sendLoaded(oldSend, "[{\"name\":\"ANA\",\"score\":3300}]")
 
-    assert(!accepted && model.formShown && model.name == "" && model.message == "")
-    assert(model.line(0).text == "Carregando..." && model.submittedScore == 0)
+    assert(!accepted && model.formShown && model.name == "" && model.message == "Comece com @ para virar link do seu perfil no Énóis.")
+    assert(model.line(0).text == "Carregando..." && model.submitted.score == 0)
 }
 
 test "ranking requests a load only when a completed result first appears" {
@@ -377,6 +427,21 @@ RankingModel givenSendingResult() {
     model.updateScreen(Screen.Result, true, 3300)
     model.submit("ANA")
     return model
+}
+
+String adviceFor(String name) {
+    var model = RankingModel()
+    model.updateScreen(Screen.Result, true, 3300)
+    model.updateName(name)
+    return model.message
+}
+
+String refusalFor(String name) {
+    var model = RankingModel()
+    model.updateScreen(Screen.Result, true, 3300)
+    model.submit(name)
+    assert(!model.sendRequested && model.formShown)
+    return model.message
 }
 
 Bool formShownFor(Int score) {

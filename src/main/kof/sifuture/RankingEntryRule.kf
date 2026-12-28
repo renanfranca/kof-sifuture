@@ -1,32 +1,53 @@
 package sifuture
 
 class RankingEntryCheck {
-    Bool accepted = false
     String name = ""
+    String problem = ""
+
+    accepted(): Bool { return problem == "" }
+
+    advice(): String {
+        if (!accepted()) { return problem }
+        if (linksToProfile(name)) { return "Vai aparecer como link para o perfil " + name + "." }
+        return "Vai aparecer sem link. Para virar link, comece com @."
+    }
 }
 
 class RankingEntryRule {
-    static final Int LONGEST_NAME = 12
+    static final Int LONGEST_NAME = 80
+    static final String MISSING = "Informe seu nome ou @ do Énóis."
 
     public constructor() { }
 
-    checkName(String value): RankingEntryCheck {
+    check(String typed): RankingEntryCheck {
         var result = RankingEntryCheck()
-        var name = value.trim()
-        if (validName(name)) {
-            result.accepted = true
-            result.name = name
+        result.name = typed.trim()
+        if (linksToProfile(result.name)) {
+            result.name = result.name.toLowerCase()
+            result.problem = problemWithProfile(result.name.substring(1))
+        } else {
+            result.problem = problemWithPlainName(result.name)
         }
         return result
     }
 
     checkScore(Int score): Bool { return score >= 1 && score <= 999999 }
 
-    private validName(String name): Bool {
-        return validLength(name) && noControlCharacters(name)
+    private problemWithProfile(String username): String {
+        if (username == "") { return MISSING }
+        if (username.length > LONGEST_NAME) { return "O @ do Énóis pode ter até " + LONGEST_NAME + " caracteres." }
+        if (!profileCharacters(username)) { return "O @ do Énóis tem só letras sem acento, números e, no meio, ponto, hífen ou _." }
+        return ""
     }
 
-    private validLength(String name): Bool {
+    private problemWithPlainName(String name): String {
+        if (name == "") { return MISSING }
+        if (characters(name) > LONGEST_NAME) { return "O nome pode ter até " + LONGEST_NAME + " caracteres." }
+        if (!noControlCharacters(name)) { return "O nome tem um caractere que não pode ser usado." }
+        return ""
+    }
+
+    private characters(String name): Int {
         var length = 0
         var i = 0
         while (i < name.length) {
@@ -34,7 +55,7 @@ class RankingEntryRule {
             if (code < 56320 || code > 57343) { length = length + 1 }
             i = i + 1
         }
-        return length >= 1 && length <= LONGEST_NAME
+        return length
     }
 
     private noControlCharacters(String name): Bool {
@@ -46,4 +67,19 @@ class RankingEntryRule {
         }
         return true
     }
+
+    private profileCharacters(String username): Bool {
+        var i = 0
+        while (i < username.length) {
+            var edge = i == 0 || i == username.length - 1
+            var code = username.charAt(i) as Int
+            if (!letterOrDigit(code) && (edge || !separator(code))) { return false }
+            i = i + 1
+        }
+        return true
+    }
+
+    private letterOrDigit(Int code): Bool { return (code >= 97 && code <= 122) || (code >= 48 && code <= 57) }
+
+    private separator(Int code): Bool { return code == 45 || code == 46 || code == 95 }
 }

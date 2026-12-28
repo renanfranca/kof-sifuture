@@ -20,18 +20,18 @@ class GameEntry {
 test "ranking entry rule matches every shared validation case the game can send" {
     var cases = json.decode<List<RankingValidationCase>>(File("ranking-worker/validation-cases.json").readText())
 
-    assert(compareGameCases(cases, RankingEntryRule()) == 16)
+    assert(compareGameCases(cases, RankingEntryRule()) == 32)
 }
 
 test "ranking entry boundaries count supplementary characters and reject controls" {
     var rule = RankingEntryRule()
 
-    assert(rule.checkName("ABCDEFGHIJK\ud800\udc00").accepted)
-    assert(rule.checkName("ABCDEFGHIJK\udbff\udfff").accepted)
-    assert(!rule.checkName("A\u0000B").accepted)
-    assert(!rule.checkName("A\u001fB").accepted)
-    assert(!rule.checkName("A\u007fB").accepted)
-    assert(!rule.checkName("A\u009fB").accepted)
+    assert(rule.check(strings.repeat("A", 79) + "\ud800\udc00").accepted())
+    assert(rule.check(strings.repeat("A", 79) + "\udbff\udfff").accepted())
+    assert(!rule.check("A\u0000B").accepted())
+    assert(!rule.check("A\u001fB").accepted())
+    assert(!rule.check("A\u007fB").accepted())
+    assert(!rule.check("A\u009fB").accepted())
 }
 
 Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
@@ -39,8 +39,8 @@ Int compareGameCases(List<RankingValidationCase> cases, RankingEntryRule rule) {
     for (var item in cases) {
         var entry = gameEntry(item.body)
         if (entry.produced) {
-            var checked = rule.checkName(entry.name)
-            var accepted = checked.accepted && rule.checkScore(entry.score)
+            var checked = rule.check(entry.name)
+            var accepted = checked.accepted() && rule.checkScore(entry.score)
             assert(accepted == item.accepted, "acceptance differs from shared case")
             assert(!accepted || checked.name == item.storedName, "stored name differs from shared case")
             assert(!accepted || entry.score == item.storedScore, "stored score differs from shared case")

@@ -4,3 +4,5 @@ class RankingEntry {
     String name = ""
     Int score = 0
 }
+
+Bool linksToProfile(String name) { return name.startsWith("@") }
