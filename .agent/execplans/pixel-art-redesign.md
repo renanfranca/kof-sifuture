@@ -1,0 +1,232 @@
+# Give SiFuture one pixel art look and fluid motion
+
+## Purpose and success
+
+SiFuture mixes blown up 2006 sprites, browser fonts and flat buttons, and the
+special has no visible effect. After this work every screen shares one original
+pixel art style, the special is a pleasure to fire, motion is smooth on a phone,
+and the game says clearly that it is made in Kof. The rules, the score, the
+timing of the special and the ranking contract do not change.
+
+The approved reference is the playable prototype v8, kept locally in
+`.agent/tmp/estetica/` (`modelo8.html`, `arte.mjs`, `cacas.mjs`, `emo.mjs`,
+`logo2.mjs`). When this text and the prototype disagree on looks, the prototype
+wins; when they disagree on rules, `src/main/kof/sifuture/game/` wins.
+
+## Context and limits
+
+- One branch and one pull request, three stages. Each stage ends with a phone
+  link and waits for the maintainer. Merge only when all three are accepted.
+- The world stays 176 x 220 units. One art pixel is one world unit.
+- Kof Canvas has no `imageSmoothingEnabled`, no `fillRect` and no font setter.
+  Art is therefore delivered already enlarged four times and drawn 1:1 on a
+  704 x 880 canvas, so nothing is resampled and sprites can move by a quarter of
+  a unit. The page CSS scales the canvas with `image-rendering: pixelated`.
+- Kof has no `@font-face`. The page delivers the pixel font (Jersey 10, SIL OFL,
+  hosted by us, licence text in `fonts/`). Long texts and ranking names use the
+  system font.
+- No HTML, CSS or JavaScript goes inside `.kf` files. The page is a separate
+  host file that the build copies.
+- Out of scope: ghosts, match recording, verified `@`, audio, changes in Kof.
+
+### Measured before planning
+
+Built game, Chrome, 393 x 740 viewport, one match running, 44 to 46 images per
+step, CPU slowed through CDP. Time of one 30 ms step, median:
+
+| CPU | today | without page serialization |
+| --- | --- | --- |
+| full speed | 6.1 ms | 0.7 ms |
+| 4 times slower | 47.2 ms, 20 steps/s | 2.6 ms, 33 steps/s |
+| 6 times slower | 80.5 ms, 10 steps/s | 4.1 ms, 33 steps/s |
+
+`kofUiCanvasDrawImage` in the Kof JS runtime calls `kofUiSerializeHtml()` after
+every image, which turns all of `#kof-root` into text. Only the GraalJS runner
+(`KofJsRunner.java`) reads that text; a browser never does. These are emulated
+numbers: a real phone is measured in stage 1.
+
+## Decisions
+
+- **Own page instead of the Kof frame.** `web/index.html` opens the same
+  generated `Default.mjs`. Alternative: keep the frame and style inside it;
+  rejected because it cannot carry the font or remove the title bar. If a Kof
+  release changes the page contract, the build test fails.
+- **The page stops the serialization.** Once the game has mounted, the page
+  changes the id of the root element, so `kofUiSerializeHtml()` returns at once.
+  This depends on a runtime detail, so a browser test measures its effect and a
+  comment-free named function (`stopPageSerialization`) isolates it. The proper
+  fix belongs to Kof; proposing it there needs the maintainer's approval.
+- **Two pictures per rule step.** The timer runs every 15 ms: the game advances
+  on every second tick, and the other tick draws halfway between the previous
+  and the current scene. Sprites carry an identity; without a match, or after a
+  jump, they are not blended. A jump is more than 20 units in one step: the
+  fastest legitimate movement is 10 (`BossSpecial.kf:31`, `MenuEntrance.kf:14`).
+  A laser fired again from the same slot is a new sprite. A repaint caused by a
+  key or a touch never advances an effect.
+- **Match rules stay, navigation changes.** The Kof opening and the hangar are
+  new screens and the ship is a choice, so `State.kf` and the navigation part of
+  `Game.kf` change. Every other file in `game/` stays as on `main`.
+- **Effects never use `rng`.** Meteors, items and enemies draw from it during
+  the match (`Meteor.kf:22`, `Boss.kf:36`), so one extra draw by the shake or
+  the sparks would change the match. Effects derive from the step count.
+- **The special button stays able to receive a touch.** Today it is disabled
+  when it cannot fire (`SpecialButton.kf:39`), and a disabled button cannot
+  answer with a shake. It will only look off. The journeys that assert
+  `isDisabled` change to assert that nothing is fired or spent.
+- **Digits are our own drawing.** They keep the chubby shape of 2006 but are not
+  a copy of the old pixels; row 19 compares them.
+- **If the phone does not hold 60 pictures per second, nothing is cut.** Stop,
+  bring the numbers and let the maintainer decide.
+- **Art is original and reproducible.** The generators become TypeScript in
+  `scripts/art/` and the PNG files in `assets/` are their output. All 2006 images
+  leave `assets/`; Git history still has them, and NOTICE says so.
+- **Seven charges fit on the special button.** From the eighth on, the last dash
+  becomes a "+".
+
+## Milestones
+
+### Stage 1: page, opening, menu and hangar
+
+1. Art pipeline: `scripts/art/*.ts` writes `assets/`; a tooling test checks the
+   sizes and names that `Sheet.kf` expects.
+2. `web/index.html`, `web/page.css`, font and Kof symbol; `scripts/kof-project.ts`
+   publishes them in place of the generated page.
+3. Serialization stop and two pictures per step; measure on the phone.
+4. Kof opening (symbol, "Feito em Kof", "linguagem de programação"), then
+   credits in Portuguese: "Copyright (c) 2006-2007", "Renan Franca" (short name,
+   no cedilla), "Contato:" with the e-mail the credits already show and, below it,
+   `github.com/renanfranca` written in full as a link to
+   `https://github.com/renanfranca`, then "Todos os direitos reservados."
+   The opening lasts 80 steps (2.4 s). One touch or key skips one screen only.
+   The credits keep their 477 steps.
+5. Menu with the arcade logo and the framed "Feito em Kof" link (Kof symbol, name
+   and GitHub mark) to `https://github.com/KofLang/Kof4j`.
+6. Novo Jogo opens the hangar with the last ship selected (Pesado at first);
+   choosing one plays the 26 step take off and starts the match. As approved in
+   the prototype, the hangar has no way back to the menu.
+
+### Stage 2: match and special
+
+1. World sprites, banking ship, engine flame, stars, explosions, glows.
+2. Top bar: energy progress, 2006 digits, lives; the subchief and boss icons
+   appear only after they are defeated.
+3. Special: Cometa beams, half strength flash, wave, shake, trail; button that
+   sinks, says "FOGO!", launches the missile, refuses with a shake, and shows one
+   dash per charge.
+
+### Stage 3: other screens
+
+1. Pause with the match darkened behind it; "Confirmar (Enter)" and "Especial"
+   hidden in menu and pause.
+2. Result: score, "Deu ruim!", "Dá para melhorar!", "Mandou bem!" or
+   "Não acredito!" with its emoticon, the form and the list on one screen, and
+   the row "Você ficaria aqui" before sending.
+3. Ranking, Controles, sideways notice.
+4. README, NOTICE, `fonts/README.md`, development guide and maintainer notes, in
+   both languages where they exist. Remove this plan in its own commit.
+
+## Acceptance
+
+Each line is context, action and result, with its source and planned check. All
+checks are planned; none has been run. "Kof test" runs on JVM and JS.
+
+### Stage 1
+
+| # | Example | Source | Check |
+| --- | --- | --- | --- |
+| 1 | Opening the site shows no "terminated" and no title bar | maintainer | journey |
+| 2 | In a match, write a marker into `kof__uiRootHtml` and advance one step: the marker is still there. On `main` the same check overwrites it | `JsRuntimeUiWidgets.java:534` | journey; seen failing before the change |
+| 3 | A generated page without `id="kof-root"` or without the `Default.mjs` script makes the build fail naming what is missing, and the previous output is kept | own page decision | tooling test |
+| 4 | A sprite at x 10 then 20 is drawn at 15 and then 20. A meteor that leaves at -25 and returns at 200 is drawn at 200, never between | maintainer: fluid motion | Kof test on the scene |
+| 5 | 3000 ms of clock give 100 rule steps and 200 pictures; after each 30 ms the picture shows the current step | `Rules.STEP_MS` | journey |
+| 6 | Three repaints in the same step leave the pixels equal, also during a special | existing `redraws` in `fixture-page.ts` | journey |
+| 7 | Same seed and inputs, with every scene drawn and with none drawn: same score, lives, stage and meteor positions, special included | rules do not change | new Kof test, plus match suites in `src/test/kof/sifuture/game` unchanged |
+| 8 | The Kof opening ends by itself after 80 steps and shows the credits. One touch on it shows the credits, not the menu; a second touch shows the menu. A held Enter skips only one | interview | Kof test and journey |
+| 9 | Credits show the five texts of stage 1 item 4. Touching or pressing Enter on the GitHub address opens `https://github.com/renanfranca` in another tab and the credits stay; touching elsewhere skips them. Untouched, the menu opens at step 477 | maintainer; `Credits.kf` | journey, with the request to GitHub intercepted |
+| 10 | In the menu, "Feito em Kof" opens `https://github.com/KofLang/Kof4j` in another tab and the menu stays | maintainer | journey |
+| 11 | Novo Jogo shows the hangar and no match step runs. Furtivo, then a second tap on Pesado during take off: the match flies Furtivo. Pause, Reiniciar: starts at once, still Furtivo. Menu, Novo Jogo: Furtivo selected. Reloading the page: Pesado selected | interview, prototype | Kof test and journey |
+| 12 | Enter held on Novo Jogo opens the hangar and chooses nothing until it is released and pressed again | `KeyRouting.kf` fresh press rule | Kof test |
+
+### Stage 2
+
+| # | Example | Source | Check |
+| --- | --- | --- | --- |
+| 13 | At 87 no enemy icon. Subchief alive at 89, still none. On the step that takes its last life, its icon appears, the boss icon does not. Boss alive at 147, only the subchief icon; boss defeated, both. New match: none | interview; `Match.kf:52` skips from 88 to 89 | Kof test |
+| 14 | 3 charges and one press: beams start at -638, -319 and -638, 2 dashes left. A press while any beam flies spends nothing, adds no beam and shakes the button. When the last beam leaves, a press fires again | `SpecialBeam.kf:26`, `Weapons.canSpecial` | Kof test and journey |
+| 15 | With 0 charges, or with the ship exploding, a press fires nothing, spends nothing and shakes the button | interview | Kof test and journey |
+| 16 | 0 charges show no dash, 1 shows 1, 7 show 7, 8 and 9 show 6 dashes and "+" | prototype | Kof test |
+| 17 | Pause during a special: 20 steps later the picture is equal; Continuar goes on from there. Reiniciar during a special: no beam, flash, shake or trail in the new match | `freeze` in `fixture-page.ts`, `resetMatch` | journey and Kof test |
+| 18 | The shake moves the picture only: a meteor touches the ship on the same step as without it | rules do not change | covered by row 7 |
+| 19 | No decoded image, reduced to one pixel per unit, equals an image on `main`; generating the art again gives exactly the files in `assets/` | original art decision | tooling test during the branch, recorded in the pull request |
+
+### Stage 3
+
+| # | Example | Source | Check |
+| --- | --- | --- | --- |
+| 20 | Menu, hangar and pause show neither "Confirmar" nor "Especial"; touching an option and pressing Enter still work. Pausing with the focus on Especial leaves the arrows and Enter working in the pause | interview | journey |
+| 21 | Scores 1499, 1500, 2199, 2200, 3299, 3300 give Deu ruim!, Dá para melhorar!, Dá para melhorar!, Mandou bem!, Mandou bem!, Não acredito!, only after the count ends | `Rules.kf:37`, `HudScene.kf` | Kof test |
+| 22 | List 5230, 1500, 960 and score 1180: "Você ficaria aqui" is third. Score 1500: still third, below the tie. Score 500: fourth. Empty list: first. The body sent holds only the typed name and the score | interview; `ranking.ts:3` | Kof test and ranking journey |
+| 23 | Ten entries ending in 960. Score 970: the row is tenth and the 960 entry leaves the list. Score 960 or less: no such row | `LIMIT 10` | Kof test |
+| 24 | Score 0: no form and no such row. Ranking opened from the menu: no such row | `RankingEntryRule.checkScore` | Kof test |
+| 25 | Sending keeps the row; success replaces everything with the server's list; failure keeps the row and allows another try | `RankingModel.kf` | Kof test and ranking journey |
+| 26 | Failed load: its message, no such row, sending still possible. A load answer that arrives after a successful send changes nothing | `RankingModel.kf` | Kof test |
+| 27 | The result screen's "Feito em Kof" opens the Kof repository in another tab and a typed name is still there | maintainer | journey |
+
+### Every stage
+
+| # | Example | Source | Check |
+| --- | --- | --- | --- |
+| 28 | Drag, keyboard, focus, held keys, sideways pause and the 360 x 640 minimum behave as today | existing journeys | the eight journeys |
+
+Existing assertions may change only for: names, sizes and texts above; the first
+screen (`MenuJourney.kf:237`); the hangar between Novo Jogo and the match
+(`MenuJourney.kf:46`, `61`, `117`, `261`, `311`, `343`, `KeyRoutingJourney.kf`,
+browser journeys); the special button no longer disabled; "Confirmar" hidden;
+the progress marker no longer coloured by the number of lives, as in the
+prototype. Any other changed assertion stops the work and is reported.
+
+### Phone
+
+At stage 1 the local build measures itself for 10 s on the maintainer's phone,
+with a test scene of at least 60 images because the final art is not wired yet.
+It holds when there are 32 to 34 rule steps and at least 60 pictures per second.
+The same measure runs in a real match with a special at stage 2. Below that,
+stop and bring the numbers. The measuring code never enters the published build.
+
+The maintainer accepts looks and fluidity on their phone at each stage link; no
+test claims that.
+
+## Risks
+
+- **Journeys are tied to old names and sizes** (about 4,400 lines). The closed
+  list of allowed changes is under Acceptance.
+- **Mutation time.** Large `.kf` changes can pass the 90 s and 180 s limits.
+  Commit in small steps; do not move code only to satisfy the limit.
+- **Real phone slower than the emulation.** Measured at stage 1, before the rest
+  of the art is wired.
+- **Public site.** Pages deploys from `main`, so nothing changes for players until
+  the merge. Recovery is reverting the merge commit.
+
+## Progress
+
+- [x] Prototype approved and performance cause measured
+- [ ] Stage 1 delivered and accepted on the phone
+- [ ] Stage 2 delivered and accepted on the phone
+- [ ] Stage 3 delivered and accepted on the phone
+- [ ] Final validation, plan removed, pull request ready
+
+## Validation
+
+Tests first for every behaviour in the tables. Before each commit:
+`npm run design:scope`, read the files, fix, `npm run design:review -- -`.
+
+At each stage: `npm run check:task` passes (gate plus the eight journeys), then
+`npm run ranking:local` and a phone link. At the end, also
+`bash tests/ci-contract.sh`, because the Pages build step uses
+`scripts/kof-project.ts`. It needs `rg` and `yq`, which are not installed on this
+machine today; without them this check is reported as not run.
+
+Before calling a stage complete, for each of its rows: read the cited source
+again, confirm that the assertion would fail with the wrong behaviour, and record
+the command and the observed result in the pull request description. A green
+suite alone does not accept a row; a row without evidence is reported as open.

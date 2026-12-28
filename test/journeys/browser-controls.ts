@@ -602,15 +602,15 @@ async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void
       const special = (await exactButton(page, 'Especial').boundingBox())!;
       const hint = page.getByText('Arraste em qualquer lugar', { exact: true });
       const hintBox = (await hint.boundingBox())!;
-      const footer = (await page.locator('#kof-status').boundingBox())!;
+      const gamePage = (await page.locator('#game-page').boundingBox())!;
       assert.deepEqual([canvas.width, canvas.height], [352, 440]);
       assert.deepEqual([special.width, special.height], [92, 92]);
       assert.ok(Math.abs(pause.x - canvas.x) <= 1 && Math.abs(special.x + special.width - canvas.x - canvas.width) <= 1, JSON.stringify([canvas, pause, special]));
       assert.ok(canvas.y + canvas.height * 0.8 <= hintBox.y && hintBox.y + hintBox.height <= canvas.y + canvas.height, JSON.stringify([canvas, hintBox]));
-      for (const box of [pause, special]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= footer.y, JSON.stringify([height, box, footer]));
+      for (const box of [pause, special]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= gamePage.y + gamePage.height, JSON.stringify([height, box, gamePage]));
       assert.ok(0 <= canvas.x && canvas.x + canvas.width <= width);
       for (const label of ['↑', '↓', '←', '→']) assert.equal(await exactButton(page, label).count(), 0);
-      assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollWidth <= n.clientWidth, n.scrollHeight <= n.clientHeight]')), [true, true]);
+      assert.deepEqual(await page.locator('#game-page').evaluate(pageFunction('n => [n.scrollWidth <= n.clientWidth, n.scrollHeight <= n.clientHeight]')), [true, true]);
       writeFileSync(path.join(evidence, `geometry-${width}.json`), `${JSON.stringify({ width, height, canvas, pause, hint: hintBox, special }, null, 2)}\n`);
       await page.screenshot({ path: path.join(evidence, `drag-${width}.png`) });
     });
@@ -622,13 +622,13 @@ async function browserBarCausesNoScroll(browser: JourneyBrowser, url: string): P
   await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page) => {
     await page.addStyleTag({ content: 'body { height: calc(100% - 56px); }' });
     const special = (await exactButton(page, 'Especial').boundingBox())!;
-    const footer = (await page.locator('#kof-status').boundingBox())!;
-    const touchedArea = await page.evaluate(pageFunction('y => getComputedStyle(document.elementFromPoint(180, y)).touchAction'), footer.y - 4);
-    assert.ok(footer.y + footer.height <= 667 && special.y + special.height <= footer.y, JSON.stringify([special, footer]));
-    assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]')), [0, 0]);
+    const gamePage = (await page.locator('#game-page').boundingBox())!;
+    const touchedArea = await page.evaluate(pageFunction('y => getComputedStyle(document.elementFromPoint(180, y)).touchAction'), gamePage.y + gamePage.height - 4);
+    assert.ok(gamePage.y + gamePage.height === 667 && special.y + special.height <= 667, JSON.stringify([special, gamePage]));
+    assert.deepEqual(await page.locator('#game-page').evaluate(pageFunction('n => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]')), [0, 0]);
     assert.equal(touchedArea, 'none');
   });
-  console.log('PASS a visible browser bar that takes 56px of the page causes no scroll and the drag area still reaches the footer');
+  console.log('PASS a visible browser bar that takes 56px of the page causes no scroll and the drag area still reaches the bottom of the page');
 }
 
 async function resized(page: Page, size: { width: number; height: number }): Promise<void> {

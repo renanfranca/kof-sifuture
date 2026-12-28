@@ -1,0 +1,36 @@
+@font-face {
+  font-family: 'Jersey 10';
+  src: url('jersey-10.woff2') format('woff2');
+  font-display: block;
+}
+
+:root {
+  color-scheme: dark;
+  --space: #04060d;
+  --ink: #fff;
+  --dim: #a9acd6;
+  --edge-top: #8f8fe0;
+  --edge-left: #5a5cc8;
+  --edge-right: #3a3cc0;
+  --edge-bottom: #1c22d8;
+  --panel: #0c0e2a;
+}
+
+*, ::before, ::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--space);
+  color: var(--ink);
+  font: 22px/1.2 'Jersey 10', monospace;
+}
+
+#kof-root, #game-page { height: 100%; overflow: auto; }
+
+.kof-window, .kof-column { display: flex; flex-direction: column; gap: 8px; }
+.kof-row { display: flex; flex-flow: row wrap; gap: 8px; align-items: flex-start; }
+.kof-canvas { display: block; align-self: flex-start; max-width: 100%; height: auto; image-rendering: pixelated; }
+.kof-button, .kof-input { font: inherit; color: inherit; }
+.kof-button { cursor: pointer; touch-action: manipulation; }
+.kof-label { padding: 2px 0; white-space: pre-wrap; }
