@@ -72,7 +72,7 @@ export async function recordKeyboard(page: Page): Promise<void> {
         };
         CanvasRenderingContext2D.prototype.drawImage = function(image, x, y, ...args) {
             const name = image.src && image.src.split('/').pop();
-            if (/^Middle2?\.png$/.test(name)) window.shipDraw = {name, x, y};
+            if (/^Middle2?\.png$/.test(name)) { const m = this.getTransform(); window.shipDraw = {name, x: x + m.e, y: y + m.f}; }
             return draw.call(this, image, x, y, ...args);
         };
         document.addEventListener('pointerdown', () => window.pointerdowns++);

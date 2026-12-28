@@ -665,7 +665,7 @@ janela gráfica nesses outros alvos.
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Posições, contadores, movimentos e quadros dos meteoros. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limites, durações, intervalos e limite do sorteio inicial. |
 | [State.kf](../src/main/kof/sifuture/game/State.kf) | Tipos das telas, estados e direções. |
-| [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Desenha as telas consultando o modelo. |
+| [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Desenha as telas consultando o modelo. A parte fracionada de uma posição passa por `transform` porque `drawImage` com coordenadas `Double` quebra o compilador do Kof no alvo JVM. |
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) e [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Montam controles, foco e guia dentro do jogo. |
 
 ### Entrada no menu e apresentação do guia

@@ -329,8 +329,9 @@ while moving vertically. Pause, result, and loss of focus clear commands and
 restore the normal frame. The original kept the thrust frame after release.
 
 The approved miniboss and final-boss cycles include the body-contact exceptions
-during invulnerable restart. Controls where dragging keeps the initial arrow
-are the current contract; they do not represent the full future v1.
+during invulnerable restart. Dragging the ship replaces the original on-screen
+arrows. The ship is drawn at the finger's fractional position, while contacts
+and shots use the nearest whole position.
 
 The special attack's three groups use `e0`–`e2`, `e3`–`e5`, and `e6`–`e8`,
 for orange, light blue, and dark blue. Historical

@@ -2,14 +2,14 @@ package sifuture.game
 
 class ShipDrag {
     Bool held = false
-    private Int fingerX = 0
-    private Int fingerY = 0
-    private Int targetX = 0
-    private Int targetY = 0
+    private Double fingerX = 0.0
+    private Double fingerY = 0.0
+    private Double targetX = 0.0
+    private Double targetY = 0.0
 
     public constructor() { }
 
-    start(Ship ship, Int x, Int y) {
+    start(Ship ship, Double x, Double y) {
         held = true
         fingerX = x
         fingerY = y
@@ -19,29 +19,29 @@ class ShipDrag {
     end() { held = false }
 
     aimAt(Ship ship) {
-        targetX = ship.x * Rules.SCREEN_SCALE
-        targetY = ship.y * Rules.SCREEN_SCALE
+        targetX = ship.exactX()
+        targetY = ship.exactY()
     }
 
-    follow(Int x, Int y) {
-        Int right = Rules.SHIP_RIGHT_BOUND * Rules.SCREEN_SCALE
-        Int top = Rules.HEADER_HEIGHT * Rules.SCREEN_SCALE
-        Int bottom = Rules.SHIP_BOTTOM_BOUND * Rules.SCREEN_SCALE
-        targetX = math.clamp(targetX + x - fingerX, 0, right)
-        targetY = math.clamp(targetY + y - fingerY, top, bottom)
+    follow(Double x, Double y) {
+        targetX = within(targetX + (x - fingerX) / Rules.SCREEN_SCALE, 0, Rules.SHIP_RIGHT_BOUND)
+        targetY = within(targetY + (y - fingerY) / Rules.SCREEN_SCALE, Rules.HEADER_HEIGHT, Rules.SHIP_BOTTOM_BOUND)
         fingerX = x
         fingerY = y
     }
 
     pull(Ship ship) {
-        ship.x = ship.x + reachable(targetX / Rules.SCREEN_SCALE - ship.x)
-        ship.y = ship.y + reachable(targetY / Rules.SCREEN_SCALE - ship.y)
+        ship.place(ship.exactX() + reachable(targetX - ship.exactX()), ship.exactY() + reachable(targetY - ship.exactY()))
     }
 
-    pullsRight(Ship ship): Bool { return targetX / Rules.SCREEN_SCALE > ship.x }
+    pullsRight(Ship ship): Bool { return targetX > ship.exactX() }
 
-    private reachable(Int distance): Int {
+    private reachable(Double distance): Double {
         Int speed = Rules.SHIP_SPEED
-        return math.clamp(distance, -speed, speed)
+        return within(distance, -speed, speed)
     }
+}
+
+Double within(Double value, Double low, Double high) {
+    return listOf(low, value, high).sorted()[1]
 }

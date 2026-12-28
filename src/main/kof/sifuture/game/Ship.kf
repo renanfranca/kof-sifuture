@@ -4,6 +4,8 @@ import sifuture.game.ShipDrag
 class Ship {
     Int x = 0
     Int y = Rules.SHIP_START_Y
+    private Double partX = 0.0
+    private Double partY = 0.0
     Int lives = Rules.START_LIVES
     ShipPhase phase = ShipPhase.Restart
     Int restartFrame = 0
@@ -16,14 +18,26 @@ class Ship {
     Direction lastY = Direction.Up
     Bool rightFrame = false
     ShipDrag drag = ShipDrag()
+    Bool moved
+
+    exactX(): Double { return x + partX }
+
+    exactY(): Double { return y + partY }
+
+    place(Double exactX, Double exactY) {
+        x = (exactX + 0.5) as Int
+        y = (exactY + 0.5) as Int
+        partX = exactX - x
+        partY = exactY - y
+    }
 
     reset() {
-        x = 0
-        y = Rules.SHIP_START_Y
+        place(0.0, Rules.SHIP_START_Y.toDouble())
         lives = Rules.START_LIVES
         phase = ShipPhase.Restart
         restartFrame = 0
         explosionSteps = 0
+        moved = false
         clearInput()
     }
 
@@ -49,7 +63,10 @@ class Ship {
         var restarting = phase == ShipPhase.Restart
         if (restarting) { advanceRestart() }
         var thrust = if (drag.held) drag.pullsRight(this) else movingRight()
+        var startX = exactX()
+        var startY = exactY()
         steer()
+        if (exactX() != startX || exactY() != startY) { moved = true }
         if (!restarting) { rightFrame = thrust }
     }
 
@@ -63,8 +80,7 @@ class Ship {
         if (lives == 0) { phase = ShipPhase.Hidden; return }
         phase = ShipPhase.Restart
         restartFrame = 0
-        x = Rules.SHIP_RESPAWN_X
-        y = Rules.SHIP_START_Y
+        place(Rules.SHIP_RESPAWN_X.toDouble(), Rules.SHIP_START_Y.toDouble())
         drag.aimAt(this)
         rightFrame = false
     }
@@ -106,8 +122,7 @@ class Ship {
         Int rightBound = Rules.SHIP_RIGHT_BOUND
         Int top = Rules.HEADER_HEIGHT
         Int bottom = Rules.SHIP_BOTTOM_BOUND
-        x = math.clamp(x, 0, rightBound)
-        y = math.clamp(y, top, bottom)
+        place(within(exactX(), 0, rightBound), within(exactY(), top, bottom))
     }
 
     advanceVisual() {

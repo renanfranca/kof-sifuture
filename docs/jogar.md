@@ -93,8 +93,9 @@ Put a finger anywhere on the page area of the game, including the empty space
 below the buttons, and drag. The ship moves the same distance as the finger,
 in any direction, at up to 5 game pixels per step: after a fast drag it keeps
 going until it reaches the finger's position. Lifting the finger stops it at
-once. The hint **Arraste para mover** (Drag to move) stays between the two
-buttons during play.
+once. The hint **Arraste em qualquer lugar** (Drag anywhere) appears over the
+lower part of the game when a match starts and leaves as soon as the ship
+moves, by drag or keyboard.
 
 For example, dragging 40 screen pixels to the right moves the ship 20 game
 pixels, because the game is drawn at twice its size. At an edge the ship

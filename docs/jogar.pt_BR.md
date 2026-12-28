@@ -92,7 +92,8 @@ Coloque o dedo em qualquer lugar da área do jogo, inclusive no espaço vazio
 abaixo dos botões, e arraste. A nave anda a mesma distância do dedo, em
 qualquer direção, até 5 pixels do jogo por passo: depois de um arrasto rápido,
 ela continua até alcançar a posição do dedo. Tirar o dedo para a nave na hora.
-A dica **Arraste para mover** fica entre os dois botões durante a partida.
+A dica **Arraste em qualquer lugar** aparece sobre a parte de baixo do jogo no
+início de cada partida e some assim que a nave se move, por arrasto ou teclado.
 
 Por exemplo, arrastar 40 pixels da tela para a direita move a nave 20 pixels
 do jogo, porque o jogo é desenhado com o dobro do tamanho. Na borda a nave

@@ -93,10 +93,10 @@ Int blasterImpactLift(Int impactSteps) {
 
 shipSprites(List<Sprite> world, Ship ship) {
     if (ship.phase == ShipPhase.Explosion && ship.explosionSteps < Rules.SHIP_EXPLOSION_STEPS) {
-        world.add(Sprite(Art.EXPLOSION, ship.explosionSteps / Rules.SHIP_EXPLOSION_FRAME_STEPS, ship.x, ship.y))
+        world.add(Sprite(Art.EXPLOSION, ship.explosionSteps / Rules.SHIP_EXPLOSION_FRAME_STEPS, ship.exactX(), ship.exactY()))
     }
-    if (ship.phase == ShipPhase.Normal && ship.rightFrame) { world.add(Sprite(Art.SHIP_RIGHT, 0, ship.x, ship.y)) }
-    else if (shipVisible(ship)) { world.add(Sprite(Art.SHIP, 0, ship.x, ship.y)) }
+    if (ship.phase == ShipPhase.Normal && ship.rightFrame) { world.add(Sprite(Art.SHIP_RIGHT, 0, ship.exactX(), ship.exactY())) }
+    else if (shipVisible(ship)) { world.add(Sprite(Art.SHIP, 0, ship.exactX(), ship.exactY())) }
 }
 
 Bool shipVisible(Ship ship) {

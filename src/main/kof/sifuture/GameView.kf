@@ -44,7 +44,14 @@ class GameView {
     }
 
     private drawAll(List<Sprite> sprites) {
-        for (var sprite in sprites) { canvas.drawImage(sheet[sprite.art][sprite.frame], sprite.x, sprite.y) }
+        for (var sprite in sprites) { draw(sprite) }
+    }
+
+    private draw(Sprite sprite) {
+        canvas.save()
+        canvas.transform(1.0, 0.0, 0.0, 1.0, sprite.partX(), sprite.partY())
+        canvas.drawImage(sheet[sprite.art][sprite.frame], sprite.wholeX(), sprite.wholeY())
+        canvas.restore()
     }
 
     private write(Canvas target, Caption caption, Color color) {

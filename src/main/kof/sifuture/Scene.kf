@@ -3,15 +3,23 @@ package sifuture
 class Sprite {
     Int art
     Int frame
-    Int x
-    Int y
+    Double x
+    Double y
 
-    public constructor(Int art, Int frame, Int x, Int y) {
+    public constructor(Int art, Int frame, Double x, Double y) {
         this.art = art
         this.frame = frame
         this.x = x
         this.y = y
     }
+
+    wholeX(): Int { return x as Int }
+
+    wholeY(): Int { return y as Int }
+
+    partX(): Double { return x - wholeX() }
+
+    partY(): Double { return y - wholeY() }
 }
 
 class Caption {

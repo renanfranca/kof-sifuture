@@ -18,7 +18,7 @@ List<Sprite> spritesOf(List<Sprite> sprites, String asset) {
 
 String assetsOf(List<Sprite> sprites) {
     var names = ""
-    for (var sprite in sprites) { names = names + assetOf(sprite) + "@" + sprite.x + "," + sprite.y + " " }
+    for (var sprite in sprites) { names = names + assetOf(sprite) + "@" + sprite.wholeX() + "," + sprite.wholeY() + " " }
     return names
 }
 

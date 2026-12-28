@@ -41,18 +41,26 @@ test "lifting the finger stops the ship before it reaches the finger" {
     assert(g.ship.x == 65 && g.ship.y == 100)
 }
 
-test "one screen pixel is kept until the next one completes a game unit" {
+test "a finger that swings through fractional positions and comes back leaves the ship in place" {
     var g = givenNormalShipWithClearSky(403, 60, 100)
+    g.dragStart(200.25, 300.25)
+
+    swingFingerAndComeBack(g)
+    g.step()
+
+    assert(g.ship.x == 60 && g.ship.y == 100)
+}
+
+test "a slow drag adds up and the rules use the nearest whole position" {
+    var g = givenNormalShipWithClearSky(415, 60, 100)
     g.dragStart(200, 300)
 
-    g.dragTo(201, 300)
+    g.dragTo(200.5, 299.5)
     g.step()
-    var afterOnePixel = g.ship.x
-    g.dragTo(202, 300)
+    assert(g.ship.x == 60 && g.ship.y == 100)
+    g.dragTo(201.5, 298.5)
     g.step()
-
-    assert(afterOnePixel == 60)
-    assert(g.ship.x == 61)
+    assert(g.ship.x == 61 && g.ship.y == 99)
 }
 
 test "a finger past the right edge turns the ship back at once" {
@@ -192,6 +200,13 @@ test "the special fires once and spends one charge while the finger moves the sh
     assert(g.weapons.charges == 1)
     assert(!g.canSpecial())
     assert(g.ship.x == 65)
+}
+
+swingFingerAndComeBack(Game g) {
+    for (var swing = 0; swing < 10; swing++) {
+        g.dragTo(220.75, 320.75)
+        g.dragTo(200.25, 300.25)
+    }
 }
 
 Game givenNormalShipWithClearSky(Int seed, Int x, Int y) {

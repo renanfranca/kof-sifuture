@@ -8,12 +8,12 @@ class DragPointers {
 
     public constructor(Game game) { this.game = game }
 
-    pressed(String target, Int x, Int y) {
+    pressed(String target, Double x, Double y) {
         buttonLifted = false
         if (movesShip(target)) { game.dragStart(x, y) }
     }
 
-    moved(String target, Int x, Int y) {
+    moved(String target, Double x, Double y) {
         if (movesShip(target)) { game.dragTo(x, y) }
     }
 

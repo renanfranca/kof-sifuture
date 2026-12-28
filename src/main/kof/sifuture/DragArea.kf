@@ -9,12 +9,13 @@ import kof.ui.*
 class DragArea {
     Game game
     DragPointers pointers
-    Label hint = Label("Arraste para mover")
+    Label hint = Label("Arraste em qualquer lugar")
 
-    public constructor(Game game) {
+    public constructor(Game game, View surface) {
         this.game = game
         pointers = DragPointers(game)
         hint.setId("drag-hint")
+        surface.bind(hint)
     }
 
     watch(Column area) {
@@ -26,6 +27,6 @@ class DragArea {
     }
 
     show(ControlStyles styles) {
-        hint.setStyle(if (matchLayout(game)) styles.hint else styles.hidden)
+        hint.setStyle(if (dragHintShown(game)) styles.hint else styles.hidden)
     }
 }

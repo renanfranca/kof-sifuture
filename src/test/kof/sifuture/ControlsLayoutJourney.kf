@@ -173,3 +173,72 @@ Bool disabledWhileHolding(ControlKeys keys, Bool enter, Bool space) {
     keys.spaceHeld = space
     return keys.specialDisabled()
 }
+
+test "the drag hint stays from the start of a match until the finger moves the ship" {
+    var game = givenNewMatch()
+    game.step()
+    assert(dragHintShown(game))
+
+    game.dragStart(200, 300)
+    game.step()
+    assert(dragHintShown(game))
+    game.dragTo(210, 300)
+    game.step()
+
+    assert(!dragHintShown(game))
+}
+
+test "moving the ship with the keyboard hides the drag hint" {
+    var game = givenNewMatch()
+
+    game.keyboard(Direction.Down, true)
+    game.step()
+
+    assert(!dragHintShown(game))
+}
+
+test "the drag hint does not come back after a pause or a lost life" {
+    var game = givenMatchWithMovedShip()
+
+    game.pause()
+    game.resume()
+    var afterPause = dragHintShown(game)
+    game.ship.loseLife()
+    game.step()
+
+    assert(!afterPause)
+    assert(!dragHintShown(game))
+}
+
+test "losing a life before moving keeps the drag hint" {
+    var game = givenNewMatch()
+
+    game.ship.loseLife()
+    game.step()
+
+    assert(dragHintShown(game))
+}
+
+test "a new match shows the drag hint again and other screens never do" {
+    var game = givenMatchWithMovedShip()
+
+    game.pause()
+    game.restart(78)
+    assert(dragHintShown(game))
+    game.pause()
+
+    assert(!dragHintShown(game))
+}
+
+Game givenNewMatch() {
+    var game = Game()
+    game.start(77)
+    return game
+}
+
+Game givenMatchWithMovedShip() {
+    var game = givenNewMatch()
+    game.keyboard(Direction.Down, true)
+    game.step()
+    return game
+}

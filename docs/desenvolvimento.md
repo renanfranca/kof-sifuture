@@ -676,7 +676,7 @@ a graphical window on the other targets.
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Meteor positions, counters, movement, and frames. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limits, durations, intervals, and initial random range. |
 | [State.kf](../src/main/kof/sifuture/game/State.kf) | Screen types, states, and directions. |
-| [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Draws screens by reading the model. |
+| [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Draws screens by reading the model. The fractional part of a position goes through `transform` because `drawImage` with `Double` coordinates crashes the Kof compiler on the JVM target. |
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) and [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Build controls, focus, and the in-game guide. |
 
 <a id="entrada-no-menu-e-apresentação-do-guia"></a>

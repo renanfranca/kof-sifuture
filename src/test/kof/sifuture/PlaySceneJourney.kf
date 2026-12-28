@@ -199,6 +199,36 @@ test "a normal ship shows its banking frame only while moving right" {
     assert(spritesOf(banking, "assets/Middle.png").size == 0)
 }
 
+test "the ship is drawn between two game units while the finger moves slowly" {
+    var g = givenShipDraggedByAQuarterOfAUnit()
+
+    var ship = spritesOf(sceneOf(g).world, "assets/Middle2.png")[0]
+
+    assert(ship.wholeX() == 40 && ship.partX() == 0.25)
+    assert(ship.wholeY() == 109 && ship.partY() == 0.75)
+}
+
+test "lifting the finger keeps the ship drawn where it stopped" {
+    var g = givenShipDraggedByAQuarterOfAUnit()
+
+    g.dragEnd()
+    g.ship.advance()
+    var ship = spritesOf(sceneOf(g).world, "assets/Middle.png")[0]
+
+    assert(ship.x == 40.25 && ship.y == 109.75)
+}
+
+Game givenShipDraggedByAQuarterOfAUnit() {
+    var g = givenPlayScene()
+    g.ship.phase = ShipPhase.Normal
+    g.ship.x = 40
+    g.ship.y = 110
+    g.dragStart(200, 300)
+    g.dragTo(200.5, 299.5)
+    g.ship.advance()
+    return g
+}
+
 test "an exploding ship shows its explosion frame until the explosion ends and never its body" {
     var g = givenPlayScene()
     g.ship.phase = ShipPhase.Explosion

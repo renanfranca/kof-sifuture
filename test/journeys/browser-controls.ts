@@ -406,6 +406,55 @@ async function touchDragMovesShip(browser: JourneyBrowser, url: string): Promise
   console.log('PASS touch drag at 360/1200: ship covers the finger distance at five units a step, release and cancel stop it');
 }
 
+async function fractionalTouchesDoNotPullTheShip(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    const touch = await TouchContacts.open(page);
+    const [x, y] = await gamePoint(page);
+    await touch.pressAt(new Map([[GAME_AREA, [x + 0.25, y + 0.25]]]));
+    for (let swing = 0; swing < 10; swing++) {
+      await touch.moveBy(GAME_AREA, 20.5, 20.5);
+      assert.ok(await page.evaluate('window.lastMove.every(position => !Number.isInteger(position))'));
+      await touch.moveBy(GAME_AREA, -20.5, -20.5);
+    }
+    await run(5);
+    await observed(page, [60, 100, false]);
+  });
+  console.log('PASS a finger that swings through fractional positions and comes back leaves the ship where it was');
+}
+
+async function slowDragDrawsBetweenGameUnits(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
+    await touch.moveBy(GAME_AREA, 20.5, -20.5);
+    await run(3);
+    assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [70.25, 89.75]);
+    await touch.release(GAME_AREA);
+    await run(2);
+    assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [70.25, 89.75]);
+  });
+  console.log('PASS a fractional drag draws the ship between game units and lifting the finger does not shift it');
+}
+
+async function hintLeavesWithTheFirstMove(browser: JourneyBrowser, url: string): Promise<void> {
+  await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
+    const hint = page.locator('#drag-hint');
+    const box = (await hint.boundingBox())!;
+    const touch = await TouchContacts.open(page);
+    await touch.pressAt(new Map([[GAME_AREA, [box.x + box.width / 2, box.y + box.height / 2]]]));
+    await run(1);
+    assert.equal(await hint.isVisible(), true);
+    await touch.moveBy(GAME_AREA, 20, 0);
+    await run(2);
+    await observed(page, [70, 100, true]);
+    assert.equal(await hint.isVisible(), false);
+    await touch.release(GAME_AREA);
+    await run(2);
+    assert.equal(await hint.isVisible(), false);
+  });
+  console.log('PASS a drag may start on the hint and the hint leaves with the first move');
+}
+
 async function touchDragStartsNearTheFooter(browser: JourneyBrowser, url: string): Promise<void> {
   await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
     const special = (await exactButton(page, 'Especial').boundingBox())!;
@@ -551,14 +600,14 @@ async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void
       const canvas = (await page.locator('canvas:visible').boundingBox())!;
       const pause = (await exactButton(page, 'Pausar').boundingBox())!;
       const special = (await exactButton(page, 'Especial').boundingBox())!;
-      const hint = page.getByText('Arraste para mover', { exact: true });
+      const hint = page.getByText('Arraste em qualquer lugar', { exact: true });
       const hintBox = (await hint.boundingBox())!;
       const footer = (await page.locator('#kof-status').boundingBox())!;
       assert.deepEqual([canvas.width, canvas.height], [352, 440]);
       assert.deepEqual([special.width, special.height], [92, 92]);
       assert.ok(Math.abs(pause.x - canvas.x) <= 1 && Math.abs(special.x + special.width - canvas.x - canvas.width) <= 1, JSON.stringify([canvas, pause, special]));
-      assert.ok(pause.x + pause.width <= hintBox.x && hintBox.x + hintBox.width <= special.x, JSON.stringify([pause, hintBox, special]));
-      for (const box of [pause, special, hintBox]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= footer.y, JSON.stringify([height, box, footer]));
+      assert.ok(canvas.y + canvas.height * 0.8 <= hintBox.y && hintBox.y + hintBox.height <= canvas.y + canvas.height, JSON.stringify([canvas, hintBox]));
+      for (const box of [pause, special]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= footer.y, JSON.stringify([height, box, footer]));
       assert.ok(0 <= canvas.x && canvas.x + canvas.width <= width);
       for (const label of ['↑', '↓', '←', '→']) assert.equal(await exactButton(page, label).count(), 0);
       assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollWidth <= n.clientWidth, n.scrollHeight <= n.clientHeight]')), [true, true]);
@@ -566,7 +615,7 @@ async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void
       await page.screenshot({ path: path.join(evidence, `drag-${width}.png`) });
     });
   }
-  console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, pause on the left, hint, round special on the right, no arrows and no scroll');
+  console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, hint over the lower part of the game, pause on the left, round special on the right, no arrows and no scroll');
 }
 
 async function main(): Promise<void> {
@@ -576,6 +625,9 @@ async function main(): Promise<void> {
     try {
       await doubledLayout(browser, url);
       await touchDragMovesShip(browser, url);
+      await fractionalTouchesDoNotPullTheShip(browser, url);
+      await slowDragDrawsBetweenGameUnits(browser, url);
+      await hintLeavesWithTheFirstMove(browser, url);
       await touchDragStartsNearTheFooter(browser, url);
       await mouseDragStopsOutsideTheArea(browser, url);
       await fingerOwnsMovement(browser, url);
