@@ -20,7 +20,19 @@ Bool hangarLayout(Game game) { return game.screen == Screen.Hangar }
 
 Bool pauseLayout(Game game) { return game.screen == Screen.Pause }
 
+Bool resultLayout(Game game) { return game.screen == Screen.Result }
+
+Bool settled(Game game) { return resultLayout(game) && game.countComplete() }
+
+Bool counting(Game game) { return resultLayout(game) && !game.countComplete() }
+
+String verdictPhrase(Game game) {
+    return listOf("Deu ruim!", "Dá para melhorar!", "Mandou bem!", "Não acredito!")[game.resultIndex()]
+}
+
 Bool skippable(Game game) { return openingLayout(game) || creditsLayout(game) }
+
+Bool touchedAnywhere(Game game) { return skippable(game) || counting(game) }
 
 Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || pauseLayout(game) }
 

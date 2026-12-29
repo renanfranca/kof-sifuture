@@ -1,5 +1,6 @@
 package sifuture
 
+import sifuture.RankingLine
 import sifuture.RankingModel
 import sifuture.game.*
 
@@ -84,8 +85,8 @@ test "only an entry that starts with @ links to a profile" {
 
     model.loaded(model.takeLoadRequest(), "[{\"name\":\"@renan-franca\",\"score\":3},{\"name\":\"ANA@CASA\",\"score\":2}]")
 
-    assert(model.line(0).text == "1. @renan-franca" && model.line(0).profile == "https://enois.ia.br/perfil/renan-franca")
-    assert(model.line(1).text == "2. ANA@CASA" && model.line(1).profile == "")
+    assert(model.line(0).position == 1 && model.line(0).text == "@renan-franca" && model.line(0).profile == "https://enois.ia.br/perfil/renan-franca")
+    assert(model.line(1).position == 2 && model.line(1).text == "ANA@CASA" && model.line(1).profile == "")
     assert(model.line(0).linked() && !model.line(1).linked())
 }
 
@@ -138,7 +139,7 @@ test "a successful send replaces the list and closes the form" {
     var accepted = model.sendLoaded(send, "[{\"name\":\"ANA\",\"score\":3300}]")
 
     assert(accepted && !model.sending && !model.formShown)
-    assert(model.message == "Pontuação enviada." && model.line(0).text == "1. ANA" && model.line(0).score == "3300")
+    assert(model.message == "Pontuação enviada." && model.line(0).position == 1 && model.line(0).text == "ANA" && model.line(0).score == "3300")
     assert(model.requestNumber > load)
 }
 
@@ -226,7 +227,7 @@ test "a list load can finish while sending without changing the sending message"
 
     model.loaded(load, "[{\"name\":\"BIA\",\"score\":12}]")
 
-    assert(model.line(0).text == "1. BIA" && model.line(0).score == "12")
+    assert(rowsOf(model) == "1 Você ficaria aqui 3300|2 BIA 12|")
     assert(model.sending && model.message == "Enviando...")
     model.sendFailed(send)
 }
@@ -242,7 +243,7 @@ test "a load that answers after a send cannot replace the returned list" {
     model.loaded(load, "[{\"name\":\"OLD\",\"score\":1}]")
     model.failed(load)
 
-    assert(model.line(0).text == "1. ANA" && model.line(0).score == "3300")
+    assert(model.line(0).position == 1 && model.line(0).text == "ANA" && model.line(0).score == "3300")
     assert(model.message == "Pontuação enviada.")
 }
 
@@ -311,7 +312,7 @@ test "ranking screen displays returned entries in their order" {
     model.loaded(load, "[{\"name\":\"ANA\",\"score\":3300},{\"name\":\"BIA\",\"score\":10}]")
 
     assert(model.line(0).scored() && model.line(1).scored())
-    assert(model.line(0).text == "1. ANA" && model.line(0).score == "3300" && model.line(1).text == "2. BIA" && model.line(1).score == "10")
+    assert(rowsOf(model) == "1 ANA 3300|2 BIA 10|")
 }
 
 test "ranking screen shows the empty message for an empty response" {
@@ -346,7 +347,7 @@ test "ranking screen ignores a late response after leaving and reopening" {
     assert(model.line(0).text == "Carregando...")
     model.loaded(current, "[{\"name\":\"NEW\",\"score\":3}]")
 
-    assert(model.line(0).text == "1. NEW" && model.line(0).score == "3")
+    assert(model.line(0).position == 1 && model.line(0).text == "NEW" && model.line(0).score == "3")
 }
 
 test "ranking model hides its list on other non-result screens" {
@@ -379,9 +380,7 @@ test "ranking decodes entries in order and keeps names as plain text" {
 
     model.loaded(model.takeLoadRequest(), "[{\"name\":\"ANA\",\"score\":3300},{\"name\":\"BIA\",\"score\":10},{\"name\":\"<b>X</b\",\"score\":5}]")
 
-    assert(model.line(0).text == "1. ANA" && model.line(0).score == "3300")
-    assert(model.line(1).text == "2. BIA" && model.line(1).score == "10")
-    assert(model.line(2).text == "3. <b>X</b" && model.line(2).score == "5")
+    assert(rowsOf(model) == "1 ANA 3300|2 BIA 10|3 <b>X</b 5|")
     assert(model.line(3).text == "")
     assert(model.line(9).text == "" && model.line(9).score == "")
     assert(model.rowShown(0) && model.rowShown(1) && model.rowShown(2) && !model.rowShown(3))
@@ -456,4 +455,65 @@ Bool rankingIsHiddenOn(Screen screen) {
     model.takeLoadRequest()
     model.updateScreen(screen, true, 3300)
     return !model.shown && !model.formShown && !model.loadRequested
+}
+
+test "the place of a score that can be sent is shown in the list, below an equal one" {
+    var list = "[{\"name\":\"ANA\",\"score\":5230},{\"name\":\"BIA\",\"score\":1500},{\"name\":\"CID\",\"score\":960}]"
+
+    assert(rowsWith(1180, list) == "1 ANA 5230|2 BIA 1500|3 Você ficaria aqui 1180|4 CID 960|")
+    assert(rowsWith(1500, list) == "1 ANA 5230|2 BIA 1500|3 Você ficaria aqui 1500|4 CID 960|")
+    assert(rowsWith(500, list) == "1 ANA 5230|2 BIA 1500|3 CID 960|4 Você ficaria aqui 500|")
+    assert(rowsWith(500, "[]") == "1 Você ficaria aqui 500|")
+}
+
+test "a full list keeps ten rows and drops the entry that the score would push out" {
+    var full = fullList()
+
+    var tenth = resultWith(970, full)
+
+    assert(tenth.lines.size == 10 && tenth.line(9).here && tenth.line(9).position == 10)
+    assert(resultWith(960, full).lines.filter((line: RankingLine) -> line.here).size == 0)
+    assert(resultWith(960, full).lines.size == 10)
+}
+
+test "a score that cannot be sent and the ranking of the menu show only the entries" {
+    var menu = RankingModel()
+    menu.updateScreen(Screen.Ranking, false, 700)
+    menu.loaded(menu.takeLoadRequest(), "[{\"name\":\"ANA\",\"score\":10}]")
+
+    assert(rowsWith(0, "[{\"name\":\"ANA\",\"score\":10}]") == "1 ANA 10|")
+    assert(rowsOf(menu) == "1 ANA 10|")
+}
+
+test "the place stays while sending and after a failure, and the list of the server replaces it" {
+    var model = resultWith(700, "[]")
+
+    model.submit("ANA")
+    var sending = rowsOf(model)
+    model.sendFailed(model.takeSendRequest())
+    var failed = rowsOf(model)
+    model.submit("ANA")
+    model.sendLoaded(model.takeSendRequest(), "[{\"name\":\"ANA\",\"score\":700}]")
+
+    assert(sending == "1 Você ficaria aqui 700|" && failed == sending)
+    assert(rowsOf(model) == "1 ANA 700|")
+}
+
+RankingModel resultWith(Int score, String body) {
+    var model = RankingModel()
+    model.updateScreen(Screen.Result, true, score)
+    model.loaded(model.takeLoadRequest(), body)
+    return model
+}
+
+String rowsWith(Int score, String body) { return rowsOf(resultWith(score, body)) }
+
+String rowsOf(RankingModel model) {
+    var rows = ""
+    for (var line in model.lines) { rows = rows + line.position + " " + line.text + " " + line.score + "|" }
+    return rows
+}
+
+String fullList() {
+    return "[" + strings.repeat("{\"name\":\"ANA\",\"score\":2000},", 9) + "{\"name\":\"BIA\",\"score\":960}]"
 }

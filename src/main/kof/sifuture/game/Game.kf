@@ -7,6 +7,7 @@ import sifuture.game.Match
 import sifuture.game.MenuRules
 import sifuture.game.Effects
 import sifuture.game.Notices
+import sifuture.game.Verdict
 
 class Game {
     Screen screen = Screen.Opening
@@ -23,6 +24,7 @@ class Game {
     List<Item> items = listOf(Item(ItemKind.Evolution), Item(ItemKind.Life))
     Int displayedScore = 0
     Int score = 0
+    Int settledSteps = 0
     Int steps = 0
     Int stageSteps = 0
     Subchief subchief = Subchief()
@@ -170,10 +172,5 @@ class Game {
         return math.min(5 + stageSteps / 10, width)
     }
 
-    resultIndex(): Int {
-        if (score < Rules.RESULT_GOOD) { return 0 }
-        if (score < Rules.RESULT_GREAT) { return 1 }
-        if (score < Rules.RESULT_BEST) { return 2 }
-        return 3
-    }
+    resultIndex(): Int = verdictOf(score)
 }

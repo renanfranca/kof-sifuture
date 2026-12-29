@@ -45,20 +45,26 @@ class GameControls {
         ranking = RankingControls(this)
         keyboardSurface()
         special = SpecialButton(this)
-        gameColumn = Column(listOf(surface))
-        gameColumn.setStyle(styles.gameColumn)
+        gameColumn = columnOfTheGame()
         drag = DragArea(game, surface)
         actionStrip = buttonStrip()
-        var parts = listOf(sky.stars, sky.streaks, drag.backdrop, gameColumn, guide.root, actionStrip, UprightNotice(game).layer)
+        var parts = listOf(sky.stars, sky.streaks, drag.backdrop, gameColumn, guide.root)
         parts.addAll(ranking.contribution())
+        parts.addAll(listOf(actionStrip, UprightNotice(game).layer))
         root = Column(parts)
         drag.watch(root)
         keyboardListeners()
         update()
     }
 
+    private columnOfTheGame(): Column {
+        var column = Column(listOf(surface))
+        column.setStyle(styles.gameColumn)
+        return column
+    }
+
     private buttonStrip(): Row {
-        var strip = Row(listOf(action.button, special.root))
+        var strip = Row(listOf(action.button, special.root, texts.result.seal))
         strip.setId("game-buttons")
         return strip
     }
@@ -104,7 +110,7 @@ class GameControls {
     }
 
     update() {
-        if (!navigating(game)) { drawing.renderReactor(game) }
+        if (matchLayout(game)) { drawing.renderReactor(game) }
         options.show(keys, styles)
         action.show()
         drag.show(styles)
@@ -139,15 +145,15 @@ class GameControls {
 
     private showGameLayout() {
         guide.close()
-        showSurfaceParts(styles.canvas, styles.hidden, if (skippable(game)) styles.wholePage else styles.keyboard)
+        showSurfaceParts(styles.canvas, styles.hidden, if (touchedAnywhere(game)) styles.wholePage else styles.keyboard)
         surface.setStyle(styles.surface)
         root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
-        actionStrip.setStyle(styles.strip)
+        actionStrip.setStyle(if (matchLayout(game)) styles.strip else styles.centeredStrip)
         gameColumn.setStyle(styles.gameColumn)
         special.root.setStyle(specialPlace())
     }
 
-    private specialPlace(): Style = if (navigating(game)) hiddenSpecial() else styles.reactor
+    private specialPlace(): Style = if (matchLayout(game)) styles.reactor else hiddenSpecial()
 
     private hiddenSpecial(): Style = if (keys.specialRetained()) styles.retainedOption else styles.hidden
 

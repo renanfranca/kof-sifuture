@@ -67,3 +67,5 @@ noticeSpecial(Game g) {
         g.effects.add(trail(beam.heat(), -24, beam.y + SpecialBeam.HEIGHT / 2).after(beam.color * 2).shaking(12).flashing(8))
     }
 }
+
+verdictLands(Effects effects) { effects.add(sparks(Heat.GOLD, 88, 76).scattering(26, 3.0).shaking(10)) }

@@ -141,11 +141,17 @@ async function rightHeldResult(page: Page, width: number): Promise<void> {
   await canvasShot(page, `right-result-release-${width}.png`);
 }
 
+async function verdictShown(page: Page, emoticon: number, phrase: string): Promise<void> {
+  const verdict = page.locator('#verdict');
+  assert.equal(await verdict.innerText(), phrase);
+  assert.equal(await verdict.isVisible(), true);
+  assert.equal(await verdict.locator(`#emoticon-${emoticon}`).count(), 1);
+}
+
 async function movingResult(page: Page, width: number): Promise<void> {
   await exactButton(page, 'Finish stage').click();
   assert.equal(await exactButton(page, 'Concluir contagem').count(), 1);
-  await sprite(page, 'score1.png', 57, 86);
-  await sprite(page, '0.png', 110, 86);
+  await sprite(page, '0.png', 83, 47);
   const initial = await state(page);
   const initialPixels = (await bitmap(page)).rgbBytes();
   for (let repaint = 0; repaint < 3; repaint++) await exactButton(page, 'Repaint').click();
@@ -154,9 +160,9 @@ async function movingResult(page: Page, width: number): Promise<void> {
   await advance(page);
   assert.equal((await state(page)).displayed, 5);
   assert.equal((await state(page)).explosion, 30);
-  await sprite(page, '5.png', 110, 86);
+  await sprite(page, '5.png', 83, 47);
   assert.ok(!(await bitmap(page)).rgbBytes().equals(initialPixels));
-  await page.locator('#game-keyboard').click();
+  await page.locator('#game-keyboard').focus();
   await page.keyboard.down('ArrowRight');
   await page.keyboard.down('1');
   await page.keyboard.up('1');
@@ -164,10 +170,9 @@ async function movingResult(page: Page, width: number): Promise<void> {
   await page.keyboard.down('Enter');
   await page.keyboard.down('Enter');
   assert.equal(await exactButton(page, 'Voltar ao menu').count(), 1);
-  await sprite(page, 'score1.png', 52, 86);
-  await sprite(page, '1.png', 105, 86);
-  await sprite(page, '7.png', 114, 86);
-  await sprite(page, 'result0.png', 31, 113);
+  await sprite(page, '1.png', 79, 47);
+  await sprite(page, '7.png', 88, 47);
+  await verdictShown(page, 0, 'Deu ruim!');
   await advance(page, 20);
   const final = await state(page);
   assert.ok(final.lasers! > 0);
@@ -187,7 +192,7 @@ async function movingResult(page: Page, width: number): Promise<void> {
   assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
   await exactButton(page, 'Zero result').click();
   assert.equal(await exactButton(page, 'Voltar ao menu').count(), 1);
-  await sprite(page, '0.png', 110, 86);
+  await sprite(page, '0.png', 83, 47);
   await exactButton(page, 'Voltar ao menu').tap();
   assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
 }
@@ -264,18 +269,20 @@ async function defeat(page: Page): Promise<void> {
   assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
 }
 
+const RESULT_NUMBERS: Box[] = [[70, 46, 106, 60]];
+const STEPS_BEFORE_THE_SHADE = 5;
+
 async function defeatProjectiles(page: Page, width: number): Promise<void> {
   await exactButton(page, 'Defeat flight').click();
   const entry = await state(page);
   assert.deepEqual([entry.lives, entry.lasers, entry.blaster, entry.beams], [0, 3, 1, 3]);
-  const overlay: Box[] = [[0, 86, 176, 135]];
   for (const [name, x, y] of [['laser-0.png', 15, 132], ['fireball-birth-0.png', 36, 61], ['e0.png', 0, 40], ['e3.png', 0, 160], ['e6.png', 0, 190]] as const) {
-    await sprite(page, name, x, y, { occluded: overlay });
+    await sprite(page, name, x, y, { occluded: RESULT_NUMBERS });
   }
   await canvasShot(page, `defeat-flight-entry-${width}.png`);
   await advance(page);
   for (const [name, x, y] of [['laser-1.png', 20, 132], ['fireball-birth-1.png', 36, 61], ['e0.png', 5, 40], ['e3.png', 6, 160], ['e6.png', 5, 190]] as const) {
-    await sprite(page, name, x, y, { occluded: overlay });
+    await sprite(page, name, x, y, { occluded: RESULT_NUMBERS });
   }
   await advance(page, 169);
   for (let step = 0; step < 52; step++) {
@@ -303,7 +310,7 @@ async function defeatProjectiles(page: Page, width: number): Promise<void> {
 async function defeatEffects(page: Page, width: number): Promise<void> {
   await exactButton(page, 'Defeat effects').click();
   assert.deepEqual([(await state(page)).lasers, (await state(page)).blaster, (await state(page)).beams], [1, 1, 1]);
-  await sprite(page, 'e4.png', 0, 40);
+  await sprite(page, 'e4.png', 0, 40, { occluded: RESULT_NUMBERS });
   await canvasShot(page, `defeat-effects-entry-${width}.png`);
   for (let step = 1; step < 7; step++) {
     await advance(page);
@@ -311,7 +318,7 @@ async function defeatEffects(page: Page, width: number): Promise<void> {
     assert.equal(current.lasers, 0);
     assert.equal(current.blaster, step < 4 ? 1 : 0);
     assert.equal(current.beams, step < 6 ? 1 : 0);
-    if (step < 6) await sprite(page, step < 3 ? 'e4.png' : 'e5.png', 0, 40);
+    if (step < STEPS_BEFORE_THE_SHADE) await sprite(page, step < 3 ? 'e4.png' : 'e5.png', 0, 40, { occluded: RESULT_NUMBERS });
     await canvasShot(page, `defeat-effects-${step}-${width}.png`);
   }
   for (let step = 0; step < 52; step++) {
@@ -322,10 +329,13 @@ async function defeatEffects(page: Page, width: number): Promise<void> {
 }
 
 async function boundaries(page: Page): Promise<void> {
-  for (const [total, message, x] of [[1499, 0, 31], [1500, 1, 22], [2199, 1, 22], [2200, 2, 54], [3299, 2, 54], [3300, 3, 26]] as const) {
+  for (const [total, emoticon, phrase] of [[1499, 0, 'Deu ruim!'], [1500, 1, 'Dá para melhorar!'], [2199, 1, 'Dá para melhorar!'], [2200, 2, 'Mandou bem!'], [3299, 2, 'Mandou bem!'], [3300, 3, 'Não acredito!']] as const) {
     await exactButton(page, `Result ${total}`).click();
-    await exactButton(page, 'Concluir contagem').click();
-    await sprite(page, `result${message}.png`, x, 113);
+    assert.equal(await page.locator('#verdict').isVisible(), false);
+    await page.locator('#score-heading').scrollIntoViewIfNeeded();
+    if (emoticon === 0) await page.mouse.click(4, 100);
+    else await exactButton(page, 'Concluir contagem').click();
+    await verdictShown(page, emoticon, phrase);
     await advance(page);
     assert.equal((await state(page)).score, total);
     assert.equal((await state(page)).displayed, total);

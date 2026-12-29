@@ -1,0 +1,36 @@
+package sifuture
+
+import sifuture.RankingEntry
+import sifuture.RankingLine
+
+class RankingLines {
+    static final Int LONGEST = 10
+    static final String PLACE = "Você ficaria aqui"
+}
+
+List<RankingLine> linesWithPlace(List<RankingEntry> entries, Int score) {
+    var ahead = entries.filter((entry: RankingEntry) -> entry.score >= score).size
+    var lines = entries.take(ahead).map((entry: RankingEntry) -> lineFor(entry))
+    lines.add(placeLine(score))
+    lines.addAll(entries.drop(ahead).map((entry: RankingEntry) -> lineFor(entry)))
+    return numbered(lines.take(RankingLines.LONGEST))
+}
+
+List<RankingLine> linesOf(List<RankingEntry> entries) {
+    return numbered(entries.map((entry: RankingEntry) -> lineFor(entry)))
+}
+
+private RankingLine placeLine(Int score) {
+    var line = RankingLine(RankingLines.PLACE, score.toString())
+    line.here = true
+    return line
+}
+
+private List<RankingLine> numbered(List<RankingLine> lines) {
+    var position = 0
+    for (var line in lines) {
+        position = position + 1
+        line.position = position
+    }
+    return lines
+}

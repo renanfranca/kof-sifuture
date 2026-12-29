@@ -1,11 +1,13 @@
 package sifuture.game
 import sifuture.game.Encounters
 import sifuture.game.Notices
+import sifuture.game.Verdict
 
 resetMatch(Game g) {
     g.ship.reset()
     g.score = 0
     g.displayedScore = 0
+    g.settledSteps = 0
     g.steps = 0
     g.stageSteps = 0
     g.background.reset()
@@ -27,6 +29,7 @@ advanceResult(Game g) {
     releaseVerticalPair(g)
     for (var m in g.meteors) { m.advance() }
     Int increment = Rules.COLLISION_SCORE
+    if (g.countComplete()) { advanceVerdict(g) }
     g.displayedScore = math.min(g.displayedScore + increment, g.score)
 }
 

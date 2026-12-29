@@ -3,6 +3,7 @@ package sifuture
 import sifuture.RankingEntry
 import sifuture.RankingEntryRule
 import sifuture.RankingLine
+import sifuture.RankingLines
 import sifuture.game.*
 
 class RankingModel {
@@ -94,7 +95,7 @@ class RankingModel {
     loaded(Int request, String body) {
         if (!shown || request != requestNumber) { return }
         try {
-            replaceEntries(body)
+            showEntries(json.decode<List<RankingEntry>>(body))
         } catch (String error) {
             failed(request)
         }
@@ -105,11 +106,12 @@ class RankingModel {
         if (!sending) { return false }
         if (request != sendRequestNumber) { return false }
         try {
-            replaceEntries(body)
+            var entries = json.decode<List<RankingEntry>>(body)
             requestNumber = requestNumber + 1
             sending = false
             formShown = false
             message = "Pontuação enviada."
+            showEntries(entries)
             return true
         } catch (String error) {
             sendFailed(request)
@@ -117,18 +119,10 @@ class RankingModel {
         return false
     }
 
-    private replaceEntries(String body) {
-        var entries = json.decode<List<RankingEntry>>(body)
-        if (entries.isEmpty()) {
-            showOnly("Nenhuma pontuação ainda.")
-            return
-        }
-        lines.clear()
-        var position = 1
-        for (var entry in entries) {
-            lines.add(lineFor(position, entry))
-            position = position + 1
-        }
+    private showEntries(List<RankingEntry> entries) {
+        if (formShown) { lines = linesWithPlace(entries, resultScore) }
+        else if (entries.isEmpty()) { showOnly("Nenhuma pontuação ainda.") }
+        else { lines = linesOf(entries) }
     }
 
     sendFailed(Int request) {

@@ -26,9 +26,9 @@ class Art {
     static final Int LIFE_SHIP = 22
     static final Int DIGIT = 23
     static final Int STAGE_REST = 24
-    static final Int FINAL_SCORE_LABEL = 25
+    static final Int SHADE = 25
     static final Int TIMES = 26
-    static final Int RESULT = 27
+    static final Int STAGE_MARKER = 27
     static final Int STAR = 28
     static final Int KOF_ROW = 29
     static final Int KOF_SHINE = 30
@@ -61,8 +61,6 @@ class Art {
     static final Int REACTOR_GLINT = 57
     static final Int REACTOR_REFUSAL = 58
     static final Int REACTOR_CHARGES = 59
-    static final Int STAGE_MARKER = 60
-    static final Int SHADE = 61
 }
 
 List<List<String>> sheetPaths() {
@@ -70,8 +68,6 @@ List<List<String>> sheetPaths() {
     paths.addAll(screenArt())
     paths.addAll(effectArt())
     paths.addAll(reactorArt())
-    paths.add(joined(frames("damage-heavy-", 12), frames("damage-stealth-", 12)))
-    paths.add(listOf("assets/shade.png"))
     return paths
 }
 
@@ -88,8 +84,8 @@ List<List<String>> matchArt() {
         frames("laser-", 16), frames("fireball-", 8), frames("e", 9),
         frames("laser-hit-", 20), listOf("assets/StageBeginer.png"), listOf("assets/track-energy.png"),
         listOf("assets/1lives.png", "assets/2lives.png", "assets/3lives.png", "assets/stealth-icon-1.png", "assets/stealth-icon-2.png", "assets/stealth-icon-3.png"),
-        frames("", 10), listOf("assets/track-rest.png"), listOf("assets/score1.png"), listOf("assets/x.png"),
-        frames("result", 4))
+        frames("", 10), listOf("assets/track-rest.png"), listOf("assets/shade.png"), listOf("assets/x.png"),
+        joined(frames("damage-heavy-", 12), frames("damage-stealth-", 12)))
 }
 
 List<List<String>> screenArt() {

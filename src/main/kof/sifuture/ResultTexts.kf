@@ -1,0 +1,32 @@
+package sifuture
+
+import sifuture.ControlStyles
+import sifuture.ScreenPresentation
+import sifuture.game.*
+import kof.ui.*
+
+class ResultTexts {
+    Label heading = Label("Pontuação")
+    View emoticon = View(Style("padding: 0"))
+    Label phrase = Label("")
+    Row verdict = Row(listOf(emoticon, phrase))
+    Link seal = Link("Feito em Kof", "https://github.com/KofLang/Kof4j")
+    private ControlStyles styles
+
+    public constructor(View surface, ControlStyles styles) {
+        this.styles = styles
+        heading.setId("score-heading")
+        verdict.setId("verdict")
+        seal.setId("result-seal")
+        surface.bind(heading)
+        surface.bind(verdict)
+    }
+
+    show(Game game) {
+        heading.setStyle(if (resultLayout(game)) styles.surfaceText else styles.hidden)
+        seal.setStyle(if (resultLayout(game)) styles.surfaceLink else styles.hidden)
+        emoticon.setId("emoticon-" + game.resultIndex())
+        phrase.text = verdictPhrase(game)
+        verdict.setStyle(if (settled(game)) styles.surfaceText else styles.hidden)
+    }
+}

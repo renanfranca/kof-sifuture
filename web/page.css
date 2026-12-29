@@ -83,8 +83,26 @@ body {
 
 #pause-heading { position: absolute; inset: 104px 0 auto; justify-content: center; font-size: 44px; line-height: 44px; text-shadow: 3px 3px 0 var(--edge-bottom); }
 
+#score-heading { position: absolute; inset: 64px 0 auto; justify-content: center; font-size: 28px; line-height: 26px; }
+
+#verdict { position: absolute; inset: 122px 0 auto; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; height: 56px; font-size: 38px; text-shadow: 3px 3px 0 var(--edge-bottom); animation: verdict-lands 420ms both; }
+[id^='emoticon-'] { width: 52px; height: 52px; background: -8px -8px / 424px 60px no-repeat; animation: emoticon-moves 960ms steps(8) infinite; }
+#emoticon-0 { background-image: url('assets/emoticon-0.png'); }
+#emoticon-1 { background-image: url('assets/emoticon-1.png'); }
+#emoticon-2 { background-image: url('assets/emoticon-2.png'); }
+#emoticon-3 { background-image: url('assets/emoticon-3.png'); }
+
+@keyframes verdict-lands {
+  0% { opacity: 0; transform: scale(3.4); animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  43% { opacity: 1; transform: scale(1); }
+  52% { transform: scale(1.08, .86) translateY(3px); }
+  66% { transform: scale(.97, 1.05); }
+  100% { transform: none; }
+}
+@keyframes emoticon-moves { to { background-position-x: -424px; } }
+
 #drag-hint { position: absolute; inset: auto 0 clamp(-44px, 566px - 100cqh, 16px); align-items: center; justify-content: center; gap: 14px; font-size: 26px; line-height: 28px; text-shadow: 0 0 4px var(--space); }
-#drag-hint::before { content: ''; width: 26px; height: 26px; background: url('assets/hand.png') -8px -8px / 42px 42px no-repeat; animation: hand-drags 1600ms ease-in-out infinite alternate; }
+#drag-hint::before { content: ''; width: 26px; height: 26px; background: url('assets/hand.png') -8px -8px / 34px 34px no-repeat; animation: hand-drags 1600ms ease-in-out infinite alternate; }
 
 @keyframes hand-drags { from { transform: translateX(-12px); } to { transform: translateX(6px); } }
 
@@ -118,9 +136,16 @@ body {
 }
 #made-in-kof::before { content: ''; width: 32px; height: 28px; background: url('assets/kof-symbol.png') center / 36px 32px no-repeat; }
 #made-in-kof::after { content: ''; width: 24px; height: 24px; background: url('github-mark.svg') center / contain no-repeat; }
+#result-seal { align-items: center; gap: 6px; height: 48px; margin: 4px; padding: 0 8px; background: var(--panel); box-shadow: 0 -2px 0 var(--edge-top), 0 2px 0 var(--edge-bottom), -2px 0 0 var(--edge-left), 2px 0 0 var(--edge-right); color: var(--ink); font-size: 20px; text-decoration-color: var(--edge-top); text-underline-offset: 4px; white-space: nowrap; }
+#result-seal::before { content: ''; width: 28px; height: 25px; background: url('assets/kof-symbol.png') center / 32px 28px no-repeat; }
 #made-in-kof:hover { background: #1c1f52; }
-#made-in-kof:focus-visible, #credits-github:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+#made-in-kof:focus-visible, #result-seal:focus-visible, #credits-github:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
 #game-help, #ranking-list, #ranking-form { background: var(--panel); box-shadow: 0 -2px 0 var(--edge-top), 0 2px 0 var(--edge-bottom), -2px 0 0 var(--edge-left), 2px 0 0 var(--edge-right); }
 
-#game-buttons { margin-top: clamp(0px, 100cqh - 566px, 110px); }
+#ranking-list > .kof-column { gap: 2px; padding: 0; }
+#ranking-name::placeholder { font-size: 13px; }
+#ranking-form { display: grid; grid-template-columns: 1fr 148px; align-items: center; }
+#ranking-form > #ranking-message { grid-area: 2 / 1 / 3 / 3; }
+
+#sky-match ~ #game-buttons { margin-top: clamp(0px, 100cqh - 566px, 110px); }

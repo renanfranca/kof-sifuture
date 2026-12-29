@@ -45,7 +45,7 @@ Bool confirmHeld(ControlKeys keys, Bool space) {
 confirmFresh(ControlKeys keys, Bool space, String target, KeyOutcome outcome) {
     var game = keys.game
     if (target == "game-details" && game.screen == Screen.Controls) { keys.guide.toggle(); return }
-    if (target == "game-special" && !navigating(game)) { game.trySpecial(); outcome.refresh(); return }
+    if (target == "game-special" && matchLayout(game)) { game.trySpecial(); outcome.refresh(); return }
     if (target == "game-action" || (!space && keys.keyboardReceiver(target)) || keys.optionAvailable(target)) {
         game.confirm()
         outcome.refresh()

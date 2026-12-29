@@ -56,6 +56,17 @@ String retainedChoices(ControlKeys keys) {
     return ids
 }
 
+test "a touch anywhere on the page counts in the opening, in the credits and while the score is counted" {
+    var result = keysOn(Screen.Result).game
+    result.score = 5
+
+    assert(touchedAnywhere(keysOn(Screen.Opening).game) && touchedAnywhere(keysOn(Screen.Credits).game))
+    assert(touchedAnywhere(result))
+    result.displayedScore = 5
+    assert(!touchedAnywhere(result))
+    assert(!touchedAnywhere(keysOn(Screen.Menu).game) && !touchedAnywhere(keysOn(Screen.Play).game))
+}
+
 test "the opening and the credits are skipped by touching the picture" {
     var opening = keysOn(Screen.Opening).game
     var credits = keysOn(Screen.Credits).game
@@ -324,4 +335,41 @@ test "the stars of the page rush at the take off and while the beams of a specia
 
     assert(parked == "rush-none" && pageRush(hangar) == "rush-take-off")
     assert(quiet == "rush-none" && fired == "rush-special" && pageRush(match) == "rush-paused")
+}
+
+test "the verdict follows the score and waits for the end of the count" {
+    assert(verdictFor(1499) == "Deu ruim!" && verdictFor(1500) == "Dá para melhorar!")
+    assert(verdictFor(2199) == "Dá para melhorar!" && verdictFor(2200) == "Mandou bem!")
+    assert(verdictFor(3299) == "Mandou bem!" && verdictFor(3300) == "Não acredito!")
+}
+
+String verdictFor(Int score) {
+    var game = keysOn(Screen.Result).game
+    game.score = score
+    var counting = settled(game)
+    game.displayedScore = score
+    assert(!counting && settled(game))
+    return verdictPhrase(game)
+}
+
+test "a touch that starts on the result finishes the count and does nothing after it" {
+    var keys = keysOn(Screen.Result)
+    keys.game.score = 300
+
+    var liftedFromTheMatch = keys.overlayClicked()
+    var early = keys.game.countComplete()
+    keys.surfacePointerDown()
+    var touched = keys.overlayClicked()
+    var finished = keys.game.countComplete()
+    keys.surfacePointerDown()
+
+    assert(!liftedFromTheMatch && !early && touched && finished)
+    assert(!keys.overlayClicked() && keys.game.screen == Screen.Result)
+}
+
+test "the special that had the focus keeps it out of sight on every screen without a match" {
+    var keys = keysOn(Screen.Result)
+    keys.focusSpecial()
+
+    assert(keys.specialRetained() && keys.keyboardReceiver("game-special"))
 }

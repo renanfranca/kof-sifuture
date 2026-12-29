@@ -2,6 +2,7 @@ package sifuture
 
 import sifuture.MenuRows
 import sifuture.Scene
+import sifuture.ScreenPresentation
 import sifuture.Sheet
 import sifuture.WorldScene
 import sifuture.EffectScene
@@ -11,6 +12,7 @@ import sifuture.LogoScene
 import sifuture.OpeningScene
 import sifuture.SkyScene
 import sifuture.game.*
+import sifuture.game.Verdict
 
 Scene sceneOf(Game game) {
     var scene = Scene(game.screen)
@@ -31,6 +33,7 @@ skyScene(Scene scene, Game game) { skySprites(scene.world, game.skySteps, game.h
 matchScene(Scene scene, Game game) {
     scene.headed = true
     worldScene(scene.world, game)
+    if (settled(game)) { scene.world.add(Sprite(Art.SHADE, 0, 0, 0).faded(math.min(game.settledSteps, Verdict.LANDING_STEPS) / 10.0)) }
     effectSprites(scene, game)
     shakeScene(scene, game)
     hudScene(scene.hud, game)

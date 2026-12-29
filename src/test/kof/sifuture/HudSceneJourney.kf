@@ -136,35 +136,29 @@ test "a two digit lives count ends just left of the times sign" {
     assert(assetAt(hud, 128, 17) == "assets/2.png")
 }
 
-test "a running result count centers the final score without a verdict yet" {
+test "a running result count centers the final score over a bright match" {
     var g = givenScreen(Screen.Result)
     g.score = 500
     g.displayedScore = 120
 
     var scene = sceneOf(g)
 
-    assert(scene.world.size > 0)
-    assert(assetAt(scene.hud, 48, 86) == "assets/score1.png")
-    assert(assetAt(scene.hud, 101, 86) == "assets/1.png")
-    assert(assetAt(scene.hud, 110, 86) == "assets/2.png")
-    assert(assetAt(scene.hud, 119, 86) == "assets/0.png")
-    assert(spritesOf(scene.hud, "assets/result0.png").size == 0)
+    assert(scene.world.size > 0 && spritesOf(scene.world, "assets/shade.png").size == 0)
+    assert(assetAt(scene.hud, 74, 47) == "assets/1.png")
+    assert(assetAt(scene.hud, 83, 47) == "assets/2.png")
+    assert(assetAt(scene.hud, 92, 47) == "assets/0.png")
     assert(scene.top.size == 0)
 }
 
-test "a finished result count shows the verdict image for the score band at its own column" {
+test "the match darkens in six steps behind a finished result" {
+    assert(shadeAfter(0) == 0.0 && shadeAfter(3) == 0.3)
+    assert(shadeAfter(6) == 0.6 && shadeAfter(40) == 0.6)
+}
+
+Double shadeAfter(Int steps) {
     var g = givenScreen(Screen.Result)
-
-    var good = countedResultHud(g, 1600)
-    var low = countedResultHud(g, 0)
-    var great = countedResultHud(g, 2500)
-    var best = countedResultHud(g, 4000)
-
-    assert(assetAt(good, 43, 86) == "assets/score1.png")
-    assert(assetAt(good, 22, 113) == "assets/result1.png")
-    assert(assetAt(low, 31, 113) == "assets/result0.png")
-    assert(assetAt(great, 54, 113) == "assets/result2.png")
-    assert(assetAt(best, 26, 113) == "assets/result3.png")
+    g.settledSteps = steps
+    return spritesOf(sceneOf(g).world, "assets/shade.png")[0].alpha
 }
 
 test "the pause scene keeps the match and lists its options with the selector ship" {
@@ -175,13 +169,6 @@ test "the pause scene keeps the match and lists its options with the selector sh
 
     assert(scene.world.size > 0)
     assert(assetAt(scene.hud, 4, 17) == "assets/0.png")
-    assert(spritesOf(scene.hud, "assets/score1.png").size == 0)
     assert(assetsOf(scene.top) == "assets/shade.png@0,0 assets/2lives.png@18,134 ")
     assert(scene.top[0].alpha == 0.6)
-}
-
-List<Sprite> countedResultHud(Game g, Int score) {
-    g.score = score
-    g.displayedScore = score
-    return sceneOf(g).hud
 }

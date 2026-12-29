@@ -17,6 +17,7 @@ class ControlKeys {
     Bool onlySelecting = false
     Bool discardEnterClick = false
     Bool discardSurfaceClick = false
+    Bool pressedWhileCounting = false
     Bool oneHeld = false
     Bool enterHeld = false
     Bool spaceHeld = false
@@ -58,7 +59,7 @@ class ControlKeys {
     }
 
     keyboardReceiver(String id): Bool {
-        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && navigating(game)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
+        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && !matchLayout(game)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
     }
 
     focusKeyboard() { keyboardFocused = true }
@@ -88,17 +89,20 @@ class ControlKeys {
 
     surfacePointerDown() {
         discardSurfaceClick = false
+        pressedWhileCounting = counting(game)
         game.rearmKeyboard()
     }
 
     overlayClicked(): Bool {
-        if (discardSurfaceClick || !skippable(game)) {
+        if (discardSurfaceClick || !surfaceConfirms()) {
             discardSurfaceClick = false
             return false
         }
         game.confirm()
         return true
     }
+
+    private surfaceConfirms(): Bool { return skippable(game) || (pressedWhileCounting && counting(game)) }
 
     focusSpecial() { specialFocused = true }
 
@@ -163,5 +167,5 @@ class ControlKeys {
 
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 
-    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || navigating(game)) }
+    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || !matchLayout(game)) }
 }

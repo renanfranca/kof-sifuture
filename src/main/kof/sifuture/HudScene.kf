@@ -13,6 +13,7 @@ class Header {
     static final Int MARKER_FRAMES = 4
     static final Int DIGIT_WIDTH = 9
     static final Int NUMBERS_TOP = 17
+    static final Int RESULT_TOP = 47
     static final Int LIVES_RIGHT = 137
     static final Int ENERGY_PERIOD = 46
 }
@@ -59,12 +60,7 @@ private Sprite stageMarker(Game game) {
 }
 
 resultScene(List<Sprite> hud, Game game) {
-    var scoreX = (Rules.WORLD_WIDTH - 53 - numberWidth(game.displayedScore)) / 2
-    hud.add(Sprite(Art.FINAL_SCORE_LABEL, 0, scoreX, 86))
-    numberSprites(hud, game.displayedScore, scoreX + 53, 86)
-    if (!game.countComplete()) { return }
-    var verdict = game.resultIndex()
-    hud.add(Sprite(Art.RESULT, verdict, listOf(31, 22, 54, 26)[verdict], 113))
+    numberSprites(hud, game.displayedScore, (Rules.WORLD_WIDTH - numberWidth(game.displayedScore)) / 2, Header.RESULT_TOP)
 }
 
 pauseScene(Scene scene, Game game) {

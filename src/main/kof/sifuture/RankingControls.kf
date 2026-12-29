@@ -4,7 +4,9 @@ import sifuture.game.*
 import sifuture.RankingModel
 import sifuture.RankingView
 import sifuture.RankingFormView
+import sifuture.ControlStyles
 import sifuture.GameControls
+import sifuture.ScreenPresentation
 import sifuture.RankingSetting
 import kof.ui.*
 
@@ -12,13 +14,18 @@ class RankingControls {
     RankingModel model = RankingModel()
     RankingView view = RankingView()
     RankingFormView form
+    Column panel
+    ControlStyles styles
 
     public constructor(GameControls controls) {
+        styles = controls.styles
         form = RankingFormView(controls, model)
+        panel = Column(listOf(form.root, view.root))
+        panel.setId("ranking-panel")
     }
 
     contribution(): List<Column> {
-        if (RankingSetting.ON) { return listOf(view.root, form.root) }
+        if (RankingSetting.ON) { return listOf(panel) }
         return listOf<Column>()
     }
 
@@ -30,7 +37,13 @@ class RankingControls {
         if (!RankingSetting.ON) { return }
         model.updateScreen(game.screen, game.countComplete(), game.score)
         view.update(model)
+        panel.setStyle(panelPlace(game))
         form.update()
         if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
+    }
+
+    private panelPlace(Game game): Style {
+        if (!model.shown) { return styles.hidden }
+        return if (settled(game)) styles.rankingOverField else styles.rankingPanel
     }
 }

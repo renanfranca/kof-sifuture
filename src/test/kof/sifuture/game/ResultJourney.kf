@@ -396,3 +396,23 @@ Bool laserImpactStaysFinishedDuring(Game g, Int steps) {
     }
     return finished
 }
+
+test "the verdict lands once with sparks and a jolt six steps after the count ends" {
+    var g = Game()
+    g.start(905)
+    g.score = 8
+    g.finish()
+
+    advanceSteps(g, 2)
+    assert(g.countComplete() && g.settledSteps == 0)
+    advanceSteps(g, 5)
+    assert(sparksOf(g) == 0 && g.effects.shake() == 0)
+    g.step()
+    assert(sparksOf(g) == 1 && g.effects.shake() == 10)
+    advanceSteps(g, 40)
+    assert(sparksOf(g) == 0 && g.settledSteps == 46)
+    g.start(906)
+    assert(g.settledSteps == 0)
+}
+
+Int sparksOf(Game g) { return g.effects.live.filter((effect: Effect) -> effect.kind == EffectKind.Sparks).size }

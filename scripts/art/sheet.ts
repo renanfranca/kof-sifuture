@@ -3,6 +3,7 @@ import { laserHit, LASERS } from './bolts.ts';
 import { COMET_COLORS, cometStruck } from './comets.ts';
 import { armouredFish, seaBeast } from './creatures.ts';
 import { damagedShips } from './damage.ts';
+import { emoticonStrips } from './emoticons.ts';
 import { basicUrchin, emergingLance, evolvedUrchin, greenLance, LANCE_WIDTHS, PORTAL_FRAMES, portalFrame } from './enemy-fire.ts';
 import { energyRing } from './energy-ring.ts';
 import { engineFlame, fighter, selectorFlame, type FighterModel } from './fighters.ts';
@@ -17,7 +18,7 @@ import { chunks, dots } from './particles.ts';
 import { mixed, Pixels, sprite, type Sprite } from './pixels.ts';
 import { spine } from './projectiles.ts';
 import { chargeDashes, DASHES, fillingTubes, glassBurst, liveTubes, reactorBodies, reactorHalo, readyGlint, refusal } from './reactor.ts';
-import { nightShade, pauseBars, pointingHand } from './signs.ts';
+import { medals, nightShade, pauseBars, pointingHand } from './signs.ts';
 import { explosion, meteor, skyStars, starLayer, starTile } from './space.ts';
 import { starHeart } from './star-heart.ts';
 
@@ -133,6 +134,8 @@ function hudSheet(): Sheet {
     'track-rest.png': sprite(trackRest()),
     'badge-subchief.png': sprite(resized(armouredFish(0), 0.5)),
     'badge-boss.png': sprite(resized(seaBeast(0, 0).kept((_x, y) => y < 31), 0.45)),
+    ...numbered((index) => `medal-${index + 1}`, medals()),
+    ...numbered((verdict) => `emoticon-${verdict}`, emoticonStrips()),
     'hand.png': sprite(pointingHand()),
     'pause-bars.png': sprite(pauseBars()),
     'shade.png': sprite(nightShade()),

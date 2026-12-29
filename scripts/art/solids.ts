@@ -13,6 +13,8 @@ export const MATERIALS = {
   yellow: ['#5a2a00', '#a85800', '#e89410', '#ffc83a', '#fff09a', '#ffffff'],
   pink: ['#5c0a3c', '#a01460', '#e03490', '#ff70b8', '#ffb8e0', '#ffffff'],
   red: ['#4a0820', '#8c1430', '#d02a3c', '#ff5a48', '#ffa080', '#ffffff'],
+  brown: ['#2e140c', '#52281a', '#7c4228', '#a8623c', '#cc8a58', '#f0c090'],
+  water: ['#0c3a8c', '#1870dc', '#3cb8ff', '#96ecff', '#e4fcff', '#ffffff'],
   black: ['#06060f', '#0a0a18', '#101022', '#18182e', '#24243e', '#34345a'],
 } satisfies Record<string, Tones>;
 
