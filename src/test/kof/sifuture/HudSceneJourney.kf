@@ -176,7 +176,8 @@ test "the pause scene keeps the match and lists its options with the selector sh
     assert(scene.world.size > 0)
     assert(assetAt(scene.hud, 4, 17) == "assets/0.png")
     assert(spritesOf(scene.hud, "assets/score1.png").size == 0)
-    assert(assetsOf(scene.top) == "assets/2lives.png@18,134 ")
+    assert(assetsOf(scene.top) == "assets/shade.png@0,0 assets/2lives.png@18,134 ")
+    assert(scene.top[0].alpha == 0.6)
 }
 
 List<Sprite> countedResultHud(Game g, Int score) {

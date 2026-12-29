@@ -17,6 +17,7 @@ import { chunks, dots } from './particles.ts';
 import { mixed, Pixels, sprite, type Sprite } from './pixels.ts';
 import { spine } from './projectiles.ts';
 import { chargeDashes, DASHES, fillingTubes, glassBurst, liveTubes, reactorBodies, reactorHalo, readyGlint, refusal } from './reactor.ts';
+import { nightShade, pauseBars, pointingHand } from './signs.ts';
 import { explosion, meteor, skyStars, starLayer, starTile } from './space.ts';
 import { starHeart } from './star-heart.ts';
 
@@ -132,6 +133,9 @@ function hudSheet(): Sheet {
     'track-rest.png': sprite(trackRest()),
     'badge-subchief.png': sprite(resized(armouredFish(0), 0.5)),
     'badge-boss.png': sprite(resized(seaBeast(0, 0).kept((_x, y) => y < 31), 0.45)),
+    'hand.png': sprite(pointingHand()),
+    'pause-bars.png': sprite(pauseBars()),
+    'shade.png': sprite(nightShade()),
     'score-shine.png': sprite(Pixels.drawn(40, 1, () => '#ffe45c')),
   };
 }

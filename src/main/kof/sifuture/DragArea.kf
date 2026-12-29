@@ -29,6 +29,6 @@ class DragArea {
 
     show(ControlStyles styles) {
         backdrop.setStyle(if (matchLayout(game)) styles.dragBackdrop else styles.hidden)
-        hint.setStyle(if (dragHintShown(game)) styles.hint else styles.hidden)
+        hint.setStyle(if (dragHintShown(game)) styles.surfaceText else styles.hidden)
     }
 }

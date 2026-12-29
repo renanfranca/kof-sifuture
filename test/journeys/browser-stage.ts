@@ -103,6 +103,7 @@ async function rightInputClearing(page: Page, width: number): Promise<void> {
     await sprite(page, 'Middle.png', 45, 150);
     assert.equal(thrusts(await bitmap(page), 45, 150), true);
     await exactButton(page, action).click();
+    if (action === 'Pausar') await exactButton(page, 'Continuar').click();
     await sprite(page, 'Middle.png', 45, 150);
     assert.equal(thrusts(await bitmap(page), 45, 150), false);
     await page.keyboard.up('ArrowRight');

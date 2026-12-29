@@ -14,6 +14,9 @@
   --edge-right: #3a3cc0;
   --edge-bottom: #1c22d8;
   --panel: #0c0e2a;
+  --button: #0a0c1e;
+  --button-shade: #26284a;
+  --button-side: #30325a;
 }
 
 *, ::before, ::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -57,6 +60,13 @@ body {
 @keyframes rush-fades { to { opacity: 0; } }
 
 :focus:not(:focus-visible) { outline: none; }
+#game-action, #game-details, #ranking-send {
+  background: var(--button);
+  box-shadow: 0 -4px 0 var(--edge-left), 0 4px 0 var(--button-shade), -4px 0 0 var(--edge-right), 4px 0 0 var(--button-side);
+  margin: 4px;
+}
+#game-details { margin: 0; }
+#game-action:active, #game-details:active, #ranking-send:active { transform: translateY(3px); filter: brightness(1.4); }
 #game-action:focus-visible, #game-special:focus-visible, div:has(> #game-keyboard:focus-visible), div:has(> div > button:focus-visible):has(> #game-keyboard) { outline: 2px solid var(--edge-top); outline-offset: -2px; }
 
 .kof-window, .kof-column { display: flex; flex-direction: column; gap: 8px; }
@@ -70,6 +80,13 @@ body {
 #kof-opening .kof-label + .kof-label { font-size: 22px; color: var(--dim); }
 
 #hangar-heading { position: absolute; inset: 13px 0 auto; justify-content: center; font-size: 28px; }
+
+#pause-heading { position: absolute; inset: 104px 0 auto; justify-content: center; font-size: 44px; line-height: 44px; text-shadow: 3px 3px 0 var(--edge-bottom); }
+
+#drag-hint { position: absolute; inset: auto 0 clamp(-44px, 566px - 100cqh, 16px); align-items: center; justify-content: center; gap: 14px; font-size: 26px; line-height: 28px; text-shadow: 0 0 4px var(--space); }
+#drag-hint::before { content: ''; width: 26px; height: 26px; background: url('assets/hand.png') -8px -8px / 42px 42px no-repeat; animation: hand-drags 1600ms ease-in-out infinite alternate; }
+
+@keyframes hand-drags { from { transform: translateX(-12px); } to { transform: translateX(6px); } }
 
 #credits { position: absolute; inset: 0; overflow: hidden; color: #5fb0ff; font-size: 26px; }
 #credits-author, #credits-contact { position: absolute; left: 28px; gap: 0; }
@@ -103,5 +120,7 @@ body {
 #made-in-kof::after { content: ''; width: 24px; height: 24px; background: url('github-mark.svg') center / contain no-repeat; }
 #made-in-kof:hover { background: #1c1f52; }
 #made-in-kof:focus-visible, #credits-github:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+#game-help, #ranking-list, #ranking-form { background: var(--panel); box-shadow: 0 -2px 0 var(--edge-top), 0 2px 0 var(--edge-bottom), -2px 0 0 var(--edge-left), 2px 0 0 var(--edge-right); }
 
 #game-buttons { margin-top: clamp(0px, 100cqh - 566px, 110px); }

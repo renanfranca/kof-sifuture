@@ -486,7 +486,7 @@ async function controlsGuide(browser: JourneyBrowser, url: string): Promise<void
       assert.deepEqual(await guide.locator('td').allTextContents(), ['Setas', 'Mover a nave na partida', '↑ / ↓', 'Escolher uma opção nos menus', 'Enter', 'Confirmar nos menus; pausar na partida', '1', 'Usar o especial quando disponível']);
       assert.deepEqual(await guide.locator('#controls-touch li').allTextContents(), ['Toque em uma opção do menu para abri-la.', 'Arraste o dedo em qualquer lugar para mover a nave.', 'Tire o dedo para parar.', 'Especial: uma tentativa por pressão, quando disponível.', 'Pausar: abrir o menu da pausa.']);
       for (const title of ['Teclado', 'Toque']) {
-        assert.equal(await guide.getByText(title, { exact: true }).evaluate(pageFunction('n => getComputedStyle(n).fontSize')), '16px');
+        assert.equal(await guide.getByText(title, { exact: true }).evaluate(pageFunction('n => getComputedStyle(n).fontSize')), '28px');
       }
       const details = page.locator('#controls-details');
       assert.ok(!(await details.isVisible()));

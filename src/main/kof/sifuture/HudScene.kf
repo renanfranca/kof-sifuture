@@ -68,6 +68,7 @@ resultScene(List<Sprite> hud, Game game) {
 }
 
 pauseScene(Scene scene, Game game) {
+    scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
     scene.top.add(lifeShip(1, game.hangar.selection, 18, MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
 }
 

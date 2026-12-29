@@ -15,7 +15,7 @@ class ControlsGuide {
 
     public constructor() {
         hiddenStyle = Style("display: none")
-        panelStyle = Style("display: flex; flex-direction: column; box-sizing: border-box; align-self: center; width: 248; max-width: 248; gap: 12; padding: 16; background: #04060d; color: #eeeeee; font-family: sans-serif; font-size: 14; line-height: 20px; white-space: normal")
+        panelStyle = Style("display: flex; flex-direction: column; box-sizing: border-box; align-self: center; width: 248; max-width: 248; gap: 12; padding: 16; color: #eeeeee; font-family: sans-serif; font-size: 14; line-height: 20px; white-space: normal")
         contentStyle = Style("display: flex; flex-direction: column; width: 100%; gap: 12; padding: 0; color: #eeeeee; font-family: sans-serif; font-size: 14; line-height: 20px; white-space: normal")
         var keyboard = keyboardBlock()
         var touch = touchBlock()
@@ -81,8 +81,8 @@ class ControlsGuide {
     }
 
     private Button disclosureButton() {
-        var idle = Style("outline: none; font-family: sans-serif; font-size: 14")
-        var focused = Style("outline: 1px solid gray; font-family: sans-serif; font-size: 14")
+        var idle = Style("height: 44; padding: 0; border: 0; outline: none; color: #dfe6ff; font-family: 'Jersey 10', monospace; font-size: 24")
+        var focused = Style("height: 44; padding: 0; border: 0; outline: 2px solid #8f8fe0; color: #dfe6ff; font-family: 'Jersey 10', monospace; font-size: 24")
         var button = Button("Mais detalhes", () -> { this.clicked() })
         button.setId("game-details")
         button.setStyle(idle)
@@ -94,7 +94,7 @@ class ControlsGuide {
 
     private Label heading(String text) {
         var label = Label(text)
-        label.setStyle(Style("font-family: sans-serif; font-size: 16; line-height: 20px; font-weight: bold; color: #eeeeee"))
+        label.setStyle(Style("font-family: 'Jersey 10', monospace; font-size: 28; line-height: 28px; color: #ffffff"))
         return label
     }
 

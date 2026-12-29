@@ -18,9 +18,11 @@ Bool menuLayout(Game game) { return game.screen == Screen.Menu }
 
 Bool hangarLayout(Game game) { return game.screen == Screen.Hangar }
 
+Bool pauseLayout(Game game) { return game.screen == Screen.Pause }
+
 Bool skippable(Game game) { return openingLayout(game) || creditsLayout(game) }
 
-Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || game.screen == Screen.Pause }
+Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || pauseLayout(game) }
 
 pageSky(Game game): String = switch (game.screen) {
     case Screen.Play -> "sky-match"
@@ -33,7 +35,7 @@ String pageRush(Game game) {
     if (hangarLayout(game) && game.hangar.takingOff()) { return "rush-take-off" }
     if (!game.effects.reactor.refilling()) { return "rush-none" }
     if (matchLayout(game)) { return "rush-special" }
-    return if (game.screen == Screen.Pause) "rush-paused" else "rush-none"
+    return if (pauseLayout(game)) "rush-paused" else "rush-none"
 }
 
 String surfaceName(Game game) {

@@ -9,6 +9,7 @@ class ScreenTexts {
     Column opening
     Column credits
     Label hangarHeading = Label("Escolha seu caça")
+    Label pauseHeading = Label("Pausa")
     Link madeInKof = Link("Feito em Kof", "https://github.com/KofLang/Kof4j")
     private ControlStyles styles
 
@@ -19,10 +20,12 @@ class ScreenTexts {
         credits = Column(listOf(authorCredits(), contactCredits()))
         credits.setId("credits")
         hangarHeading.setId("hangar-heading")
+        pauseHeading.setId("pause-heading")
         madeInKof.setId("made-in-kof")
         surface.bind(opening)
         surface.bind(credits)
         surface.bind(hangarHeading)
+        surface.bind(pauseHeading)
         surface.bind(madeInKof)
     }
 
@@ -44,6 +47,7 @@ class ScreenTexts {
         opening.setStyle(if (openingLayout(game)) styles.surfaceText else styles.hidden)
         credits.setStyle(if (creditsLayout(game)) styles.surfaceText else styles.hidden)
         hangarHeading.setStyle(if (hangarLayout(game)) styles.surfaceText else styles.hidden)
+        pauseHeading.setStyle(if (pauseLayout(game)) styles.surfaceText else styles.hidden)
         madeInKof.setStyle(if (menuLayout(game)) styles.surfaceLink else styles.hidden)
     }
 }

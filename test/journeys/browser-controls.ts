@@ -363,6 +363,7 @@ export class TouchContacts {
 }
 
 export const GAME_AREA = 'game-keyboard';
+const BELOW_THE_GAME = '';
 
 export async function gamePoint(page: Page): Promise<Point> {
   const canvas = (await gamePicture(page).boundingBox())!;
@@ -438,14 +439,14 @@ async function hintLeavesWithTheFirstMove(browser: JourneyBrowser, url: string):
     const hint = page.locator('#drag-hint');
     const box = (await hint.boundingBox())!;
     const touch = await TouchContacts.open(page);
-    await touch.pressAt(new Map([[GAME_AREA, [box.x + box.width / 2, box.y + box.height / 2]]]));
+    await touch.pressAt(new Map([[BELOW_THE_GAME, [box.x + box.width / 2, box.y + box.height / 2]]]));
     await run(1);
     assert.equal(await hint.isVisible(), true);
-    await touch.moveBy(GAME_AREA, 20, 0);
+    await touch.moveBy(BELOW_THE_GAME, 20, 0);
     await run(2);
     await observed(page, [70, 100, true]);
     assert.equal(await hint.isVisible(), false);
-    await touch.release(GAME_AREA);
+    await touch.release(BELOW_THE_GAME);
     await run(2);
     assert.equal(await hint.isVisible(), false);
   });
@@ -624,7 +625,7 @@ async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void
       assert.deepEqual([canvas.width, canvas.height], [352, 440]);
       assert.deepEqual([special.width, special.height], [132, 100]);
       assert.ok(Math.abs(pause.x - canvas.x - 14) <= 1 && Math.abs(canvas.x + canvas.width - special.x - special.width - 30) <= 1, JSON.stringify([canvas, pause, special]));
-      assert.ok(canvas.y + canvas.height * 0.8 <= hintBox.y && hintBox.y + hintBox.height <= canvas.y + canvas.height, JSON.stringify([canvas, hintBox]));
+      assert.ok(canvas.y + canvas.height <= hintBox.y && hintBox.y + hintBox.height <= Math.min(pause.y, special.y), JSON.stringify([canvas, hintBox, pause, special]));
       for (const box of [pause, special]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= gamePage.y + gamePage.height, JSON.stringify([height, box, gamePage]));
       assert.ok(0 <= canvas.x && canvas.x + canvas.width <= width);
       for (const label of ['↑', '↓', '←', '→']) assert.equal(await exactButton(page, label).count(), 0);
@@ -633,7 +634,7 @@ async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void
       await page.screenshot({ path: path.join(evidence, `drag-${width}.png`) });
     });
   }
-  console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, hint over the lower part of the game, pause on the left, round special on the right, no arrows and no scroll');
+  console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, hint between the game and the buttons, pause on the left, special on the right, no arrows and no scroll');
 }
 
 async function browserBarCausesNoScroll(browser: JourneyBrowser, url: string): Promise<void> {
