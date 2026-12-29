@@ -1,0 +1,10 @@
+package sifuture.game
+
+class Heat {
+    static final Int BLUE = 0
+    static final Int GOLD = 1
+    static final Int EMBER = 2
+    static final Int VIOLET = 3
+    static final Int GREEN = 4
+    static final Int PINK = 5
+}

@@ -127,8 +127,8 @@ impactLaserOnMeteor(Game game) {
 spendBlaster(Game game) {
     game.weapons.blaster.fire(game.ship)
     game.weapons.blaster.y = 180
-    game.weapons.blaster.hit()
-    game.weapons.blaster.hit()
+    game.weapons.blaster.hit(0)
+    game.weapons.blaster.hit(0)
 }
 
 spendBeam(Game game) {
@@ -136,7 +136,7 @@ spendBeam(Game game) {
     beam.fire(game.ship)
     beam.x = 0
     beam.y = 40
-    for (var i = 0; i < 10; i++) { beam.hit() }
+    for (var i = 0; i < 10; i++) { beam.hit(0) }
 }
 
 prepareResult(Game game, Int score) {
@@ -152,7 +152,7 @@ prepareVerticalImpact(Game game) {
     game.meteors[6].active = true
     game.meteors[6].x = 80
     game.meteors[6].y = 60
-    game.meteors[6].collide()
+    game.weapons.lasers.shots[0].fire(60, 55)
     game.meteors[7].active = true
     game.meteors[7].x = 120
     game.meteors[7].y = -100

@@ -1,8 +1,10 @@
 package sifuture.game
+import sifuture.game.Effect
 
 class SpecialBeam {
     static final Int HEIGHT = 32
     static final Int SPREAD = 60
+    static final Int GLOW_STEPS = 9
 
     Int color
     Int x = 0
@@ -11,6 +13,7 @@ class SpecialBeam {
     Int hitSteps = 0
     Int deathSteps = 0
     Int contactSteps = 0
+    Int strikeX = 0
     Bool active = false
 
     public constructor(Int color) { this.color = color }
@@ -68,15 +71,19 @@ class SpecialBeam {
         return left >= x && left <= x + 319 && top + height >= y && top <= y + SpecialBeam.HEIGHT
     }
 
-    hit() {
+    hit(Int targetX) {
         lives = lives - 1
-        hitSteps = 3
+        hitSteps = SpecialBeam.GLOW_STEPS
+        strikeX = targetX + 6
         deathSteps = 0
     }
 
+    justHit(): Bool { return active && hitSteps == SpecialBeam.GLOW_STEPS }
+
+    heat(): Int { return listOf(Heat.EMBER, Heat.BLUE, Heat.VIOLET)[color] }
+
     spriteFrame(): Int {
         if (lives <= 0) { return 1 + deathSteps / 3 }
-        if (hitSteps > 0) { return 1 }
-        return 0
+        return listOf(0, 1, 1, 2, 2, 1, 0, 2, 2, 1)[hitSteps]
     }
 }

@@ -161,7 +161,7 @@ prepareCompleteJourney(Game game) {
 
 prepareNewShotBoundary(Game game) {
     prepareEncounter(game)
-    game.ship.x = 40
+    game.ship.x = 54
     game.ship.y = 100
     game.subchief.x = 101
     game.subchief.endX = 101
@@ -170,6 +170,7 @@ prepareNewShotBoundary(Game game) {
 
 prepareExistingShotBoundary(Game game) {
     prepareEncounter(game)
+    game.ship.x = 14
     game.ship.y = 100
     game.subchief.shots[0].active = true
     game.subchief.shots[0].x = 51
@@ -179,7 +180,7 @@ prepareExistingShotBoundary(Game game) {
 prepareReusedShotSlot(Game game) {
     prepareNewShotBoundary(game)
     for (var shot in game.subchief.shots) { shot.active = true; shot.y = 113 }
-    game.subchief.shots[0].x = 40
+    game.subchief.shots[0].x = 57
     game.subchief.shots[1].x = 150
     game.subchief.shots[2].x = 160
 }
@@ -205,7 +206,7 @@ refresh(Game game, GameView drawing, GameControls controls, Label status) {
 }
 
 statusText(Game game): String {
-    return "steps:" + game.steps + ":position:" + game.stagePosition() + ":normal:" + flag(game.subchief.phase == SubchiefPhase.Normal) + ":explosion:" + flag(game.subchief.phase == SubchiefPhase.Explosion) + ":x:" + game.subchief.x + ":y:" + game.subchief.y + ":hp:" + game.subchief.lives + ":lifetime:" + game.subchief.lifeTime + ":clock:" + game.subchief.normalSteps + ":frame:" + game.subchief.explosionSteps / 3 + ":explosionX:" + game.subchief.explosionX + ":shots:" + activeShots(game) + ":shotX:" + game.subchief.shots[0].x + ":shotY:" + game.subchief.shots[0].y + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipNormal:" + flag(game.ship.phase == ShipPhase.Normal) + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.screen == Screen.Result) + ":charges:" + game.weapons.charges + ":blueLives:" + game.weapons.beams[1].lives + ":blueX:" + game.weapons.beams[1].x + ":orangeActive:" + flag(game.weapons.beams[0].active) + ":orangeLives:" + game.weapons.beams[0].lives + ":orangeDeath:" + game.weapons.beams[0].deathSteps + ":orangeMarker:" + game.weapons.beams[0].contactSteps + ":orangeX:" + game.weapons.beams[0].x + ":darkX:" + game.weapons.beams[2].x + ":shot1X:" + game.subchief.shots[1].x + ":shot2X:" + game.subchief.shots[2].x
+    return "steps:" + game.steps + ":position:" + game.stagePosition() + ":normal:" + flag(game.subchief.phase == SubchiefPhase.Normal) + ":explosion:" + flag(game.subchief.phase == SubchiefPhase.Explosion) + ":x:" + game.subchief.x + ":y:" + game.subchief.y + ":hp:" + game.subchief.lives + ":lifetime:" + game.subchief.lifeTime + ":clock:" + game.subchief.normalSteps + ":frame:" + game.subchief.explosionSteps / 3 + ":shots:" + activeShots(game) + ":shotX:" + game.subchief.shots[0].x + ":shotY:" + game.subchief.shots[0].y + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipNormal:" + flag(game.ship.phase == ShipPhase.Normal) + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.screen == Screen.Result) + ":charges:" + game.weapons.charges + ":blueLives:" + game.weapons.beams[1].lives + ":blueX:" + game.weapons.beams[1].x + ":orangeActive:" + flag(game.weapons.beams[0].active) + ":orangeLives:" + game.weapons.beams[0].lives + ":orangeDeath:" + game.weapons.beams[0].deathSteps + ":orangeMarker:" + game.weapons.beams[0].contactSteps + ":orangeX:" + game.weapons.beams[0].x + ":darkX:" + game.weapons.beams[2].x + ":shot1X:" + game.subchief.shots[1].x + ":shot2X:" + game.subchief.shots[2].x
 }
 
 activeShots(Game game): Int {

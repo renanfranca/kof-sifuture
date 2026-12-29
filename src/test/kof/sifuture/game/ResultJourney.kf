@@ -364,11 +364,11 @@ Game givenLaserBlasterAndSpecialImpactsPendingAtDefeat(Int seed) {
     shot.impactAt(g.meteors[0])
     var blaster = g.weapons.blaster
     blaster.fire(g.ship)
-    blaster.hit()
-    blaster.hit()
+    blaster.hit(0)
+    blaster.hit(0)
     var beam = g.weapons.beams[1]
     beam.fire(g.ship)
-    for (var i = 0; i < 10; i++) { beam.hit() }
+    for (var i = 0; i < 10; i++) { beam.hit(0) }
     g.ship.lives = 1
     g.ship.explode()
     g.ship.explosionSteps = 29

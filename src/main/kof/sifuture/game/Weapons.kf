@@ -30,7 +30,7 @@ class Weapons {
     }
 
     attemptFire(Ship ship) {
-        if (blasterDue()) { blaster.fire(ship) }
+        if (blasterDue()) { blaster.fire(ship); blaster.level = level }
         fireSteps = fireSteps + 1
         if (fireSteps != Rules.LASER_INTERVAL) { return }
         fireSteps = 0
@@ -46,7 +46,7 @@ class Weapons {
         if (level == 0) { lasers.shots[0].fire(ship.x, ship.y); return }
         laserAttempts = laserAttempts + 1
         for (var shot in lasers.shots) {
-            if (!shot.active) { shot.fire(ship.x, ship.y); shot.animated = true; return }
+            if (!shot.active) { shot.fire(ship.x, ship.y); shot.level = level; return }
         }
     }
 
@@ -59,7 +59,7 @@ class Weapons {
 
     private laserHitsMeteor(Shot shot, List<Meteor> meteors): Bool {
         for (var meteor in meteors) {
-            if (!meteor.collided && shot.hitsMeteor(meteor)) { shot.impactAt(meteor); meteor.collide(); return true }
+            if (!meteor.collided && shot.hitsMeteor(meteor)) { shot.impactAt(meteor); meteor.breakBy(shot.heat()); return true }
         }
         return false
     }
@@ -67,8 +67,8 @@ class Weapons {
     hitBlaster(List<Meteor> meteors): Bool {
         for (var meteor in meteors) {
             if (!meteor.collided && blaster.hitsMeteor(meteor)) {
-                blaster.hit()
-                meteor.collide()
+                blaster.hit(meteor.x)
+                meteor.breakBy(blaster.heat())
                 return true
             }
         }
@@ -84,7 +84,7 @@ class Weapons {
 
     private beamHitsMeteor(SpecialBeam beam, List<Meteor> meteors): Bool {
         for (var meteor in meteors) {
-            if (!meteor.collided && beam.hitsMeteor(meteor)) { beam.hit(); meteor.collide(); return true }
+            if (!meteor.collided && beam.hitsMeteor(meteor)) { beam.hit(meteor.x); meteor.breakBy(beam.heat()); return true }
         }
         return false
     }
@@ -94,7 +94,7 @@ class Weapons {
     }
 
     hitSubchiefBlaster(Subchief chief) {
-        if (chief.phase == SubchiefPhase.Normal && blaster.hitsSubchief(chief)) { chief.damage(blaster.spend()) }
+        if (chief.phase == SubchiefPhase.Normal && blaster.hitsSubchief(chief)) { chief.damage(blaster.spend(chief.x)) }
     }
 
     hitSubchiefSpecial(Subchief chief) {
@@ -106,7 +106,7 @@ class Weapons {
         for (var beam in beams) {
             if (beam.contactSteps > 0) { chief.damage(1) }
         }
-        for (var beam in beams) { if (beam.contactSteps > 0) { beam.hit() } }
+        for (var beam in beams) { if (beam.contactSteps > 0) { beam.hit(chief.x) } }
     }
 
     hitBossLaser(Boss boss) {
@@ -124,7 +124,7 @@ class Weapons {
 
     hitBossBlaster(Boss boss) {
         if (!boss.vulnerable() || !blaster.hitsBoss(boss)) { return }
-        boss.damage(blaster.spend())
+        boss.damage(blaster.spend(boss.x))
         boss.evolveWeapons()
     }
 
@@ -137,7 +137,7 @@ class Weapons {
         for (var beam in beams) {
             if (beam.contactSteps > 0) { boss.damage(1) }
         }
-        for (var beam in beams) { if (beam.contactSteps > 0) { beam.hit() } }
+        for (var beam in beams) { if (beam.contactSteps > 0) { beam.hit(boss.x) } }
         boss.evolveWeapons()
     }
 

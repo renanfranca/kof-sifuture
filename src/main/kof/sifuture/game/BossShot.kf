@@ -5,21 +5,23 @@ class BossShot {
     Int x = 0
     Int y = 0
     Bool active = false
-    Bool animated = false
+    Bool animated
     Int animationSteps = 0
+    Int flightSteps = 0
 
     public constructor() { }
 
     reset() { active = false; animated = false; animationSteps = 0 }
 
     spriteFrame(): Int {
-        if (!animated || animationSteps < 3) { return 0 }
-        if (animationSteps < 5) { return 1 }
+        if (!animated || animationSteps < 6) { return 0 }
+        if (animationSteps < 12) { return 1 }
         return 2
     }
 
     fire(Int bossX, Int bossY) {
         animationSteps = 0
+        flightSteps = 0
         active = true
         x = bossX - 10
         y = bossY
@@ -32,6 +34,7 @@ class BossShot {
     advance() {
         if (!active) { return }
         if (animated) { animationSteps = animationSteps + 1 }
+        flightSteps = flightSteps + 1
         x = x - 4
         if (x < -40) { active = false; animationSteps = 0 }
     }

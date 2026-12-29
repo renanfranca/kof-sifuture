@@ -26,7 +26,7 @@ test "a fired special beam shows its first frame" {
 
 test "a special beam hit by a meteor flashes for three steps" {
     var beam = givenSpecialBeamAt(0, 100)
-    beam.hit()
+    beam.hit(0)
 
     advanceBeam(beam, 3)
 
@@ -280,5 +280,5 @@ advanceBeam(SpecialBeam beam, Int steps) {
 }
 
 hitBeam(SpecialBeam beam, Int times) {
-    for (var i = 0; i < times; i++) { beam.hit() }
+    for (var i = 0; i < times; i++) { beam.hit(0) }
 }

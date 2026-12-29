@@ -105,6 +105,16 @@ test "a new blaster fires from the ship position" {
     assert(blaster.x == 40)
 }
 
+test "a blaster forms during its first six steps of flight" {
+    var blaster = givenBlasterFiredFrom(0, 100)
+
+    advanceBlaster(blaster, 5)
+    var forming = blaster.forming()
+    advanceBlaster(blaster, 1)
+
+    assert(forming && !blaster.forming())
+}
+
 test "a blaster shows its second sprite after two steps of flight" {
     var blaster = givenBlasterFiredFrom(0, 100)
 
@@ -119,6 +129,16 @@ test "a blaster shows its fourth sprite after four steps of flight" {
     advanceBlaster(blaster, 4)
 
     assert(blaster.spriteFrame() == 3)
+}
+
+test "a blaster keeps where it struck only until the next step" {
+    var blaster = givenBlasterFiredFrom(0, 100)
+
+    blaster.hit(70)
+    var struck = blaster.struck
+    blaster.advance()
+
+    assert(struck && blaster.strikeX == 76 && !blaster.struck)
 }
 
 test "a blaster slows down during its fourth step of flight" {

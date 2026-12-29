@@ -288,7 +288,7 @@ Game givenEnemyShotsInFlight() {
     var shot = g.boss.weapons.shots[0]
     shot.active = true
     shot.animated = true
-    shot.animationSteps = 4
+    shot.animationSteps = 7
     shot.x = 110
     shot.y = 120
     return g
@@ -331,7 +331,7 @@ Game givenLasersInFlight() {
     var g = givenPlayScene()
     var shots = g.weapons.lasers.shots
     shots[0].active = true
-    shots[0].animated = true
+    shots[0].level = 1
     shots[0].flightSteps = 3
     shots[0].x = 40
     shots[0].y = 60

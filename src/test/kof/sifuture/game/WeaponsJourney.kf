@@ -80,7 +80,7 @@ test "second evolution blaster begins after six laser cycles and third begins on
     assert(!g.weapons.blaster.active)
     g.step()
     assert(g.weapons.blaster.active && g.weapons.blaster.x == 5)
-    assert(g.weapons.blaster.y == 98 && g.weapons.blaster.spriteFrame() == 0)
+    assert(g.weapons.blaster.y == 98 && g.weapons.blaster.forming())
 
     g.start(207)
     g.ship.phase = ShipPhase.Normal
@@ -294,7 +294,7 @@ test "a newly fired basic laser stays basic after evolved projectiles finish" {
     g.weapons.level = 0
     g.weapons.lasers.shots[0].active = false
     advanceSteps(g, 17)
-    assert(g.weapons.lasers.shots[0].active && g.weapons.lasers.shots[0].spriteFrame() == 0)
+    assert(g.weapons.lasers.shots[0].active && g.weapons.lasers.shots[0].level == 0)
 }
 
 test "evolved laser holds its first two launch frames for two steps each" {

@@ -1,4 +1,5 @@
 package sifuture.game
+import sifuture.game.Effect
 import sifuture.game.ShipContact
 
 class Meteor {
@@ -12,6 +13,8 @@ class Meteor {
     Int frameSteps = 0
     Int collisionSteps = 0
     Bool collided = false
+    Bool shot
+    Int heat = 1
 
     relocate() {
         Int spawnRange = Rules.METEOR_SPAWN_RANGE
@@ -90,7 +93,15 @@ class Meteor {
         return bodyTouchesShip(Box(x, y, 0, Rules.METEOR_HEIGHT), shipX, shipY)
     }
 
+    breakBy(Int heat) {
+        collide()
+        shot = true
+        this.heat = heat
+    }
+
     collide() {
+        shot = false
+        heat = Heat.GOLD
         collided = true
         collisionSteps = 0
     }

@@ -30,7 +30,7 @@ refresh(Game game, GameView drawing, GameControls controls, Label status) {
 
 statusText(Game game): String {
     var b = game.boss
-    return "position:" + game.stagePosition() + ":steps:" + game.steps + ":phase:" + phaseCode(b.phase) + ":x:" + b.x + ":y:" + b.y + ":hp:" + b.lives + ":level:" + b.weapons.level + ":clock:" + b.weapons.fireSteps + ":lifetime:" + b.lifeTime + ":normalSteps:" + b.normalSteps + ":explosionSteps:" + b.explosionSteps + ":explosionFrame:" + b.explosionFrame() + ":explosionX:" + b.explosionX + ":explosionY:" + b.explosionY + ":sprite:" + b.spriteFrame() + ":shots:" + activeBossShots(b) + ":shotX:" + b.weapons.shots[0].x + ":shotY:" + b.weapons.shots[0].y + ":shotFrame:" + b.weapons.shots[0].spriteFrame() + ":special:" + flag(b.weapons.special.active) + ":specialX:" + b.weapons.special.x + ":specialY:" + b.weapons.special.y + ":specialFrame:" + b.weapons.special.frame() + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.screen == Screen.Result) + ":playerShots:" + activePlayerShots(game) + ":charges:" + game.weapons.charges + ":meteorHit:" + flag(game.meteors[0].collided && game.meteors[1].collided) + ":meteorX:" + game.meteors[0].x
+    return "position:" + game.stagePosition() + ":steps:" + game.steps + ":phase:" + phaseCode(b.phase) + ":x:" + b.x + ":y:" + b.y + ":hp:" + b.lives + ":level:" + b.weapons.level + ":clock:" + b.weapons.fireSteps + ":lifetime:" + b.lifeTime + ":normalSteps:" + b.normalSteps + ":explosionSteps:" + b.explosionSteps + ":sprite:" + b.spriteFrame() + ":shots:" + activeBossShots(b) + ":shotX:" + b.weapons.shots[0].x + ":shotY:" + b.weapons.shots[0].y + ":shotFrame:" + b.weapons.shots[0].spriteFrame() + ":special:" + flag(b.weapons.special.active) + ":specialX:" + b.weapons.special.x + ":specialY:" + b.weapons.special.y + ":specialFrame:" + b.weapons.special.frame() + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.screen == Screen.Result) + ":playerShots:" + activePlayerShots(game) + ":charges:" + game.weapons.charges + ":meteorHit:" + flag(game.meteors[0].collided && game.meteors[1].collided) + ":meteorX:" + game.meteors[0].x
 }
 
 phaseCode(BossPhase phase): Int {
@@ -162,14 +162,14 @@ prepareFatalLaser(Game game) {
 
 prepareBodyContact(Game game) {
     prepareBoss(game)
-    game.ship.x = 70
+    game.ship.x = 84
     game.ship.y = 100
     game.boss.lives = 80
 }
 
 prepareInvulnerableContact(Game game) {
     prepareBoss(game)
-    game.ship.x = 70
+    game.ship.x = 84
     game.ship.y = 100
     game.ship.phase = ShipPhase.Restart
 }
@@ -201,7 +201,7 @@ prepareCompleteJourney(Game game) {
 
 prepareNewShot(Game game) {
     prepareBoss(game)
-    game.ship.x = 40
+    game.ship.x = 54
     game.ship.y = 100
     game.boss.x = 91
     game.boss.weapons.fireSteps = 12
@@ -209,6 +209,7 @@ prepareNewShot(Game game) {
 
 prepareMovingShot(Game game) {
     prepareBoss(game)
+    game.ship.x = 14
     game.ship.y = 100
     game.boss.x = 400
     game.boss.endX = 400
@@ -218,17 +219,18 @@ prepareMovingShot(Game game) {
 
 prepareReusedShot(Game game) {
     prepareBoss(game)
-    game.ship.x = 40
+    game.ship.x = 54
     game.ship.y = 100
     game.boss.x = 91
     game.boss.weapons.level = 1
     game.boss.weapons.fireSteps = 30
-    game.boss.weapons.shots[0].fire(50, 100)
+    game.boss.weapons.shots[0].fire(67, 100)
     game.boss.weapons.shots[1].fire(160, 100)
 }
 
 prepareSpecialBoundary(Game game) {
     prepareBoss(game)
+    game.ship.x = 14
     game.ship.y = 100
     game.boss.weapons.special.fire(43, 62)
     game.boss.weapons.special.preparationSteps = 17

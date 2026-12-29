@@ -2,6 +2,10 @@ package sifuture.game
 import sifuture.game.ShipContact
 
 class BossSpecial {
+    static final Int HEIGHT = 26
+    static final Int SPEED = 10
+
+    private Int launchX = 0
     Int x = 0
     Int y = 0
     Int preparationSteps = 0
@@ -16,19 +20,24 @@ class BossSpecial {
         active = true
         preparationSteps = 0
         x = bossX - 3
+        launchX = x
         y = bossY + 38
     }
+
+    portalX(): Int { return launchX + 12 }
+
+    launchSteps(): Int { return (launchX - x) / BossSpecial.SPEED }
 
     frame(): Int { return preparationSteps / 3 }
 
     touchesShip(Ship ship): Bool {
-        return active && ship.phase == ShipPhase.Normal && frame() == 6 && edgeTouchesShip(x, y, 26, ship)
+        return active && ship.phase == ShipPhase.Normal && frame() == 6 && edgeTouchesShip(x, y, BossSpecial.HEIGHT, ship)
     }
 
     advance() {
         if (!active) { return }
         if (preparationSteps < 18) { preparationSteps = preparationSteps + 1 }
-        else { x = x - 10 }
+        else { x = x - BossSpecial.SPEED }
         if (x < -48) { reset() }
     }
 }
