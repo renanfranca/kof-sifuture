@@ -10,7 +10,7 @@ import sifuture.game.SubchiefShot
 
 test "a subchief shot whose top edge is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var shot = givenSubchiefShotAt(110, 120)
+    var shot = givenSubchiefShotAt(110, 115)
 
     var hit = shot.touchesShip(ship)
 
@@ -19,7 +19,7 @@ test "a subchief shot whose top edge is level with the ship bottom hits it" {
 
 test "a subchief shot whose bottom edge reaches the ship top hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var shot = givenSubchiefShotAt(110, 96)
+    var shot = givenSubchiefShotAt(110, 99)
 
     var hit = shot.touchesShip(ship)
 
@@ -28,7 +28,7 @@ test "a subchief shot whose bottom edge reaches the ship top hits it" {
 
 test "a subchief shot one unit below the ship misses it" {
     var ship = givenNormalShipAt(100, 100)
-    var shot = givenSubchiefShotAt(110, 121)
+    var shot = givenSubchiefShotAt(110, 116)
 
     var hit = shot.touchesShip(ship)
 
@@ -37,7 +37,7 @@ test "a subchief shot one unit below the ship misses it" {
 
 test "an item at the ship left edge is collected" {
     var ship = givenNormalShipAt(100, 100)
-    var item = givenItemAt(100, 110)
+    var item = givenItemAt(103, 110)
 
     var collected = item.collect(ship)
 
@@ -46,7 +46,7 @@ test "an item at the ship left edge is collected" {
 
 test "an item whose top edge is level with the ship bottom is collected" {
     var ship = givenNormalShipAt(100, 100)
-    var item = givenItemAt(110, 120)
+    var item = givenItemAt(110, 115)
 
     var collected = item.collect(ship)
 
@@ -64,7 +64,7 @@ test "an item ten units below the ship is not collected" {
 
 test "a charged special at the ship left edge hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var special = givenChargedSpecialAt(100, 110)
+    var special = givenChargedSpecialAt(103, 110)
 
     var hit = special.touchesShip(ship)
 
@@ -73,7 +73,7 @@ test "a charged special at the ship left edge hits it" {
 
 test "a charged special at the ship right edge hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var special = givenChargedSpecialAt(150, 110)
+    var special = givenChargedSpecialAt(136, 110)
 
     var hit = special.touchesShip(ship)
 
@@ -82,7 +82,7 @@ test "a charged special at the ship right edge hits it" {
 
 test "a charged special whose top edge is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var special = givenChargedSpecialAt(110, 120)
+    var special = givenChargedSpecialAt(110, 115)
 
     var hit = special.touchesShip(ship)
 
@@ -91,7 +91,7 @@ test "a charged special whose top edge is level with the ship bottom hits it" {
 
 test "a charged special whose bottom edge reaches the ship top hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var special = givenChargedSpecialAt(110, 74)
+    var special = givenChargedSpecialAt(110, 77)
 
     var hit = special.touchesShip(ship)
 
@@ -100,25 +100,25 @@ test "a charged special whose bottom edge reaches the ship top hits it" {
 
 test "a charged special whose bottom edge is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var special = givenChargedSpecialAt(110, 94)
+    var special = givenChargedSpecialAt(110, 89)
 
     var hit = special.touchesShip(ship)
 
     assert(hit)
 }
 
-test "a charged special spanning the ship with both edges outside it misses" {
+test "a charged special spanning the ship with both edges outside it hits it" {
     var ship = givenNormalShipAt(100, 100)
     var special = givenChargedSpecialAt(110, 97)
 
     var hit = special.touchesShip(ship)
 
-    assert(!hit)
+    assert(hit)
 }
 
 test "a boss shot at the ship right edge hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var shot = givenBossShotAt(150, 110)
+    var shot = givenBossShotAt(136, 110)
 
     var hit = shot.touchesShip(ship)
 
@@ -127,7 +127,7 @@ test "a boss shot at the ship right edge hits it" {
 
 test "a boss shot whose top edge is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var shot = givenBossShotAt(110, 120)
+    var shot = givenBossShotAt(110, 115)
 
     var hit = shot.touchesShip(ship)
 
@@ -136,7 +136,7 @@ test "a boss shot whose top edge is level with the ship bottom hits it" {
 
 test "a boss shot whose bottom edge reaches the ship top hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var shot = givenBossShotAt(110, 75)
+    var shot = givenBossShotAt(110, 78)
 
     var hit = shot.touchesShip(ship)
 
@@ -145,20 +145,36 @@ test "a boss shot whose bottom edge reaches the ship top hits it" {
 
 test "a boss shot whose bottom edge is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(100, 100)
-    var shot = givenBossShotAt(110, 95)
+    var shot = givenBossShotAt(110, 90)
 
     var hit = shot.touchesShip(ship)
 
     assert(hit)
 }
 
-test "a boss shot spanning the ship with both edges outside it misses" {
+test "a boss shot spanning the ship with both edges outside it hits it" {
     var ship = givenNormalShipAt(100, 100)
     var shot = givenBossShotAt(110, 97)
 
     var hit = shot.touchesShip(ship)
 
-    assert(!hit)
+    assert(hit)
+}
+
+test "a meteor taller than the fighter cannot fly through it" {
+    var meteor = givenMeteorAt(110, 100)
+
+    var hit = meteor.touchesShip(100, 100)
+
+    assert(hit)
+}
+
+test "nothing touches the empty corner around the drawn fighter" {
+    var ship = givenNormalShipAt(100, 100)
+
+    assert(!givenItemAt(102, 110).collect(ship))
+    assert(!givenItemAt(137, 110).collect(ship))
+    assert(!givenSubchiefShotAt(110, 98).touchesShip(ship))
 }
 
 SubchiefShot givenSubchiefShotAt(Int x, Int y) {

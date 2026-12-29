@@ -7,7 +7,7 @@ import sifuture.game.Subchief
 
 test "a subchief at the ship left edge whose bottom touches the ship top hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(50, 74)
+    var chief = givenNormalSubchiefAt(53, 77)
 
     var contact = chief.touchesShip(ship)
 
@@ -16,7 +16,7 @@ test "a subchief at the ship left edge whose bottom touches the ship top hits it
 
 test "a subchief at the ship right edge hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(100, 100)
+    var chief = givenNormalSubchiefAt(86, 103)
 
     var contact = chief.touchesShip(ship)
 
@@ -25,7 +25,7 @@ test "a subchief at the ship right edge hits it" {
 
 test "a subchief near the ship right edge whose top is level with the ship top hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(90, 100)
+    var chief = givenNormalSubchiefAt(80, 103)
 
     var contact = chief.touchesShip(ship)
 
@@ -34,7 +34,7 @@ test "a subchief near the ship right edge whose top is level with the ship top h
 
 test "a subchief near the ship right edge whose top crosses the ship middle hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(90, 110)
+    var chief = givenNormalSubchiefAt(80, 109)
 
     var contact = chief.touchesShip(ship)
 
@@ -43,7 +43,7 @@ test "a subchief near the ship right edge whose top crosses the ship middle hits
 
 test "a subchief near the ship right edge whose top is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(90, 120)
+    var chief = givenNormalSubchiefAt(80, 115)
 
     var contact = chief.touchesShip(ship)
 
@@ -52,7 +52,7 @@ test "a subchief near the ship right edge whose top is level with the ship botto
 
 test "a subchief whose bottom is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(60, 94)
+    var chief = givenNormalSubchiefAt(60, 89)
 
     var contact = chief.touchesShip(ship)
 
@@ -61,7 +61,7 @@ test "a subchief whose bottom is level with the ship bottom hits it" {
 
 test "a subchief whose right side touches the ship left edge hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(22, 100)
+    var chief = givenNormalSubchiefAt(25, 103)
 
     var contact = chief.touchesShip(ship)
 
@@ -70,7 +70,7 @@ test "a subchief whose right side touches the ship left edge hits it" {
 
 test "a subchief left of the ship whose top is level with the ship bottom hits it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(40, 120)
+    var chief = givenNormalSubchiefAt(40, 115)
 
     var contact = chief.touchesShip(ship)
 
@@ -86,18 +86,18 @@ test "a subchief far below the ship misses it" {
     assert(!contact)
 }
 
-test "a subchief whose top is five units above the ship top misses it" {
+test "a subchief that covers the whole ship hits it" {
     var ship = givenNormalShipAt(50, 100)
     var chief = givenNormalSubchiefAt(60, 95)
 
     var contact = chief.touchesShip(ship)
 
-    assert(!contact)
+    assert(contact)
 }
 
-test "a subchief whose top is one unit above the ship top misses it" {
+test "a subchief one unit ahead of the ship misses it" {
     var ship = givenNormalShipAt(50, 100)
-    var chief = givenNormalSubchiefAt(60, 99)
+    var chief = givenNormalSubchiefAt(87, 103)
 
     var contact = chief.touchesShip(ship)
 
@@ -106,7 +106,7 @@ test "a subchief whose top is one unit above the ship top misses it" {
 
 test "a ship at the boss right edge touches it" {
     var boss = givenNormalBossAt(120, 100)
-    var ship = givenNormalShipAt(160, 100)
+    var ship = givenNormalShipAt(157, 100)
 
     var contact = boss.touchesShip(ship)
 
@@ -115,7 +115,7 @@ test "a ship at the boss right edge touches it" {
 
 test "a ship whose top is level with the boss bottom touches it" {
     var boss = givenNormalBossAt(120, 100)
-    var ship = givenNormalShipAt(130, 151)
+    var ship = givenNormalShipAt(130, 148)
 
     var contact = boss.touchesShip(ship)
 
@@ -124,7 +124,7 @@ test "a ship whose top is level with the boss bottom touches it" {
 
 test "a ship whose bottom touches the boss top touches it" {
     var boss = givenNormalBossAt(120, 100)
-    var ship = givenNormalShipAt(130, 80)
+    var ship = givenNormalShipAt(130, 85)
 
     var contact = boss.touchesShip(ship)
 
@@ -142,7 +142,7 @@ test "a ship far above the boss does not touch it" {
 
 test "a ship one unit below the boss does not touch it" {
     var boss = givenNormalBossAt(120, 100)
-    var ship = givenNormalShipAt(130, 152)
+    var ship = givenNormalShipAt(130, 149)
 
     var contact = boss.touchesShip(ship)
 

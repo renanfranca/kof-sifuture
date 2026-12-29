@@ -1,5 +1,23 @@
 package sifuture.game
 
+class Box {
+    Int left
+    Int top
+    Int width
+    Int height
+
+    public constructor(Int left, Int top, Int width, Int height) {
+        this.left = left
+        this.top = top
+        this.width = width
+        this.height = height
+    }
+
+    meets(Box other): Bool {
+        return bandsOverlap(left, width, other.left, other.width) && bandsOverlap(top, height, other.top, other.height)
+    }
+}
+
 Bool bandsOverlap(Int start, Int length, Int otherStart, Int otherLength) {
     return start + length >= otherStart && start <= otherStart + otherLength
 }

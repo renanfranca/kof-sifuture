@@ -13,7 +13,7 @@ test "a new laser shot fires from the middle of the ship nose" {
     shot.fire(40, 100)
 
     assert(shot.x == 55)
-    assert(shot.y == 108)
+    assert(shot.y == 102)
 }
 
 test "a laser shot stays in flight when it reaches the right edge of the world" {
@@ -194,7 +194,7 @@ Shot givenLaserShotAt(Int x, Int y) {
 
 Blaster givenBlasterFiredFrom(Int x, Int y) {
     var blaster = Blaster()
-    blaster.fire(givenNormalShipAt(x, y))
+    blaster.fire(givenNormalShipAt(x, y + 2))
     return blaster
 }
 

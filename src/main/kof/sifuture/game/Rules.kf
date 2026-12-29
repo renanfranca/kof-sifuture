@@ -14,8 +14,12 @@ class Rules {
     static final Int START_LIVES = 3
     static final Int SHIP_START_Y = 100
     static final Int SHIP_RESPAWN_X = 5
-    static final Int SHIP_WIDTH = 50
-    static final Int SHIP_HEIGHT = 20
+    static final Int SHIP_WIDTH = 38
+    static final Int SHIP_HEIGHT = 16
+    static final Int HULL_LEFT = 3
+    static final Int HULL_TOP = 3
+    static final Int HULL_WIDTH = 33
+    static final Int HULL_HEIGHT = 12
     static final Int SHIP_RIGHT_BOUND = WORLD_WIDTH - SHIP_WIDTH
     static final Int SHIP_BOTTOM_BOUND = WORLD_HEIGHT - SHIP_HEIGHT
     static final Int SHIP_SPEED = 5

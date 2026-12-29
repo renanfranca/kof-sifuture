@@ -80,7 +80,7 @@ test "second evolution blaster begins after six laser cycles and third begins on
     assert(!g.weapons.blaster.active)
     g.step()
     assert(g.weapons.blaster.active && g.weapons.blaster.x == 5)
-    assert(g.weapons.blaster.y == 100 && g.weapons.blaster.spriteFrame() == 0)
+    assert(g.weapons.blaster.y == 98 && g.weapons.blaster.spriteFrame() == 0)
 
     g.start(207)
     g.ship.phase = ShipPhase.Normal
@@ -129,7 +129,7 @@ test "special requires active normal charged idle ship consumes on start and lau
     assert(g.trySpecial() && g.weapons.charges == 1)
     assert(!g.trySpecial() && g.weapons.charges == 1)
     assert(g.weapons.beams[0].x == -638 && g.weapons.beams[0].y == 40)
-    assert(g.weapons.beams[1].x == -319 && g.weapons.beams[1].y == 94)
+    assert(g.weapons.beams[1].x == -319 && g.weapons.beams[1].y == 92)
     assert(g.weapons.beams[2].x == -638 && g.weapons.beams[2].y == 160)
     g.step()
     assert(g.weapons.beams[0].x == -633 && g.weapons.beams[1].x == -313)

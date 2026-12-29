@@ -184,19 +184,19 @@ test "ship moves five units and stops at bounds and release" {
     g.ship.direction(Direction.Right, false)
     g.step()
     assert(g.ship.x == 5)
-    g.ship.x = 125
+    g.ship.x = 137
     g.ship.direction(Direction.Right, true)
     g.step()
-    assert(g.ship.x == 126)
+    assert(g.ship.x == 138)
     g.ship.y = 31
     g.ship.direction(Direction.Up, true)
     g.step()
     assert(g.ship.y == 30)
     g.ship.direction(Direction.Up, false)
-    g.ship.y = 199
+    g.ship.y = 203
     g.ship.direction(Direction.Down, true)
     g.step()
-    assert(g.ship.y == 200)
+    assert(g.ship.y == 204)
 }
 
 test "three meteor hits end the attempt and result persists" {
@@ -298,33 +298,33 @@ test "laser hit holds meteor collision images for three pairs of steps" {
     g.step()
     assert(g.score == 5)
     assert(g.meteors[0].collided)
-    assert(g.meteors[0].impactFrame() == 0)
+    assert(g.meteors[0].collisionSteps == 0)
     var x = g.meteors[0].x
     g.step()
     assert(g.meteors[0].collided)
     assert(g.meteors[0].x == x - 1)
     assert(g.score == 5)
-    assert(g.meteors[0].impactFrame() == 0)
+    assert(g.meteors[0].collisionSteps == 1)
     g.step()
     assert(g.meteors[0].collided)
     assert(g.meteors[0].x == x - 2)
     assert(g.score == 5)
-    assert(g.meteors[0].impactFrame() == 1)
+    assert(g.meteors[0].collisionSteps == 2)
     g.step()
     assert(g.meteors[0].collided)
     assert(g.meteors[0].x == x - 3)
     assert(g.score == 5)
-    assert(g.meteors[0].impactFrame() == 1)
+    assert(g.meteors[0].collisionSteps == 3)
     g.step()
     assert(g.meteors[0].collided)
     assert(g.meteors[0].x == x - 4)
     assert(g.score == 5)
-    assert(g.meteors[0].impactFrame() == 2)
+    assert(g.meteors[0].collisionSteps == 4)
     g.step()
     assert(g.meteors[0].collided)
     assert(g.meteors[0].x == x - 5)
     assert(g.score == 5)
-    assert(g.meteors[0].impactFrame() == 2)
+    assert(g.meteors[0].collisionSteps == 5)
     g.step()
     assert(!g.meteors[0].collided)
     assert(g.meteors[0].x >= 176)
@@ -366,85 +366,85 @@ test "ship collision takes priority when its laser reaches the same meteor" {
 test "ship meteor contact includes the left and right boundaries" {
     var meteor = Meteor()
     meteor.y = 105
-    meteor.x = 60
+    meteor.x = 63
     assert(meteor.touchesShip(60, 100))
-    var at60 = givenMeteorApproachingNormalShip(60 + 1, 105)
-    at60.step()
-    assert(at60.meteors[0].x == 60)
-    assert(at60.meteors[0].collided)
-    assert(at60.score == 5 && at60.ship.phase == ShipPhase.Explosion)
-    at60.step()
-    assert(at60.score == 5 && at60.ship.phase == ShipPhase.Explosion)
-    meteor.x = 110
+    var at63 = givenMeteorApproachingNormalShip(63 + 1, 105)
+    at63.step()
+    assert(at63.meteors[0].x == 63)
+    assert(at63.meteors[0].collided)
+    assert(at63.score == 5 && at63.ship.phase == ShipPhase.Explosion)
+    at63.step()
+    assert(at63.score == 5 && at63.ship.phase == ShipPhase.Explosion)
+    meteor.x = 96
     assert(meteor.touchesShip(60, 100))
-    var at110 = givenMeteorApproachingNormalShip(110 + 1, 105)
-    at110.step()
-    assert(at110.meteors[0].x == 110)
-    assert(at110.meteors[0].collided)
-    assert(at110.score == 5 && at110.ship.phase == ShipPhase.Explosion)
-    at110.step()
-    assert(at110.score == 5 && at110.ship.phase == ShipPhase.Explosion)
+    var at96 = givenMeteorApproachingNormalShip(96 + 1, 105)
+    at96.step()
+    assert(at96.meteors[0].x == 96)
+    assert(at96.meteors[0].collided)
+    assert(at96.score == 5 && at96.ship.phase == ShipPhase.Explosion)
+    at96.step()
+    assert(at96.score == 5 && at96.ship.phase == ShipPhase.Explosion)
 }
 
 test "ship meteor contact excludes the positions beside the left and right boundaries" {
     var meteor = Meteor()
     meteor.y = 105
-    meteor.x = 59
+    meteor.x = 62
     assert(!meteor.touchesShip(60, 100))
-    var at59 = givenMeteorApproachingNormalShip(59 + 1, 105)
-    at59.step()
-    assert(at59.meteors[0].x == 59)
-    assert(!at59.meteors[0].collided)
-    assert(at59.score == 0 && at59.ship.phase == ShipPhase.Normal)
-    meteor.x = 111
+    var at62 = givenMeteorApproachingNormalShip(62 + 1, 105)
+    at62.step()
+    assert(at62.meteors[0].x == 62)
+    assert(!at62.meteors[0].collided)
+    assert(at62.score == 0 && at62.ship.phase == ShipPhase.Normal)
+    meteor.x = 97
     assert(!meteor.touchesShip(60, 100))
-    var at111 = givenMeteorApproachingNormalShip(111 + 1, 105)
-    at111.step()
-    assert(at111.meteors[0].x == 111)
-    assert(!at111.meteors[0].collided)
-    assert(at111.score == 0 && at111.ship.phase == ShipPhase.Normal)
+    var at97 = givenMeteorApproachingNormalShip(97 + 1, 105)
+    at97.step()
+    assert(at97.meteors[0].x == 97)
+    assert(!at97.meteors[0].collided)
+    assert(at97.score == 0 && at97.ship.phase == ShipPhase.Normal)
 }
 
 test "ship meteor contact includes the top and bottom boundaries" {
     var meteor = Meteor()
     meteor.x = 80
-    meteor.y = 82
+    meteor.y = 85
     assert(meteor.touchesShip(60, 100))
-    var at82 = givenMeteorApproachingNormalShip(81, 82)
-    at82.step()
-    assert(at82.meteors[0].collided)
-    assert(at82.score == 5 && at82.ship.phase == ShipPhase.Explosion)
-    at82.step()
-    assert(at82.score == 5 && at82.ship.phase == ShipPhase.Explosion)
-    meteor.y = 120
+    var at85 = givenMeteorApproachingNormalShip(81, 85)
+    at85.step()
+    assert(at85.meteors[0].collided)
+    assert(at85.score == 5 && at85.ship.phase == ShipPhase.Explosion)
+    at85.step()
+    assert(at85.score == 5 && at85.ship.phase == ShipPhase.Explosion)
+    meteor.y = 115
     assert(meteor.touchesShip(60, 100))
-    var at120 = givenMeteorApproachingNormalShip(81, 120)
-    at120.step()
-    assert(at120.meteors[0].collided)
-    assert(at120.score == 5 && at120.ship.phase == ShipPhase.Explosion)
-    at120.step()
-    assert(at120.score == 5 && at120.ship.phase == ShipPhase.Explosion)
+    var at115 = givenMeteorApproachingNormalShip(81, 115)
+    at115.step()
+    assert(at115.meteors[0].collided)
+    assert(at115.score == 5 && at115.ship.phase == ShipPhase.Explosion)
+    at115.step()
+    assert(at115.score == 5 && at115.ship.phase == ShipPhase.Explosion)
 }
 
 test "ship meteor contact excludes the positions beside the top and bottom boundaries" {
     var meteor = Meteor()
     meteor.x = 80
-    meteor.y = 81
+    meteor.y = 84
     assert(!meteor.touchesShip(60, 100))
-    var at81 = givenMeteorApproachingNormalShip(81, 81)
-    at81.step()
-    assert(!at81.meteors[0].collided)
-    assert(at81.score == 0 && at81.ship.phase == ShipPhase.Normal)
-    at81.step()
-    assert(at81.score == 0 && at81.ship.phase == ShipPhase.Normal)
-    meteor.y = 121
+    var at84 = givenMeteorApproachingNormalShip(81, 84)
+    at84.step()
+    assert(!at84.meteors[0].collided)
+    assert(at84.score == 0 && at84.ship.phase == ShipPhase.Normal)
+    at84.step()
+    assert(at84.score == 0 && at84.ship.phase == ShipPhase.Normal)
+    meteor.y = 116
     assert(!meteor.touchesShip(60, 100))
-    var at121 = givenMeteorApproachingNormalShip(81, 121)
-    at121.step()
-    assert(!at121.meteors[0].collided)
-    assert(at121.score == 0 && at121.ship.phase == ShipPhase.Normal)
-    at121.step()
-    assert(at121.score == 0 && at121.ship.phase == ShipPhase.Normal)
+    var at116 = givenMeteorApproachingNormalShip(81, 116)
+    at116.step()
+    assert(!at116.meteors[0].collided)
+    assert(at116.score == 0 && at116.ship.phase == ShipPhase.Normal)
+    at116.step()
+    assert(at116.score == 0 && at116.ship.phase == ShipPhase.Normal)
 }
 
 test "laser meteor collision uses historical tip and bottom conditions" {

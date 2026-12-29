@@ -112,16 +112,16 @@ test "evolution cycles five frames and life travels eleven frames forward and ba
 test "invulnerable ship cannot collect until normal and collection uses inclusive left edge" {
     var g = Game()
     g.start(215)
-    g.items[1].x = 11
+    g.items[1].x = 14
     g.items[1].y = 100
     g.step()
     assert(g.score == 0 && g.ship.lives == 3 && !g.items[1].collected)
     g.ship.phase = ShipPhase.Normal
-    g.items[1].x = -1
+    g.items[1].x = 2
     g.step()
     assert(g.score == 0)
-    g.items[1].x = 51
-    g.items[1].y = 84
+    g.items[1].x = 37
+    g.items[1].y = 87
     g.step()
     assert(g.score == 10 && g.ship.lives == 4)
 }

@@ -1,6 +1,5 @@
 package sifuture.game
 import sifuture.game.Course
-import sifuture.game.Overlap
 import sifuture.game.ShipContact
 
 enum SubchiefPhase { Inactive, Normal, Explosion }
@@ -42,12 +41,7 @@ class Subchief {
     }
 
     touchesShip(Ship ship): Bool {
-        return phase == SubchiefPhase.Normal && ship.phase == ShipPhase.Normal && bodyTouches(ship)
-    }
-
-    private bodyTouches(Ship ship): Bool {
-        Bool topInside = edgeWithinShipHeight(y, ship.y) && bandsOverlap(x, 28, ship.x, Rules.SHIP_WIDTH)
-        return topInside || (withinShipWidth(x, ship.x) && edgeWithinShipHeight(y + 26, ship.y))
+        return phase == SubchiefPhase.Normal && ship.phase == ShipPhase.Normal && bodyTouchesShip(Box(x, y, 28, 26), ship)
     }
 
     damage(Int amount) {

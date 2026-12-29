@@ -1,6 +1,9 @@
 package sifuture.game
 
 class SpecialBeam {
+    static final Int HEIGHT = 32
+    static final Int SPREAD = 60
+
     Int color
     Int x = 0
     Int y = 0
@@ -24,9 +27,9 @@ class SpecialBeam {
         reset()
         active = true
         x = -638
-        if (color == 0) { y = ship.y - 3 * Rules.SHIP_HEIGHT }
-        if (color == 1) { x = -319; y = ship.y + Rules.SHIP_HEIGHT / 2 - 16 }
-        if (color == 2) { y = ship.y + 3 * Rules.SHIP_HEIGHT }
+        if (color == 0) { y = ship.y - SpecialBeam.SPREAD }
+        if (color == 1) { x = -319; y = ship.y + (Rules.SHIP_HEIGHT - SpecialBeam.HEIGHT) / 2 }
+        if (color == 2) { y = ship.y + SpecialBeam.SPREAD }
     }
 
     advance() {
@@ -62,7 +65,7 @@ class SpecialBeam {
     }
 
     reaches(Int left, Int top, Int height): Bool {
-        return left >= x && left <= x + 319 && top + height >= y && top <= y + 32
+        return left >= x && left <= x + 319 && top + height >= y && top <= y + SpecialBeam.HEIGHT
     }
 
     hit() {

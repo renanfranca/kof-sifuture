@@ -162,6 +162,6 @@ Weapons givenLaserAt(Int x, Int y) {
 
 Weapons givenBlasterAt(Int x, Int y) {
     var weapons = Weapons()
-    weapons.blaster.fire(givenNormalShipAt(x, y))
+    weapons.blaster.fire(givenNormalShipAt(x, y + 2))
     return weapons
 }

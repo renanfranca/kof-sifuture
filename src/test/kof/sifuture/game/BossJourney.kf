@@ -463,7 +463,7 @@ test "boss explosion displays short first frame then three-step frames ends at 2
 test "boss enemy contacts use previous positions new reused and special preparation shots wait a step" {
     var g = Game()
     prepareBoss(g)
-    g.ship.x = 40
+    g.ship.x = 50
     g.ship.y = 100
     g.boss.x = 91
     g.boss.weapons.fireSteps = 12
@@ -480,21 +480,21 @@ test "boss enemy contacts use previous positions new reused and special preparat
     g.boss.x = 400
     g.boss.endX = 400
     g.boss.weapons.shots[0].fire(0, 100)
-    g.boss.weapons.shots[0].x = 51
+    g.boss.weapons.shots[0].x = 37
     g.step()
     assert(g.ship.phase == ShipPhase.Normal)
-    assert(g.boss.weapons.shots[0].x == 47)
+    assert(g.boss.weapons.shots[0].x == 33)
     g.step()
     assert(g.ship.phase == ShipPhase.Explosion)
     assert(!g.boss.weapons.shots[0].active)
 
     prepareBoss(g)
-    g.ship.x = 40
+    g.ship.x = 50
     g.ship.y = 100
     g.boss.x = 91
     g.boss.weapons.level = 1
     g.boss.weapons.fireSteps = 30
-    g.boss.weapons.shots[0].fire(50, 100)
+    g.boss.weapons.shots[0].fire(70, 100)
     g.boss.weapons.shots[1].fire(160, 100)
     g.step()
     assert(g.ship.phase == ShipPhase.Explosion)
@@ -508,12 +508,12 @@ test "boss enemy contacts use previous positions new reused and special preparat
 
     prepareBoss(g)
     g.ship.y = 100
-    g.boss.weapons.special.fire(43, 62)
+    g.boss.weapons.special.fire(33, 62)
     g.boss.weapons.special.preparationSteps = 17
     g.step()
     assert(g.ship.phase == ShipPhase.Normal)
     assert(g.boss.weapons.special.frame() == 6)
-    assert(g.boss.weapons.special.x == 40)
+    assert(g.boss.weapons.special.x == 30)
     g.step()
     assert(g.ship.phase == ShipPhase.Explosion)
     assert(!g.boss.weapons.special.active)
@@ -892,7 +892,7 @@ Game givenNormalShipTouchingBossBody() {
     var g = Game()
     prepareBoss(g)
     g.boss.lives = 80
-    g.ship.x = 70
+    g.ship.x = 84
     g.ship.y = 100
     return g
 }
@@ -908,7 +908,7 @@ Game givenLastBossLifeAtLifetime(Int lifetime) {
 }
 
 givenShipOnBossBody(Game g) {
-    g.ship.x = 70
+    g.ship.x = 84
     g.ship.y = 100
 }
 

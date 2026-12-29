@@ -22,7 +22,7 @@ class Shot {
         if (active) { return }
         reset()
         x = shipX + Rules.LASER_WIDTH / 2
-        y = shipY + Rules.SHIP_HEIGHT / 2 - 2
+        y = shipY + (Rules.SHIP_HEIGHT - Rules.LASER_HEIGHT) / 2
         active = true
     }
 

@@ -692,7 +692,7 @@ test "fatal contact at historical lifetime sixty keeps three hundred reward befo
 test "new enemy shot cannot collide before its historical first update" {
     var g = Game()
     prepareAudit(g)
-    g.ship.x = 40
+    g.ship.x = 58
     g.subchief.x = 101
     g.subchief.endX = 101
     g.subchief.normalSteps = 11
@@ -707,11 +707,11 @@ test "existing enemy shot outside ship cannot hit until next historical step" {
     var g = Game()
     prepareAudit(g)
     g.subchief.shots[0].active = true
-    g.subchief.shots[0].x = 51
+    g.subchief.shots[0].x = 37
     g.subchief.shots[0].y = 113
     g.step()
     println("movingShot shipNormal=" + (g.ship.phase == ShipPhase.Normal) + " shotX=" + g.subchief.shots[0].x)
-    assert(g.ship.phase == ShipPhase.Normal && g.subchief.shots[0].active && g.subchief.shots[0].x == 47, "historical enemy collisions use the pre-movement shot position")
+    assert(g.ship.phase == ShipPhase.Normal && g.subchief.shots[0].active && g.subchief.shots[0].x == 33, "historical enemy collisions use the pre-movement shot position")
     g.step()
     assert(g.ship.phase == ShipPhase.Explosion && !g.subchief.shots[0].active)
 }
@@ -910,12 +910,12 @@ givenSubchiefAuditBeforeContact(Game g, Int lives, Int lifetime) {
 
 givenSubchiefAboutToFireWithFirstShotOnShip(Game g) {
     prepareAudit(g)
-    g.ship.x = 40
+    g.ship.x = 58
     g.subchief.x = 101
     g.subchief.endX = 101
     g.subchief.normalSteps = 11
     for (var shot in g.subchief.shots) { shot.active = true; shot.y = 113 }
-    g.subchief.shots[0].x = 40
+    g.subchief.shots[0].x = 61
     g.subchief.shots[1].x = 150
     g.subchief.shots[2].x = 160
 }

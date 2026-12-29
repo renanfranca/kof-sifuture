@@ -2,6 +2,8 @@ package sifuture.game
 import sifuture.game.Overlap
 
 class Blaster {
+    static final Int HEIGHT = 21
+
     Int x = 0
     Int y = 0
     Int flightSteps = 0
@@ -21,7 +23,7 @@ class Blaster {
         reset()
         active = true
         x = ship.x
-        y = ship.y
+        y = ship.y + (Rules.SHIP_HEIGHT - Blaster.HEIGHT) / 2
     }
 
     spriteFrame(): Int {
@@ -34,18 +36,18 @@ class Blaster {
 
     hitsMeteor(Meteor m): Bool {
         return armed() && m.x >= x && m.x <= x + 68 &&
-            m.y + Rules.METEOR_HEIGHT >= y && m.y <= y + 21
+            m.y + Rules.METEOR_HEIGHT >= y && m.y <= y + Blaster.HEIGHT
     }
 
     hitsSubchief(Subchief chief): Bool {
         return armed() && chief.x >= x && chief.x <= x + 68 && (spans(chief.y) || spans(chief.y + 26))
     }
 
-    private spans(Int edgeY): Bool { return edgeY >= y && edgeY <= y + 21 }
+    private spans(Int edgeY): Bool { return edgeY >= y && edgeY <= y + Blaster.HEIGHT }
 
     hitsBoss(Boss boss): Bool {
         Int front = x + 68
-        return armed() && front >= boss.x && front <= boss.x + 40 && bandsOverlap(y, 21, boss.y, 51)
+        return armed() && front >= boss.x && front <= boss.x + 40 && bandsOverlap(y, Blaster.HEIGHT, boss.y, 51)
     }
 
     spend(): Int {
