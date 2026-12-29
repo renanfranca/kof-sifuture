@@ -130,6 +130,20 @@ test "a trail of the special rises from the button to the edge where its beam en
     assert(assetOf(arriving[13]) == "assets/dot-38.png" && assetOf(arriving[0]) == "assets/dot-45.png")
 }
 
+test "the scene keeps shaking while the verdict lands" {
+    assert(shakeOn(3, 7) != shakeOn(3, 6) && shakeOn(3, 8) != shakeOn(3, 7))
+    assert(shakeOn(3, 6) == shakeOn(9, 0) && shakeOn(3, 7) == shakeOn(10, 0))
+}
+
+String shakeOn(Int steps, Int settled) {
+    var g = givenMatch()
+    g.steps = steps
+    g.settledSteps = settled
+    showing(g, blast(BlastLook.GREAT_FIRE, 100, 80).shaking(10), 0)
+    var scene = sceneOf(g)
+    return (scene.shakeX as Int) + "," + (scene.shakeY as Int)
+}
+
 test "a strong blast shakes and lights the world while the header stays still" {
     var g = givenMatch()
     var still = sceneOf(g)
