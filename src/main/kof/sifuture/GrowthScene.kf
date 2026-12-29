@@ -1,0 +1,79 @@
+package sifuture
+
+import sifuture.FlightScene
+import sifuture.ParticleScene
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.Scatter
+
+class Growth {
+    static final Int MOTES = 26
+    static final Int ABSORBED = 13
+    static final Int SECOND_RING = 18
+    static final Int LIGHT_END = 26
+    static final Int RING_STEPS = 16
+    static final Int LIFE_LIGHT_END = 12
+    static final Int SWIRL_MOTES = 18
+    static final Int SWIRL_STEPS = 26
+}
+
+class GrowthScene {
+    List<Sprite> world
+    Ship ship
+    Int fighter
+
+    public constructor(List<Sprite> world, Ship ship, Int fighter) {
+        this.world = world
+        this.ship = ship
+        this.fighter = fighter
+    }
+
+    rise(Effect effect) {
+        for (var index = 0; index < Growth.MOTES; index++) { absorbedMote(effect, index) }
+        ring(Art.RING, effect.look, effect.steps - Growth.ABSORBED)
+        ring(Art.RING, effect.look, effect.steps - Growth.SECOND_RING)
+        if (effect.steps < Growth.ABSORBED || effect.steps >= Growth.LIGHT_END) { return }
+        shipLight(effect.look, (Growth.LIGHT_END - effect.steps) / 13.0)
+    }
+
+    fall(Effect effect) { ring(Art.RING_LOST, effect.look, effect.steps) }
+
+    life(Effect effect) {
+        ring(Art.RING, 3, effect.steps)
+        if (effect.steps < Growth.LIFE_LIGHT_END) { shipLight(3, 0.9 - effect.steps * 0.07) }
+        if (effect.steps >= Growth.SWIRL_STEPS) { return }
+        for (var index = 0; index < Growth.SWIRL_MOTES; index++) { swirlingMote(effect.steps, index) }
+    }
+
+    private absorbedMote(Effect effect, Int index) {
+        var part = (effect.steps - scatter(3, index) * 5.0) / Growth.ABSORBED
+        if (part != within(part, 0.0, 1.0)) { return }
+        var drawn = part * part * (3.0 - 2.0 * part)
+        var angle = scatter(1, index) * 6.283 + part * 3.0
+        var spread = (6.0 + 12.0 * scatter(2, index)) * 4.0 * part * (1.0 - part)
+        var x = effect.x + (ship.x + 30 - effect.x) * drawn + math.cos(angle) * spread * 1.4
+        var y = effect.y + (ship.y + 8 - effect.y) * drawn + math.sin(angle) * spread
+        var tenths = (part * 10.0) as Int
+        var heat = if (tenths < 3) Heat.PINK else effect.look
+        world.add(dot(dotFrame(heat, index % Dot.SHADES, if (tenths < 6) Dot.MEDIUM else Dot.SMALL), x, y))
+    }
+
+    private swirlingMote(Int steps, Int index) {
+        var age = tailPart(steps, Growth.SWIRL_STEPS)
+        var angle = index * 0.7 + steps * 0.32
+        var across = math.cos(angle) * (15.0 + 10.0 * scatter(4, index))
+        var down = math.sin(angle) * 5.0 + scatter(5, index) * 9.0 - 4.5 - steps * 0.35
+        var size = if (math.sin(angle) > 0.0) Dot.MEDIUM else Dot.SMALL
+        world.add(dot(dotFrame(Heat.GREEN, index % 3, size), ship.x + 20 + across, ship.y + 8 + down).faded(1.0 - age * age))
+    }
+
+    private ring(Int art, Int look, Int steps) {
+        if (steps < 0 || steps >= Growth.RING_STEPS) { return }
+        world.add(Sprite(art, look * 8 + steps / 2, ship.exactX() - 22, ship.exactY() - 22))
+    }
+
+    private shipLight(Int light, Double strength) {
+        world.add(Sprite(Art.SHIP_LIGHT, fighter * 5 + light, ship.exactX(), ship.exactY()).faded(strength))
+    }
+}

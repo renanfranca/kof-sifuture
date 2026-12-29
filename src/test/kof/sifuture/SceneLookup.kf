@@ -28,3 +28,13 @@ String assetAt(List<Sprite> sprites, Int x, Int y) {
     }
     return ""
 }
+
+String tracesOf(List<Sprite> sprites) {
+    var traces = ""
+    for (var sprite in sprites) {
+        traces = traces + sprite.frame + "@" + (sprite.x as Int) + "," + (sprite.y as Int) + fadeOf(sprite) + " "
+    }
+    return traces
+}
+
+private String fadeOf(Sprite sprite) { return if (sprite.alpha == 1.0) "" else "*" + (math.floor(sprite.alpha * 100.0 + 0.5) as Int) }

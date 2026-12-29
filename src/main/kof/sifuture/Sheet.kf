@@ -44,6 +44,17 @@ class Art {
     static final Int HANGAR_FIGHTER = 40
     static final Int TAKE_OFF_FLAME = 41
     static final Int FLASH = 42
+    static final Int STAR_HEART = 9
+    static final Int BLAST = 10
+    static final Int RING = 15
+    static final Int LASER_HIT = 19
+    static final Int FIRE_ARC = 44
+    static final Int PIERCE = 45
+    static final Int PORTAL = 46
+    static final Int RING_LOST = 47
+    static final Int DOT = 48
+    static final Int CHUNK = 49
+    static final Int SHIP_LIGHT = 50
 }
 
 List<List<String>> sheetPaths() {

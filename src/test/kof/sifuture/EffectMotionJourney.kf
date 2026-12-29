@@ -1,0 +1,154 @@
+package sifuture
+import sifuture.EffectFilms
+import sifuture.FlightScene
+import sifuture.GrowthScene
+import sifuture.ParticleScene
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.EffectKinds
+
+test "an evolution draws its particles from the item into the ship, pink first and small at the end" {
+    assert(tracesOf(first(6, evolution(0))) == "")
+    assert(tracesOf(first(6, evolution(4))) == "61@93,61 64@92,57 67@93,69 61@100,68 67@93,69 70@94,66 ")
+    assert(tracesOf(first(6, evolution(9))) == "13@86,88 16@97,84 19@70,97 22@74,69 12@84,105 16@78,81 ")
+    assert(tracesOf(first(6, evolution(13))) == "12@71,107 15@78,110 18@64,106 21@74,86 12@70,109 15@66,98 ")
+    assert(evolution(8).size == 26 && evolution(19).size == 0)
+}
+
+test "an evolution lights the ship when the particles arrive and lets it fade" {
+    assert(lightOf(rise(1, 90, 100), 12) == "")
+    assert(lightOf(rise(1, 90, 100), 13) == "6@40,100 ")
+    assert(lightOf(rise(1, 90, 100), 25) == "6@40,100*8 ")
+    assert(lightOf(rise(1, 90, 100), 26) == "")
+}
+
+test "a ring opens in eight pictures and leaves" {
+    assert(ringOf(fall(2, 40, 100), 0) == "16@18,78 ")
+    assert(ringOf(fall(2, 40, 100), 15) == "23@18,78 ")
+    assert(ringOf(fall(2, 40, 100), 16) == "")
+}
+
+test "an evolution opens its second ring five steps after the first" {
+    assert(risingRings(12) == "" && risingRings(13) == "8@18,78 ")
+    assert(risingRings(20) == "11@18,78 9@18,78 ")
+}
+
+String risingRings(Int steps) { return tracesOf(onlyArt(drawnWith(rise(1, 90, 60), steps).world, Art.RING)) }
+
+test "a new life swirls green around the ship and goes out" {
+    assert(swirl(0).size == 18 && swirl(25).size == 18 && swirl(26).size == 0)
+    assert(tracesOf(first(6, swirl(0))) == "48@79,108 52@74,114 55@64,113 49@49,116 52@45,108 54@44,103 ")
+    assert(tracesOf(first(6, swirl(7))) == "49@48,109*93 52@43,109*93 54@39,104*93 48@52,105*93 51@65,99*93 54@75,100*93 ")
+    assert(tracesOf(first(6, swirl(20))) == "49@79,101*41 52@72,108*41 55@61,106*41 49@47,109*41 52@44,100*41 54@45,96*41 ")
+}
+
+test "a new life lights the ship for twelve steps" {
+    assert(lightOf(lifeGain(40, 100), 0) == "8@40,100*90 ")
+    assert(lightOf(lifeGain(40, 100), 11) == "8@40,100*13 ")
+    assert(lightOf(lifeGain(40, 100), 12) == "")
+}
+
+test "sparks slow down, shrink and fade each at its own time" {
+    assert(tracesOf(burst(sparks(Heat.GOLD, 100, 80).scattering(8, 3.0), 1)) == "13@102,78*96 16@101,81*93 19@101,79*93 22@102,79*96 13@102,82*96 16@102,82*92 19@102,81*93 22@101,82*92 ")
+    assert(tracesOf(burst(sparks(Heat.GOLD, 100, 80).scattering(8, 3.0), 7)) == "13@111,69*73 16@105,86*53 18@107,73*50 22@114,74*71 13@113,90*73 15@110,92*46 19@110,87*53 21@106,90*42 ")
+    assert(tracesOf(burst(sparks(Heat.GOLD, 100, 80).scattering(8, 3.0), 13)) == "12@118,61*50 15@108,89*13 18@111,69*7 21@123,71*46 12@120,96*50 18@116,92*13 ")
+    assert(tracesOf(burst(sparks(Heat.GOLD, 100, 80).scattering(8, 3.0), 18)) == "12@123,57*31 21@128,69*25 12@125,99*31 ")
+    assert(tracesOf(burst(sparks(Heat.GOLD, 100, 80).scattering(8, 3.0), 20)) == "12@124,56*23 21@130,68*17 12@126,100*23 ")
+}
+
+test "chunks tumble as they slow down and leave each at its own time" {
+    assert(tracesOf(burst(chunks(ChunkLook.RED, 100, 80).scattering(8, 3.0), 2)) == "8@103,76 9@101,81 10@102,77 11@104,78 8@104,83 9@103,83 10@103,82 11@101,83 ")
+    assert(tracesOf(burst(chunks(ChunkLook.RED, 100, 80).scattering(8, 3.0), 20)) == "10@129,50 11@113,95 8@118,61 9@136,64 10@132,105 11@126,111 8@126,98 9@116,106 ")
+    assert(tracesOf(burst(chunks(ChunkLook.RED, 100, 80).scattering(8, 3.0), 30)) == "10@138,40 11@117,99 9@148,60 10@143,113 8@134,104 ")
+    assert(tracesOf(burst(chunks(ChunkLook.RED, 100, 80).scattering(8, 3.0), 36)) == "8@142,37 11@153,58 8@147,116 ")
+}
+
+test "each chunk is gone at the very step its time ends" {
+    assert(chunksLeft() == "87555333333333332221000")
+}
+
+String chunksLeft() {
+    var left = ""
+    for (var step = 26; step < 49; step++) { left = left + burst(chunks(ChunkLook.RED, 100, 80).scattering(8, 3.0), step).size }
+    return left
+}
+
+test "each explosion and hit plays its own film centred on where it happened" {
+    assert(filmed(starHeart(2, 100, 80), 6) == "27@68,48 ")
+    assert(filmed(laserHit(3, 100, 80), 4) == "17@78,58 ")
+    assert(filmed(pierce(100, 80), 9) == "3@66,58 ")
+    assert(filmed(fireArc(100, 80), 9) == "3@68,42 ")
+    assert(filmed(portal(100, 80), 10) == "5@81,54 ")
+    assert(filmed(blast(BlastLook.SMALL_FIRE, 100, 80), 6) == "12@85,66 ")
+    assert(filmed(blast(BlastLook.GREAT_FIRE, 100, 80), 6) == "22@51,37 ")
+    assert(filmed(blast(BlastLook.ELECTRIC, 100, 80), 6) == "32@68,50 ")
+    assert(filmed(blast(BlastLook.SMALL_ELECTRIC, 100, 80), 6) == "42@81,62 ")
+}
+
+String filmed(Effect effect, Int steps) { return tracesOf(drawnWith(effect, steps).world) }
+
+test "a mote bends to the score with a tail of four smaller ones" {
+    assert(tracesOf(flying(mote(Heat.GOLD, 100, 80), 8)) == "13@78,37 15@82,40 18@86,43 21@89,47 21@92,50 ")
+    assert(tracesOf(flying(mote(Heat.GOLD, 100, 80), 16)) == "13@12,22 15@21,22 18@29,23 21@36,23 21@44,24 ")
+    assert(tracesOf(flying(mote(Heat.GOLD, 100, 80), 17)) == "")
+}
+
+test "a trail of the special thins out towards its tail" {
+    assert(tracesOf(flying(trail(Heat.VIOLET, -24, 60), 0)) == "")
+    assert(tracesOf(flying(trail(Heat.VIOLET, -24, 60), 7)) == "45@139,164 45@137,156 45@134,149 43@132,142 43@129,136 43@125,129 43@122,123 40@118,117 41@113,112 41@109,107 38@104,102 38@99,97 38@94,93 38@88,88 ")
+    assert(tracesOf(flying(trail(Heat.VIOLET, -24, 60), 12)) == "45@80,84 45@74,80 45@68,77 43@61,74 43@54,71 43@46,69 43@38,67 40@30,65 41@22,63 41@13,62 38@4,61 38@-5,61 38@-14,60 38@-24,60 ")
+}
+
+test "a new life leaves the ship for the counter after ten steps" {
+    assert(tracesOf(flying(lifeGain(40, 100), 9)) == "")
+    assert(tracesOf(flying(lifeGain(40, 100), 10)) == "9@40,100 ")
+    assert(tracesOf(flying(lifeGain(40, 100), 22)) == "9@66,36 ")
+    assert(tracesOf(flying(lifeGain(40, 100), 34)) == "9@146,15 ")
+    assert(tracesOf(flying(lifeGain(40, 100), 35)) == "")
+}
+
+test "a film stays on its last picture" {
+    assert(tracesOf(drawnWith(blast(BlastLook.FIRE, 100, 80), 40).world) == "9@74,57 ")
+}
+
+Scene drawnWith(Effect effect, Int steps) {
+    var ship = Ship()
+    ship.x = 40
+    ship.y = 100
+    effect.steps = steps
+    var scene = Scene(Screen.Play)
+    var growth = GrowthScene(scene.world, ship, 1)
+    switch (effect.kind) {
+        case EffectKind.Rise: growth.rise(effect)
+        case EffectKind.Fall: growth.fall(effect)
+        case EffectKind.LifeGain: growth.life(effect); lifeFlight(scene.top, effect, ship, 1)
+        case EffectKind.Sparks: sparkSprites(scene.world, effect)
+        case EffectKind.Chunks: chunkSprites(scene.world, effect)
+        case EffectKind.Mote: moteSprites(scene.top, effect)
+        case EffectKind.Trail: trailSprites(scene.top, effect)
+        default: scene.world.add(filmOf(effect).picture(effect))
+    }
+    return scene
+}
+
+List<Sprite> flying(Effect effect, Int steps) { return drawnWith(effect, steps).top }
+
+List<Sprite> burst(Effect effect, Int steps) { return drawnWith(effect, steps).world }
+
+List<Sprite> evolution(Int steps) { return onlyArt(drawnWith(rise(1, 90, 60), steps).world, Art.DOT) }
+
+List<Sprite> swirl(Int steps) { return onlyArt(drawnWith(lifeGain(40, 100), steps).world, Art.DOT) }
+
+String lightOf(Effect effect, Int steps) { return tracesOf(onlyArt(drawnWith(effect, steps).world, Art.SHIP_LIGHT)) }
+
+String ringOf(Effect effect, Int steps) { return tracesOf(onlyArt(drawnWith(effect, steps).world, Art.RING_LOST)) }
+
+List<Sprite> onlyArt(List<Sprite> sprites, Int art) { return sprites.filter((sprite: Sprite) -> sprite.art == art) }
+
+List<Sprite> first(Int count, List<Sprite> sprites) {
+    var some = listOf<Sprite>()
+    for (var index = 0; index < count && index < sprites.size; index++) { some.add(sprites[index]) }
+    return some
+}
