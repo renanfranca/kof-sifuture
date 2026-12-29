@@ -26,7 +26,35 @@ body {
   font: 22px/1.2 'Jersey 10', monospace;
 }
 
-#kof-root, #game-page { container-type: size; height: 100%; overflow: auto; background: url('assets/page-stars.png') center top / 316px 316px repeat; }
+#kof-root, #game-page { container-type: size; height: 100%; overflow: auto; }
+
+[id^='sky-'], [id^='rush-'] { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+[id^='sky-']::before, [id^='sky-']::after {
+  content: '';
+  position: absolute;
+  inset: 0 -316px 0 0;
+  background: url('assets/page-stars-far.png') 0 0 / 316px 316px repeat;
+  animation: sky-drift var(--pace, 9480ms) linear infinite;
+}
+[id^='sky-']::after { background-image: url('assets/page-stars-near.png'); animation-duration: var(--near-pace, 3160ms); }
+#sky-match, #sky-paused { --pace: 948ms; --near-pace: 948ms; }
+#sky-paused, #rush-paused { opacity: .35; }
+#sky-paused::before, #sky-paused::after, #sky-still::before, #sky-still::after, #rush-paused { animation-play-state: paused; }
+
+[id^='rush-'] { background: url('assets/page-streaks.png') 0 0 / 316px 316px repeat; }
+#rush-none { display: none; }
+#rush-take-off { animation: sky-rush 780ms linear both; }
+#rush-special, #rush-paused { animation: sky-rush 4890ms cubic-bezier(.215, .61, .355, 1) both, rush-fades 4890ms linear both; }
+
+[id^='rush-']::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; }
+#rush-take-off::after { animation: take-off-flash 780ms linear both; }
+#rush-special::after { animation: special-flash 240ms linear both; }
+
+@keyframes take-off-flash { 0%, 61.5% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes special-flash { from { opacity: .5; } to { opacity: 0; } }
+@keyframes sky-drift { to { transform: translateX(-316px); } }
+@keyframes sky-rush { to { background-position-x: -1896px; } }
+@keyframes rush-fades { to { opacity: 0; } }
 
 :focus:not(:focus-visible) { outline: none; }
 #game-action:focus-visible, #game-special:focus-visible, div:has(> #game-keyboard:focus-visible), div:has(> div > button:focus-visible):has(> #game-keyboard) { outline: 2px solid var(--edge-top); outline-offset: -2px; }

@@ -35,7 +35,7 @@ test "a new match hud shows the energy of the stage, the marker, zero score and 
 
     var scene = sceneOf(g)
 
-    assert(assetsOf(scene.hud) == "assets/track-energy.png@-46,7 assets/track-rest.png@11,7 assets/StageBeginer.png@0,1 assets/3lives.png@5,-1 assets/0.png@4,17 assets/3.png@128,17 assets/x.png@138,17 assets/2lives.png@146,14 ")
+    assert(assetsOf(scene.hud) == "assets/track-energy.png@-46,7 assets/track-rest.png@11,7 assets/StageBeginer.png@0,1 assets/damage-heavy-0.png@-4,-1 assets/0.png@4,17 assets/3.png@128,17 assets/x.png@138,17 assets/2lives.png@146,14 ")
     assert(scene.top.size == 0)
 }
 
@@ -91,19 +91,20 @@ String scoreAfterMote(Int steps) {
     return namedLike(sceneOf(g).hud, "assets/0.png") + namedLike(sceneOf(g).hud, "assets/score-shine")
 }
 
-test "the stage marker ship shrinks with the lives left" {
+test "the stage marker burns whole, fails with two lives and flies broken on the last one" {
+    assert(markerWith(3, 0, 0) == "assets/damage-heavy-0.png@-4,-1 ")
+    assert(markerWith(4, 0, 7) == "assets/damage-heavy-2.png@-4,-1 ")
+    assert(markerWith(2, 0, 3) == "assets/damage-heavy-5.png@-4,-1 ")
+    assert(markerWith(1, 1, 11) == "assets/damage-stealth-11.png@-4,-1 ")
+    assert(markerWith(0, 0, 12) == "assets/damage-heavy-8.png@-4,-1 ")
+}
+
+String markerWith(Int lives, Int fighter, Int steps) {
     var g = givenScreen(Screen.Play)
-
-    g.ship.lives = 2
-    var two = assetAt(sceneOf(g).hud, 5, -1)
-    g.ship.lives = 1
-    var one = assetAt(sceneOf(g).hud, 5, -1)
-    g.ship.lives = 0
-    var none = assetAt(sceneOf(g).hud, 5, -1)
-
-    assert(two == "assets/2lives.png")
-    assert(one == "assets/1lives.png")
-    assert(none == "assets/3lives.png")
+    g.ship.lives = lives
+    g.hangar.selection = fighter
+    g.steps = steps
+    return namedLike(sceneOf(g).hud, "assets/damage-")
 }
 
 test "the stage marker advances along the track with the stage" {
@@ -112,7 +113,7 @@ test "the stage marker advances along the track with the stage" {
 
     var hud = sceneOf(g).hud
 
-    assert(assetAt(hud, 15, -1) == "assets/3lives.png")
+    assert(assetAt(hud, 6, -1) == "assets/damage-heavy-0.png")
 }
 
 test "the score starts at the left edge without a label" {

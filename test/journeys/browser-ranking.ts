@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import type { Page, Route } from 'playwright';
 
-import { advance, exactButton, pausedClock, skipToMenu, startMatch } from './fixture-page.ts';
+import { advance, exactButton, openLoaded, pausedClock, skipToMenu, startMatch } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -17,7 +17,7 @@ const FAILURE = 'Não foi possível carregar o ranking.';
 async function opened(url: string, width = 800, hasTouch = false): Promise<Page> {
   const page = await browser!.newPage({ viewport: { width, height: 1000 }, hasTouch });
   await pausedClock(page);
-  await page.goto(url);
+  await openLoaded(page, url);
   return page;
 }
 

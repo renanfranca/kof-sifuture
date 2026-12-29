@@ -3,6 +3,7 @@ import sifuture.Scene
 import sifuture.Scenes
 import sifuture.Sheet
 import sifuture.SceneLookup
+import sifuture.EffectMotionJourney
 import sifuture.game.Background
 import sifuture.game.Blaster
 import sifuture.game.Boss
@@ -193,22 +194,9 @@ test "the engine of a normal ship burns longer only while it moves forward" {
     assert(namedLike(sceneOf(g).world, "assets/flame-") == "assets/flame-heavy-3.png@20,109 ")
 }
 
-test "the nose of the ship glows in the colour of its weapon level" {
-    var g = givenNormalShip()
-
-    var unarmed = sceneOf(g).world
-    g.weapons.level = 2
-    g.steps = 6
-    var golden = spritesOf(sceneOf(g).world, "assets/dot-20.png")
-
-    assert(namedLike(unarmed, "assets/dot-") == "")
-    assert(assetsOf(golden) == "assets/dot-20.png@74,117 " && golden[0].alpha == 0.7)
-}
-
-test "the flame and the glow of the nose belong to the flying fighter and pulse" {
-    assert(burningAt(0) == "4@20,109 20@74,117*30 ")
-    assert(burningAt(4) == "4@20,109 20@74,117*50 ")
-    assert(burningAt(7) == "5@20,109 20@74,117*70 ")
+test "the flame belongs to the flying fighter and flickers, whatever its weapon level" {
+    assert(burningAt(0) == "4@20,109 ")
+    assert(burningAt(2) == "5@20,109 ")
 }
 
 String burningAt(Int steps) {
@@ -369,4 +357,24 @@ String fireballAfter(Game g, Int flightSteps, Int level) {
     blaster.launchX = 24
     blaster.level = level
     return namedLike(sceneOf(g).world, "assets/fireball")
+}
+
+test "a special pulls streaks of stars that slow down and fade until its beams leave" {
+    var fired = givenPlayScene()
+    fired.effects.reactor.fire()
+
+    assert(streaksOf(fired).size == 24)
+    assert(streaksAfter(0) == "3@-2,30 4@65,150 5@132,154 3@19,42 ")
+    assert(streaksAfter(1) == "3@169,30*99 4@51,150*99 5@114,154*99 3@10,42*99 ")
+    assert(streaksAfter(80) == "3@113,30*51 4@148,150*51 5@3,154*51 3@134,42*51 ")
+    assert(streaksAfter(162) == "3@49,30*1 4@51,150*1 5@54,154*1 3@70,42*1 ")
+    assert(streaksAfter(163) == "")
+}
+
+List<Sprite> streaksOf(Game g) { return sceneOf(g).world.filter((sprite: Sprite) -> sprite.art == Art.STAR) }
+
+String streaksAfter(Int steps) {
+    var g = givenPlayScene()
+    g.effects.reactor.sinceFired = steps
+    return tracesOf(first(4, streaksOf(g)))
 }

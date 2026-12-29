@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 
 import { sprite } from './browser-stage.ts';
-import { advance, button, exactButton, noMatchButtons, pausedClock, skipToMenu, startMatch, TAKE_OFF_STEPS } from './fixture-page.ts';
+import { advance, button, exactButton, noMatchButtons, openLoaded, pausedClock, skipToMenu, startMatch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -11,7 +11,7 @@ import { servedBuild } from './served-build.ts';
 async function openedGame(browser: JourneyBrowser, url: string): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 393, height: 740 }, hasTouch: true });
   await pausedClock(page);
-  await page.goto(url);
+  await openLoaded(page, url);
   return page;
 }
 
@@ -36,6 +36,71 @@ async function matchWithoutSerialization(browser: JourneyBrowser, url: string): 
   assert.equal(await page.evaluate('globalThis.kof__uiRootHtml'), 'marker');
   await page.close();
   console.log('PASS a match step does not turn the page into text');
+}
+
+async function openingWaitsForItsPictures(browser: JourneyBrowser, url: string): Promise<void> {
+  const page = await browser.newPage({ viewport: { width: 393, height: 740 }, hasTouch: true });
+  await page.addInitScript(`window.unready = 0; window.slices = 0;
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function(image, ...place) {
+      if (image.src.includes('/kof-')) { window.slices++; if (!image.complete || image.naturalWidth === 0) window.unready++; }
+      return draw.call(this, image, ...place);
+    };`);
+  await page.route('**/assets/kof-*.png', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
+
+  await page.goto(url);
+  await page.waitForFunction('window.slices > 100');
+
+  assert.equal(await page.evaluate('window.unready'), 0);
+  await page.close();
+  console.log('PASS the opening starts only when its pictures have arrived');
+}
+
+async function touchAnywhereSkips(browser: JourneyBrowser, url: string): Promise<void> {
+  const page = await openedGame(browser, url);
+
+  await page.touchscreen.tap(200, 700);
+  await exactButton(page, 'Pular créditos').waitFor();
+  await page.touchscreen.tap(20, 730);
+
+  await exactButton(page, 'Novo Jogo').waitFor();
+  await page.touchscreen.tap(200, 700);
+  await exactButton(page, 'Novo Jogo').waitFor();
+  await page.close();
+  console.log('PASS a touch below the field skips the opening and then the credits, and does nothing on the menu');
+}
+
+type Drift = { sky: string; rush: string; moving: string[] };
+
+const drift = (page: Page): Promise<Drift> => page.evaluate(`({
+  sky: document.querySelector('[id^="sky-"]').id,
+  rush: document.querySelector('[id^="rush-"]').id,
+  moving: document.getAnimations().filter(a => a.animationName.startsWith('sky-')).map(a => a.animationName + ' ' + a.playState + ' ' + a.effect.getTiming().duration).sort(),
+})`);
+
+async function oneSkyOnThePage(browser: JourneyBrowser, url: string): Promise<void> {
+  const page = await openedGame(browser, url);
+  const opening = await drift(page);
+  await skipToMenu(page);
+  await button(page, 'Novo Jogo');
+  await button(page, 'Pesado');
+  await advance(page);
+  const takingOff = await drift(page);
+  await advance(page, TAKE_OFF_STEPS);
+  const match = await drift(page);
+  await button(page, 'Pausar');
+  await advance(page);
+  const paused = await drift(page);
+
+  assert.deepEqual(opening, { sky: 'sky-drift', rush: 'rush-none', moving: ['sky-drift running 3160', 'sky-drift running 9480'] });
+  assert.deepEqual(takingOff, { sky: 'sky-drift', rush: 'rush-take-off', moving: ['sky-drift running 3160', 'sky-drift running 9480', 'sky-rush running 780'] });
+  assert.deepEqual(match, { sky: 'sky-match', rush: 'rush-none', moving: ['sky-drift running 948', 'sky-drift running 948'] });
+  assert.deepEqual(paused, { sky: 'sky-paused', rush: 'rush-none', moving: ['sky-drift paused 948', 'sky-drift paused 948'] });
+  await page.close();
+  console.log('PASS the stars of the page drift, rush at the take off, follow the match and stop on pause');
 }
 
 async function twoPicturesPerStep(browser: JourneyBrowser, url: string): Promise<void> {
@@ -126,7 +191,7 @@ async function fighterChoice(browser: JourneyBrowser, url: string): Promise<void
   await button(page, 'Novo Jogo');
   assert.deepEqual(await selectedFighter(page), ['Furtivo']);
 
-  await page.reload();
+  await page.reload({ waitUntil: 'networkidle' });
   await skipToMenu(page);
   await button(page, 'Novo Jogo');
   assert.deepEqual(await selectedFighter(page), ['Pesado']);
@@ -141,6 +206,9 @@ async function main(): Promise<void> {
     try {
       await gameOnItsOwnPage(browser, url);
       await matchWithoutSerialization(browser, url);
+      await openingWaitsForItsPictures(browser, url);
+      await touchAnywhereSkips(browser, url);
+      await oneSkyOnThePage(browser, url);
       await twoPicturesPerStep(browser, url);
       await linksOpenInAnotherTab(browser, url);
       await fighterChoice(browser, url);

@@ -7,7 +7,7 @@ import type { Locator, Page } from 'playwright';
 
 import { recordKeyboard, tabTo } from './browser.ts';
 import { GAME_AREA, gamePoint, TouchContacts } from './browser-controls.ts';
-import { advance, bitmap, drawnFromTheShip, draws, exactButton, gamePicture, noMatchButtons, pausedClock, reactorShows, recordPictures, skipToMenu, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
+import { advance, bitmap, drawnFromTheShip, draws, exactButton, gamePicture, noMatchButtons, openLoaded, pausedClock, reactorShows, recordPictures, skipToMenu, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
 import { asset, type Picture } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
@@ -41,7 +41,7 @@ async function withScene(browser: JourneyBrowser, url: string, use: (page: Page)
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await advance(page);
     await use(page);
     assert.deepEqual(errors, []);
@@ -645,7 +645,7 @@ async function main(): Promise<void> {
       for (const width of [360, 1200]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
         await pausedClock(page);
-        await page.goto(url);
+        await openLoaded(page, url);
         await skipToMenu(page);
         await advance(page);
         await startMatch(page);

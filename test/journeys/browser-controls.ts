@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { CDPSession, Page } from 'playwright';
 
 import { recordKeyboard, tabTo } from './browser.ts';
-import { bitmap, exactButton, gamePicture, pausedClock, thrusts } from './fixture-page.ts';
+import { bitmap, exactButton, gamePicture, openLoaded, pausedClock, thrusts } from './fixture-page.ts';
 import { asset, sameRgb, type Rgb } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
@@ -64,7 +64,7 @@ async function withControlPage(browser: JourneyBrowser, url: string, { touch = f
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await page.clock.runFor(30);
     assert.deepEqual(await shipObservation(page), [60, 100, false]);
     let cycles = 1;

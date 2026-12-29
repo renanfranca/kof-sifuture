@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { bitmap, spriteMatches } from './fixture-page.ts';
+import { bitmap, openLoaded, spriteMatches } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
       const page = await browser.newPage();
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
-      await page.goto(url);
+      await openLoaded(page, url);
       await page.waitForLoadState('networkidle');
       assert.equal(await motion(page), 'flying:101');
 

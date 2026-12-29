@@ -2,6 +2,7 @@ import { electricBlast, resized } from './blasts.ts';
 import { laserHit, LASERS } from './bolts.ts';
 import { COMET_COLORS, cometStruck } from './comets.ts';
 import { armouredFish, seaBeast } from './creatures.ts';
+import { damagedShips } from './damage.ts';
 import { basicUrchin, emergingLance, evolvedUrchin, greenLance, LANCE_WIDTHS, PORTAL_FRAMES, portalFrame } from './enemy-fire.ts';
 import { energyRing } from './energy-ring.ts';
 import { engineFlame, fighter, selectorFlame, type FighterModel } from './fighters.ts';
@@ -16,7 +17,7 @@ import { chunks, dots } from './particles.ts';
 import { mixed, Pixels, sprite, type Sprite } from './pixels.ts';
 import { spine } from './projectiles.ts';
 import { chargeDashes, DASHES, fillingTubes, glassBurst, liveTubes, reactorBodies, reactorHalo, readyGlint, refusal } from './reactor.ts';
-import { explosion, meteor, skyStars, starTile } from './space.ts';
+import { explosion, meteor, skyStars, starLayer, starTile } from './space.ts';
 import { starHeart } from './star-heart.ts';
 
 export type Sheet = Record<string, Sprite>;
@@ -42,6 +43,7 @@ function shipSheet(model: FighterModel, names: ShipNames): Sheet {
     ...numbered((frame) => `flame-${model}-${frame}`, IDLE_AND_THRUST.map((length) => engineFlame(model, length))),
     ...numbered((light) => `light-${model}-${light}`, LIGHTS.map((tones) => level.recolored((color) => mixed(color, tones[5]!, 0.8))), -1, -1),
     ...numbered(names.icon, frames(3, () => icon), 0, 1),
+    ...numbered((index) => `damage-${model}-${index}`, damagedShips(icon), 0, 1),
     [`icon-light-${model}.png`]: sprite(icon.recolored((color) => mixed(color, GREEN[4]!, 0.75)), 0, 1),
     ...Object.fromEntries(turning.map((picture, index) => [`${names.turning}-${index}.png`, sprite(picture)])),
   };
@@ -106,7 +108,9 @@ function reactorSheet(): Sheet {
 function spaceSheet(): Sheet {
   return {
     'background.png': sprite(starTile(60, 9)),
-    'page-stars.png': sprite(starTile(150, 34)),
+    'page-stars-far.png': sprite(starLayer(150, 20, ['#2c3060', '#5a5cc8'])),
+    'page-stars-near.png': sprite(starLayer(150, 14, ['#8f8fe0', '#dfe6ff'])),
+    'page-streaks.png': sprite(starLayer(150, 22, ['#5a5cc8', '#8f8fe0', '#dfe6ff'], 10)),
     ...numbered((frame) => `meteor00${frame}`, frames(6, (frame) => meteor(frame / 6)), -2, -2),
     ...numbered((frame) => `explosion${frame}`, frames(10, explosion), -1, -3),
   };

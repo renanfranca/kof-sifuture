@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Page } from 'playwright';
 
 import { sprite } from './browser-stage.ts';
-import { advance, button, exactButton, gamePicture, noMatchButtons, pausedClock, skipToMenu, startMatch, startMatchByTouch, TAKE_OFF_STEPS } from './fixture-page.ts';
+import { advance, button, exactButton, gamePicture, noMatchButtons, openLoaded, pausedClock, skipToMenu, startMatch, startMatchByTouch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -116,7 +116,7 @@ async function menuPresentation(browser: JourneyBrowser, url: string): Promise<v
     const page = await browser.newPage({ viewport: { width, height: 1000 } });
     await recordMenu(page);
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await skipToMenu(page);
     await menuLines(page, ['Novo Jogo', 'Controles'], [120, 142]);
     await page.clock.runFor(36 * 30);
@@ -149,7 +149,7 @@ async function creditsAnimation(browser: JourneyBrowser, url: string): Promise<v
     const page = await browser.newPage({ viewport: { width, height: 1000 } });
     await pausedClock(page);
     await recordMenu(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     const overlay = page.locator('#game-keyboard');
     assert.deepEqual((await page.locator('#kof-opening').innerText()).split('\n').filter(Boolean), ['Feito em Kof', 'linguagem de programação']);
     await page.clock.runFor(79 * 30);
@@ -202,7 +202,7 @@ async function menuNavigation(browser: JourneyBrowser, url: string): Promise<voi
     const page = await context.newPage();
     await recordMenu(page);
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     const overlay = page.locator('#game-keyboard');
     await overlay.tap();
     await overlay.tap();
@@ -270,7 +270,7 @@ async function confirmationJourneys(browser: JourneyBrowser, url: string): Promi
     await recordMenu(page);
     await recordKeyboard(page);
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await skipToMenu(page);
     for (const mode of ['Enter', 'Space', 'click', 'touch']) {
       const controls = exactButton(page, 'Controles');
@@ -324,7 +324,7 @@ async function confirmationJourneys(browser: JourneyBrowser, url: string): Promi
       page = await entryContext.newPage();
       await recordKeyboard(page);
       await pausedClock(page);
-      await page.goto(url);
+      await openLoaded(page, url);
       await tabTo(page, 'game-keyboard');
       await page.keyboard.press('Enter');
       await page.keyboard.press('Enter');
@@ -448,7 +448,7 @@ async function controlsGuide(browser: JourneyBrowser, url: string): Promise<void
     const context = await browser.newContext({ viewport: { width, height: 1000 }, hasTouch: true });
     const page = await context.newPage();
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await skipToMenu(page);
     for (const mode of ['Enter', 'Space', 'click', 'touch']) {
       const controls = exactButton(page, 'Controles');
@@ -553,7 +553,7 @@ async function retainedOptions(browser: JourneyBrowser, url: string): Promise<vo
     const page = await context.newPage();
     await recordMenu(page);
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await skipToMenu(page);
     for (const [option, heldKey] of [['Controles', 'Enter'], ['Reiniciar', 'Enter'], ['Menu principal', 'Enter'],
       ['Controles', 'Space'], ['Reiniciar', 'Space'], ['Menu principal', 'Space']] as const) {
@@ -618,7 +618,7 @@ async function repeatedEntrances(browser: JourneyBrowser, url: string, resultUrl
     const page = await browser.newPage({ viewport: { width, height: 1000 } });
     await recordMenu(page);
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
 
     const arrival = async (selection: number) => {
       const y = 120 + selection * 22;
@@ -655,7 +655,7 @@ async function repeatedEntrances(browser: JourneyBrowser, url: string, resultUrl
     assert.deepEqual(await page.evaluate('menuShips.slice(-1)[0]'), ['3lives.png', -30, 142]);
     await startMatch(page);
     assert.ok(await exactButton(page, 'Pausar').isVisible());
-    await page.goto(resultUrl);
+    await openLoaded(page, resultUrl);
     for (let round = 0; round < 2; round++) {
       for (let hit = 0; hit < 3; hit++) await exactButton(page, 'Hit ship').click();
       const conclude = exactButton(page, 'Concluir contagem');
@@ -678,7 +678,7 @@ async function densityPresentation(browser: JourneyBrowser, url: string): Promis
       const page = await context.newPage();
       await recordMenu(page);
       await pausedClock(page);
-      await page.goto(url);
+      await openLoaded(page, url);
       await page.waitForFunction("Object.values(window.__kofNodes).filter(n => n.tagName === 'IMG').every(n => n.complete && n.naturalWidth > 0)");
       await button(page, 'Pular abertura');
       await creditsAt(page, 1650);
@@ -765,7 +765,7 @@ async function keyboardJourney(browser: JourneyBrowser, url: string, resultUrl: 
   page.on('pageerror', (error) => errors.push(error.message));
   const count = (name: string) => anyButton(page, name).count();
   const waitForButton = (name: string) => waitFor(async () => (await count(name)) === 1, page);
-  await page.goto(url);
+  await openLoaded(page, url);
   await skipToMenu(page);
   await anyButton(page, 'Novo Jogo').focus();
   await page.keyboard.down('Enter');
@@ -774,12 +774,13 @@ async function keyboardJourney(browser: JourneyBrowser, url: string, resultUrl: 
   await page.keyboard.up('Enter');
   await page.keyboard.press('Enter');
   await waitForButton('Pausar');
-  await page.goto(url);
+  await openLoaded(page, url);
   const overlay = page.locator('#game-keyboard');
   assert.equal(await page.locator('input').count(), 0);
   assert.equal(await gamePicture(page).count(), 1);
-  assert.equal((await overlay.boundingBox())!.width, 352);
-  assert.equal((await overlay.boundingBox())!.height, 440);
+  assert.deepEqual(await overlay.boundingBox(), { x: 0, y: 0, ...page.viewportSize()! });
+  const field = (await overlay.locator('..').boundingBox())!;
+  assert.deepEqual([field.width, field.height], [352, 440]);
   await page.keyboard.press('Tab');
   assert.ok(await overlay.evaluate(pageFunction('node => document.activeElement === node')));
   assert.equal(await overlay.locator('..').evaluate(pageFunction('node => getComputedStyle(node).outlineStyle')), 'solid');
@@ -861,7 +862,7 @@ async function keyboardJourney(browser: JourneyBrowser, url: string, resultUrl: 
   assert.ok((await gamePicture(page).screenshot()).equals(paused));
   await anyButton(page, 'Continuar').click();
   await waitForButton('Pausar');
-  await page.goto(resultUrl);
+  await openLoaded(page, resultUrl);
   for (let life = 0; life < 3; life++) await exactButton(page, 'Hit ship').click();
   await waitForButton('Voltar ao menu');
   const result = await gamePicture(page).screenshot();

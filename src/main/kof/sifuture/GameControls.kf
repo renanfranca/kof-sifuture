@@ -7,6 +7,7 @@ import sifuture.ControlsGuide
 import sifuture.DragArea
 import sifuture.MenuChoice
 import sifuture.MenuOptions
+import sifuture.PageSky
 import sifuture.RankingControls
 import sifuture.SpecialButton
 import sifuture.ScreenPresentation
@@ -26,6 +27,7 @@ class GameControls {
     ActionButton action
     SpecialButton special
     DragArea drag
+    PageSky sky = PageSky()
     View surface
     View bitmap
     ScreenTexts texts
@@ -47,7 +49,7 @@ class GameControls {
         gameColumn.setStyle(styles.gameColumn)
         drag = DragArea(game, surface)
         actionStrip = buttonStrip()
-        var parts = listOf(drag.backdrop, gameColumn, guide.root, actionStrip, UprightNotice(game).layer)
+        var parts = listOf(sky.stars, sky.streaks, drag.backdrop, gameColumn, guide.root, actionStrip, UprightNotice(game).layer)
         parts.addAll(ranking.contribution())
         root = Column(parts)
         drag.watch(root)
@@ -106,6 +108,7 @@ class GameControls {
         options.show(keys, styles)
         action.show()
         drag.show(styles)
+        sky.show(game)
         overlay.setAccessibleName(surfaceName(game))
         texts.show(game)
         if (guideLayout(game)) { showGuideLayout() }
@@ -136,7 +139,7 @@ class GameControls {
 
     private showGameLayout() {
         guide.close()
-        showSurfaceParts(styles.canvas, styles.hidden, styles.keyboard)
+        showSurfaceParts(styles.canvas, styles.hidden, if (skippable(game)) styles.wholePage else styles.keyboard)
         surface.setStyle(styles.surface)
         root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
         actionStrip.setStyle(styles.strip)

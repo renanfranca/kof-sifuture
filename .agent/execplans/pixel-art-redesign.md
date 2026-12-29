@@ -125,6 +125,38 @@ numbers: a real phone is measured in stage 1.
 4. README, NOTICE, `fonts/README.md`, development guide and maintainer notes, in
    both languages where they exist. Remove this plan in its own commit.
 
+### Maintainer feedback on stage 2, to build with stage 3
+
+Approved as they are: fighter size and collision, engine flame, the four shots,
+fireball, meteor, item effects, reactor button, beams, shake, boss, great
+explosions, top bar layout, hangar taps, logo, menu and credits. On the phone a
+match held about 66 pictures per second.
+
+- **Kof opening:** its pictures load first and the entrance starts only when they
+  are ready, so the slices are seen as in stage 1. Same 80 steps.
+- **One sky:** the stars outside the field always do what the field stars do:
+  drift together on every screen, rush together at the take off and on the
+  special, stop together on pause. The ones behind the top bar stay.
+- **Special:** the stars burst into streaks when it is fired and slow back down
+  until the last beam leaves. Meteors and enemies keep their speed.
+- **Skipping:** a touch anywhere on the page, not only on the field, skips the
+  opening and the credits. Links keep working as links.
+- **Nose:** the glow of the weapon level leaves the fighter; the shot tells it.
+- **Damage:** the marker ship of the top bar shows the lives as in 2006, lost in
+  the redesign: flame with 3, failing engine with 2, broken wings with smoke and
+  sparks with 1.
+- **Pause button:** a smaller sibling of the reactor panel, bars above the word.
+- **Pause screen:** the match frozen and darkened, options in the game font with
+  the small fighter as marker.
+- **Drag hint:** game font with an animated finger, below the field; it leaves on
+  the first movement as today.
+- **Result:** the score counts up, then the phrase lands with a thud and sparks; a
+  touch goes to the end. Emoticons are ours, in pixels, with a short animation.
+- **Ranking and Controles:** titles, positions, scores and buttons in the game
+  font, pixel medals for the first three; names and long texts in the system font.
+- **Commit budget:** the mutation limit of the commit goes from 180 s to 600 s; the
+  90 s one of the Stop stays.
+
 ## Acceptance
 
 Each line is context, action and result, with its source and planned check. All

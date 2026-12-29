@@ -8,6 +8,8 @@ class Sky {
     static final Int STARS = 46
     static final Int WIDTH = 180
     static final Int STRETCHED = 3
+    static final Int STREAKS = 24
+    static final Double RUSH = 18.0
 }
 
 skySprites(List<Sprite> world, Int steps, Bool rushing) {
@@ -16,5 +18,17 @@ skySprites(List<Sprite> world, Int steps, Bool rushing) {
         var x = (star * 67 % Sky.WIDTH + Sky.WIDTH - steps * (depth + 1) * 0.5 % Sky.WIDTH) % Sky.WIDTH
         var frame = if (rushing) depth + Sky.STRETCHED else depth
         world.add(Sprite(Art.STAR, frame, x - 2, star * (star * 37 + 83) % Rules.WORLD_HEIGHT).followed(Art.STAR, star).repeatingEvery(Sky.WIDTH))
+    }
+}
+
+rushSprites(List<Sprite> world, Reactor reactor) {
+    if (!reactor.refilling()) { return }
+    var left = 1.0 - (reactor.sinceFired as Double) / Reactor.REFILL_STEPS
+    var travel = Sky.RUSH * Reactor.REFILL_STEPS / 3.0 * (1.0 - left * left * left)
+    for (var star = 0; star < Sky.STREAKS; star++) {
+        var depth = star % 3
+        var x = (star * 67 % Sky.WIDTH + Sky.WIDTH - travel * (depth + 2) * 0.25 % Sky.WIDTH) % Sky.WIDTH
+        var y = Rules.HEADER_HEIGHT + star * (star * 37 + 83) % (Rules.WORLD_HEIGHT - Rules.HEADER_HEIGHT)
+        world.add(Sprite(Art.STAR, depth + Sky.STRETCHED, x - 2, y).faded(left).followed(Art.STAR, star).repeatingEvery(Sky.WIDTH))
     }
 }

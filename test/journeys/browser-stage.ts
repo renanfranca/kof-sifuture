@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { Page } from 'playwright';
 
-import { advance, bitmap, exactButton, gamePicture, pausedClock, skipToMenu, spriteMatches, startMatch, startMatchByTouch, statusOf, thrusts } from './fixture-page.ts';
+import { advance, bitmap, exactButton, gamePicture, openLoaded, pausedClock, skipToMenu, spriteMatches, startMatch, startMatchByTouch, statusOf, thrusts } from './fixture-page.ts';
 import { asset, roundHalfEven } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
@@ -52,7 +52,7 @@ const state = (page: Page) => statusOf(page, '#stage-status', /(\w+):(\d+)/g);
 async function openScene(browser: JourneyBrowser, url: string, width: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 1000 }, hasTouch: true });
   await pausedClock(page);
-  await page.goto(url);
+  await openLoaded(page, url);
   await advance(page);
   return page;
 }
@@ -60,8 +60,8 @@ async function openScene(browser: JourneyBrowser, url: string, width: number): P
 const canvasShot = (page: Page, name: string) => gamePicture(page).screenshot({ path: path.join(EVIDENCE, name) });
 
 async function hudAndPause(page: Page, width: number): Promise<void> {
-  await sprite(page, 'StageBeginer.png', 0, 1, { occluded: [[5, 0, 34, 16]] });
-  await sprite(page, '3lives.png', 5, -1);
+  await sprite(page, 'StageBeginer.png', 0, 1, { occluded: [[0, 6, 5, 11], [5, 0, 34, 16]] });
+  await sprite(page, 'damage-heavy-0.png', -4, -1);
   await sprite(page, 'track-rest.png', 11, 7, { occluded: [[5, 0, 34, 16]] });
   for (const [name, x] of [['1.png', 4], ['5.png', 13], ['0.png', 22], ['0.png', 31]] as const) {
     await sprite(page, name, x, 17, { occluded: [[x + 9, 17, x + 20, 30]] });
@@ -69,16 +69,16 @@ async function hudAndPause(page: Page, width: number): Promise<void> {
   await sprite(page, '2lives.png', 146, 14);
   await sprite(page, 'x.png', 138, 17, { occluded: [[146, 14, 176, 30]] });
   await sprite(page, '3.png', 128, 17, { occluded: [[138, 17, 176, 30]] });
-  for (const [label, name] of [['One life', '1lives.png'], ['Two lives', '2lives.png'], ['Four lives', '3lives.png']] as const) {
+  for (const [label, name] of [['One life', 'damage-heavy-8.png'], ['Two lives', 'damage-heavy-4.png'], ['Four lives', 'damage-heavy-0.png']] as const) {
     await exactButton(page, label).click();
-    await sprite(page, name, 5, -1);
+    await sprite(page, name, -4, -1);
   }
   await advance(page, 8);
   assert.equal((await state(page)).steps, 9);
   assert.equal((await state(page)).position, 5);
   await advance(page);
   assert.equal((await state(page)).position, 6);
-  await sprite(page, '3lives.png', 6, -1);
+  await sprite(page, 'damage-heavy-3.png', -3, -1);
   await exactButton(page, 'Pausar').click();
   const frozen = (await bitmap(page)).rgbBytes();
   const before = await state(page);
@@ -435,7 +435,7 @@ async function main(): Promise<void> {
         await skipToMenu(page);
         await startMatch(page);
         await advance(page, 10);
-        await sprite(page, '3lives.png', 6, -1);
+        await sprite(page, 'damage-heavy-3.png', -3, -1);
         assert.equal((await gamePicture(page).boundingBox())!.width, 352);
         await page.screenshot({ path: path.join(EVIDENCE, `app-${width}.png`) });
         await page.close();

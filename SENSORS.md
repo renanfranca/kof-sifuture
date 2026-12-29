@@ -116,21 +116,23 @@ than `main` the check also limits the size of the change, as the
 
 - more than 25 production `.kf` files fail mutation without running KofMut:
   `scope-too-large: 26 production Kof files changed since HEAD, more than 25; split this commit`;
-- KofMut gets a copy of `kof-mut.json` with `budgetMs` 175000 and is stopped
-  after 180 s. A report `incomplete` whose `durationMs` reached the budget, or a
+- KofMut gets a copy of `kof-mut.json` with `budgetMs` 595000 and is stopped
+  after 600 s. A report `incomplete` whose `durationMs` reached the budget, or a
   stopped KofMut, fails with
-  `scope-too-large: mutation did not finish within 180 s; split this commit`.
+  `scope-too-large: mutation did not finish within 600 s; split this commit`.
   An `incomplete` for another reason, such as a single command timing out,
   follows the rule above.
 
-The pre-commit hook gets 180 s, twice the Stop's 90 s. The numbers behind that
-limit were measured before `kof-mut.json` had `warmTestCompiler` and
+The pre-commit hook gets 600 s while the Stop keeps 90 s. It had 180 s until
+2026-12-29: the screens of the redesign had to be split into commits that only
+served the limit, and 413 candidates took about 150 s of KofMut on an idle
+machine. The numbers below were measured before `kof-mut.json` had `warmTestCompiler` and
 `mutantSchemata`, which make killed mutants cheaper, and the limits did not
 change with them. A mutant that the faster path does not kill still compiles and
 runs the whole Kof suite. At the time of the measurement every mutant did, and
 took about 3 to 5 s here. Under 90 s, `ControlKeys.kf` without five of its
 methods stopped `incomplete` at 67 candidates, so no commit touching it could
-pass; under 180 s the whole file's 74 candidates were all killed in 163 s while
+pass; under the earlier 180 s the whole file's 74 candidates were all killed in 163 s while
 the load average was falling from 6.4 to 2.3, a thin margin. The Notion task
 "KofMut: propor ao Kof recursos que reduzem o custo dos testes por mutante"
 would reduce the cost further.

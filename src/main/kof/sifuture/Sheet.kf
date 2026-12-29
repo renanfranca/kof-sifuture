@@ -61,6 +61,7 @@ class Art {
     static final Int REACTOR_GLINT = 57
     static final Int REACTOR_REFUSAL = 58
     static final Int REACTOR_CHARGES = 59
+    static final Int STAGE_MARKER = 60
 }
 
 List<List<String>> sheetPaths() {
@@ -68,6 +69,7 @@ List<List<String>> sheetPaths() {
     paths.addAll(screenArt())
     paths.addAll(effectArt())
     paths.addAll(reactorArt())
+    paths.add(joined(frames("damage-heavy-", 12), frames("damage-stealth-", 12)))
     return paths
 }
 

@@ -18,6 +18,10 @@ export async function bitmap(page: Page): Promise<Picture> {
   return fromBase64(await gamePicture(page).evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]"))).worldUnits();
 }
 
+export async function openLoaded(page: Page, url: string): Promise<void> {
+  await page.goto(url, { waitUntil: 'networkidle' });
+}
+
 export async function pausedClock(page: Page): Promise<void> {
   await page.clock.install({ time: new Date(2026, 0, 1) });
   await page.clock.pauseAt(new Date(2026, 0, 1));

@@ -1,0 +1,17 @@
+package sifuture
+
+import sifuture.ScreenPresentation
+import sifuture.game.*
+import kof.ui.*
+
+class PageSky {
+    View stars = View(Style("padding: 0"))
+    View streaks = View(Style("padding: 0"))
+
+    public constructor() { }
+
+    show(Game game) {
+        stars.setId(pageSky(game))
+        streaks.setId(pageRush(game))
+    }
+}

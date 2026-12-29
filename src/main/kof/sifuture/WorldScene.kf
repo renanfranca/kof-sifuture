@@ -1,14 +1,15 @@
 package sifuture
 
 import sifuture.EffectScene
-import sifuture.ParticleScene
 import sifuture.Scene
 import sifuture.ShotScene
 import sifuture.Sheet
+import sifuture.SkyScene
 import sifuture.game.*
 
 worldScene(List<Sprite> world, Game game) {
     backgroundTiles(world, game.background.offset)
+    rushSprites(world, game.effects.reactor)
     itemSprites(world, game.items)
     subchiefShotSprites(world, game.subchief)
     bossShotSprites(world, game.boss.weapons, game.steps)
@@ -69,15 +70,9 @@ shipSprites(List<Sprite> world, Game game) {
     var fighter = game.hangar.selection
     world.add(Sprite(Art.FLAME, fighter * 4 + flameFrame(ship, game.steps), ship.exactX() - 20, ship.exactY() - 1).followed(Art.FLAME, 0))
     world.add(Sprite(Art.SHIP, fighter, ship.exactX(), ship.exactY()).followed(Art.SHIP, 0))
-    if (game.weapons.level > 0) { world.add(noseGlow(ship, game.weapons.level, game.steps)) }
 }
 
 Int flameFrame(Ship ship, Int steps) { return (if (ship.phase == ShipPhase.Normal && ship.rightFrame) 2 else 0) + steps / 2 % 2 }
-
-Sprite noseGlow(Ship ship, Int level, Int steps) {
-    var glow = Sprite(Art.DOT, dotFrame(level - 1, 2, Dot.LARGE), ship.exactX() + 34, ship.exactY() + 7)
-    return glow.faded(listOf(0.3, 0.5, 0.7, 0.5)[steps / 3 % 4]).followed(Art.DOT, 0)
-}
 
 Bool shipVisible(Ship ship) {
     return ship.phase == ShipPhase.Normal || (ship.phase == ShipPhase.Restart && (ship.restartFrame / Rules.SHIP_RESTART_BLINK_STEPS) % 2 == 0)

@@ -303,3 +303,25 @@ Game givenMatchWithMovedShip() {
     game.step()
     return game
 }
+
+test "the stars of the page do what the stars of the picture do" {
+    assert(pageSky(keysOn(Screen.Opening).game) == "sky-drift" && pageSky(keysOn(Screen.Menu).game) == "sky-drift")
+    assert(pageSky(keysOn(Screen.Controls).game) == "sky-drift" && pageSky(keysOn(Screen.Ranking).game) == "sky-drift")
+    assert(pageSky(keysOn(Screen.Play).game) == "sky-match")
+    assert(pageSky(keysOn(Screen.Pause).game) == "sky-paused")
+    assert(pageSky(keysOn(Screen.Result).game) == "sky-still")
+}
+
+test "the stars of the page rush at the take off and while the beams of a special fly" {
+    var hangar = keysOn(Screen.Hangar).game
+    var parked = pageRush(hangar)
+    hangar.confirm(1)
+    var match = keysOn(Screen.Play).game
+    var quiet = pageRush(match)
+    match.effects.reactor.fire()
+    var fired = pageRush(match)
+    match.pause()
+
+    assert(parked == "rush-none" && pageRush(hangar) == "rush-take-off")
+    assert(quiet == "rush-none" && fired == "rush-special" && pageRush(match) == "rush-paused")
+}

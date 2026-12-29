@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 
 import { sprite } from './browser-stage.ts';
-import { advance, bitmap, button, freeze as frozenBy, gamePicture, pausedClock, redraws as redrawnBy, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
+import { advance, bitmap, button, freeze as frozenBy, gamePicture, openLoaded, pausedClock, redraws as redrawnBy, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -223,7 +223,7 @@ async function main(): Promise<void> {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         await pausedClock(page);
-        await page.goto(url);
+        await openLoaded(page, url);
         await journey(page, width);
         assert.deepEqual(errors, []);
         await page.close();

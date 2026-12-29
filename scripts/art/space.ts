@@ -61,6 +61,14 @@ export function starTile(side: number, stars: number): Pixels {
   return tile;
 }
 
+export const starLayer = (side: number, stars: number, colors: readonly Color[], length = 1): Pixels => {
+  const layer = new Pixels(side, side);
+  for (let star = 0; star < stars; star++) {
+    layer.fill(Math.floor(hash(star, 11 + length) * (side - length)), Math.floor(hash(star, 23 + length) * side), length + (length > 1 ? star % 9 : 0), 1, colors[star % colors.length]!);
+  }
+  return layer;
+};
+
 export const skyStars = (): Pixels[] => [
   ...['#2c2f58', '#5a5cc8', '#dfe6ff'].map((color) => Pixels.drawn(1, 1, () => color)),
   ...[[4, '#2c2f58'], [8, '#5a5cc8'], [12, '#dfe6ff']].map(([length, color]) => Pixels.drawn(Number(length), 1, () => String(color)))];
