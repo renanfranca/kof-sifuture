@@ -147,11 +147,10 @@ class Weapons {
         return true
     }
 
-    fireSpecial(Ship ship): Bool {
-        if (!canSpecial()) { return false }
+    fireSpecial(Ship ship) {
+        if (!canSpecial()) { return }
         for (var beam in beams) { beam.fire(ship) }
         charges = charges - 1
-        return true
     }
 
     advance() {

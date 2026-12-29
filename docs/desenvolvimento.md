@@ -768,7 +768,7 @@ node scripts/art/generate.ts
 
 The generator writes the pictures but does not delete the ones that left the
 sheet. A tooling test fails when `assets/` and the sheet differ, and another
-part of it checks that the game uses every picture.
+one when a picture the game names does not exist.
 
 [web/page.mjs](../web/page.mjs) makes the page 352 pixels wide on a phone, waits
 for the pictures of the opening and starts the game. It also renames the root that

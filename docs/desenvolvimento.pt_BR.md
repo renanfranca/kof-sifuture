@@ -752,8 +752,8 @@ node scripts/art/generate.ts
 ```
 
 O gerador grava as imagens, mas não apaga as que saíram da folha. Um teste de
-ferramentas falha quando `assets/` e a folha diferem, e outra parte dele confere
-se o jogo usa todas as imagens.
+ferramentas falha quando `assets/` e a folha diferem, e outro quando uma imagem
+que o jogo cita não existe.
 
 [web/page.mjs](../web/page.mjs) deixa a página com 352 pixels de largura no
 celular, espera as imagens da abertura e inicia o jogo. Ele também troca o nome da
