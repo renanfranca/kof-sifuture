@@ -30,18 +30,19 @@
    linha **Você ficaria aqui**. Enviar é opcional. **Voltar ao menu** retorna.
 
 Os tiros normais são automáticos. Para conhecer todos os comandos antes de
-jogar, abra **Controles** no menu. **Voltar** retorna com Controles selecionado;
+jogar, abra **Controles** no menu: duas animações mostram a nave seguindo o
+dedo e o disparo do especial. **Voltar** retorna com Controles selecionado;
 selecione Novo Jogo para iniciar. **Mais detalhes** começa fechado, passa a
 **Menos detalhes** quando aberto e fecha novamente na próxima entrada.
 Abrir detalhes não inicia a partida.
 
-Esse percurso corresponde aos rótulos do [guia dentro do jogo](../src/main/kof/sifuture/ControlsGuide.kf#L32):
+Esse percurso corresponde aos rótulos do [guia dentro do jogo](../src/main/kof/sifuture/KeyboardLesson.kf#L9):
 
 ```kof
-listOf("Setas", "Mover a nave na partida"),
-listOf("↑ / ↓", "Escolher uma opção nos menus"),
-listOf("Enter", "Confirmar nos menus; pausar na partida"),
-listOf("1", "Usar o especial quando disponível")))
+keyLesson(listOf("←", "↑", "↓", "→"), "Mover a nave na partida"),
+keyLesson(listOf("↑", "↓"), "Escolher uma opção nos menus"),
+keyLesson(listOf("Enter"), "Confirmar nos menus; pausar na partida"),
+keyLesson(listOf("1"), "Usar o especial quando disponível")))
 ```
 
 Enter confirma a ação da tela atual. Soltar e pressionar novamente distingue

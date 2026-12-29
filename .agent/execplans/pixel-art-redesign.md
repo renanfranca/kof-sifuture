@@ -354,3 +354,9 @@ Before calling a stage complete, for each of its rows: read the cited source
 again, confirm that the assertion would fail with the wrong behaviour, and record
 the command and the observed result in the pull request description. A green
 suite alone does not accept a row; a row without evidence is reported as open.
+
+Built after the prototype: items 1 to 6, plus the logo that was missing on the
+menu when the opening and the credits were skipped at once (reported by the
+maintainer). Cause: 744 separate requests; the letters of the logo were drawn
+before they arrived. Fix: pictures with a palette (936 KB to 312 KB, same pixels)
+in one ordered `pictures.pack`, with a fallback to separate requests.

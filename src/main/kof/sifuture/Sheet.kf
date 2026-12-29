@@ -60,13 +60,14 @@ class Art {
     static final Int REACTOR_GLINT = 56
     static final Int REACTOR_REFUSAL = 57
     static final Int REACTOR_CHARGES = 58
+    static final Int HAND = 59
 }
 
 List<List<String>> sheetPaths() {
     var paths = matchArt()
     paths.addAll(screenArt())
     paths.addAll(effectArt())
-    paths.addAll(reactorArt())
+    paths.addAll(controlArt())
     return paths
 }
 
@@ -117,10 +118,10 @@ List<List<String>> effectArt() {
         listOf("assets/score-shine.png"))
 }
 
-List<List<String>> reactorArt() {
+List<List<String>> controlArt() {
     return listOf(
         frames("reactor-", 5), frames("reactor-filling-", 30), frames("reactor-tube-", 12), listOf("assets/reactor-halo.png"),
-        frames("reactor-burst-", 7), frames("reactor-glint-", 6), frames("reactor-refusal-", 6), frames("reactor-charges-", 9))
+        frames("reactor-burst-", 7), frames("reactor-glint-", 6), frames("reactor-refusal-", 6), frames("reactor-charges-", 9), listOf("assets/hand.png"))
 }
 
 List<String> blasts() {

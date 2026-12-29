@@ -22,15 +22,15 @@
 5. To pause, press Enter or activate **Pausar** (Pause). Choose **Continuar** (Continue), then drag again or press a direction again to move.
 6. When the session ends, the score counts up. A tap anywhere, or **Concluir contagem** (Finish count), goes to the end: the verdict lands and, when the ranking is available, the form and the list open on the same screen, with the row **Você ficaria aqui** (You would be here). Sending is optional. **Voltar ao menu** (Back to menu) returns.
 
-Normal shots fire automatically. To learn all controls first, open **Controles** (Controls) from the menu. **Voltar** (Back) returns with Controls selected; select New Game to begin. **Mais detalhes** (More details) starts closed, changes to **Menos detalhes** (Fewer details) when opened, and closes on the next entry. Opening details does not start the game.
+Normal shots fire automatically. To learn all controls first, open **Controles** (Controls) from the menu: two animations show the ship following the finger and the special being fired. **Voltar** (Back) returns with Controls selected; select New Game to begin. **Mais detalhes** (More details) starts closed, changes to **Menos detalhes** (Fewer details) when opened, and closes on the next entry. Opening details does not start the game.
 
-The labels match the [in-game controls guide](../src/main/kof/sifuture/ControlsGuide.kf#L32):
+The labels match the [in-game controls guide](../src/main/kof/sifuture/KeyboardLesson.kf#L9):
 
 ```kof
-listOf("Setas", "Mover a nave na partida"),
-listOf("↑ / ↓", "Escolher uma opção nos menus"),
-listOf("Enter", "Confirmar nos menus; pausar na partida"),
-listOf("1", "Usar o especial quando disponível")))
+keyLesson(listOf("←", "↑", "↓", "→"), "Mover a nave na partida"),
+keyLesson(listOf("↑", "↓"), "Escolher uma opção nos menus"),
+keyLesson(listOf("Enter"), "Confirmar nos menus; pausar na partida"),
+keyLesson(listOf("1"), "Usar o especial quando disponível")))
 ```
 
 Enter confirms the action for the current screen. Releasing and pressing it

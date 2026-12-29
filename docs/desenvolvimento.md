@@ -748,7 +748,8 @@ Only updates advance these values. The [typography guide](../fonts/README.md)
 covers the fonts.
 
 The [Controls panel](../src/main/kof/sifuture/ControlsGuide.kf#L19) replaces the
-drawing area with a framed guide. The Special section precedes More details. The window follows
+drawing area with a framed guide. [LessonScene.kf](../src/main/kof/sifuture/LessonScene.kf)
+decides its animations with the same pictures as the match. The Special section precedes More details. The window follows
 its content and has no fixed footer instruction. The [panel commands](jogar.md)
 and [presentation evidence](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md) follow the
 same rules; this guide does not duplicate their recipes.
@@ -770,12 +771,20 @@ The generator writes the pictures but does not delete the ones that left the
 sheet. A tooling test fails when `assets/` and the sheet differ, and another
 one when a picture the game names does not exist.
 
-[web/page.mjs](../web/page.mjs) makes the page 352 pixels wide on a phone, waits
-for the pictures of the opening and starts the game. It also renames the root that
+The build also writes every picture in one file, `pictures.pack`, with the opening
+and the logo first ([picture-pack.ts](../scripts/picture-pack.ts)). A single request
+replaces hundreds, and whoever skips the opening at once still finds the logo.
+
+[web/page.mjs](../web/page.mjs) makes the page 352 pixels wide on a phone, unpacks
+the pictures as they arrive, waits for the ones of the opening and starts the game.
+Without the pack, it asks for each picture. It also renames the root that
 Kof creates: while that id exists, the Kof runtime serializes the whole page at
 every `drawImage`, and the game does not reach 60 pictures per second. This is a
 detour, not an idiom; check it when Kof is updated.
-[web/page.css](../web/page.css) moves the stars around the game.
+[web/page.css](../web/page.css) moves the stars around the game and turns the ids chosen by
+[ShakeScene.kf](../src/main/kof/sifuture/ShakeScene.kf) into the flash and the shake
+of the whole page. The canvas is taller than the field: shots and blasts continue
+below it, while the space and the falling meteors end at its edge.
 
 <a id="classes-e-estados-em-kof"></a>
 

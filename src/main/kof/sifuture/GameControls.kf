@@ -40,6 +40,7 @@ class GameControls {
     public constructor(Game game, GameView drawing) {
         this.game = game
         this.drawing = drawing
+        guide.illustrate(drawing.lessons)
         keys = ControlKeys(game, guide)
         action = ActionButton(this)
         ranking = RankingControls(this)
@@ -52,8 +53,7 @@ class GameControls {
         parts.addAll(ranking.contribution())
         parts.addAll(listOf(actionStrip, UprightNotice(game).layer))
         root = Column(parts)
-        drag.watch(root)
-        keyboardListeners()
+        listenToThePlayer()
         update()
     }
 
@@ -69,7 +69,8 @@ class GameControls {
         return strip
     }
 
-    private keyboardListeners() {
+    private listenToThePlayer() {
+        drag.watch(root)
         root.on("keydown", (e: Event) -> { this.ranking.keyDown(e.key(), e.target()); this.applyKey(this.keys.keyDown(e.key(), e.target())) })
         root.on("keyup", (e: Event) -> { this.ranking.keyUp(e.key()); this.applyKey(this.keys.keyUp(e.key(), e.target())) })
     }
@@ -118,6 +119,7 @@ class GameControls {
         sky.show(game)
         overlay.setAccessibleName(surfaceName(game))
         texts.show(game)
+        root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
         if (guideLayout(game)) { showGuideLayout() }
         else if (rankingLayout(game)) { showRankingLayout() }
         else { showGameLayout() }
@@ -126,11 +128,10 @@ class GameControls {
 
     private showGuideLayout() {
         guide.show()
+        drawing.lessons.render(game)
         showSurfaceParts(styles.hidden, styles.heading, styles.guideKeyboard)
         surface.setStyle(styles.guideSurface)
-        root.setStyle(styles.readingRoot)
         actionStrip.setStyle(styles.centeredStrip)
-        gameColumn.setStyle(styles.readingColumn)
         special.root.setStyle(hiddenSpecial())
     }
 
@@ -138,9 +139,7 @@ class GameControls {
         guide.close()
         showSurfaceParts(styles.rankingCanvas, styles.hidden, styles.rankingKeyboard)
         surface.setStyle(styles.rankingSurface)
-        root.setStyle(styles.root)
         actionStrip.setStyle(styles.centeredStrip)
-        gameColumn.setStyle(styles.gameColumn)
         special.root.setStyle(styles.hidden)
     }
 
@@ -148,9 +147,7 @@ class GameControls {
         guide.close()
         showSurfaceParts(styles.canvas, styles.hidden, if (touchedAnywhere(game)) styles.wholePage else styles.keyboard)
         surface.setStyle(styles.surface)
-        root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
         actionStrip.setStyle(if (matchLayout(game)) styles.strip else styles.centeredStrip)
-        gameColumn.setStyle(styles.gameColumn)
         special.root.setStyle(specialPlace())
     }
 

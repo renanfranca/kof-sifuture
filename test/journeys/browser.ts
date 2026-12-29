@@ -196,6 +196,14 @@ async function creditsAnimation(browser: JourneyBrowser, url: string): Promise<v
   }
 }
 
+async function lessonsMove(page: Page): Promise<void> {
+  const pictures = () => page.locator('#game-help canvas').evaluateAll(pageFunction<string[]>('all => all.map(n => n.toDataURL())'));
+  const before = await pictures();
+  await advance(page, 5);
+  const after = await pictures();
+  assert.deepEqual(before.map((picture, index) => picture !== after[index]), [true, true, true]);
+}
+
 async function menuNavigation(browser: JourneyBrowser, url: string): Promise<void> {
   for (const width of [360, 1200]) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, hasTouch: true });
@@ -216,7 +224,7 @@ async function menuNavigation(browser: JourneyBrowser, url: string): Promise<voi
     assert.equal(await exactButton(page, 'Voltar').count(), 1);
     const explanation = page.locator('#game-help');
     assert.ok(await explanation.isVisible());
-    for (const term of ['Tab', 'Enter', '1', 'Arraste', 'Tire o dedo', 'Especial']) {
+    for (const term of ['Enter', '1', 'Arraste', 'Tire o dedo', 'Especial']) {
       assert.ok((await explanation.innerText()).includes(term));
     }
     await page.screenshot({ path: path.join(CREDITS_EVIDENCE, `controls-${width}.png`), fullPage: true });
@@ -464,15 +472,16 @@ async function controlsGuide(browser: JourneyBrowser, url: string): Promise<void
       assert.ok(await back.isVisible());
       const guide = page.locator('#game-help');
       assert.ok(await guide.isVisible());
-      assert.deepEqual(await guide.evaluate(pageFunction('n => [getComputedStyle(n).fontSize, getComputedStyle(n).lineHeight, getComputedStyle(n).fontFamily, getComputedStyle(n).gap]')), ['14px', '20px', 'sans-serif', '12px']);
-      assert.equal((await guide.boundingBox())!.width, 248);
+      assert.deepEqual(await guide.evaluate(pageFunction('n => [getComputedStyle(n).fontSize, getComputedStyle(n).lineHeight, getComputedStyle(n).fontFamily, getComputedStyle(n).gap]')), ['14px', '20px', 'sans-serif', '20px']);
+      assert.equal((await guide.boundingBox())!.width, 336);
       assert.deepEqual(await guide.evaluate(pageFunction("n => ['paddingTop','paddingRight','paddingBottom','paddingLeft'].map(k => getComputedStyle(n)[k])")), new Array(4).fill('16px'));
-      assert.equal((await guide.locator('table').boundingBox())!.width, 216);
+      const keyboard = guide.locator('#controls-keyboard');
+      assert.equal((await keyboard.boundingBox())!.width, 304);
       const special = guide.locator('#controls-special');
       assert.ok(await special.isVisible());
-      assert.equal((await special.boundingBox())!.width, 216);
+      assert.equal((await special.boundingBox())!.width, 304);
       assert.ok(await special.getByText('Especial', { exact: true }).isVisible());
-      assert.equal(await special.innerText(), 'Especial\nO botão Especial fica embaixo do jogo, à direita. Quando estiver aceso, toque nele para lançar três feixes e gastar uma carga. No teclado, use 1 com foco no jogo. Segurar não repete o disparo.\nDepois de atingir a potência máxima da arma, pegar outro item de evolução concede uma carga.');
+      assert.equal(await special.innerText(), 'Especial\nQuando o botão estiver aceso, toque nele para lançar três feixes e gastar uma carga. Segurar não repete o disparo.\nDepois de atingir a potência máxima da arma, pegar outro item de evolução concede uma carga.');
       assert.ok((await special.boundingBox())!.y < (await page.locator('#game-details').boundingBox())!.y);
       const windowBox = (await page.locator('.kof-window').boundingBox())!;
       const backBox = (await back.boundingBox())!;
@@ -481,10 +490,9 @@ async function controlsGuide(browser: JourneyBrowser, url: string): Promise<void
       assert.equal((await page.locator('#game-keyboard').boundingBox())!.height, 44);
       assert.ok(!(await page.locator('#game-field').isVisible()));
       assert.ok(!(await exactButton(page, 'Especial').isVisible()));
-      assert.ok(await page.getByText('Na abertura, use Tab ou clique em um controle. O foco do menu permite jogar sem clicar na área; ela continua disponível por clique ou Tab.', { exact: true }).isVisible());
-      assert.deepEqual(await guide.locator('th').allTextContents(), ['Tecla', 'Ação']);
-      assert.deepEqual(await guide.locator('td').allTextContents(), ['Setas', 'Mover a nave na partida', '↑ / ↓', 'Escolher uma opção nos menus', 'Enter', 'Confirmar nos menus; pausar na partida', '1', 'Usar o especial quando disponível']);
-      assert.deepEqual(await guide.locator('#controls-touch li').allTextContents(), ['Toque em uma opção do menu para abri-la.', 'Arraste o dedo em qualquer lugar para mover a nave.', 'Tire o dedo para parar.', 'Especial: uma tentativa por pressão, quando disponível.', 'Pausar: abrir o menu da pausa.']);
+      await lessonsMove(page);
+      assert.deepEqual(await keyboard.locator('.kof-label').allTextContents(), ['Teclado', '←', '↑', '↓', '→', 'Mover a nave na partida', '↑', '↓', 'Escolher uma opção nos menus', 'Enter', 'Confirmar nos menus; pausar na partida', '1', 'Usar o especial quando disponível']);
+      assert.deepEqual(await guide.locator('#controls-touch li').allTextContents(), ['Toque em uma opção do menu para abri-la.', 'Arraste o dedo em qualquer lugar para mover a nave.', 'Tire o dedo para parar.']);
       for (const title of ['Teclado', 'Toque']) {
         assert.equal(await guide.getByText(title, { exact: true }).evaluate(pageFunction('n => getComputedStyle(n).fontSize')), '28px');
       }
@@ -506,7 +514,7 @@ async function controlsGuide(browser: JourneyBrowser, url: string): Promise<void
       assert.ok(await details.isVisible());
       assert.ok(await back.isVisible());
       const text = await details.innerText();
-      for (const term of ['opostas', 'última', 'Arrasto', 'mesma distância', 'Soltar uma', 'prioridade', 'disponível', 'foco', 'Espaço', 'Enter/Espaço']) {
+      for (const term of ['Tab', 'opostas', 'última', 'Arrasto', 'mesma distância', 'Soltar uma', 'prioridade', 'disponível', 'foco', 'Espaço', 'Enter/Espaço']) {
         assert.ok(text.includes(term), JSON.stringify([term, text]));
       }
       assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'));
@@ -705,7 +713,7 @@ async function densityPresentation(browser: JourneyBrowser, url: string): Promis
       const child = (await guide.locator(':scope > :first-child').boundingBox())!;
       assert.ok(child.x - bounds.x === 16 && child.y - bounds.y === 16);
       assert.equal(bounds.width - child.width, 32);
-      assert.equal((await guide.locator('table').boundingBox())!.width, 216);
+      assert.equal((await page.locator('#controls-keyboard').boundingBox())!.width, 304);
       assert.ok(await page.locator('#controls-special').isVisible());
       assert.ok(!(await page.locator('#controls-details').isVisible()));
       const last = (await guide.locator(':scope > :nth-child(4)').boundingBox())!;
@@ -718,7 +726,7 @@ async function densityPresentation(browser: JourneyBrowser, url: string): Promis
       await exactButton(page, 'Voltar').click();
       assert.equal(await page.evaluate("Object.values(window.__kofNodes).filter(n => n.tagName === 'IMG' && n.src.includes('/font-')).length"), 0);
       await context.close();
-      console.log(`PASS complete credits/email at zoom100%, no bitmap fonts, guide padding/216px and closed Special at ${width}px density${density}`);
+      console.log(`PASS complete credits/email at zoom100%, no bitmap fonts, guide padding/304px and closed Special at ${width}px density${density}`);
     }
   }
 }

@@ -24,6 +24,11 @@ class SpriteBoard {
 
     clearBelow(Int top) { canvas.clearRect(0, artPixels(top), artPixels(width), artPixels(height)) }
 
+    show(List<Sprite> sprites) {
+        clear()
+        draw(sprites)
+    }
+
     draw(List<Sprite> sprites) {
         for (var sprite in sprites) {
             canvas.setGlobalAlpha(sprite.alpha)

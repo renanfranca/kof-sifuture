@@ -1,0 +1,55 @@
+package sifuture
+import sifuture.LessonScene
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Sheet
+
+test "the hand of the drag lesson keeps its place under the ship while both move" {
+    var start = dragLesson(0, 0)
+    var later = dragLesson(20, 0)
+    var back = dragLesson(60, 0)
+
+    assert(assetsOf(start) == "assets/flame-heavy-2.png@32,11 assets/Middle.png@52,12 assets/hand.png@66,34 ")
+    assert(assetsOf(later) == "assets/flame-heavy-2.png@60,19 assets/Middle.png@80,20 assets/hand.png@94,42 ")
+    assert(assetsOf(back) == "assets/flame-heavy-0.png@37,2 assets/Middle.png@57,3 assets/hand.png@71,25 ")
+}
+
+test "the engine of the lesson burns only while the ship goes right" {
+    assert(flameAt(3) == "assets/flame-heavy-3.png" && flameAt(31) == "assets/flame-heavy-3.png")
+    assert(flameAt(32) == "assets/flame-heavy-0.png" && flameAt(94) == "assets/flame-heavy-1.png")
+    assert(flameAt(95) == "assets/flame-heavy-3.png")
+}
+
+test "the lessons are flown by the chosen fighter" {
+    assert(onlyAt(dragLesson(0, 1), "assets/stealth.png") == "assets/stealth.png@52,12 ")
+    assert(onlyAt(specialLesson(1, 1), "assets/stealth.png") == "assets/stealth.png@14,38 ")
+    assert(namedLike(specialLesson(2, 1), "assets/flame") == "assets/flame-stealth-1.png@-6,37 ")
+}
+
+test "the hand reaches the lit reactor before pressing it and then leaves" {
+    assert(handAt(0) == "assets/hand.png@122,96 " && handAt(15) == "assets/hand.png@117,81 ")
+    assert(handAt(24) == "assets/hand.png@112,66 " && handAt(40) == "assets/hand.png@112,66 ")
+    assert(handAt(49) == "assets/hand.png@117,81 " && handAt(239) == "assets/hand.png@122,96 ")
+}
+
+test "the reactor is pressed and spends a charge before the three beams cross" {
+    assert(namedLike(specialLesson(29, 0), "assets/reactor-charges") == "assets/reactor-charges-3.png@85,82 ")
+    assert(spritesOf(specialLesson(29, 0), "assets/reactor-3.png").size == 1 && namedLike(specialLesson(29, 0), "assets/e") == "")
+    assert(namedLike(specialLesson(30, 0), "assets/reactor-charges") == "assets/reactor-charges-2.png@85,84 ")
+    assert(spritesOf(specialLesson(30, 0), "assets/reactor-2.png").size == 1)
+    assert(namedLike(specialLesson(30, 0), "assets/e") == "assets/e0.png@-638,2 assets/e3.png@-319,30 assets/e6.png@-638,58 ")
+    assert(namedLike(specialLesson(40, 0), "assets/e") == "assets/e0.png@-588,2 assets/e3.png@-259,30 assets/e6.png@-588,58 ")
+}
+
+test "the special lesson starts over" {
+    assert(assetsOf(specialLesson(240, 0)) == assetsOf(specialLesson(0, 0)))
+}
+
+test "the crystal of the lesson turns as in the match" {
+    assert(assetsOf(crystalLesson(0)) == "assets/iten0.png@0,0 " && assetsOf(crystalLesson(9)) == "assets/iten4.png@0,0 ")
+    assert(assetsOf(crystalLesson(10)) == "assets/iten0.png@0,0 ")
+}
+
+String handAt(Int steps) { return onlyAt(specialLesson(steps, 0), "assets/hand.png") }
+
+String flameAt(Int steps) { return assetOf(dragLesson(steps, 0)[0]) }

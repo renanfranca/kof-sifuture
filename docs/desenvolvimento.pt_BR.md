@@ -735,7 +735,8 @@ Somente a atualização avança esses valores. O [documento de tipografia](../fo
 trata das fontes.
 
 O [painel Controles](../src/main/kof/sifuture/ControlsGuide.kf#L19) substitui a
-área desenhada por um guia com moldura. A seção Especial precede
+área desenhada por um guia com moldura. [LessonScene.kf](../src/main/kof/sifuture/LessonScene.kf)
+decide as animações com as mesmas imagens da partida. A seção Especial precede
 Mais detalhes. A janela acompanha o conteúdo, sem instrução fixa no rodapé.
 Os [comandos do painel](jogar.pt_BR.md) e a [prova de apresentação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md)
 ficam vinculados às mesmas regras, sem duplicar suas receitas neste guia.
@@ -755,12 +756,20 @@ O gerador grava as imagens, mas não apaga as que saíram da folha. Um teste de
 ferramentas falha quando `assets/` e a folha diferem, e outro quando uma imagem
 que o jogo cita não existe.
 
+O build também grava todas as imagens em um arquivo só, `pictures.pack`, com a
+abertura e a logo primeiro ([picture-pack.ts](../scripts/picture-pack.ts)). Um único
+pedido substitui centenas, e quem pula a abertura na hora ainda encontra a logo.
+
 [web/page.mjs](../web/page.mjs) deixa a página com 352 pixels de largura no
-celular, espera as imagens da abertura e inicia o jogo. Ele também troca o nome da
+celular, desempacota as imagens conforme chegam, espera as da abertura e inicia o
+jogo. Sem o pacote, ele pede cada imagem. Ele também troca o nome da
 raiz que o Kof cria: enquanto aquele id existe, o runtime do Kof serializa a página
 inteira a cada `drawImage`, e o jogo não chega a 60 imagens por segundo. Isso é um
 desvio, não um idioma; confira quando o Kof for atualizado.
-[web/page.css](../web/page.css) move as estrelas em volta do jogo.
+[web/page.css](../web/page.css) move as estrelas em volta do jogo e transforma os ids escolhidos por
+[ShakeScene.kf](../src/main/kof/sifuture/ShakeScene.kf) no clarão e no tremor da
+página inteira. O canvas é mais alto que o campo: tiros e explosões continuam
+abaixo dele, enquanto o espaço e os meteoros que caem terminam na borda.
 
 ### Classes e estados em Kof
 

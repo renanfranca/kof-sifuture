@@ -1,0 +1,17 @@
+package sifuture
+
+import kof.ui.*
+
+Label guideHeading(String text) {
+    var label = Label(text)
+    label.setStyle(Style("font-family: 'Jersey 10', monospace; font-size: 28; line-height: 28px; color: #ffffff"))
+    return label
+}
+
+Label guideParagraph(String text) {
+    var label = Label(text)
+    label.setStyle(Style("font-family: sans-serif; font-size: 14; line-height: 20px; color: #eeeeee; white-space: normal"))
+    return label
+}
+
+Style guideContent() { return Style("display: flex; flex-direction: column; width: 100%; gap: 12; padding: 0; color: #eeeeee; font-family: sans-serif; font-size: 14; line-height: 20px; white-space: normal") }

@@ -1,6 +1,7 @@
 package sifuture
 
 import sifuture.ReactorScene
+import sifuture.LessonBoards
 import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
@@ -13,11 +14,13 @@ class GameView {
     Canvas canvas
     SpriteBoard field
     SpriteBoard reactor
+    LessonBoards lessons
 
     public constructor() {
         var sheet = loadedSheet()
         field = SpriteBoard(Rules.WORLD_WIDTH, Edge.FARTHEST, sheet)
         reactor = SpriteBoard(ReactorPanel.WIDTH, ReactorPanel.HEIGHT, sheet)
+        lessons = LessonBoards(sheet)
         canvas = field.canvas
     }
 
@@ -35,7 +38,6 @@ class GameView {
     }
 
     renderReactor(Game game) {
-        reactor.clear()
-        reactor.draw(reactorScene(game))
+        reactor.show(reactorScene(game))
     }
 }

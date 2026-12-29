@@ -2,6 +2,8 @@ package sifuture.game
 import sifuture.game.Effect
 
 class SpecialBeam {
+    static final Int MIDDLE = 1
+    static final Int LENGTH = 319
     static final Int HEIGHT = 32
     static final Int SPREAD = 60
     static final Int GLOW_STEPS = 9
@@ -29,9 +31,9 @@ class SpecialBeam {
     fire(Ship ship) {
         reset()
         active = true
-        x = -638
+        x = beamStart(color)
         if (color == 0) { y = ship.y - SpecialBeam.SPREAD }
-        if (color == 1) { x = -319; y = ship.y + (Rules.SHIP_HEIGHT - SpecialBeam.HEIGHT) / 2 }
+        if (color == SpecialBeam.MIDDLE) { y = ship.y + (Rules.SHIP_HEIGHT - SpecialBeam.HEIGHT) / 2 }
         if (color == 2) { y = ship.y + SpecialBeam.SPREAD }
     }
 
@@ -42,8 +44,7 @@ class SpecialBeam {
             if (deathSteps == 6) { reset() }
         } else {
             contactSteps = math.max(contactSteps - 1, 0)
-            if (color == 1) { x = x + 6 }
-            else { x = x + 5 }
+            x = x + beamSpeed(color)
             hitSteps = math.max(hitSteps - 1, 0)
             if (x > Rules.WORLD_WIDTH) { reset() }
         }
@@ -68,7 +69,7 @@ class SpecialBeam {
     }
 
     reaches(Int left, Int top, Int height): Bool {
-        return left >= x && left <= x + 319 && top + height >= y && top <= y + SpecialBeam.HEIGHT
+        return left >= x && left <= x + SpecialBeam.LENGTH && top + height >= y && top <= y + SpecialBeam.HEIGHT
     }
 
     hit(Int targetX) {
@@ -87,3 +88,7 @@ class SpecialBeam {
         return listOf(0, 1, 1, 2, 2, 1, 0, 2, 2, 1)[hitSteps]
     }
 }
+
+Int beamStart(Int color) { return if (color == SpecialBeam.MIDDLE) -SpecialBeam.LENGTH else -2 * SpecialBeam.LENGTH }
+
+Int beamSpeed(Int color) { return if (color == SpecialBeam.MIDDLE) 6 else 5 }
