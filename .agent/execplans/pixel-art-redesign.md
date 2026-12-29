@@ -322,6 +322,23 @@ test claims that.
 - The shots and the smaller fighter are chosen in a prototype first
   (`.agent/tmp/estetica/v13`, not versioned).
 
+### Maintainer feedback on stage 3 (2026-12-29), interview on the phone build fcecf61
+
+To build:
+
+1. The flash covers the whole page, not only the game, in the special, the electric and the great explosions and the take off.
+2. The stars around the game shake with it; the buttons stay still.
+3. Shots, fireball, arcs, engine flame and explosions near the lower edge are drawn whole over the sky below the game, behind the buttons. The game area, the limits of the ship and the contacts do not change. The two falling meteors keep leaving at the edge, and nothing travels in the area of the buttons.
+4. Controles recovers the prototype v8 (`.agent/tmp/estetica/v8`), with the current art: the chosen fighter following the hand, the reactor pressed and the three beams, the turning crystal beside the text about charges, and drawn keys instead of the table.
+5. The meter of the phone link records what was on the screen in each pause. Measured on the phone in a match of fcecf61: 60.2 frames per second typical, worst 10 s 51.4, longest pause 239 ms once, 6 of 91 samples above 100 ms (stage 2: 19 of 116).
+6. The Ranking screen is too plain. Prototype A: podium for the first three. Prototype B: arcade board filling the screen, lines sliding in, a ship passing behind.
+7. The pause screen looks empty. Prototype A: dashboard with lives, score, charges and weapon level over the options. Prototype B: compact framed menu with the match visible around it.
+8. Titles of the screens in the lettering of the game. Read as the logo lettering (gradient and shadow) for Ranking, Pausa, Controles and Pontuação; the maintainer still has to confirm this reading in the prototype.
+
+Decided after the prototype: the pause stays as it is (items 7 and its title are dropped); the Ranking screen keeps its list and only gets a larger logo that fills the empty space (replaces item 6); the titles keep the current lettering (item 8 dropped).
+
+Approved as they are: opening and touch anywhere, stars and their rush, damage on the marker, nose of the ship, pause button, drag hint, count of 5 points per step as in 2006, phrases and emoticons, form and list on the result. The published scores made with the larger ship stay.
+
 ## Validation
 
 Tests first for every behaviour in the tables. Before each commit:

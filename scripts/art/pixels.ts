@@ -1,4 +1,4 @@
-import { PNG } from 'pngjs';
+import { indexedPng } from './indexed-png.ts';
 
 export type Color = string;
 
@@ -73,15 +73,11 @@ export class Pixels {
     });
   }
 
-  enlarged(pixelsPerCell: number): PNG {
-    const image = new PNG({ width: this.width * pixelsPerCell, height: this.height * pixelsPerCell });
-    for (let y = 0; y < image.height; y++) {
-      for (let x = 0; x < image.width; x++) {
-        const color = this.at(Math.floor(x / pixelsPerCell), Math.floor(y / pixelsPerCell));
-        if (color) image.data.set([...channels(color), 255], (y * image.width + x) * 4);
-      }
-    }
-    return image;
+  enlarged(pixelsPerCell: number): Buffer {
+    return indexedPng(this.width * pixelsPerCell, this.height * pixelsPerCell, (x, y) => {
+      const color = this.at(Math.floor(x / pixelsPerCell), Math.floor(y / pixelsPerCell));
+      return color === undefined ? undefined : channels(color);
+    });
   }
 }
 
@@ -93,5 +89,5 @@ export function spriteFile({ pixels, left, top, cellsPerUnit }: Sprite): Buffer 
   const startX = (MARGIN + left) * cellsPerUnit;
   const startY = (MARGIN + top) * cellsPerUnit;
   const canvas = new Pixels(Math.max(startX + pixels.width, cellsPerUnit), Math.max(startY + pixels.height, cellsPerUnit)).paste(pixels, startX, startY);
-  return PNG.sync.write(canvas.enlarged(PIXELS_PER_UNIT / cellsPerUnit));
+  return canvas.enlarged(PIXELS_PER_UNIT / cellsPerUnit);
 }

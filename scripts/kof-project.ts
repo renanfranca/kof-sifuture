@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { PACK_NAME, picturePack } from './picture-pack.ts';
+
 const ROOT = path.resolve(import.meta.dirname, '..');
 
 const OUTPUT_LIMIT = 256 * 1024 * 1024;
@@ -234,7 +236,9 @@ export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ra
       if (missing.length > 0) throw new PreparationError(`Kof build returned success without required artifacts: ${missing.join(', ')}`);
       replaceGeneratedPage(web, filesIn(path.join(root, 'web')));
       publish(web, path.resolve(output));
-      copyInto(path.join(output, 'assets'), assets ?? filesIn(path.join(root, 'assets')));
+      const pictures = assets ?? filesIn(path.join(root, 'assets'));
+      copyInto(path.join(output, 'assets'), pictures);
+      writeFileSync(path.join(output, PACK_NAME), picturePack(pictures));
       return 0;
     }));
 }

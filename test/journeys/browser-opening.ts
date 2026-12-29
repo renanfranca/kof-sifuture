@@ -38,25 +38,58 @@ async function matchWithoutSerialization(browser: JourneyBrowser, url: string): 
   console.log('PASS a match step does not turn the page into text');
 }
 
-async function openingWaitsForItsPictures(browser: JourneyBrowser, url: string): Promise<void> {
-  const page = await browser.newPage({ viewport: { width: 393, height: 740 }, hasTouch: true });
-  await page.addInitScript(`window.unready = 0; window.slices = 0;
-    const draw = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function(image, ...place) {
-      if (image.src.includes('/kof-')) { window.slices++; if (!image.complete || image.naturalWidth === 0) window.unready++; }
-      return draw.call(this, image, ...place);
-    };`);
-  await page.route('**/assets/kof-*.png', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    await route.continue();
-  });
+const WATCH_UNREADY_PICTURES = `window.unready = 0; window.slices = 0; window.logoRows = 0;
+  const draw = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function(image, ...place) {
+    const ready = image.complete && image.naturalWidth > 0;
+    if (image.src.includes('/kof-')) window.slices++;
+    if (image.src.includes('/logo-row-') && ready) window.logoRows++;
+    if (!ready) window.unready++;
+    return draw.call(this, image, ...place);
+  };`;
 
-  await page.goto(url);
-  await page.waitForFunction('window.slices > 100');
+async function slowlyOpened(browser: JourneyBrowser, url: string): Promise<{ page: Page; asked: string[] }> {
+  const page = await browser.newPage({ viewport: { width: 393, height: 740 }, hasTouch: true });
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await page.addInitScript(WATCH_UNREADY_PICTURES);
+  const network = await page.context().newCDPSession(page);
+  await network.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200 * 1024, uploadThroughput: 200 * 1024 });
+  await page.goto(url, { waitUntil: 'commit' });
+  await page.waitForFunction('window.slices > 0');
+  return { page, asked };
+}
+
+async function hurriedPlayerSeesTheLogo(browser: JourneyBrowser, url: string): Promise<void> {
+  const { page, asked } = await slowlyOpened(browser, url);
+
+  await page.touchscreen.tap(200, 700);
+  await page.touchscreen.tap(200, 700);
+  await page.touchscreen.tap(200, 700);
+  await exactButton(page, 'Novo Jogo').waitFor();
+  await page.waitForFunction('window.logoRows >= 19');
 
   assert.equal(await page.evaluate('window.unready'), 0);
+  assert.equal(asked.filter((name) => name.endsWith('/pictures.pack')).length, 1);
+  assert.deepEqual(asked.filter((name) => /\/(kof-row|logo-row|hangar|meteor)/.test(name)), []);
   await page.close();
-  console.log('PASS the opening starts only when its pictures have arrived');
+  console.log('PASS on a slow network, whoever skips the opening and the credits at once finds the logo on the menu, from a single request');
+}
+
+async function picturesComeOneByOneWithoutThePack(browser: JourneyBrowser, url: string): Promise<void> {
+  const page = await browser.newPage({ viewport: { width: 393, height: 740 }, hasTouch: true });
+  await page.addInitScript(WATCH_UNREADY_PICTURES);
+  await page.route('**/pictures.pack', (route) => route.fulfill({ status: 404 }));
+  await page.goto(url);
+  await exactButton(page, 'Pular abertura').waitFor();
+
+  await page.touchscreen.tap(200, 700);
+  await exactButton(page, 'Pular créditos').waitFor();
+  await page.touchscreen.tap(200, 700);
+  await page.waitForFunction('window.logoRows >= 19');
+
+  await page.close();
+  console.log('PASS without the pack, the game asks for each picture and still opens');
 }
 
 async function touchAnywhereSkips(browser: JourneyBrowser, url: string): Promise<void> {
@@ -206,7 +239,8 @@ async function main(): Promise<void> {
     try {
       await gameOnItsOwnPage(browser, url);
       await matchWithoutSerialization(browser, url);
-      await openingWaitsForItsPictures(browser, url);
+      await hurriedPlayerSeesTheLogo(browser, url);
+      await picturesComeOneByOneWithoutThePack(browser, url);
       await touchAnywhereSkips(browser, url);
       await oneSkyOnThePage(browser, url);
       await twoPicturesPerStep(browser, url);
