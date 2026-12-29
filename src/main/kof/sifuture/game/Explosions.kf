@@ -1,0 +1,64 @@
+package sifuture.game
+import sifuture.game.Effect
+import sifuture.game.Effects
+import sifuture.game.EffectKinds
+import sifuture.game.Scatter
+
+fighterExplodes(Effects effects, Ship ship) {
+    var x = ship.x + 18
+    var y = ship.y + 8
+    effects.add(blast(BlastLook.FIRE, x, y).shaking(18))
+    effects.add(blast(BlastLook.SMALL_FIRE, x - 9, y + 3).after(5))
+    effects.add(sparks(Heat.GOLD, x, y).scattering(26, 3.2))
+    effects.add(chunks(ChunkLook.METAL, x, y).scattering(9, 2.6))
+    effects.add(chunks(ChunkLook.RED, x - 6, y).scattering(3, 2.0))
+}
+
+subchiefExplodes(Effects effects, Subchief chief) {
+    var x = chief.x + 14
+    var y = chief.y + 13
+    effects.add(blast(BlastLook.ELECTRIC, x, y).shaking(16).flashing(4))
+    effects.add(blast(BlastLook.SMALL_ELECTRIC, x - 10, y + 8).after(7))
+    effects.add(blast(BlastLook.SMALL_ELECTRIC, x + 9, y - 7).after(11))
+    effects.add(sparks(Heat.VIOLET, x, y).scattering(20, 3.6))
+    effects.add(sparks(Heat.BLUE, x, y).scattering(14, 3.0))
+    effects.add(chunks(ChunkLook.SHELL, x, y).scattering(6, 2.4))
+}
+
+class BossDeath {
+    static final Int CHAIN = 9
+    static final Int CHAIN_STEPS = 5
+    static final Int FINAL_STEP = 50
+}
+
+bossExplodes(Effects effects, Boss boss) {
+    var x = boss.x + 20
+    var y = boss.y + 26
+    effects.add(Effect(EffectKind.Wreck, boss.x, boss.y, BossDeath.FINAL_STEP).looking(boss.spriteFrame()))
+    for (var link = 0; link < BossDeath.CHAIN; link++) { chainLink(effects, link, x, y) }
+    finalBlast(effects, x, y)
+}
+
+private chainLink(Effects effects, Int link, Int x, Int y) {
+    var spotX = x - 20 + ((scatter(1, link) * 38) as Int)
+    var spotY = y - 24 + ((scatter(2, link) * 48) as Int)
+    var delay = link * BossDeath.CHAIN_STEPS
+    var size = if (link % 3 == 0) BlastLook.FIRE else BlastLook.SMALL_FIRE
+    var debris = if (link % 2 == 0) ChunkLook.METAL else ChunkLook.BONE
+    effects.add(blast(size, spotX, spotY).after(delay).shaking(7))
+    effects.add(sparks(Heat.GOLD, spotX, spotY).after(delay).scattering(9, 2.4))
+    effects.add(chunks(debris, spotX, spotY).after(delay).scattering(3, 2.6))
+}
+
+private finalBlast(Effects effects, Int x, Int y) {
+    Int end = BossDeath.FINAL_STEP
+    effects.add(blast(BlastLook.GREAT_FIRE, x, y).after(end).shaking(28).flashing(16))
+    effects.add(blast(BlastLook.GREAT_FIRE, x - 22, y - 14).after(end + 2))
+    effects.add(blast(BlastLook.GREAT_FIRE, x + 20, y - 18).after(end + 4))
+    effects.add(blast(BlastLook.GREAT_FIRE, x - 16, y + 20).after(end + 5))
+    effects.add(blast(BlastLook.GREAT_FIRE, x + 18, y + 18).after(end + 7))
+    effects.add(sparks(Heat.GOLD, x, y).after(end).scattering(40, 5.0))
+    effects.add(sparks(Heat.EMBER, x, y).after(end).scattering(20, 3.6))
+    effects.add(chunks(ChunkLook.BONE, x, y).after(end).scattering(16, 4.2))
+    effects.add(chunks(ChunkLook.METAL, x, y).after(end).scattering(14, 3.6))
+}

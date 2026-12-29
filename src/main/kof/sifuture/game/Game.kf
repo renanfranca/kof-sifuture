@@ -5,6 +5,8 @@ import sifuture.game.Opening
 import sifuture.game.DirectionInput
 import sifuture.game.Match
 import sifuture.game.MenuRules
+import sifuture.game.Effects
+import sifuture.game.Notices
 
 class Game {
     Screen screen = Screen.Opening
@@ -27,6 +29,7 @@ class Game {
     Boss boss = Boss()
     List<Meteor> meteors = listOf(Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor())
     Weapons weapons = Weapons()
+    Effects effects = Effects()
     DirectionInput input = DirectionInput()
 
     public constructor() {
@@ -147,8 +150,11 @@ class Game {
     canSpecial(): Bool = screen == Screen.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
 
     trySpecial(): Bool {
-        if (!canSpecial()) { return false }
-        return weapons.fireSpecial(ship)
+        if (screen != Screen.Play) { return false }
+        if (!canSpecial()) { effects.reactor.refuse(); return false }
+        weapons.fireSpecial(ship)
+        noticeSpecial(this)
+        return true
     }
 
     finish() {

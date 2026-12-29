@@ -1,0 +1,28 @@
+package sifuture.game
+import sifuture.game.Effect
+
+Effect blast(Int look, Int x, Int y) { return Effect(EffectKind.Blast, x, y, 30).looking(look) }
+
+Effect sparks(Int heat, Int x, Int y) { return Effect(EffectKind.Sparks, x, y, 28).looking(heat) }
+
+Effect chunks(Int look, Int x, Int y) { return Effect(EffectKind.Chunks, x, y, 48).looking(look) }
+
+Effect starHeart(Int heat, Int x, Int y) { return Effect(EffectKind.Heart, x, y, 24).looking(heat) }
+
+Effect mote(Int heat, Int x, Int y) { return Effect(EffectKind.Mote, x, y, 24).looking(heat).after(9) }
+
+Effect rise(Int heat, Int x, Int y) { return Effect(EffectKind.Rise, x, y, 40).looking(heat) }
+
+Effect fall(Int heat, Int x, Int y) { return Effect(EffectKind.Fall, x, y, 16).looking(heat) }
+
+Effect lifeGain(Int x, Int y) { return Effect(EffectKind.LifeGain, x, y, 40) }
+
+Effect laserHit(Int level, Int x, Int y) { return Effect(EffectKind.LaserHit, x, y, 10).looking(level) }
+
+Effect pierce(Int x, Int y) { return Effect(EffectKind.Pierce, x, y, 18) }
+
+Effect fireArc(Int x, Int y) { return Effect(EffectKind.FireArc, x, y, 18) }
+
+Effect portal(Int x, Int y) { return Effect(EffectKind.Portal, x, y, 38) }
+
+Effect trail(Int heat, Int x, Int y) { return Effect(EffectKind.Trail, x, y, 16).looking(heat) }

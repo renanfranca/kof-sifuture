@@ -1,0 +1,45 @@
+package sifuture.game
+import sifuture.game.Effect
+import sifuture.game.Reactor
+
+class Effects {
+    List<Effect> live = listOf<Effect>()
+    Reactor reactor = Reactor()
+
+    public constructor() { }
+
+    reset() {
+        live = listOf<Effect>()
+        reactor.reset()
+    }
+
+    add(Effect effect) { live.add(effect) }
+
+    advance() {
+        var staying = listOf<Effect>()
+        for (var effect in live) {
+            if (effect.advance()) { staying.add(effect) }
+        }
+        live = staying
+        reactor.advance()
+    }
+
+    shake(): Int {
+        var strongest = 0
+        for (var effect in live) { strongest = math.max(strongest, effect.shake()) }
+        return strongest
+    }
+
+    flash(): Int {
+        var brightest = 0
+        for (var effect in live) { brightest = math.max(brightest, effect.flash()) }
+        return brightest
+    }
+
+    stepsOf(EffectKind kind): Int {
+        for (var effect in live) {
+            if (effect.kind == kind) { return effect.steps }
+        }
+        return 0
+    }
+}

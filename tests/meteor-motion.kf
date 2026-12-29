@@ -1,35 +1,41 @@
+import sifuture.GameView
 import sifuture.game.*
 import kof.ui.*
 
 main() {
     var game = Game()
     game.start(77)
-    var meteor = game.meteors[0]
-    meteor.x = 100
-    meteor.y = 80
-    meteor.collide()
+    prepareMeteor(game)
 
-    var canvas = Canvas(704, 880)
-    var impacts = listOf(Image("assets/meteor0C0.png"), Image("assets/meteor0C1.png"), Image("assets/meteor0C2.png"))
-    var label = Label("impact:100:0")
-    var next = Button("Next step", () -> { game.step(); label.text = motionText(meteor) })
+    var drawing = GameView()
+    var label = Label("")
+    var next = Button("Next step", () -> { game.step(); show(game, drawing, label) })
     var window = Window("Meteor motion check")
-    window.size(210, 340)
-    window.bind(Column(listOf(canvas, next, label)))
+    window.bind(Column(listOf(drawing.canvas, next, label)))
     window.show()
-    time.interval(30, () -> { drawImpact(canvas, impacts, meteor) })
+    show(game, drawing, label)
 }
 
-motionText(Meteor meteor): String {
-    if (meteor.collided) {
-        return "impact:" + meteor.x + ":" + meteor.collisionSteps
-    }
-    return "respawn:" + meteor.x
+prepareMeteor(Game game) {
+    game.ship.x = 0
+    game.ship.y = 100
+    game.ship.phase = ShipPhase.Normal
+    for (var meteor in game.meteors) { meteor.x = 10000; meteor.y = 40 }
+    for (var item in game.items) { item.x = 10000 }
+    var shot = game.weapons.lasers.shots[0]
+    shot.fire(80, 100)
+    game.meteors[0].x = 101
+    game.meteors[0].y = 97
 }
 
-drawImpact(Canvas canvas, List<Image> impacts, Meteor meteor) {
-    canvas.clearRect(0, 0, 704, 880)
-    if (meteor.collided) {
-        canvas.drawImage(impacts[meteor.impactFrame()], (meteor.x - 4) * 4, (meteor.y - 4) * 4)
-    }
+show(Game game, GameView drawing, Label label) {
+    drawing.render(game)
+    label.text = motionText(game)
+}
+
+motionText(Game game): String {
+    var meteor = game.meteors[0]
+    if (meteor.collided) { return "impact:" + meteor.x + ":" + meteor.collisionSteps + ":" + game.effects.live.size }
+    if (meteor.x > 176) { return "respawn:" + game.effects.live.size }
+    return "flying:" + meteor.x
 }

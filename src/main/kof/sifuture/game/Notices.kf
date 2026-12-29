@@ -1,0 +1,69 @@
+package sifuture.game
+import sifuture.game.Effect
+import sifuture.game.Effects
+import sifuture.game.EffectKinds
+import sifuture.game.Explosions
+
+noticeContacts(Game g) {
+    noticeMeteors(g.effects, g.meteors)
+    noticeShots(g.effects, g.weapons)
+    if (g.ship.phase == ShipPhase.Explosion && g.ship.explosionSteps == 0) { fighterExplodes(g.effects, g.ship) }
+    if (g.subchief.phase == SubchiefPhase.Explosion && g.subchief.explosionSteps == 0) { subchiefExplodes(g.effects, g.subchief) }
+    noticeBoss(g.effects, g.boss)
+}
+
+private noticeMeteors(Effects effects, List<Meteor> meteors) {
+    for (var meteor in meteors) {
+        if (meteor.collided && meteor.collisionSteps == 0) { meteorBreaks(effects, meteor) }
+    }
+}
+
+private meteorBreaks(Effects effects, Meteor meteor) {
+    var x = meteor.x + 10
+    var y = meteor.y + 9
+    effects.add(starHeart(meteor.heat, x, y))
+    effects.add(sparks(meteor.heat, x, y).scattering(7, 3.0))
+    if (meteor.shot) { effects.add(mote(meteor.heat, x, y)) }
+}
+
+private noticeShots(Effects effects, Weapons weapons) {
+    for (var shot in weapons.lasers.shots) {
+        if (shot.impact) { effects.add(laserHit(shot.level, shot.x + 4, shot.strikeY + Rules.LASER_HEIGHT / 2)) }
+    }
+    var blaster = weapons.blaster
+    if (blaster.struck) { effects.add(blasterStrike(blaster)) }
+    for (var beam in weapons.beams) {
+        if (beam.justHit()) { effects.add(sparks(beam.heat(), beam.strikeX, beam.y + SpecialBeam.HEIGHT / 2).scattering(9, 2.4).shaking(5)) }
+    }
+}
+
+private Effect blasterStrike(Blaster blaster) {
+    var y = blaster.y + Blaster.HEIGHT / 2
+    if (blaster.lives > 0) { return pierce(blaster.strikeX, y) }
+    return fireArc(blaster.strikeX, y)
+}
+
+private noticeBoss(Effects effects, Boss boss) {
+    var special = boss.weapons.special
+    if (special.active && special.preparationSteps == 0) { effects.add(portal(special.portalX(), special.y + BossSpecial.HEIGHT / 2)) }
+    if (boss.phase == BossPhase.Explosion && boss.explosionSteps == 0) { bossExplodes(effects, boss) }
+}
+
+noticeItem(Game g, Item item, Int levelBefore) {
+    if (item.kind == ItemKind.Life) { g.effects.add(lifeGain(item.x + 11, item.y + 9)); return }
+    if (g.weapons.level == levelBefore) { g.effects.reactor.gain() }
+    g.effects.add(rise(g.weapons.level - 1, item.x + 10, item.y + 11))
+}
+
+noticeDeath(Game g, Int levelBefore) {
+    if (g.weapons.level == levelBefore) { return }
+    g.effects.add(fall(levelBefore - 1, g.ship.x, g.ship.y))
+    g.effects.add(sparks(levelBefore - 1, g.ship.x + 34, g.ship.y + 8).scattering(14, 2.6))
+}
+
+noticeSpecial(Game g) {
+    g.effects.reactor.fire()
+    for (var beam in g.weapons.beams) {
+        g.effects.add(trail(beam.heat(), -24, beam.y + SpecialBeam.HEIGHT / 2).after(beam.color * 2).shaking(12).flashing(8))
+    }
+}

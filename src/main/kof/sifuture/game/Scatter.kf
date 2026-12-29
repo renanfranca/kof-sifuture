@@ -1,0 +1,6 @@
+package sifuture.game
+
+Double scatter(Int seed, Int index) {
+    var wave = math.sin(seed * 12.9898 + index * 78.233) * 43758.5453
+    return wave - math.floor(wave)
+}

@@ -1,5 +1,7 @@
 package sifuture.game
 
+enum EffectKind { Heart, Mote, Rise, Fall, LifeGain, LaserHit, Pierce, FireArc, Blast, Sparks, Chunks, Wreck, Portal, Trail }
+
 class Heat {
     static final Int BLUE = 0
     static final Int GOLD = 1
@@ -7,4 +9,81 @@ class Heat {
     static final Int VIOLET = 3
     static final Int GREEN = 4
     static final Int PINK = 5
+}
+
+class BlastLook {
+    static final Int FIRE = 0
+    static final Int SMALL_FIRE = 1
+    static final Int GREAT_FIRE = 2
+    static final Int ELECTRIC = 3
+    static final Int SMALL_ELECTRIC = 4
+}
+
+class ChunkLook {
+    static final Int METAL = 0
+    static final Int BONE = 1
+    static final Int RED = 2
+    static final Int SHELL = 3
+}
+
+class Effect {
+    EffectKind kind
+    Int x
+    Int y
+    Int look = 0
+    Int steps = 0
+    Int count = 0
+    Double speed = 0.0
+    private Int jolt = 0
+    private Int light = 0
+    private Int lifetime
+
+    public constructor(EffectKind kind, Int x, Int y, Int lifetime) {
+        this.kind = kind
+        this.x = x
+        this.y = y
+        this.lifetime = lifetime
+    }
+
+    looking(Int look): Effect {
+        this.look = look
+        return this
+    }
+
+    after(Int delay): Effect {
+        steps = -delay
+        return this
+    }
+
+    scattering(Int count, Double speed): Effect {
+        this.count = count
+        this.speed = speed
+        return this
+    }
+
+    shaking(Int strength): Effect {
+        jolt = strength
+        return this
+    }
+
+    flashing(Int strength): Effect {
+        light = strength
+        return this
+    }
+
+    started(): Bool { return steps >= 0 }
+
+    shake(): Int { return left(jolt) }
+
+    flash(): Int { return left(light) }
+
+    private left(Int strength): Int {
+        if (steps < 0) { return 0 }
+        return math.max(strength - steps, 0)
+    }
+
+    advance(): Bool {
+        steps = steps + 1
+        return steps < lifetime
+    }
 }

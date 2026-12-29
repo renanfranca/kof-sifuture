@@ -1,0 +1,479 @@
+package sifuture.game
+import sifuture.game.Boss
+import sifuture.game.Effect
+import sifuture.game.EffectKinds
+import sifuture.game.Effects
+import sifuture.game.Explosions
+import sifuture.game.Scatter
+import sifuture.game.Game
+import sifuture.game.Item
+import sifuture.game.JourneyScenarios
+import sifuture.game.Meteor
+import sifuture.game.Notices
+import sifuture.game.Reactor
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.State
+import sifuture.game.Subchief
+import sifuture.game.Weapons
+
+test "a meteor hit by a laser opens a star heart in the colour of the shot and sends a mote" {
+    var g = givenQuietMatch()
+    givenLaserOnMeteor(g, 2)
+
+    g.step()
+
+    assert(g.meteors[0].collided)
+    assert(looksOf(g, EffectKind.Heart) == "1 " && looksOf(g, EffectKind.Mote) == "1 ")
+    assert(firstOf(g, EffectKind.Heart).x == g.meteors[0].x + 10 && firstOf(g, EffectKind.Heart).y == g.meteors[0].y + 9)
+    assert(firstOf(g, EffectKind.LaserHit).look == 2)
+    assert(g.effects.shake() == 0)
+}
+
+test "each weapon colours the heart of the meteor it breaks" {
+    assert(heartAfterLaser(0) == "0 ")
+    assert(heartAfterLaser(1) == "0 ")
+    assert(heartAfterLaser(3) == "2 ")
+    assert(heartAfterBlaster(2) == "1 ")
+    assert(heartAfterBlaster(3) == "2 ")
+}
+
+test "each beam of the special colours the heart of the meteor it breaks and shakes the screen" {
+    assert(heartAfterBeam(0) == "2 ")
+    assert(heartAfterBeam(1) == "0 ")
+    assert(heartAfterBeam(2) == "3 ")
+    var g = givenQuietMatch()
+    givenBeamOnMeteor(g, 1)
+    g.step()
+    assert(g.effects.shake() == 5)
+}
+
+test "a meteor that hits the ship opens a golden heart without a mote" {
+    var g = givenQuietMatch()
+    g.meteors[0].x = g.ship.x + 10
+    g.meteors[0].y = g.ship.y
+
+    g.step()
+
+    assert(looksOf(g, EffectKind.Heart) == "1 " && looksOf(g, EffectKind.Mote) == "")
+}
+
+test "an effect of a meteor is noticed only once" {
+    var g = givenQuietMatch()
+    givenLaserOnMeteor(g, 0)
+
+    advanceSteps(g, 4)
+
+    assert(looksOf(g, EffectKind.Heart) == "0 ")
+}
+
+test "a fireball pierces the first target and opens a fire arc on the last one" {
+    var g = givenQuietMatch()
+    givenBlasterOnMeteor(g, 2)
+
+    g.step()
+    var pierced = looksOf(g, EffectKind.Pierce)
+    var arcs = looksOf(g, EffectKind.FireArc)
+    g.meteors[1].x = g.weapons.blaster.x + 50
+    g.meteors[1].y = g.weapons.blaster.y
+    g.step()
+
+    assert(pierced == "0 " && arcs == "")
+    assert(looksOf(g, EffectKind.Pierce) == "0 " && looksOf(g, EffectKind.FireArc) == "0 ")
+}
+
+test "an exploding ship bursts in fire and metal and shakes until eighteen steps pass" {
+    var g = givenQuietMatch()
+    g.meteors[0].x = g.ship.x + 10
+    g.meteors[0].y = g.ship.y
+
+    g.step()
+
+    assert(g.ship.phase == ShipPhase.Explosion && looksOf(g, EffectKind.Blast) == "0 1 ")
+    assert(looksOf(g, EffectKind.Chunks) == "0 2 " && g.effects.shake() == 18)
+    advanceSteps(g, 17)
+    assert(g.effects.shake() == 1)
+    g.step()
+    assert(g.effects.shake() == 0)
+}
+
+test "a defeated subchief bursts in electric blue with a short flash" {
+    var g = givenQuietMatch()
+    givenSubchiefWithOneLife(g)
+
+    g.step()
+
+    assert(g.subchief.phase == SubchiefPhase.Explosion)
+    assert(looksOf(g, EffectKind.Blast) == "3 4 4 " && looksOf(g, EffectKind.Chunks) == "3 ")
+    assert(g.effects.shake() == 16 && g.effects.flash() == 4)
+}
+
+test "a defeated boss explodes in a chain before its final flash" {
+    var g = Game()
+    prepareBoss(g)
+    g.boss.lives = 1
+    g.weapons.lasers.shots[0].fire(0, 100)
+    g.weapons.lasers.shots[0].x = 86
+
+    g.step()
+
+    assert(g.boss.phase == BossPhase.Explosion && looksOf(g, EffectKind.Wreck) == "0 ")
+    assert(startedCount(g, EffectKind.Blast) == 1 && g.effects.flash() == 0 && g.effects.shake() == 7)
+    advanceAlone(g.effects, 40)
+    assert(countOf(g, EffectKind.Wreck) == 1 && g.effects.flash() == 0)
+    advanceAlone(g.effects, 10)
+    assert(countOf(g, EffectKind.Wreck) == 0 && g.effects.flash() == 16 && g.effects.shake() == 28)
+}
+
+test "a boss special opens a portal where the lance leaves" {
+    var g = Game()
+    prepareBoss(g)
+    g.boss.weapons.level = 4
+    g.boss.weapons.fireSteps = 5
+
+    g.step()
+
+    var special = g.boss.weapons.special
+    assert(special.active && countOf(g, EffectKind.Portal) == 1)
+    assert(firstOf(g, EffectKind.Portal).x == special.x + 12 && firstOf(g, EffectKind.Portal).y == special.y + 13)
+    g.step()
+    assert(countOf(g, EffectKind.Portal) == 1)
+}
+
+test "an evolution item opens the colour of the level it grants" {
+    assert(riseFrom(0) == "0 ")
+    assert(riseFrom(1) == "1 ")
+    assert(riseFrom(2) == "2 ")
+    assert(riseFrom(3) == "2 ")
+}
+
+test "an evolution item at the last level charges the reactor instead" {
+    var levelled = givenItemOnShip(2, 0)
+    var charged = givenItemOnShip(3, 0)
+
+    levelled.step()
+    charged.step()
+
+    assert(levelled.effects.reactor.sinceGained >= 1000 && charged.effects.reactor.sinceGained == 0)
+}
+
+test "a life item grants its life at once and shows the life effect" {
+    var g = givenItemOnShip(0, 1)
+
+    g.step()
+
+    assert(g.ship.lives == 4 && countOf(g, EffectKind.LifeGain) == 1 && countOf(g, EffectKind.Rise) == 0)
+}
+
+test "losing a weapon level shatters the colour that was lost" {
+    var armed = givenQuietMatch()
+    armed.weapons.level = 2
+    var unarmed = givenQuietMatch()
+
+    loseLife(armed)
+    loseLife(unarmed)
+
+    assert(armed.weapons.level == 1 && looksOf(armed, EffectKind.Fall) == "1 ")
+    assert(countOf(unarmed, EffectKind.Fall) == 0)
+}
+
+test "firing the special sends three trails to the height of its beams and shakes the screen" {
+    var g = givenQuietMatch()
+    g.weapons.charges = 1
+
+    assert(g.trySpecial())
+
+    assert(looksOf(g, EffectKind.Trail) == "2 0 3 ")
+    assert(firstOf(g, EffectKind.Trail).y == g.weapons.beams[0].y + 16)
+    assert(g.effects.shake() == 12 && g.effects.flash() == 8)
+    assert(g.effects.reactor.sinceFired == 0 && g.effects.reactor.refilling())
+}
+
+test "the reactor refills until the last beam leaves the screen" {
+    var g = givenQuietMatch()
+    g.weapons.charges = 2
+    g.trySpecial()
+
+    advanceQuietly(g, 162)
+    var refilling = g.effects.reactor.refilling()
+    var flying = g.weapons.canSpecial()
+    advanceQuietly(g, 1)
+
+    assert(refilling && !flying)
+    assert(!g.effects.reactor.refilling() && g.weapons.canSpecial())
+}
+
+test "a refused special is noticed only during a match" {
+    var playing = givenQuietMatch()
+    var paused = givenQuietMatch()
+    paused.pause()
+
+    assert(!playing.trySpecial() && !paused.trySpecial())
+    assert(playing.effects.reactor.sinceRefused == 0 && paused.effects.reactor.sinceRefused >= 1000)
+    playing.step()
+    assert(playing.effects.reactor.sinceRefused == 1)
+}
+
+test "a new match starts without effects and with the reactor at rest" {
+    var g = givenQuietMatch()
+    g.weapons.charges = 1
+    g.trySpecial()
+
+    g.start(8)
+
+    assert(g.effects.live.size == 0 && !g.effects.reactor.refilling())
+}
+
+test "an effect waits for its delay and leaves after its lifetime" {
+    var effects = Effects()
+    effects.add(laserHit(0, 0, 0).after(2).shaking(3))
+
+    effects.advance()
+    var waiting = effects.live[0].started()
+    effects.advance()
+
+    assert(!waiting && effects.live[0].started() && effects.shake() == 3)
+    advanceAlone(effects, 9)
+    assert(effects.live.size == 1)
+    effects.advance()
+    assert(effects.live.size == 0)
+}
+
+test "a laser hit opens at the nose of the shot and the mote leaves from the meteor" {
+    var g = givenQuietMatch()
+    givenLaserOnMeteor(g, 2)
+
+    g.step()
+
+    assert(placed(g, EffectKind.LaserHit, g.meteors[0].x, 100) == "2@4,8 ")
+    assert(placed(g, EffectKind.Mote, g.meteors[0].x, g.meteors[0].y) == "1@10,9+9 ")
+}
+
+test "a laser in flight opens nothing until it hits" {
+    var g = givenQuietMatch()
+    g.weapons.lasers.shots[0].fire(60, 100)
+
+    g.step()
+
+    assert(g.weapons.lasers.shots[0].active && g.effects.live.size == 0)
+}
+
+test "a fireball pierces at the height of its middle" {
+    var g = givenQuietMatch()
+    givenBlasterOnMeteor(g, 2)
+
+    g.step()
+
+    assert(placed(g, EffectKind.Pierce, 80, 98) == "0@5,10 ")
+}
+
+test "a beam throws sparks from the meteor and from its own middle" {
+    var g = givenQuietMatch()
+    givenBeamOnMeteor(g, 1)
+
+    g.step()
+
+    assert(placed(g, EffectKind.Sparks, 100, 150) == "0@9,14 0@5,16 ")
+}
+
+test "an evolution and a life open where the item was" {
+    var evolved = givenItemOnShip(1, 0)
+    var revived = givenItemOnShip(0, 1)
+
+    evolved.step()
+    revived.step()
+
+    assert(placed(evolved, EffectKind.Rise, evolved.items[0].x, evolved.items[0].y) == "1@10,11 ")
+    assert(placed(revived, EffectKind.LifeGain, revived.items[1].x, revived.items[1].y) == "0@11,9 ")
+}
+
+test "a lost level leaves the ship by its nose" {
+    var g = givenQuietMatch()
+    g.weapons.level = 2
+    g.ship.lives = 2
+
+    noticeDeath(g, 3)
+
+    assert(placed(g, EffectKind.Fall, 40, 100) == "2@0,0 " && placed(g, EffectKind.Sparks, 40, 100) == "2@34,8 ")
+}
+
+test "the trails of the special leave one after the other" {
+    var g = givenQuietMatch()
+    g.weapons.charges = 1
+
+    g.trySpecial()
+
+    assert(placed(g, EffectKind.Trail, 0, 100) == "2@-24,-44 0@-24,8+2 3@-24,76+4 ")
+}
+
+test "the ship bursts around its middle" {
+    var g = givenQuietMatch()
+
+    fighterExplodes(g.effects, g.ship)
+
+    assert(placed(g, EffectKind.Blast, 58, 108) == "0@0,0 1@-9,3+5 ")
+    assert(placed(g, EffectKind.Sparks, 58, 108) == "1@0,0 ")
+    assert(placed(g, EffectKind.Chunks, 58, 108) == "0@0,0 2@-6,0 ")
+}
+
+test "the subchief bursts around its middle in three beats" {
+    var g = givenQuietMatch()
+    g.subchief.x = 120
+    g.subchief.y = 95
+
+    subchiefExplodes(g.effects, g.subchief)
+
+    assert(placed(g, EffectKind.Blast, 134, 108) == "3@0,0 4@-10,8+7 4@9,-7+11 ")
+    assert(placed(g, EffectKind.Sparks, 134, 108) == "3@0,0 0@0,0 ")
+    assert(placed(g, EffectKind.Chunks, 134, 108) == "3@0,0 ")
+}
+
+test "the boss breaks in nine blasts spread over its body and then in five great ones" {
+    var g = givenQuietMatch()
+    g.boss.x = 100
+    g.boss.y = 90
+
+    bossExplodes(g.effects, g.boss)
+
+    assert(placed(g, EffectKind.Blast, 120, 116) == "0@15,-22 1@8,3+5 1@-18,-7+10 0@-5,-10+15 1@11,1+20 1@-15,-19+25 0@11,-23+30 1@-16,19+35 1@16,-15+40 " +
+        "2@0,0+50 2@-22,-14+52 2@20,-18+54 2@-16,20+55 2@18,18+57 ")
+    assert(placed(g, EffectKind.Chunks, 120, 116) == "0@15,-22 1@8,3+5 0@-18,-7+10 1@-5,-10+15 0@11,1+20 1@-15,-19+25 0@11,-23+30 1@-16,19+35 0@16,-15+40 " +
+        "1@0,0+50 0@0,0+50 ")
+}
+
+test "the age of an effect is asked by its kind" {
+    var g = givenQuietMatch()
+    g.effects.add(laserHit(0, 0, 0))
+    advanceAlone(g.effects, 3)
+    g.effects.add(pierce(0, 0))
+
+    assert(g.effects.stepsOf(EffectKind.LaserHit) == 3 && g.effects.stepsOf(EffectKind.Pierce) == 0)
+}
+
+test "scattered numbers stay between zero and one and repeat for the same seed" {
+    assert(scatter(1, 0) > 0.9212 && scatter(1, 0) < 0.9222)
+    assert(scatter(0, 1) > 0.1824 && scatter(0, 1) < 0.1834)
+    assert(scatter(2, 3) > 0.2960 && scatter(2, 3) < 0.2970)
+}
+
+Game givenQuietMatch() {
+    var g = Game()
+    g.start(7)
+    g.ship.phase = ShipPhase.Normal
+    g.ship.x = 40
+    g.ship.y = 100
+    for (var meteor in g.meteors) { meteor.x = 100000; meteor.y = 40 }
+    for (var item in g.items) { item.x = 100000 }
+    return g
+}
+
+givenLaserOnMeteor(Game g, Int level) {
+    var shot = g.weapons.lasers.shots[0]
+    shot.fire(60, 100)
+    shot.level = level
+    g.meteors[0].x = shot.x + 4
+    g.meteors[0].y = shot.y
+}
+
+String heartAfterLaser(Int level) {
+    var g = givenQuietMatch()
+    givenLaserOnMeteor(g, level)
+    g.step()
+    return looksOf(g, EffectKind.Heart)
+}
+
+givenBlasterOnMeteor(Game g, Int level) {
+    var blaster = g.weapons.blaster
+    blaster.fire(g.ship)
+    blaster.level = level
+    g.meteors[0].x = blaster.x + 40
+    g.meteors[0].y = blaster.y
+}
+
+String heartAfterBlaster(Int level) {
+    var g = givenQuietMatch()
+    givenBlasterOnMeteor(g, level)
+    g.step()
+    return looksOf(g, EffectKind.Heart)
+}
+
+givenBeamOnMeteor(Game g, Int color) {
+    var beam = g.weapons.beams[color]
+    beam.active = true
+    beam.x = -200
+    beam.y = 150
+    g.meteors[0].x = 100
+    g.meteors[0].y = 155
+}
+
+String heartAfterBeam(Int color) {
+    var g = givenQuietMatch()
+    givenBeamOnMeteor(g, color)
+    g.step()
+    return looksOf(g, EffectKind.Heart)
+}
+
+givenSubchiefWithOneLife(Game g) {
+    g.subchief.phase = SubchiefPhase.Normal
+    g.subchief.x = 120
+    g.subchief.y = 95
+    g.subchief.lives = 1
+    g.weapons.lasers.shots[0].fire(97, 100)
+}
+
+Game givenItemOnShip(Int level, Int item) {
+    var g = givenQuietMatch()
+    g.weapons.level = level
+    g.items[item].x = g.ship.x + 10
+    g.items[item].y = g.ship.y
+    return g
+}
+
+String riseFrom(Int level) {
+    var g = givenItemOnShip(level, 0)
+    g.step()
+    return looksOf(g, EffectKind.Rise)
+}
+
+loseLife(Game g) {
+    g.meteors[0].x = g.ship.x + 10
+    g.meteors[0].y = g.ship.y
+    for (var step = 0; step < 60 && g.ship.lives == 3; step++) { g.step() }
+}
+
+advanceQuietly(Game g, Int steps) {
+    for (var step = 0; step < steps; step++) {
+        g.items[0].x = 100000
+        g.items[1].x = 100000
+        g.step()
+    }
+}
+
+advanceAlone(Effects effects, Int steps) {
+    for (var step = 0; step < steps; step++) { effects.advance() }
+}
+
+String looksOf(Game g, EffectKind kind) {
+    var looks = ""
+    for (var effect in g.effects.live) {
+        if (effect.kind == kind) { looks = looks + effect.look + " " }
+    }
+    return looks
+}
+
+String placed(Game g, EffectKind kind, Int x, Int y) {
+    var places = ""
+    for (var effect in g.effects.live) {
+        var delay = if (effect.steps < 0) "+" + (-effect.steps) else ""
+        if (effect.kind == kind) { places = places + effect.look + "@" + (effect.x - x) + "," + (effect.y - y) + delay + " " }
+    }
+    return places
+}
+
+Int countOf(Game g, EffectKind kind) { return g.effects.live.filter((effect: Effect) -> effect.kind == kind).size }
+
+Int startedCount(Game g, EffectKind kind) {
+    return g.effects.live.filter((effect: Effect) -> effect.kind == kind && effect.started()).size
+}
+
+Effect firstOf(Game g, EffectKind kind) { return g.effects.live.filter((effect: Effect) -> effect.kind == kind)[0] }

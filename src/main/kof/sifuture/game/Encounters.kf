@@ -1,11 +1,14 @@
 package sifuture.game
+import sifuture.game.Notices
 
-Int collectItems(List<Item> items, Ship ship, Weapons weapons) {
+Int collectItems(Game g) {
     var points = 0
-    for (var item in items) {
-        if (item.collect(ship)) {
+    for (var item in g.items) {
+        if (item.collect(g.ship)) {
             points = points + 10
-            applyItem(item, ship, weapons)
+            var levelBefore = g.weapons.level
+            applyItem(item, g.ship, g.weapons)
+            noticeItem(g, item, levelBefore)
         }
     }
     return points
