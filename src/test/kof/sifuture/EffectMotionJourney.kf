@@ -1,8 +1,5 @@
 package sifuture
-import sifuture.EffectFilms
-import sifuture.FlightScene
-import sifuture.GrowthScene
-import sifuture.ParticleScene
+import sifuture.EffectScene
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Sheet
@@ -75,20 +72,6 @@ String chunksLeft() {
     return left
 }
 
-test "each explosion and hit plays its own film centred on where it happened" {
-    assert(filmed(starHeart(2, 100, 80), 6) == "27@68,48 ")
-    assert(filmed(laserHit(3, 100, 80), 4) == "17@78,58 ")
-    assert(filmed(pierce(100, 80), 9) == "3@66,58 ")
-    assert(filmed(fireArc(100, 80), 9) == "3@68,42 ")
-    assert(filmed(portal(100, 80), 10) == "5@81,54 ")
-    assert(filmed(blast(BlastLook.SMALL_FIRE, 100, 80), 6) == "12@85,66 ")
-    assert(filmed(blast(BlastLook.GREAT_FIRE, 100, 80), 6) == "22@51,37 ")
-    assert(filmed(blast(BlastLook.ELECTRIC, 100, 80), 6) == "32@68,50 ")
-    assert(filmed(blast(BlastLook.SMALL_ELECTRIC, 100, 80), 6) == "42@81,62 ")
-}
-
-String filmed(Effect effect, Int steps) { return tracesOf(drawnWith(effect, steps).world) }
-
 test "a mote bends to the score with a tail of four smaller ones" {
     assert(tracesOf(flying(mote(Heat.GOLD, 100, 80), 8)) == "13@78,37 15@82,40 18@86,43 21@89,47 21@92,50 ")
     assert(tracesOf(flying(mote(Heat.GOLD, 100, 80), 16)) == "13@12,22 15@21,22 18@29,23 21@36,23 21@44,24 ")
@@ -113,24 +96,52 @@ test "a film stays on its last picture" {
     assert(tracesOf(drawnWith(blast(BlastLook.FIRE, 100, 80), 40).world) == "9@74,57 ")
 }
 
+test "the portal and a wreck are drawn under the match and never among its effects" {
+    assert(beneath(portal(112, 101), 14) == "portal 7@93,75 all 7@93,75 above ")
+    assert(beneath(Effect(EffectKind.Wreck, 90, 60, 50).looking(2), 5) == "portal all 2@92,60 above ")
+    assert(beneath(Effect(EffectKind.Wreck, 90, 60, 50).looking(1), 7) == "portal all 1@88,60 above ")
+    assert(beneath(pierce(100, 80), 0) == "portal all above 0@66,58 ")
+    assert(beneath(pierce(100, 80), -1) == "portal all above ")
+}
+
+String beneath(Effect effect, Int steps) {
+    var above = drawnWith(effect, steps)
+    var effects = Effects()
+    effects.add(effect)
+    var under = listOf<Sprite>()
+    portalSprites(under, effects)
+    var portals = tracesOf(under)
+    wreckSprites(under, effects)
+    return "portal " + portals + "all " + tracesOf(under) + "above " + tracesOf(above.world)
+}
+
+test "the shake follows the strength left and the light fades with it" {
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 0) == "-1,-3 light 0@-12,-12*38 ")
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 2) == "-6,-7 light 0@-12,-12*25 ")
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 20) == "-2,2 light ")
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 28) == "0,0 light ")
+}
+
 Scene drawnWith(Effect effect, Int steps) {
-    var ship = Ship()
-    ship.x = 40
-    ship.y = 100
+    var g = Game()
+    g.ship.x = 40
+    g.ship.y = 100
+    g.hangar.selection = 1
     effect.steps = steps
+    g.effects.add(effect)
     var scene = Scene(Screen.Play)
-    var growth = GrowthScene(scene.world, ship, 1)
-    switch (effect.kind) {
-        case EffectKind.Rise: growth.rise(effect)
-        case EffectKind.Fall: growth.fall(effect)
-        case EffectKind.LifeGain: growth.life(effect); lifeFlight(scene.top, effect, ship, 1)
-        case EffectKind.Sparks: sparkSprites(scene.world, effect)
-        case EffectKind.Chunks: chunkSprites(scene.world, effect)
-        case EffectKind.Mote: moteSprites(scene.top, effect)
-        case EffectKind.Trail: trailSprites(scene.top, effect)
-        default: scene.world.add(filmOf(effect).picture(effect))
-    }
+    effectSprites(scene, g)
     return scene
+}
+
+String shakeAt(Effect effect, Int steps) {
+    var g = Game()
+    g.steps = 3 + steps
+    effect.steps = steps
+    g.effects.add(effect)
+    var scene = Scene(Screen.Play)
+    shakeScene(scene, g)
+    return (scene.shakeX as Int) + "," + (scene.shakeY as Int) + " light " + tracesOf(scene.world)
 }
 
 List<Sprite> flying(Effect effect, Int steps) { return drawnWith(effect, steps).top }

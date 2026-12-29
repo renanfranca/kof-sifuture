@@ -41,6 +41,8 @@ class Sprite {
 class Scene {
     Screen screen
     Bool headed
+    Double shakeX = 0.0
+    Double shakeY = 0.0
     List<Sprite> world = listOf<Sprite>()
     List<Sprite> hud = listOf<Sprite>()
     List<Sprite> top = listOf<Sprite>()

@@ -1,0 +1,62 @@
+package sifuture
+
+import sifuture.EffectFilms
+import sifuture.FlightScene
+import sifuture.GrowthScene
+import sifuture.ParticleScene
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.Scatter
+
+portalSprites(List<Sprite> world, Effects effects) {
+    for (var effect in effects.live) {
+        if (effect.kind == EffectKind.Portal) { world.add(filmOf(effect).picture(effect)) }
+    }
+}
+
+wreckSprites(List<Sprite> world, Effects effects) {
+    for (var effect in effects.live) {
+        if (effect.kind == EffectKind.Wreck) { world.add(Sprite(Art.BOSS, effect.look, effect.x + listOf(0, 2, -1, -2)[effect.steps % 4], effect.y)) }
+    }
+}
+
+effectSprites(Scene scene, Game game) {
+    for (var effect in game.effects.live) {
+        if (effect.started() && !underneath(effect)) { effectSprite(scene, effect, game) }
+    }
+}
+
+private Bool underneath(Effect effect) { return effect.kind == EffectKind.Portal || effect.kind == EffectKind.Wreck }
+
+private effectSprite(Scene scene, Effect effect, Game game) {
+    switch (effect.kind) {
+        case EffectKind.Sparks: sparkSprites(scene.world, effect)
+        case EffectKind.Chunks: chunkSprites(scene.world, effect)
+        case EffectKind.Mote: moteSprites(scene.top, effect)
+        case EffectKind.Trail: trailSprites(scene.top, effect)
+        default: shipEffectSprite(scene, effect, game)
+    }
+}
+
+private shipEffectSprite(Scene scene, Effect effect, Game game) {
+    var growth = GrowthScene(scene.world, game.ship, game.hangar.selection)
+    switch (effect.kind) {
+        case EffectKind.Rise: growth.rise(effect)
+        case EffectKind.Fall: growth.fall(effect)
+        case EffectKind.LifeGain: growth.life(effect); lifeFlight(scene.top, effect, game.ship, game.hangar.selection)
+        default: scene.world.add(filmOf(effect).picture(effect))
+    }
+}
+
+shakeScene(Scene scene, Game game) {
+    var strength = math.min(game.effects.shake(), 14) * 0.6
+    scene.shakeX = jolted(strength, 1, game.steps)
+    scene.shakeY = jolted(strength, 2, game.steps)
+    var light = game.effects.flash()
+    if (light > 0) { scene.world.add(Sprite(Art.FLASH, 0, -12, -12).faded(within(light / 16.0, 0.0, 0.5))) }
+}
+
+private Double jolted(Double strength, Int seed, Int steps) {
+    return math.floor((scatter(seed, steps) * 2.0 - 1.0) * strength + 0.5)
+}
