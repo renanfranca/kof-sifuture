@@ -43,12 +43,13 @@ Combate e explosão desses
 inimigos suspendem o avanço da trilha. Fora deles, a miniatura avança uma
 posição a cada dez passos. A duração total depende do combate.
 
-A posição é derivada em [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L324):
+A posição é derivada em [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L170):
 
 ```kof
-var position = 5 + stageSteps / 10
-if (position > Rules.WORLD_WIDTH) { return Rules.WORLD_WIDTH }
-return position
+stagePosition(): Int {
+    Int width = Rules.WORLD_WIDTH
+    return math.min(5 + stageSteps / 10, width)
+}
 ```
 
 `steps` conta atualizações da partida; `stageSteps` conta o avanço da trilha e
@@ -77,19 +78,19 @@ animação. A explosão da nave dura dez quadros de três passos; o reinício te
 A ordem da atualização considera o estado antes e depois de avançar a nave:
 o estado anterior decide a tentativa de disparo; o estado depois decide as
 colisões. No 45º passo de reinício a nave já pode colidir, mas só volta a
-tentar o tiro normal no passo seguinte. Veja [Game.step](../src/main/kof/sifuture/game/Game.kf#L233):
+tentar o tiro normal no passo seguinte. Veja [advancePlay](../src/main/kof/sifuture/game/Match.kf#L36):
 
 ```kof
-var normalBefore = ship.phase == ShipPhase.Normal
-var livesBefore = ship.lives
-ship.advance()
-if (ship.lives < livesBefore) { weapons.loseOnDeath() }
+var normalBefore = g.ship.phase == ShipPhase.Normal
+var livesBefore = g.ship.lives
+g.ship.advance()
+if (g.ship.lives < livesBefore) { loseEquipment(g) }
 ```
 
-Mais adiante, na [mesma atualização](../src/main/kof/sifuture/game/Game.kf#L244):
+Mais adiante, na [mesma atualização](../src/main/kof/sifuture/game/Match.kf#L48):
 
 ```kof
-if (normalBefore) { weapons.attemptFire(ship) }
+if (normalBefore) { g.weapons.attemptFire(g.ship) }
 ```
 
 `normalBefore` conserva a condição que valia no início do passo. A transição
@@ -98,10 +99,9 @@ para normal dentro de `ship.advance()` não altera retroativamente essa condiç�
 ## Coleta e evolução
 
 **Coleta** é o contato de uma nave normal com um item disponível. Há sempre
-um coração de **evolução**, que melhora o armamento, e um de vida, que
-acrescenta uma vida. O de evolução percorre os cinco quadros `iten`; o de vida
-pulsa pelos onze quadros `life`, avançando e voltando. Cada coleta concede dez
-pontos uma única vez, mostra três quadros de efeito e depois relança o item.
+um cristal de **evolução**, que melhora o armamento, e um coração alado, que
+acrescenta uma vida. Cada coleta concede dez pontos uma única vez e relança o
+item; o efeito é só desenho.
 O piscar inicial e a explosão não permitem coleta. Vidas podem ultrapassar três.
 
 | Coletas de evolução | Armamento |
@@ -112,13 +112,14 @@ O piscar inicial e a explosão não permitem coleta. Vidas podem ultrapassar tr�
 | Terceira | Mantém o laser e aumenta a frequência do blaster. |
 | Seguintes | Guardam cargas de especial, mantendo a terceira evolução. |
 
-A regra está em [Game.kf](../src/main/kof/sifuture/game/Game.kf#L248):
+A regra está em [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L4):
 
 ```kof
-if (item.collect(ship)) {
-    score = score + 10
-    if (item.kind == ItemKind.Life) { ship.lives = ship.lives + 1 }
-    else { weapons.evolve() }
+if (item.collect(g.ship)) {
+    points = points + 10
+    var levelBefore = g.weapons.level
+    applyItem(item, g.ship, g.weapons)
+    noticeItem(g, item, levelBefore)
 }
 ```
 
@@ -150,7 +151,7 @@ na terceira, sua frequência aumenta. `Weapons` concentra nível, cargas,
 cadência e projéteis.
 
 Na morte, perde-se uma carga guardada ou, sem carga, um nível de tiro, até o
-básico. Em [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L26):
+básico. Em [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L27):
 
 ```kof
 loseOnDeath() {
@@ -175,10 +176,11 @@ relança quando ambos ficam inativos e ambos os chefes estão inativos. Os que
 já foram lançados terminam o percurso durante o combate.
 
 As colisões conservam a ordem nave → laser → blaster → especial, com prêmio
-único por meteoro. O impacto de laser mostra `laser03.png` por um passo;
-meteoros horizontais atingidos continuam avançando uma unidade por passo
+único por meteoro. O impacto do laser dura um passo; a luz
+dele e o coração de estrela do meteoro duram mais e nunca machucam. Meteoros
+horizontais atingidos continuam avançando uma unidade por passo
 durante três quadros de dois passos. Consulte a ordem em
-[Game.step](../src/main/kof/sifuture/game/Game.kf#L285) e os percursos
+[resolveContacts](../src/main/kof/sifuture/game/Match.kf#L85) e os percursos
 [browser-meteor.ts](../test/journeys/browser-meteor.ts) e
 [browser-stage.ts](../test/journeys/browser-stage.ts).
 
@@ -202,7 +204,7 @@ avança a cada 36 passos normais e não representa segundos. O golpe fatal dá
 explosão duram três passos cada. Os itens recorrentes não são duplicados nem
 reposicionados pelo prêmio.
 
-[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L62) expressa as faixas:
+[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L55) expressa as faixas:
 
 ```kof
 reward(): Int {
@@ -224,7 +226,9 @@ de 13/31/31/24/24 passos. Contatos não fatais de armas evoluem o ataque abaixo
 de 80/70/45/20; os limites exatos não evoluem. Contato corporal não evolui o
 armamento e exige o estado normal do boss. O especial inimigo prepara seis
 quadros de três passos e só se move e colide no quadro 6. Fúria usa `bos1.png`;
-frenesi alterna `bos.png`, `bos1.png` e `bos2.png` a cada quatro passos.
+frenesi alterna `bos.png`, `bos1.png` e `bos2.png` a cada quatro passos. Os tiros
+saem de trás do corpo dele e a lança do especial sai de um portal; os dois são só
+desenho e não mudam nenhuma colisão.
 
 O prêmio é 1650/1100/550/275 para `lifeTime` ≤30/≤60/≤120/>120. O golpe fatal
 preserva o movimento, interrompe disparos e o incremento desse relógio e
@@ -232,7 +236,7 @@ inicia a explosão: quadro 0 por um passo, demais por três, término no passo 2
 Meteoros absorvidos não causam dano nem pontos. Reinício invulnerável não
 causa contato corporal, exceção aprovada ao original.
 
-[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L72) define esses prêmios:
+[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L67) define esses prêmios:
 
 ```kof
 reward(): Int {
@@ -246,20 +250,17 @@ reward(): Int {
 Os limites escolhem a recompensa uma vez no golpe fatal;
 [browser-boss.ts](../test/journeys/browser-boss.ts) verifica entrada, fases, tiros,
 contatos, indicadores, explosão, pausa, redesenhos, encerramento e repetição com
-a mesma semente em 360/1200 pixels. Os quatorze assets adicionados nesse ciclo
-são cópias byte a byte dos históricos, conforme o
-[aceite do boss](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
+a mesma semente em 360/1200 pixels.
 
 ## HUD
 
-**HUD** é o conjunto de indicadores sobre a cena. Usa os sprites históricos
-sem transformação: trilha, miniatura conforme uma, duas ou três vidas ou mais,
-pontuação à direita, contador de vidas abaixo e ícone de especial em `(50, 21)`.
-Os indicadores são desenhados depois das entidades para permanecerem visíveis
-sobre os feixes. O mundo continua 176 × 220 e a nave conserva o limite `y = 30`.
-O [renderizador](../src/main/kof/sifuture/GameView.kf) consulta o modelo;
-o [aceite de fase e resultado](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md)
-registra as comparações de sprites.
+**HUD** é o conjunto de indicadores sobre a cena: a trilha da fase, com o caça
+como marcador; a pontuação à esquerda; e as vidas à direita. O marcador mostra o
+estrago, como em 2006: fogo no motor com três vidas ou mais, motor falhando com
+duas, asas quebradas com fumaça e faíscas na última. Os ícones do subchefe e do
+boss aparecem na trilha só depois de cada um ser vencido, para o encontro
+continuar surpresa. O mundo continua 176 × 220 e a nave conserva o limite
+`y = 30`. A [cena do HUD](../src/main/kof/sifuture/HudScene.kf) consulta o modelo.
 
 ## Resultado
 
@@ -268,20 +269,22 @@ O **resultado** encerra a tentativa quando a fase termina ou a última vida
 em zero. Cada passo acrescenta cinco pontos, limitado ao total exato.
 A avaliação aparece apenas ao terminar:
 
-| Pontuação | Índice da avaliação |
-| --- | --- |
-| Menor que 1500 | 0 |
-| 1500 a 2199 | 1 |
-| 2200 a 3299 | 2 |
-| 3300 ou mais | 3 |
+| Pontuação | Índice da avaliação | Frase |
+| --- | --- | --- |
+| Menor que 1500 | 0 | Deu ruim! |
+| 1500 a 2199 | 1 | Dá para melhorar! |
+| 2200 a 3299 | 2 | Mandou bem! |
+| 3300 ou mais | 3 | Não acredito! |
 
-Em [Game.resultIndex](../src/main/kof/sifuture/game/Game.kf#L331):
+Em [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L8):
 
 ```kof
-if (score < Rules.RESULT_GOOD) { return 0 }
-if (score < Rules.RESULT_GREAT) { return 1 }
-if (score < Rules.RESULT_BEST) { return 2 }
-return 3
+Int verdictOf(Int score) {
+    if (score < Rules.RESULT_GOOD) { return 0 }
+    if (score < Rules.RESULT_GREAT) { return 1 }
+    if (score < Rules.RESULT_BEST) { return 2 }
+    return 3
+}
 ```
 
 Como os limites são estritos, exatamente 1500 pertence à segunda faixa e
@@ -294,17 +297,27 @@ Durante o resultado, fundo, meteoros, itens, chefes, tiros automáticos visuais
 e efeitos continuam. Colisões, coleta e comandos da nave ficam encerrados;
 vidas, nível, cargas e posição da fase permanecem estáveis. A explosão
 pendente termina sem nova perda de vida e fica oculta, sem tentar desenhar
-o quadro de índice 10. Pontuação e avaliação ficam centralizadas sobre a cena.
+o quadro de índice 10. Quando a contagem termina, a cena
+escurece em seis passos, a frase cai com seu emoticon e o ranking abre embaixo.
+
+Com uma pontuação que pode ser enviada (1 a 999999), a lista mostra a linha
+**Você ficaria aqui** no lugar que a pontuação ocuparia, abaixo de uma igual.
+A lista tem dez linhas, então uma pontuação abaixo das dez não mostra essa
+linha. O lugar é só uma prévia: outra pontuação pode chegar antes da sua.
 
 ## Diferenças aprovadas e correções históricas
 
 Além dos controles modernos e das fronteiras de pontuação, a
 [especificação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md#historical-gameplay)
-aprova o sprite `Middle2.png` somente enquanto a direção horizontal efetiva
-é direita. Soltar restaura `Middle.png` no próximo passo, inclusive com
-movimento vertical. Pausa, resultado e perda de foco limpam comandos e
-restauram o quadro normal. O histórico conservava o quadro de propulsão
-depois da soltura.
+aprova a propulsão somente enquanto a direção horizontal efetiva é direita.
+Soltar restaura o fogo parado do motor no próximo passo, inclusive com movimento
+vertical. Pausa, resultado e perda de foco limpam comandos e também o restauram.
+O histórico conservava o quadro de propulsão depois da soltura.
+
+O caça colide pelo casco, 33 × 12 unidades dentro de um desenho de 38 × 16, em
+vez dos 50 × 20 de 2006 ([Ship.kf](../src/main/kof/sifuture/game/Ship.kf)). Ele
+passa entre os meteoros com mais facilidade, então a partida ficou um pouco mais
+fácil do que a das pontuações enviadas antes de dezembro de 2026.
 
 As exceções de contato corporal durante reinício invulnerável estão nos
 ciclos aprovados de subchefe e boss. Arrastar a nave substitui as setas
@@ -316,9 +329,9 @@ respectivamente laranja, azul claro e azul escuro. O histórico
 [AirShipEspecialShoot.java](https://github.com/renanfranca/sifuture/blob/6f59817aef0f8aaf56bf7d8854d20c26e84bfc4f/src/AirShipEspecialShoot.java)
 tentava carregar `especial0`–`especial8` e usava índices 3–8 em vetores de
 três posições para as cores azuis. A cena Kof usa os arquivos existentes
-agrupados por cor, corrigindo o carregamento sem substituir os desenhos.
-[NOTICE](../NOTICE) continua aplicável; a
-[documentação das fontes](../fonts/README.pt_BR.md) concentra a tipografia atual.
+agrupados por cor. Todos os desenhos são novos: o
+[guia de desenvolvimento](desenvolvimento.pt_BR.md#arte-e-efeitos) explica como
+são feitos e o [NOTICE](../NOTICE) informa a licença.
 
 ## Fontes e limites das provas
 

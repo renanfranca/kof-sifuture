@@ -205,7 +205,7 @@ verificação local: segredos, check de tipos do TypeScript, check de tipos JVM 
 testes das ferramentas em TypeScript, check de tipos e testes do Worker, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação, mutação
 dos arquivos `.kf` de produção alterados em relação à `main` e mutação do Worker quando qualquer arquivo em `ranking-worker/` mudou, inclusive os testes. Ele para na
 primeira falha, então a mutação nunca roda com testes vermelhos.
-`npm run check:task` acrescenta as oito jornadas de navegador.
+`npm run check:task` acrescenta as nove jornadas de navegador.
 
 Cada `git commit` roda `npm run check -- --since HEAD`: a mesma verificação,
 com lint, duplicação e mutação sobre o que ainda não foi commitado, no máximo
@@ -574,7 +574,7 @@ fixture é a entrada inteira. A árvore é removida após o
 comando, inclusive em falha. Não é preciso preparar fontes ou assets à mão.
 
 O wrapper verifica `index.html` e `Default.mjs` antes de copiar a saída e os
-assets para `--output`. Em [build](../scripts/kof-project.ts#L202):
+assets para `--output`. Em [build](../scripts/kof-project.ts#L233):
 
 ```ts
 const missing = REQUIRED_ARTIFACTS.filter((name) => !statSync(path.join(web, name), { throwIfNoEntry: false })?.isFile());
@@ -637,18 +637,22 @@ após qualquer atualização do compilador.
 O **modelo** é o estado e as regras que mudam a cada passo. O **desenho**
 consulta esse estado para apresentar a cena. Os **controles** traduzem as
 entradas do jogador em comandos do modelo. Em
-[Main.kf](../src/main/kof/sifuture/Main.kf#L15):
+[Playback.kf](../src/main/kof/sifuture/Playback.kf#L30):
 
 ```kof
-time.interval(Rules.STEP_MS, () -> {
+private drawHalfway() {
     game.step()
-    drawing.render(game)
+    var scene = sceneOf(game)
+    drawing.show(halfwayScene(lastStep, scene))
+    lastStep = scene
     controls.update()
-})
+}
 ```
 
-`step()` avança o estado antes de `render()`. Desenhar novamente sem `step()`
-não avança a partida. `Event.key()` e `Event.target()` distinguem origem e
+Um passo lógico dura 30 ms e a página mostra uma imagem a cada 15 ms:
+`halfwayScene` põe cada desenho entre as duas últimas posições, e a imagem
+seguinte mostra o passo exato. Só o desenho tem a posição intermediária; as regras
+nunca a veem. Desenhar novamente sem `step()` não avança a partida. `Event.key()` e `Event.target()` distinguem origem e
 tecla na árvore de controles; estilos e widgets são montados uma vez e
 reutilizados. A geometria atual e as regras de foco estão no
 [guia de jogo](jogar.pt_BR.md); a [tipografia](../fonts/README.pt_BR.md) tem seu próprio dono.
@@ -699,7 +703,10 @@ janela gráfica nesses outros alvos.
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Posições, contadores, movimentos e quadros dos meteoros. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limites, durações, intervalos e limite do sorteio inicial. |
 | [State.kf](../src/main/kof/sifuture/game/State.kf) | Tipos das telas, estados e direções. |
-| [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Desenha as telas consultando o modelo. A parte fracionada de uma posição passa por `transform` porque `drawImage` com coordenadas `Double` quebra o compilador do Kof no alvo JVM. |
+| [Match.kf](../src/main/kof/sifuture/game/Match.kf) e [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf) | Um passo da partida e do resultado, e a ordem dos contatos. |
+| [Effects.kf](../src/main/kof/sifuture/game/Effects.kf) | Explosões, faíscas, tremor e clarão da partida. Nunca tocam uma regra nem o sorteio da partida. |
+| [Scenes.kf](../src/main/kof/sifuture/Scenes.kf) e os arquivos `*Scene.kf` | Decidem quais desenhos cada tela mostra e onde, como listas simples de [sprites](../src/main/kof/sifuture/Scene.kf) que os testes leem. |
+| [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Desenha uma cena no canvas. A parte fracionada de uma posição passa por `transform` porque `drawImage` com coordenadas `Double` quebra o compilador do Kof no alvo JVM. |
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) e [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Montam controles, foco e guia dentro do jogo. |
 | [DragArea.kf](../src/main/kof/sifuture/DragArea.kf) | Escuta os arrastos e mostra a dica. Seu fundo fixo leva a área de arrasto até o rodapé sem aumentar a página; uma altura mínima em `vh` causava rolagem porque o Android ignora nessa unidade a barra de endereço visível. |
 | [UprightNotice.kf](../src/main/kof/sifuture/UprightNotice.kf) | Cobre a página com o aparelho deitado. O Kof não tem evento de rotação; por isso, o aviso muda de tamanho por CSS, e o `transitionrun` disparado por essa mudança pausa a partida. O tamanho fica em `flex` porque o compilador do Kof recusa em `height` valores calculados com espaços. |
@@ -712,7 +719,7 @@ três até `x = 18`. A troca para o sprite normal acontece na frenagem.
 Permanecer no menu ou redesenhar não reinicia a sequência; selecionar e
 confirmar continua possível durante a entrada. Voltar de Controles conserva
 a seleção; pausa e resultado retornam com Novo Jogo selecionado.
-Em [MenuEntrance.advance](../src/main/kof/sifuture/game/MenuEntrance.kf#L12):
+Em [MenuEntrance.advance](../src/main/kof/sifuture/game/MenuEntrance.kf#L15):
 
 ```kof
 if (phase == MenuEntrancePhase.Entry) {
@@ -725,16 +732,35 @@ if (x <= 18) { finish() }
 ```
 
 Somente a atualização avança esses valores. O [documento de tipografia](../fonts/README.pt_BR.md)
-concentra textos, cores, margens e a animação dos créditos, incluindo a espera
-de seis segundos e o quadro vazio antes do menu.
+trata das fontes.
 
-O [painel Controles](../src/main/kof/sifuture/ControlsGuide.kf#L19) usa 248 pixels
-de largura, margem interna de 16 e conteúdo de 216, texto sans-serif de 14,
-entrelinha de 20 e títulos de 16. Seu cabeçalho de 44 pixels substitui a área
-desenhada; Especial fica recolhido. A seção Especial precede
+O [painel Controles](../src/main/kof/sifuture/ControlsGuide.kf#L19) substitui a
+área desenhada por um guia com moldura. A seção Especial precede
 Mais detalhes. A janela acompanha o conteúdo, sem instrução fixa no rodapé.
 Os [comandos do painel](jogar.pt_BR.md) e a [prova de apresentação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md)
 ficam vinculados às mesmas regras, sem duplicar suas receitas neste guia.
+
+### Arte e efeitos
+
+Toda imagem de `assets/` sai dos geradores em
+[scripts/art](../scripts/art/sheet.ts). Cada um desenha por código em unidades
+pequenas, e uma unidade vira 4 × 4 pixels no PNG, então a imagem fica nítida em
+qualquer tamanho. Para mudar a arte, edite o gerador e rode:
+
+```bash
+node scripts/art/generate.ts
+```
+
+O gerador grava as imagens, mas não apaga as que saíram da folha. Um teste de
+ferramentas falha quando `assets/` e a folha diferem, e outra parte dele confere
+se o jogo usa todas as imagens.
+
+[web/page.mjs](../web/page.mjs) deixa a página com 352 pixels de largura no
+celular, espera as imagens da abertura e inicia o jogo. Ele também troca o nome da
+raiz que o Kof cria: enquanto aquele id existe, o runtime do Kof serializa a página
+inteira a cada `drawImage`, e o jogo não chega a 60 imagens por segundo. Isso é um
+desvio, não um idioma; confira quando o Kof for atualizado.
+[web/page.css](../web/page.css) move as estrelas em volta do jogo.
 
 ### Classes e estados em Kof
 
@@ -744,7 +770,7 @@ comparar valores do mesmo tipo. [State.kf](../src/main/kof/sifuture/game/State.k
 usa, por exemplo:
 
 ```kof
-enum Screen { Credits, Menu, Controls, Ranking, Play, Pause, Result }
+enum Screen { Opening, Credits, Menu, Hangar, Controls, Ranking, Play, Pause, Result }
 enum ShipPhase { Normal, Explosion, Restart, Hidden }
 enum Direction { Left, Right, Up, Down }
 ```
@@ -814,6 +840,8 @@ node test/journeys/browser-weapons.ts
 node test/journeys/browser-stage.ts
 node test/journeys/browser-subchief.ts
 node test/journeys/browser-boss.ts
+node test/journeys/browser-opening.ts
+node test/journeys/browser-ranking.ts
 ```
 
 Cada script compila, serve em `127.0.0.1` numa porta livre e limpa navegador,
@@ -834,6 +862,8 @@ que aceitam `--kof CAMINHO` são `browser.ts`, `browser-controls.ts`,
 | `browser-stage.ts` | Trilha, indicadores, sprites, percurso completo, resultado e redesenhos sem avanço. |
 | `browser-subchief.ts` | Encontro, tiros, especial, explosão, pausa/retomada e repetição. |
 | `browser-boss.ts` | Entrada, níveis, tiros, contatos, explosão, resultado e repetição. |
+| `browser-opening.ts` | Abertura do Kof, créditos e links, toque em qualquer lugar que pula, imagens prontas antes da primeira. |
+| `browser-ranking.ts` | Tela Ranking, formulário e lista no resultado, links e respostas de um Worker local real. |
 
 Esperar uma derrota espontânea não é um critério determinístico: coleta de
 vida e evolução podem prolongar a tentativa. As três colisões preparadas
@@ -852,7 +882,7 @@ tempo (issue #42).
 
 `scripts/journey-pixels.ts` é uma ferramenta manual de diagnóstico, para quando
 você quiser procurar diferenças visuais, por exemplo ao atualizar o Kof ou o
-Playwright. Rode uma **rodada** (as oito jornadas, uma depois da outra) por
+Playwright. Rode uma **rodada** (as nove jornadas, uma depois da outra) por
 pasta de destino nova e compare as rodadas:
 
 ```bash

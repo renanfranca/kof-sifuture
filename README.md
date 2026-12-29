@@ -41,9 +41,9 @@ be demonstrated separately in each environment.
 
 **[Play SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-Tap or click **“Pular créditos” (Skip credits)**, then **“Novo Jogo” (New
-Game)**. With a keyboard, press Tab to focus a control, press Enter to skip
-the credits, then press Enter again to confirm New Game. Move the ship with
+Tap anywhere to skip the opening and the credits, choose **“Novo Jogo” (New
+Game)** and pick a fighter: the first tap selects it, the second takes off. With a
+keyboard, press Tab to focus the game and use Enter. Move the ship with
 the arrow keys or by dragging a finger anywhere on the screen. **Controles** (Controls)
 in the menu explains the keyboard, touch, and special attack; the [gameplay
 guide](docs/jogar.md) walks through the full session.
@@ -71,7 +71,7 @@ distinguishes those delivered features from the goal:
 | Environment | Demonstrated result and limit |
 | --- | --- |
 | Browser | The game is published at the URL above, and each merge into `main` updates it. The [CI and publishing guide](docs/ci-e-publicacao.md#published-revision-evidence) lists the publication records. |
-| JVM and JS model | Kof tests run on both targets in CI and locally; eight browser journeys run locally in Chromium. These are different kinds of evidence: model tests do not demonstrate graphical rendering or interaction on the JVM. See [verification results and limits](docs/desenvolvimento.md#what-the-checks-demonstrate). |
+| JVM and JS model | Kof tests run on both targets in CI and locally; nine browser journeys run locally in Chromium. These are different kinds of evidence: model tests do not demonstrate graphical rendering or interaction on the JVM. See [verification results and limits](docs/desenvolvimento.md#what-the-checks-demonstrate). |
 | Android | A v1 goal, to run on an emulator or device. No APK has been produced yet; [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) describes the blockers in compilation and packaging. |
 | Graphical JVM and Native | Portability research targets. The specification does not require graphical ports on these targets for v1 acceptance, and there is no graphical acceptance of the game in these environments. |
 

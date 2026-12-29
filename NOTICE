@@ -12,13 +12,18 @@ on August 1, 2007, exclusively as learning material and without any intention
 of commercial use. This historical purpose does not restrict the uses
 permitted by the Apache License 2.0 for the code.
 
-The images used belong to other games and their respective rights holders.
-They were found publicly on the internet and used for learning purposes.
-These images are excluded from the Apache License 2.0, including when
-embedded in the .jar distribution files. This repository does not grant
-rights to reuse these images or claim permission to redistribute them.
-Public availability on the internet does not imply a license to use
-or redistribute them.
+The images in assets/ are original drawings made for this project by the
+generators in scripts/art/ and are available under the same license. They
+replace the images of 2006, which belong to other games and their respective
+rights holders and were used for learning purposes. Those images remain only
+in the Git history and in the .jar distribution files; they are excluded from
+the Apache License 2.0, and this repository does not grant rights to reuse or
+redistribute them.
+
+The symbol of Kof belongs to the Kof project. The GitHub mark
+(web/github-mark.svg) belongs to GitHub, Inc. and is used only to point to a
+repository. The font Jersey 10 is distributed under the SIL Open Font License
+1.1, reproduced in web/jersey-10-OFL.txt.
 
 The MIDI files in the audio directory are also third-party material.
 Their original titles, authors, and licenses have not been identified.
@@ -39,13 +44,18 @@ concluído em 1º de agosto de 2007, exclusivamente como material de estudos e
 sem intenção de utilização para fins comerciais. Essa finalidade histórica
 não restringe os usos permitidos pela Apache License 2.0 sobre o código.
 
-As imagens utilizadas pertencem a outros jogos e aos respectivos titulares.
-Elas foram encontradas publicamente na internet e utilizadas para estudos.
-Essas imagens estão excluídas da Apache License 2.0, inclusive quando
-incorporadas aos arquivos de distribuição .jar. Este repositório não concede
-direitos de reutilização dessas imagens nem afirma autorização para sua
-redistribuição. A disponibilidade pública na internet não implica uma
-licença de uso ou redistribuição.
+As imagens em assets/ são desenhos originais feitos para este projeto pelos
+geradores em scripts/art/ e estão disponíveis sob a mesma licença. Elas
+substituem as imagens de 2006, que pertencem a outros jogos e aos respectivos
+titulares e foram utilizadas para estudos. Aquelas imagens permanecem apenas
+no histórico do Git e nos arquivos de distribuição .jar; elas estão excluídas
+da Apache License 2.0, e este repositório não concede direitos de reutilização
+ou redistribuição delas.
+
+O símbolo do Kof pertence ao projeto Kof. A marca do GitHub
+(web/github-mark.svg) pertence à GitHub, Inc. e é usada apenas para apontar um
+repositório. A fonte Jersey 10 é distribuída sob a SIL Open Font License 1.1,
+reproduzida em web/jersey-10-OFL.txt.
 
 Os arquivos MIDI no diretório audio também são materiais de terceiros.
 Seus títulos originais, autores e licenças não foram identificados. Eles

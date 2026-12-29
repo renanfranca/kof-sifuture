@@ -49,12 +49,13 @@ of these enemies suspend route progress. Outside those encounters, the marker
 advances one position every ten logical steps. Total duration depends on
 combat.
 
-The position is derived in [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L324):
+The position is derived in [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L170):
 
 ```kof
-var position = 5 + stageSteps / 10
-if (position > Rules.WORLD_WIDTH) { return Rules.WORLD_WIDTH }
-return position
+stagePosition(): Int {
+    Int width = Rules.WORLD_WIDTH
+    return math.min(5 + stageSteps / 10, width)
+}
 ```
 
 `steps` counts game updates; `stageSteps` counts route progress and the
@@ -85,19 +86,19 @@ restart has 15 alternations at three steps each.
 Update order considers the state before and after advancing the ship: the
 previous state decides whether to attempt a shot; the new state decides
 collisions. On the 45th restart step the ship can already collide, but it only
-attempts a normal shot on the next step. See [Game.step](../src/main/kof/sifuture/game/Game.kf#L233):
+attempts a normal shot on the next step. See [advancePlay](../src/main/kof/sifuture/game/Match.kf#L36):
 
 ```kof
-var normalBefore = ship.phase == ShipPhase.Normal
-var livesBefore = ship.lives
-ship.advance()
-if (ship.lives < livesBefore) { weapons.loseOnDeath() }
+var normalBefore = g.ship.phase == ShipPhase.Normal
+var livesBefore = g.ship.lives
+g.ship.advance()
+if (g.ship.lives < livesBefore) { loseEquipment(g) }
 ```
 
-Later in the [same update](../src/main/kof/sifuture/game/Game.kf#L244):
+Later in the [same update](../src/main/kof/sifuture/game/Match.kf#L48):
 
 ```kof
-if (normalBefore) { weapons.attemptFire(ship) }
+if (normalBefore) { g.weapons.attemptFire(g.ship) }
 ```
 
 `normalBefore` keeps the condition from the start of the logical step. A
@@ -109,11 +110,10 @@ retroactively.
 ## Collection and upgrades
 
 **Collection** occurs when a normal ship touches an available item. There is
-always one **upgrade** heart, which improves weapons, and one life heart,
-which adds a life. The upgrade item cycles through five `iten` frames; the
-life item pulses through eleven `life` frames, moving forward and back. Each
-pickup grants ten points once, displays three effect frames, then relaunches
-the item. Initial blinking and explosion do not allow collection. Lives can
+always one **upgrade** crystal, which improves weapons, and one winged heart,
+which adds a life. Each
+pickup grants ten points once and relaunches the item; its effect is only
+drawing. Initial blinking and explosion do not allow collection. Lives can
 exceed three.
 
 | Upgrade pickups | Weapon |
@@ -124,13 +124,14 @@ exceed three.
 | Third | Keeps the laser and increases blaster frequency. |
 | Further pickups | Store special-attack charges while retaining the third upgrade. |
 
-The rule is in [Game.kf](../src/main/kof/sifuture/game/Game.kf#L248):
+The rule is in [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L4):
 
 ```kof
-if (item.collect(ship)) {
-    score = score + 10
-    if (item.kind == ItemKind.Life) { ship.lives = ship.lives + 1 }
-    else { weapons.evolve() }
+if (item.collect(g.ship)) {
+    points = points + 10
+    var levelBefore = g.weapons.level
+    applyItem(item, g.ship, g.weapons)
+    noticeItem(g, item, levelBefore)
 }
 ```
 
@@ -164,7 +165,7 @@ at the third, its frequency increases. `Weapons` centralizes level, charges,
 rate, and projectiles.
 
 On death, the ship loses one stored charge or, when it has none, one weapon
-level down to the basic weapon. In [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L26):
+level down to the basic weapon. In [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L27):
 
 ```kof
 loseOnDeath() {
@@ -191,9 +192,9 @@ The pair relaunches when both are inactive and both bosses are inactive.
 Meteors already launched finish their route during combat.
 
 Collisions keep the order ship → laser → blaster → special attack, with one
-reward per meteor. A laser impact shows `laser03.png` for one logical step;
-hit horizontal meteors continue moving one unit per step for three frames of
-two steps each. See the order in [Game.step](../src/main/kof/sifuture/game/Game.kf#L285)
+reward per meteor. The hit is one logical step for the laser; its light and the
+star heart of the meteor outlast it and never hurt. Hit horizontal meteors continue moving one unit per step for three frames of
+two steps each. See the order in [resolveContacts](../src/main/kof/sifuture/game/Match.kf#L85)
 and the journeys in [browser-meteor.ts](../test/journeys/browser-meteor.ts) and
 [browser-stage.ts](../test/journeys/browser-stage.ts).
 
@@ -219,7 +220,7 @@ fatal hit awards 600, 300, or 150 points for `lifeTime` ≤30, ≤60, or >60. It
 ten explosion frames last three logical steps each. Recurring items are not
 duplicated or repositioned by the reward.
 
-[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L62) defines the ranges:
+[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L55) defines the ranges:
 
 ```kof
 reward(): Int {
@@ -245,7 +246,9 @@ values do not advance it. Body contact does not upgrade the weapon and
 requires the boss to be in its normal state. Its special attack prepares for
 six frames of three steps each, and only moves and collides on frame 6. Fury
 uses `bos1.png`; frenzy alternates `bos.png`, `bos1.png`, and `bos2.png` every
-four steps.
+four steps. Its
+shots leave from behind its body and the lance of the special comes out of a
+portal; both are drawing, and neither changes a collision.
 
 The reward is 1650/1100/550/275 for `lifeTime` ≤30/≤60/≤120/>120. The fatal
 hit preserves movement, stops attacks and increments to that clock, and starts
@@ -253,7 +256,7 @@ the explosion: frame 0 for one step, later frames for three, ending at step 28.
 Absorbed meteors cause neither damage nor points. Invulnerable restart does
 not cause body contact, an approved exception to the original.
 
-[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L72) defines these rewards:
+[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L67) defines these rewards:
 
 ```kof
 reward(): Int {
@@ -266,20 +269,18 @@ reward(): Int {
 
 The thresholds choose one reward on the fatal hit. [browser-boss.ts](../test/journeys/browser-boss.ts)
 checks entry, phases, attacks, contacts, indicators, explosion, pause,
-redraws, ending, and repeat play with the same seed at 360/1200 pixels. The
-fourteen assets added in that cycle are byte-for-byte copies of historical
-assets, as recorded in the [boss acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md).
+redraws, ending, and repeat play with the same seed at 360/1200 pixels.
 
 ## HUD
 
-**HUD** means the indicators drawn over the scene. It uses historical sprites
-without transformation: the route, a marker based on one, two, or three or
-more lives, score at the right, a life counter below, and the special icon at
-`(50, 21)`. Indicators are drawn after entities so they stay visible over
-beams. The world remains 176 × 220 and the ship keeps the `y = 30` limit. The
-[renderer](../src/main/kof/sifuture/GameView.kf) reads the model; the [stage
-and result acceptance record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/stage-hud-result.md)
-contains sprite comparisons.
+**HUD** means the indicators drawn over the scene: a track that shows the stage,
+with the fighter as its marker; the score at the left; and the lives at the
+right. The marker shows the damage, as in 2006: engine flame with three lives or
+more, failing engine with two, broken wings with smoke and sparks on the last
+one. The icons of the miniboss and of the final boss appear on the track only
+after each one is defeated, so the encounter stays a surprise. The world remains
+176 × 220 and the ship keeps the `y = 30` limit. The
+[scene of the HUD](../src/main/kof/sifuture/HudScene.kf) reads the model.
 
 <a id="resultado"></a>
 
@@ -290,20 +291,22 @@ lost. Final score is preserved; the displayed count starts at zero. Each
 logical step adds five points up to the exact total. The rating appears only
 when the count ends:
 
-| Score | Rating index |
-| --- | --- |
-| Below 1500 | 0 |
-| 1500 to 2199 | 1 |
-| 2200 to 3299 | 2 |
-| 3300 or more | 3 |
+| Score | Rating index | Verdict |
+| --- | --- | --- |
+| Below 1500 | 0 | Deu ruim! |
+| 1500 to 2199 | 1 | Dá para melhorar! |
+| 2200 to 3299 | 2 | Mandou bem! |
+| 3300 or more | 3 | Não acredito! |
 
-In [Game.resultIndex](../src/main/kof/sifuture/game/Game.kf#L331):
+In [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L8):
 
 ```kof
-if (score < Rules.RESULT_GOOD) { return 0 }
-if (score < Rules.RESULT_GREAT) { return 1 }
-if (score < Rules.RESULT_BEST) { return 2 }
-return 3
+Int verdictOf(Int score) {
+    if (score < Rules.RESULT_GOOD) { return 0 }
+    if (score < Rules.RESULT_GREAT) { return 1 }
+    if (score < Rules.RESULT_BEST) { return 2 }
+    return 3
+}
 ```
 
 Because the thresholds are strict, exactly 1500 belongs to the second range
@@ -316,17 +319,28 @@ During results, the background, meteors, items, bosses, visual automatic shots,
 and effects continue. Collisions, collection, and ship commands stop; lives,
 level, charges, and stage position remain stable. A pending explosion ends
 without another lost life and is hidden without trying to draw frame index 10.
-Score and rating are centered over the scene.
+Once the count ends, the scene darkens in six logical steps, the verdict lands
+with its emoticon, and the ranking opens below it.
+
+With a score that can be sent (1 to 999999), the list shows the row **Você
+ficaria aqui** (You would be here) in the place the score would take, below an
+equal one. The list keeps ten rows, so a score below all ten shows no such row.
+The place is only a preview: another score may arrive before yours is sent.
 
 <a id="diferenças-aprovadas-e-correções-históricas"></a>
 
 ## Approved differences and historical fixes
 
 In addition to modern controls and score boundaries, the [specification](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md#historical-gameplay)
-approves using `Middle2.png` only while the effective horizontal direction
-is right. Releasing restores `Middle.png` on the next logical step, including
+approves showing thrust only while the effective horizontal direction is right.
+Releasing restores the idle engine flame on the next logical step, including
 while moving vertically. Pause, result, and loss of focus clear commands and
-restore the normal frame. The original kept the thrust frame after release.
+restore it. The original kept the thrust frame after release.
+
+The fighter collides by its hull, 33 × 12 units inside a drawing of 38 × 16,
+instead of the 50 × 20 of 2006 ([Ship.kf](../src/main/kof/sifuture/game/Ship.kf)).
+It passes between meteors more easily, so the match is a little easier than for
+the scores sent before December 2026.
 
 The approved miniboss and final-boss cycles include the body-contact exceptions
 during invulnerable restart. Dragging the ship replaces the original on-screen
@@ -338,8 +352,8 @@ for orange, light blue, and dark blue. Historical
 [AirShipEspecialShoot.java](https://github.com/renanfranca/sifuture/blob/6f59817aef0f8aaf56bf7d8854d20c26e84bfc4f/src/AirShipEspecialShoot.java)
 attempted to load `especial0`–`especial8` and used indices 3–8 in three-item
 arrays for the blue colors. The Kof scene uses the existing files grouped by
-color, fixing loading without replacing the drawings. [NOTICE](../NOTICE)
-still applies; current typography is covered in the [font guide](../fonts/README.md).
+color. All the drawings are new: [the development guide](desenvolvimento.md#art-and-effects)
+explains how they are made and [NOTICE](../NOTICE) states their license.
 
 <a id="fontes-e-limites-das-provas"></a>
 

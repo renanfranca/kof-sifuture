@@ -245,8 +245,9 @@ test claims that.
 - [x] Stage 1 built; `npm run check:task` passed at 7b7832b
 - [x] Stage 1 measured on the phone (63 to 67 pictures per second in a match) and accepted with the changes below, built together with stage 2
 - [x] Prototype of the shots and the smaller fighter chosen by the maintainer (v13, 2026-12-28)
-- [ ] Stage 2 delivered and accepted on the phone
-- [ ] Stage 3 delivered and accepted on the phone
+- [x] Stage 2 played on the phone, 66 pictures per second; feedback collected and built with stage 3
+- [x] Stage 3 built (c04f50b, 7131777, 7f91f79, 383c344) and the guides updated in both languages
+- [ ] Stage 3 accepted on the phone
 - [ ] Final validation, plan removed, pull request ready
 
 ### Changes made during stage 1
