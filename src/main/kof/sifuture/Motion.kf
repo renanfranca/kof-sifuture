@@ -11,10 +11,20 @@ Scene halfwayScene(Scene before, Scene now) {
     if (before.screen != now.screen) { return now }
     var scene = Scene(now.screen)
     scene.headed = now.headed
+    scene.shakeX = now.shakeX
+    scene.shakeY = now.shakeY
     scene.hud = now.hud
     scene.world = halfwaySprites(before.world, now.world)
     scene.top = halfwaySprites(before.top, now.top)
     return scene
+}
+
+List<Sprite> shakenWorld(Scene scene) {
+    var sprites = listOf<Sprite>()
+    for (var sprite in scene.world) {
+        sprites.add(Sprite(sprite.art, sprite.frame, sprite.x + scene.shakeX, sprite.y + scene.shakeY).faded(sprite.alpha))
+    }
+    return sprites
 }
 
 List<Sprite> halfwaySprites(List<Sprite> before, List<Sprite> now) {

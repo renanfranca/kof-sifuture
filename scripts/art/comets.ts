@@ -1,5 +1,5 @@
-import { hash } from './noise.ts';
-import { Pixels } from './pixels.ts';
+import { hash, wrapped } from './noise.ts';
+import { mixed, Pixels } from './pixels.ts';
 
 export const COMET_COLORS = [
   ['#7c1a10', '#d8400f', '#ff8420', '#ffc04a', '#fff0a8', '#ffffff'],
@@ -12,8 +12,6 @@ const HEIGHT = 34;
 const TIP = 318;
 const HEAD_START = 200;
 const GAP = -1;
-
-const wrapped = (value: number, size: number): number => ((value % size) + size) % size;
 
 function headTone(x: number, below: boolean, away: number): number | undefined {
   const front = TIP - away * away * 0.17;
@@ -58,3 +56,7 @@ export function comet(color: number, frame: number): Pixels {
     return tone === undefined || tone === GAP ? undefined : tones[tone];
   });
 }
+
+const BRIGHTER = [0, 0.4, 0.72] as const;
+
+export const cometStruck = (color: number, brightness: number): Pixels => comet(color, 0).recolored((current) => mixed(current, '#ffffff', BRIGHTER[brightness]!));

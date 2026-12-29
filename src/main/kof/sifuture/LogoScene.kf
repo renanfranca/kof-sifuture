@@ -59,5 +59,7 @@ private litColumn(List<Sprite> hud, Int column, Int y) {
 private swooshFighter(List<Sprite> hud, Int steps, Int y, Int fighter) {
     var length = swooshLength(steps)
     var height = 40 + math.min(22, length / 6)
-    hud.add(Sprite(Art.SHIP_RIGHT, fighter, Logo.LEFT + length - 14, y + height - 6))
+    var x = Logo.LEFT + length - 14
+    hud.add(Sprite(Art.FLAME, fighter * 4 + 3, x - 20, y + height - 7))
+    hud.add(Sprite(Art.SHIP, fighter, x, y + height - 6))
 }

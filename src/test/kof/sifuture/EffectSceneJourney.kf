@@ -1,0 +1,187 @@
+package sifuture
+import sifuture.EffectScene
+import sifuture.FlightScene
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Scenes
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.EffectKinds
+
+test "each effect plays its own film centred on where it happened" {
+    assert(filmedAt(starHeart(2, 100, 80), 6) == "assets/star-heart-27.png@68,48 ")
+    assert(filmedAt(laserHit(3, 100, 80), 4) == "assets/laser-hit-17.png@78,58 ")
+    assert(filmedAt(pierce(100, 80), 9) == "assets/pierce-3.png@66,58 ")
+    assert(filmedAt(fireArc(100, 80), 9) == "assets/fire-arc-3.png@68,42 ")
+    assert(filmedAt(portal(100, 80), 10) == "assets/portal-5.png@81,54 ")
+}
+
+test "each explosion has its own picture and size" {
+    assert(filmedAt(blast(BlastLook.FIRE, 100, 80), 6) == "assets/explosion2.png@74,57 ")
+    assert(filmedAt(blast(BlastLook.SMALL_FIRE, 100, 80), 6) == "assets/blast-small-2.png@85,66 ")
+    assert(filmedAt(blast(BlastLook.GREAT_FIRE, 100, 80), 6) == "assets/blast-great-2.png@51,37 ")
+    assert(filmedAt(blast(BlastLook.ELECTRIC, 100, 80), 6) == "assets/electric-2.png@68,50 ")
+    assert(filmedAt(blast(BlastLook.SMALL_ELECTRIC, 100, 80), 6) == "assets/electric-small-2.png@81,62 ")
+}
+
+test "an effect that still waits is not drawn" {
+    assert(filmedAt(starHeart(0, 100, 80), -1) == "")
+}
+
+test "the portal opens in front of the boss and behind the lance" {
+    var g = givenMatch()
+    g.boss.phase = BossPhase.Normal
+    g.boss.weapons.special.fire(103, 50)
+    g.boss.weapons.special.preparationSteps = 14
+    showing(g, portal(112, 101), 14)
+
+    var world = assetsOf(sceneOf(g).world)
+
+    assert(world.indexOf("assets/bos.png") < world.indexOf("assets/portal-7.png"))
+    assert(world.indexOf("assets/portal-7.png") < world.indexOf("assets/lance-out-1.png"))
+}
+
+test "the body of a defeated boss trembles where it was hit" {
+    var g = givenMatch()
+    showing(g, Effect(EffectKind.Wreck, 90, 60, 50).looking(2), 5)
+
+    assert(namedLike(sceneOf(g).world, "assets/bos") == "assets/bos2.png@92,60 ")
+}
+
+test "sparks leave their centre, fade and go out" {
+    var fresh = particlesOf(sparks(Heat.GOLD, 100, 80).scattering(12, 3.0), 1)
+    var later = particlesOf(sparks(Heat.GOLD, 100, 80).scattering(12, 3.0), 10)
+    var last = particlesOf(sparks(Heat.GOLD, 100, 80).scattering(12, 3.0), 27)
+
+    assert(fresh.size == 12 && later.size == 12 && last.size < 6)
+    assert(farthest(fresh) < 5.0 && farthest(later) > 10.0 && farthest(later) < 30.0)
+    assert(later[0].alpha < fresh[0].alpha && later[0].alpha > 0.0)
+    assert(assetOf(fresh[0]) == "assets/dot-13.png" && assetOf(fresh[3]) == "assets/dot-22.png")
+}
+
+test "chunks fly apart tumbling and last longer than sparks" {
+    var fresh = particlesOf(chunks(ChunkLook.BONE, 100, 80).scattering(8, 3.0), 1)
+    var later = particlesOf(chunks(ChunkLook.BONE, 100, 80).scattering(8, 3.0), 25)
+    var last = particlesOf(chunks(ChunkLook.BONE, 100, 80).scattering(8, 3.0), 47)
+
+    assert(fresh.size == 8 && later.size == 8 && last.size < 4)
+    assert(farthest(fresh) < 5.0 && farthest(later) > 15.0)
+    assert(assetOf(fresh[1]) == "assets/chunk-5.png" && assetOf(later[1]) == "assets/chunk-5.png" && assetOf(later[0]) == "assets/chunk-4.png")
+}
+
+test "a mote flies from the meteor to the score and the score hops when it lands" {
+    var g = givenMatch()
+    showing(g, mote(Heat.GOLD, 100, 80), 0)
+    var leaving = sceneOf(g)
+    g.effects.live[0].steps = 16
+    var landing = sceneOf(g)
+    g.effects.live[0].steps = 20
+    var landed = sceneOf(g)
+
+    assert(leaving.top[0].x == 100 && leaving.top[0].y == 80 && assetAt(leaving.hud, 4, 17) == "assets/0.png")
+    assert(landing.top[0].x == 12 && landing.top[0].y == 22 && assetAt(landing.hud, 4, 15) == "assets/0.png")
+    assert(landed.top.size == 0 && assetAt(landed.hud, 4, 17) == "assets/0.png")
+    assert(spritesOf(landed.hud, "assets/score-shine.png")[0].alpha == 0.5)
+}
+
+test "a life of light flies to the life counter, which hops when it lands" {
+    var g = givenMatch()
+    showing(g, lifeGain(60, 100), 9)
+    var ringing = sceneOf(g)
+    g.effects.live[0].steps = 34
+    var landing = sceneOf(g)
+    g.effects.live[0].steps = 37
+    var landed = sceneOf(g)
+
+    assert(ringing.top.size == 0 && namedLike(ringing.world, "assets/ring-") == "assets/ring-28.png@18,78 ")
+    assert(assetsOf(landing.top) == "assets/icon-light-heavy.png@146,15 " && assetAt(landing.hud, 138, 15) == "assets/x.png")
+    assert(landed.top.size == 0 && assetAt(landed.hud, 138, 17) == "assets/x.png")
+}
+
+test "an evolution gathers its particles in the ship before two rings of the new colour" {
+    var g = givenMatch()
+    showing(g, rise(1, 90, 100), 6)
+    var gathering = sceneOf(g).world
+    g.effects.live[0].steps = 20
+    var ringing = sceneOf(g).world
+
+    assert(namedLike(gathering, "assets/ring-") == "" && namedLike(gathering, "assets/dot-") != "")
+    assert(namedLike(ringing, "assets/ring-") == "assets/ring-11.png@18,78 assets/ring-9.png@18,78 ")
+    assert(onlyAt(ringing, "assets/light-heavy-1.png") == "assets/light-heavy-1.png@40,100 ")
+}
+
+test "a lost level shatters its ring around the ship" {
+    var g = givenMatch()
+    showing(g, fall(2, 40, 100), 4)
+
+    assert(namedLike(sceneOf(g).world, "assets/ring-lost-") == "assets/ring-lost-18.png@18,78 ")
+}
+
+test "a trail of the special rises from the button to the edge where its beam enters" {
+    var g = givenMatch()
+    showing(g, trail(Heat.VIOLET, -24, 60), 1)
+    var leaving = sceneOf(g).top
+    g.effects.live[0].steps = 12
+    var arriving = sceneOf(g).top
+
+    var head = leaving[leaving.size - 1]
+    assert(head.x > 140 && head.y > 190 && leaving.size == 3)
+    assert(arriving.size == 14 && arriving[13].x == -24 && arriving[13].y == 60)
+    assert(assetOf(arriving[13]) == "assets/dot-38.png" && assetOf(arriving[0]) == "assets/dot-45.png")
+}
+
+test "a strong blast shakes and lights the world while the header stays still" {
+    var g = givenMatch()
+    var still = sceneOf(g)
+    g.steps = 3
+    showing(g, blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(16), 0)
+
+    var shaken = sceneOf(g)
+
+    assert(still.shakeX == 0.0 && still.shakeY == 0.0 && spritesOf(still.world, "assets/flash.png").size == 0)
+    assert(shaken.shakeX != 0.0 || shaken.shakeY != 0.0)
+    assert(shaken.shakeX <= 8.0 && shaken.shakeX >= -8.0 && shaken.shakeY <= 8.0 && shaken.shakeY >= -8.0)
+    assert(spritesOf(shaken.world, "assets/flash.png")[0].alpha == 0.5)
+}
+
+Game givenMatch() {
+    var g = Game()
+    g.screen = Screen.Play
+    g.ship.phase = ShipPhase.Normal
+    g.ship.x = 40
+    g.ship.y = 100
+    for (var meteor in g.meteors) { meteor.active = false }
+    return g
+}
+
+showing(Game g, Effect effect, Int steps) {
+    effect.steps = steps
+    g.effects.add(effect)
+}
+
+String filmedAt(Effect effect, Int steps) {
+    var g = givenMatch()
+    showing(g, effect, steps)
+    return assetsOf(sceneOf(g).world.filter((sprite: Sprite) -> !restingArt(assetOf(sprite))))
+}
+
+Bool restingArt(String asset) {
+    return listOf("assets/background.png", "assets/Middle.png", "assets/flame-heavy-0.png", "assets/iten0.png", "assets/life0.png").contains(asset)
+}
+
+List<Sprite> particlesOf(Effect effect, Int steps) {
+    var g = givenMatch()
+    showing(g, effect, steps)
+    return sceneOf(g).world.filter((sprite: Sprite) -> assetOf(sprite).startsWith("assets/dot-") || assetOf(sprite).startsWith("assets/chunk-"))
+}
+
+Double farthest(List<Sprite> sprites) {
+    var most = 0.0
+    for (var sprite in sprites) {
+        var across = sprite.x - 100
+        var down = sprite.y - 80
+        var distance = math.sqrt(across * across + down * down)
+        if (distance > most) { most = distance }
+    }
+    return most
+}

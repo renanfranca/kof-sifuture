@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import type { Page } from 'playwright';
 
-import { fromBase64, type Picture } from './image.ts';
+import { asset, fromBase64, sameRgb, type Picture, type Rgb } from './image.ts';
 import { pageFunction } from './journey-browser.ts';
 
 export type Status = Record<string, number>;
@@ -12,8 +12,10 @@ export async function statusOf(page: Page, selector: string, pattern: RegExp): P
   return Object.fromEntries([...text.matchAll(pattern)].map((match) => [match[1]!, Number.parseInt(match[2]!, 10)]));
 }
 
+export const gamePicture = (page: Page) => page.locator('canvas[height="880"]:visible');
+
 export async function bitmap(page: Page): Promise<Picture> {
-  return fromBase64(await page.locator('canvas:visible').evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]"))).worldUnits();
+  return fromBase64(await gamePicture(page).evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]"))).worldUnits();
 }
 
 export async function pausedClock(page: Page): Promise<void> {
@@ -25,7 +27,12 @@ export async function advance(page: Page, steps = 1): Promise<void> {
   await page.clock.runFor(steps * 30);
 }
 
-export const exactButton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const FIRST_FIGHTER = 'Pesado';
+const FIGHTERS = [FIRST_FIGHTER, 'Furtivo'];
+
+const labelOf = (name: string): string | RegExp => FIGHTERS.includes(name) ? new RegExp(`^${name}(\\s+Toque para decolar)?$`) : name;
+
+export const exactButton = (page: Page, name: string) => page.getByRole('button', { name: labelOf(name), exact: true });
 
 export async function button(page: Page, name: string): Promise<void> {
   await exactButton(page, name).click();
@@ -38,15 +45,16 @@ export async function skipToMenu(page: Page): Promise<void> {
   await button(page, 'Pular créditos');
 }
 
-export async function startMatch(page: Page, fighter = 'Pesado'): Promise<void> {
+export async function startMatch(page: Page, fighter = FIRST_FIGHTER): Promise<void> {
   await button(page, 'Novo Jogo');
   await button(page, fighter);
+  if (fighter !== FIRST_FIGHTER) await button(page, fighter);
   await advance(page, TAKE_OFF_STEPS);
 }
 
 export async function startMatchByTouch(page: Page): Promise<void> {
   await exactButton(page, 'Novo Jogo').tap();
-  await exactButton(page, 'Pesado').tap();
+  await exactButton(page, FIRST_FIGHTER).tap();
   await advance(page, TAKE_OFF_STEPS);
 }
 
@@ -73,4 +81,65 @@ export async function freeze(page: Page, state: (page: Page) => Promise<Status>)
   assert.deepEqual(await state(page), before);
   assert.ok((await bitmap(page)).rgbBytes().equals(pixels));
   await button(page, 'Continuar');
+}
+
+export function spriteMatches(actual: Picture, name: string, x: number, y: number, share = 0.9): void {
+  const sprite = asset(name);
+  const included: Array<[number, number, Rgb]> = [];
+  for (let py = 0; py < sprite.height; py++) {
+    for (let px = 0; px < sprite.width; px++) {
+      if (sprite.rgba(px, py)[3] === 255 && 0 <= x + px && x + px < 176 && 0 <= y + py && y + py < 220) included.push([px, py, sprite.rgb(px, py)]);
+    }
+  }
+  const samples = included.filter((_sample, index) => index % 3 === 0);
+  assert.ok(samples.length > 0, name);
+  const matches = samples.filter(([px, py, rgb]) => sameRgb(actual.rgb(x + px, y + py), rgb)).length;
+  assert.ok(matches >= samples.length * share, JSON.stringify([name, x, y, matches, samples.length]));
+}
+
+const THRUSTING = [asset('flame-heavy-2.png'), asset('flame-heavy-3.png')];
+const THRUST_ROWS = [8, 11];
+const THRUST_COLUMNS = [9, 10, 11, 12, 13, 14];
+const FLAME_LEFT = 20;
+const FLAME_TOP = 1;
+
+export function thrusts(canvas: Picture, x: number, y: number): boolean {
+  return THRUSTING.some((flame) => THRUST_ROWS.every((py) => THRUST_COLUMNS.every((px) => {
+    const left = x - FLAME_LEFT + px;
+    return left < 0 || sameRgb(canvas.rgb(left, y - FLAME_TOP + py), flame.rgb(px, py));
+  })));
+}
+
+export async function recordPictures(page: Page): Promise<void> {
+  await page.addInitScript(String.raw`
+        window.pictures = { field: [], reactor: [] };
+        const boardOf = canvas => canvas.height === 880 ? 'field' : 'reactor';
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        const clear = CanvasRenderingContext2D.prototype.clearRect;
+        CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+            if (args[2] === this.canvas.width && args[3] === this.canvas.height) window.pictures[boardOf(this.canvas)] = [];
+            return clear.apply(this, args);
+        };
+        CanvasRenderingContext2D.prototype.drawImage = function(image, x, y, ...args) {
+            window.pictures[boardOf(this.canvas)].push([image.src.split('/').pop(), x / 4 + 4, y / 4 + 4]);
+            return draw.call(this, image, x, y, ...args);
+        };
+    `);
+}
+
+type Drawn = [name: string, x: number, y: number];
+
+export async function reactorShows(page: Page, picture: string): Promise<boolean> {
+  return (await page.evaluate<Drawn[]>('pictures.reactor')).some(([name]) => name === picture);
+}
+
+export async function drawnFromTheShip(page: Page): Promise<string[]> {
+  const drawn = await page.evaluate<Drawn[]>('pictures.field');
+  const [, shipX, shipY] = drawn.find(([name]) => name === 'Middle.png')!;
+  return drawn.map(([name, x, y]) => [name, Math.round(x - shipX), Math.round(y - shipY)].join(' '));
+}
+
+export async function draws(page: Page, ...expected: string[]): Promise<void> {
+  const drawn = await drawnFromTheShip(page);
+  assert.deepEqual(expected.filter((picture) => !drawn.includes(picture)), [], JSON.stringify(drawn));
 }

@@ -63,7 +63,7 @@ test "evolved laser launches one per attempt into first free slot and animates" 
     advanceSteps(g, 13)
     assert(g.weapons.lasers.shots[0].active && g.weapons.lasers.shots[1].active)
     assert(!g.weapons.lasers.shots[2].active)
-    assert(g.weapons.lasers.shots[0].spriteFrame() == 2)
+    assert(g.weapons.lasers.shots[0].spriteFrame() == 6)
     g.weapons.lasers.shots[0].active = false
     advanceSteps(g, 13)
     assert(g.weapons.lasers.shots[0].active && !g.weapons.lasers.shots[2].active)
@@ -297,7 +297,7 @@ test "a newly fired basic laser stays basic after evolved projectiles finish" {
     assert(g.weapons.lasers.shots[0].active && g.weapons.lasers.shots[0].level == 0)
 }
 
-test "evolved laser holds its first two launch frames for two steps each" {
+test "the pictures of a laser repeat every four steps of flight" {
     var g = Game()
     g.start(218)
     g.ship.phase = ShipPhase.Normal
@@ -305,15 +305,12 @@ test "evolved laser holds its first two launch frames for two steps each" {
     givenMeteorsAt(g, 1000, 30)
     advanceSteps(g, 13)
     var shot = g.weapons.lasers.shots[0]
-    assert(shot.spriteFrame() == 0)
+
+    assert(shot.spriteFrame() == 5)
+    advanceSteps(g, 2)
+    assert(shot.spriteFrame() == 7)
     g.step()
-    assert(shot.spriteFrame() == 0)
-    g.step()
-    assert(shot.spriteFrame() == 1)
-    g.step()
-    assert(shot.spriteFrame() == 1)
-    g.step()
-    assert(shot.spriteFrame() == 2)
+    assert(shot.spriteFrame() == 4)
 }
 
 test "three evolved lasers circulate together and blocked attempts still drive blaster cadence" {

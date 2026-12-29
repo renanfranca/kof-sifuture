@@ -29,6 +29,12 @@ String assetAt(List<Sprite> sprites, Int x, Int y) {
     return ""
 }
 
+String onlyAt(List<Sprite> sprites, String asset) { return assetsOf(spritesOf(sprites, asset)) }
+
+String namedLike(List<Sprite> sprites, String beginning) {
+    return assetsOf(sprites.filter((sprite: Sprite) -> assetOf(sprite).startsWith(beginning)))
+}
+
 String tracesOf(List<Sprite> sprites) {
     var traces = ""
     for (var sprite in sprites) {

@@ -2,6 +2,8 @@ package sifuture
 import sifuture.ControlKeys
 import sifuture.ControlsGuide
 import sifuture.GuideDisclosure
+import sifuture.MenuChoice
+import sifuture.MenuOption
 import sifuture.ScreenPresentation
 import sifuture.game.Background
 import sifuture.game.Blaster
@@ -80,13 +82,47 @@ test "the hangar shows both fighters and marks the chosen one" {
     assert(hangarLayout(keys.game) && !menuLayout(keys.game))
 }
 
-test "tapping a fighter chooses it and a second tap changes nothing" {
+test "the first tap on a fighter only selects it and the second one takes off" {
     var keys = keysOn(Screen.Hangar)
+    var stealth = keys.choices[7]
 
-    keys.optionClicked(keys.choices[7])
-    keys.optionClicked(keys.choices[6])
+    tapOption(keys, stealth)
+    assert(keys.game.hangar.selection == 1 && !keys.game.hangar.takingOff())
+    tapOption(keys, stealth)
+
+    assert(keys.game.hangar.takingOff())
+}
+
+test "a tap on the fighter that opens selected takes off at once" {
+    var keys = keysOn(Screen.Hangar)
+    keys.game.hangar.selection = 1
+
+    tapOption(keys, keys.choices[7])
 
     assert(keys.game.hangar.selection == 1 && keys.game.hangar.takingOff())
+}
+
+test "the keyboard click that follows a selecting tap takes off" {
+    var keys = keysOn(Screen.Hangar)
+    tapOption(keys, keys.choices[7])
+
+    keys.optionClicked(keys.choices[7])
+
+    assert(keys.game.hangar.takingOff())
+}
+
+test "only the selected fighter invites to take off" {
+    var keys = keysOn(Screen.Hangar)
+
+    assert(optionLabel(keys, keys.choices[6]).endsWith("Toque para decolar"))
+    assert(optionLabel(keys, keys.choices[7]) == "Furtivo")
+    assert(optionLabel(keysOn(Screen.Menu), keys.choices[0]) == "Novo Jogo")
+}
+
+tapOption(ControlKeys keys, MenuChoice choice) {
+    keys.optionPointerDown(choice)
+    keys.optionFocused(choice)
+    keys.optionClicked(choice)
 }
 
 test "the credits screen uses the credits layout" {
@@ -172,58 +208,31 @@ test "a focused option on its own screen is shown and not retained" {
     assert(keys.optionShown(restart) && !keys.optionRetained(restart))
 }
 
-test "the game surface looks focused with the keyboard area or a menu option focused" {
-    var keys = keysOn(Screen.Menu)
-
-    var idle = keys.surfaceFocused()
-    keys.focusedOption = "game-action"
-    var onAction = keys.surfaceFocused()
-    keys.focusedOption = "game-menu"
-    var onOption = keys.surfaceFocused()
-    keys.focusedOption = ""
-    keys.focusKeyboard()
-
-    assert(!idle && !onAction && onOption)
-    assert(keys.surfaceFocused())
-}
-
-test "the special is enabled only when a normal ship in a match has a charge" {
-    var keys = keysOn(Screen.Play)
-    keys.game.ship.phase = ShipPhase.Normal
-
-    var empty = keys.specialAvailable()
-    var lockedEmpty = keys.specialDisabled()
-    keys.game.weapons.charges = 1
-
-    assert(!empty && lockedEmpty)
-    assert(keys.specialAvailable() && !keys.specialDisabled())
-}
-
-test "an unavailable special stays enabled while focused with a confirming key held" {
+test "a focused special is retained only while a confirming key is held" {
     var keys = keysOn(Screen.Play)
     keys.focusSpecial()
 
-    var focusedOnly = keys.specialDisabled()
-    var withEnter = disabledWhileHolding(keys, true, false)
-    var withSpace = disabledWhileHolding(keys, false, true)
+    var focusedOnly = keys.specialRetained()
+    var withEnter = retainedWhileHolding(keys, true, false)
+    var withSpace = retainedWhileHolding(keys, false, true)
     keys.spaceHeld = false
     keys.oneHeld = true
 
-    assert(focusedOnly && !withEnter && !withSpace)
-    assert(!keys.specialDisabled() && keys.specialRetained())
+    assert(!focusedOnly && withEnter && withSpace)
+    assert(keys.specialRetained())
 }
 
-test "a held key without focus on the special neither retains nor enables it" {
+test "a held key without focus on the special does not retain it" {
     var keys = keysOn(Screen.Play)
     keys.oneHeld = true
 
-    assert(!keys.specialRetained() && keys.specialDisabled())
+    assert(!keys.specialRetained())
 }
 
-Bool disabledWhileHolding(ControlKeys keys, Bool enter, Bool space) {
+Bool retainedWhileHolding(ControlKeys keys, Bool enter, Bool space) {
     keys.enterHeld = enter
     keys.spaceHeld = space
-    return keys.specialDisabled()
+    return keys.specialRetained()
 }
 
 test "the drag hint stays from the start of a match until the finger moves the ship" {

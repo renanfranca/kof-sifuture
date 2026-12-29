@@ -70,7 +70,7 @@ test "a sprite that was not in the last picture appears where it is" {
         g.weapons.lasers.shots[0].x = 25
     })
 
-    assert(spritesOf(halfway.world, "assets/laser00.png")[0].x == 25)
+    assert(spritesOf(halfway.world, "assets/laser-0.png")[0].x == 25)
 }
 
 test "nothing is blended between two different screens" {
@@ -111,4 +111,14 @@ test "the game advances one step for every two pictures, starting at the first o
     assert(g.steps == 1)
     playback.tick()
     assert(g.steps == 2)
+}
+
+test "a shaken world moves every picture and keeps its fade" {
+    var scene = Scene(Screen.Play)
+    scene.shakeX = 3.0
+    scene.shakeY = -2.0
+    scene.world.add(Sprite(Art.DOT, 5, 40, 60).faded(0.5))
+    scene.world.add(Sprite(Art.DOT, 6, 10, 20))
+
+    assert(tracesOf(shakenWorld(scene)) == "5@43,58*50 6@13,18 ")
 }

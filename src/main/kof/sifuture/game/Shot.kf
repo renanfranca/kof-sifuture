@@ -41,9 +41,7 @@ class Shot {
     }
 
     spriteFrame(): Int {
-        if (level == 0 || flightSteps < 3) { return 0 }
-        if (flightSteps < 5) { return 1 }
-        return 2
+        return level * 4 + flightSteps % 4
     }
 
     heat(): Int { return math.max(level - 1, Heat.BLUE) }

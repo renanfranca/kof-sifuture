@@ -397,7 +397,7 @@ test "enter and arrows on the special button drive the pause" {
     keys.focusSpecial()
 
     keys.keyDown("ArrowDown", "game-special")
-    assert(keys.game.pauseSelection == 1 && !keys.specialDisabled())
+    assert(keys.game.pauseSelection == 1 && keys.specialRetained())
     keys.keyDown("ArrowUp", "game-special")
     keys.keyDown("Enter", "game-special")
 

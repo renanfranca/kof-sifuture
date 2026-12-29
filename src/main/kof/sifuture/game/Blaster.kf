@@ -33,9 +33,7 @@ class Blaster {
     }
 
     spriteFrame(): Int {
-        if (flightSteps < 2) { return 0 }
-        if (flightSteps > 4) { return 4 }
-        return flightSteps - 1
+        return (level - 2) * 4 + flightSteps % 4
     }
 
     forming(): Bool { return flightSteps < Blaster.FORMING_STEPS }

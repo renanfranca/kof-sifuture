@@ -192,16 +192,16 @@ function resolved(samples: Array<Sample | undefined>, columns: number, rows: num
 }
 
 const FLAME = ['#ffffff', '#9fe4ff', '#4f8cff', '#3a3cc0'];
-const NOZZLES: Record<FighterModel, readonly [number, number]> = { heavy: [10.5, 12.6], stealth: [10.7, 12.2] };
+const NOZZLES: Record<FighterModel, readonly [number, number]> = { heavy: [8, 11], stealth: [9, 11] };
+const ENGINE_FLAME = { width: 24, height: 18 } as const;
 
 export function engineFlame(model: FighterModel, length: number): Pixels {
-  const flame = new Pixels(length + 4, 20);
+  const flame = new Pixels(ENGINE_FLAME.width, ENGINE_FLAME.height);
   for (const nozzle of NOZZLES[model]) {
     for (let behind = 0; behind < length; behind++) {
       const fade = behind / length;
-      const height = Math.max(1, Math.round(1.8 * (1 - fade * fade)));
-      const color = FLAME[fade < 0.3 ? 0 : fade < 0.55 ? 1 : fade < 0.8 ? 2 : 3]!;
-      flame.fill(length + 3 - behind, Math.round(nozzle) - (height >> 1), 1, height, color);
+      const height = fade < 0.5 ? 2 : 1;
+      flame.fill(ENGINE_FLAME.width - 1 - behind, nozzle - height + 1, 1, height, FLAME[fade < 0.3 ? 0 : fade < 0.55 ? 1 : fade < 0.8 ? 2 : 3]!);
     }
   }
   return flame;

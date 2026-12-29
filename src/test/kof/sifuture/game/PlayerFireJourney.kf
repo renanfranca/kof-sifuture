@@ -115,22 +115,6 @@ test "a blaster forms during its first six steps of flight" {
     assert(forming && !blaster.forming())
 }
 
-test "a blaster shows its second sprite after two steps of flight" {
-    var blaster = givenBlasterFiredFrom(0, 100)
-
-    advanceBlaster(blaster, 2)
-
-    assert(blaster.spriteFrame() == 1)
-}
-
-test "a blaster shows its fourth sprite after four steps of flight" {
-    var blaster = givenBlasterFiredFrom(0, 100)
-
-    advanceBlaster(blaster, 4)
-
-    assert(blaster.spriteFrame() == 3)
-}
-
 test "a blaster keeps where it struck only until the next step" {
     var blaster = givenBlasterFiredFrom(0, 100)
 

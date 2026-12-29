@@ -1,0 +1,127 @@
+package sifuture
+import sifuture.ReactorScene
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Sheet
+import sifuture.game.*
+
+test "an empty reactor shows dark tubes and no charge" {
+    var sprites = reactorScene(givenReactor(0))
+
+    assert(assetsOf(sprites) == "assets/reactor-0.png@15,13 assets/reactor-charges-0.png@18,56 ")
+}
+
+test "a ready reactor glows with its three comets and one dash for each charge" {
+    var g = givenReactor(2)
+    g.skySteps = 9
+
+    var sprites = reactorScene(g)
+
+    assert(assetsOf(sprites) == "assets/reactor-halo.png@10,8 assets/reactor-3.png@15,13 assets/reactor-tube-1.png@23,19 assets/reactor-tube-5.png@23,26 assets/reactor-tube-9.png@23,33 assets/reactor-charges-2.png@18,56 ")
+    assert(sprites[0].alpha == 0.18)
+}
+
+test "more than seven charges show the last dash picture" {
+    assert(namedLike(reactorScene(givenReactor(12)), "assets/reactor-charges") == "assets/reactor-charges-8.png@18,56 ")
+}
+
+test "firing presses the reactor and bursts its glass" {
+    var g = givenReactor(1)
+    g.effects.reactor.sinceFired = 3
+    var pressed = reactorScene(g)
+    g.effects.reactor.sinceFired = 13
+    var empty = reactorScene(g)
+    g.effects.reactor.sinceFired = 16
+    var after = reactorScene(g)
+
+    assert(assetsOf(pressed) == "assets/reactor-2.png@15,15 assets/reactor-tube-0.png@23,21 assets/reactor-tube-4.png@23,28 assets/reactor-tube-8.png@23,35 assets/reactor-charges-1.png@18,58 assets/reactor-burst-0.png@0,0 ")
+    assert(namedLike(empty, "assets/reactor-burst") == "assets/reactor-burst-5.png@0,0 " && spritesOf(empty, "assets/reactor-1.png").size == 1)
+    assert(namedLike(after, "assets/reactor-burst") == "" && spritesOf(after, "assets/reactor-0.png").size == 1)
+}
+
+test "the tubes refill one by one and glint when the last beam has left" {
+    var g = givenReactor(1)
+    g.effects.reactor.sinceFired = 90
+    var filling = reactorScene(g)
+    g.effects.reactor.sinceFired = 165
+    var glinting = reactorScene(g)
+    g.effects.reactor.sinceFired = 175
+    var ready = reactorScene(g)
+
+    assert(namedLike(filling, "assets/reactor-tube") == "assets/reactor-tube-0.png@23,19 ")
+    assert(namedLike(filling, "assets/reactor-filling") == "assets/reactor-filling-15.png@23,26 ")
+    assert(namedLike(glinting, "assets/reactor-glint") == "assets/reactor-glint-1.png@0,0 ")
+    assert(namedLike(ready, "assets/reactor-glint") == "" && spritesOf(ready, "assets/reactor-3.png").size == 1)
+}
+
+test "a reactor without charges stays dark after the beams leave" {
+    var g = givenReactor(0)
+    g.effects.reactor.sinceFired = 165
+
+    assert(assetsOf(reactorScene(g)) == "assets/reactor-0.png@15,13 assets/reactor-charges-0.png@18,56 ")
+}
+
+test "a new charge lights the tubes one after the other" {
+    var g = givenReactor(1)
+    g.effects.reactor.sinceGained = 7
+
+    var sprites = reactorScene(g)
+
+    assert(namedLike(sprites, "assets/reactor-tube") == "assets/reactor-tube-0.png@23,19 ")
+    assert(namedLike(sprites, "assets/reactor-filling") == "assets/reactor-filling-15.png@23,26 ")
+}
+
+test "a refused press sinks, shakes and sparks red" {
+    var g = givenReactor(0)
+    g.effects.reactor.sinceRefused = 1
+    var sinking = reactorScene(g)
+    g.effects.reactor.sinceRefused = 6
+    var shaking = reactorScene(g)
+    g.effects.reactor.sinceRefused = 12
+
+    assert(assetsOf(sinking) == "assets/reactor-4.png@16,15 assets/reactor-charges-0.png@19,58 assets/reactor-refusal-0.png@24,18 ")
+    assert(assetsOf(shaking) == "assets/reactor-4.png@14,13 assets/reactor-charges-0.png@17,56 assets/reactor-refusal-3.png@22,16 ")
+    assert(spritesOf(reactorScene(g), "assets/reactor-0.png").size == 1)
+}
+
+test "firing goes through hot glass, dark glass and the first glow in turn" {
+    assert(firedSince(1) == "assets/reactor-2.png@15,15 assets/reactor-tube-0.png@23,21 assets/reactor-tube-4.png@23,28 assets/reactor-tube-8.png@23,35 assets/reactor-charges-1.png@18,58 ")
+    assert(firedSince(2) == "assets/reactor-2.png@15,15 assets/reactor-tube-0.png@23,21 assets/reactor-tube-4.png@23,28 assets/reactor-tube-8.png@23,35 assets/reactor-charges-1.png@18,58 assets/reactor-burst-0.png@0,0 ")
+    assert(firedSince(3) == "assets/reactor-2.png@15,15 assets/reactor-tube-0.png@23,21 assets/reactor-tube-4.png@23,28 assets/reactor-tube-8.png@23,35 assets/reactor-charges-1.png@18,58 assets/reactor-burst-0.png@0,0 ")
+    assert(firedSince(4) == "assets/reactor-1.png@15,15 assets/reactor-charges-1.png@18,58 assets/reactor-burst-1.png@0,0 ")
+    assert(firedSince(5) == "assets/reactor-1.png@15,13 assets/reactor-charges-1.png@18,56 assets/reactor-burst-1.png@0,0 ")
+    assert(firedSince(14) == "assets/reactor-0.png@15,13 assets/reactor-charges-1.png@18,56 assets/reactor-burst-6.png@0,0 ")
+    assert(firedSince(15) == "assets/reactor-0.png@15,13 assets/reactor-charges-1.png@18,56 assets/reactor-burst-6.png@0,0 ")
+    assert(firedSince(16) == "assets/reactor-0.png@15,13 assets/reactor-charges-1.png@18,56 ")
+}
+
+test "the glint crosses the glass only while the reactor becomes ready" {
+    assert(firedSince(162) == "assets/reactor-0.png@15,13 assets/reactor-tube-0.png@23,19 assets/reactor-tube-4.png@23,26 assets/reactor-filling-29.png@23,33 assets/reactor-charges-1.png@18,56 ")
+    assert(firedSince(163) == "assets/reactor-halo.png@10,8 assets/reactor-3.png@15,13 assets/reactor-tube-0.png@23,19 assets/reactor-tube-4.png@23,26 assets/reactor-tube-8.png@23,33 assets/reactor-charges-1.png@18,56 assets/reactor-glint-0.png@0,0 ")
+    assert(firedSince(174) == "assets/reactor-halo.png@10,8 assets/reactor-3.png@15,13 assets/reactor-tube-0.png@23,19 assets/reactor-tube-4.png@23,26 assets/reactor-tube-8.png@23,33 assets/reactor-charges-1.png@18,56 assets/reactor-glint-5.png@0,0 ")
+    assert(firedSince(175) == "assets/reactor-halo.png@10,8 assets/reactor-3.png@15,13 assets/reactor-tube-0.png@23,19 assets/reactor-tube-4.png@23,26 assets/reactor-tube-8.png@23,33 assets/reactor-charges-1.png@18,56 ")
+}
+
+test "a refused press lifts after three steps" {
+    assert(refusedSince(2) == "assets/reactor-4.png@14,15 assets/reactor-charges-0.png@17,58 assets/reactor-refusal-1.png@22,18 ")
+    assert(refusedSince(3) == "assets/reactor-4.png@14,13 assets/reactor-charges-0.png@17,56 assets/reactor-refusal-1.png@22,16 ")
+}
+
+String firedSince(Int steps) {
+    var g = givenReactor(1)
+    g.effects.reactor.sinceFired = steps
+    return assetsOf(reactorScene(g))
+}
+
+String refusedSince(Int steps) {
+    var g = givenReactor(0)
+    g.effects.reactor.sinceRefused = steps
+    return assetsOf(reactorScene(g))
+}
+
+Game givenReactor(Int charges) {
+    var g = Game()
+    g.screen = Screen.Play
+    g.weapons.charges = charges
+    return g
+}

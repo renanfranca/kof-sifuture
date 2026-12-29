@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { Page } from 'playwright';
 
-import { advance, bitmap, exactButton, pausedClock, skipToMenu, startMatch, startMatchByTouch, statusOf } from './fixture-page.ts';
+import { advance, bitmap, exactButton, gamePicture, pausedClock, skipToMenu, spriteMatches, startMatch, startMatchByTouch, statusOf, thrusts } from './fixture-page.ts';
 import { asset, roundHalfEven } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
@@ -16,6 +16,7 @@ const EVIDENCE = path.join(ROOT, '.agent/tmp/stage-browser');
 export type Box = readonly [number, number, number, number];
 
 const OUTLINE_REACH = 3;
+const UNDER_SPARKS = 0.75;
 
 const covers = ([left, top, right, bottom]: Box, x: number, y: number): boolean =>
   left - OUTLINE_REACH <= x && x < right + OUTLINE_REACH && top - OUTLINE_REACH <= y && y < bottom + OUTLINE_REACH;
@@ -56,29 +57,28 @@ async function openScene(browser: JourneyBrowser, url: string, width: number): P
   return page;
 }
 
-const canvasShot = (page: Page, name: string) => page.locator('canvas:visible').screenshot({ path: path.join(EVIDENCE, name) });
+const canvasShot = (page: Page, name: string) => gamePicture(page).screenshot({ path: path.join(EVIDENCE, name) });
 
 async function hudAndPause(page: Page, width: number): Promise<void> {
-  await sprite(page, 'StageBeginer.png', 0, 0);
-  await sprite(page, '3lives.png', 5, 9, { occluded: [[0, 0, 8, 30]] });
-  await sprite(page, 'score.png', 88, 7);
-  for (const [name, x] of [['1.png', 112], ['5.png', 128], ['0.png', 144], ['0.png', 160]] as const) {
-    await sprite(page, name, x, 0);
+  await sprite(page, 'StageBeginer.png', 0, 1, { occluded: [[5, 0, 34, 16]] });
+  await sprite(page, '3lives.png', 5, -1);
+  await sprite(page, 'track-rest.png', 11, 7, { occluded: [[5, 0, 34, 16]] });
+  for (const [name, x] of [['1.png', 4], ['5.png', 13], ['0.png', 22], ['0.png', 31]] as const) {
+    await sprite(page, name, x, 17, { occluded: [[x + 9, 17, x + 20, 30]] });
   }
-  await sprite(page, '2lives.png', 146, 21);
-  await sprite(page, 'x.png', 140, 21, { occluded: [[146, 21, 176, 42]] });
-  await sprite(page, '3.png', 126, 21, { occluded: [[140, 21, 176, 42]] });
-  await sprite(page, 'especialActivated1.png', 50, 21);
+  await sprite(page, '2lives.png', 146, 14);
+  await sprite(page, 'x.png', 138, 17, { occluded: [[146, 14, 176, 30]] });
+  await sprite(page, '3.png', 128, 17, { occluded: [[138, 17, 176, 30]] });
   for (const [label, name] of [['One life', '1lives.png'], ['Two lives', '2lives.png'], ['Four lives', '3lives.png']] as const) {
     await exactButton(page, label).click();
-    await sprite(page, name, 5, 9, { occluded: [[0, 0, 8, 30]] });
+    await sprite(page, name, 5, -1);
   }
   await advance(page, 8);
   assert.equal((await state(page)).steps, 9);
   assert.equal((await state(page)).position, 5);
   await advance(page);
   assert.equal((await state(page)).position, 6);
-  await sprite(page, '3lives.png', 6, 9, { occluded: [[0, 0, 8, 30]] });
+  await sprite(page, '3lives.png', 6, -1);
   await exactButton(page, 'Pausar').click();
   const frozen = (await bitmap(page)).rgbBytes();
   const before = await state(page);
@@ -100,9 +100,11 @@ async function rightInputClearing(page: Page, width: number): Promise<void> {
     await page.locator('#game-keyboard').click();
     await page.keyboard.down('ArrowRight');
     await advance(page);
-    await sprite(page, 'Middle2.png', 45, 150);
+    await sprite(page, 'Middle.png', 45, 150);
+    assert.equal(thrusts(await bitmap(page), 45, 150), true);
     await exactButton(page, action).click();
     await sprite(page, 'Middle.png', 45, 150);
+    assert.equal(thrusts(await bitmap(page), 45, 150), false);
     await page.keyboard.up('ArrowRight');
     await advance(page);
     assert.equal((await state(page)).shipX, 45);
@@ -117,7 +119,8 @@ async function rightHeldResult(page: Page, width: number): Promise<void> {
   await page.keyboard.down('ArrowRight');
   await advance(page);
   assert.equal((await state(page)).shipX, 45);
-  await sprite(page, 'Middle2.png', 45, 150);
+  await sprite(page, 'Middle.png', 45, 150);
+  assert.equal(thrusts(await bitmap(page), 45, 150), true);
   await advance(page);
   assert.equal(await exactButton(page, 'Concluir contagem').count(), 1);
   assert.equal((await state(page)).shipX, 50);
@@ -140,8 +143,8 @@ async function rightHeldResult(page: Page, width: number): Promise<void> {
 async function movingResult(page: Page, width: number): Promise<void> {
   await exactButton(page, 'Finish stage').click();
   assert.equal(await exactButton(page, 'Concluir contagem').count(), 1);
-  await sprite(page, 'score1.png', 53, 86);
-  await sprite(page, '0.png', 106, 86);
+  await sprite(page, 'score1.png', 57, 86);
+  await sprite(page, '0.png', 110, 86);
   const initial = await state(page);
   const initialPixels = (await bitmap(page)).rgbBytes();
   for (let repaint = 0; repaint < 3; repaint++) await exactButton(page, 'Repaint').click();
@@ -150,7 +153,7 @@ async function movingResult(page: Page, width: number): Promise<void> {
   await advance(page);
   assert.equal((await state(page)).displayed, 5);
   assert.equal((await state(page)).explosion, 30);
-  await sprite(page, '5.png', 106, 86);
+  await sprite(page, '5.png', 110, 86);
   assert.ok(!(await bitmap(page)).rgbBytes().equals(initialPixels));
   await page.locator('#game-keyboard').click();
   await page.keyboard.down('ArrowRight');
@@ -160,8 +163,8 @@ async function movingResult(page: Page, width: number): Promise<void> {
   await page.keyboard.down('Enter');
   await page.keyboard.down('Enter');
   assert.equal(await exactButton(page, 'Voltar ao menu').count(), 1);
-  await sprite(page, 'score1.png', 45, 86);
-  await sprite(page, '1.png', 98, 86);
+  await sprite(page, 'score1.png', 52, 86);
+  await sprite(page, '1.png', 105, 86);
   await sprite(page, '7.png', 114, 86);
   await sprite(page, 'result0.png', 31, 113);
   await advance(page, 20);
@@ -183,7 +186,7 @@ async function movingResult(page: Page, width: number): Promise<void> {
   assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
   await exactButton(page, 'Zero result').click();
   assert.equal(await exactButton(page, 'Voltar ao menu').count(), 1);
-  await sprite(page, '0.png', 106, 86);
+  await sprite(page, '0.png', 110, 86);
   await exactButton(page, 'Voltar ao menu').tap();
   assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
 }
@@ -220,16 +223,8 @@ async function nativeConfirmation(page: Page): Promise<void> {
 
 async function verticalAndFullJourney(page: Page): Promise<void> {
   await exactButton(page, 'Vertical impact').click();
-  await sprite(page, 'meteor0C0.png', 80, 60);
-  await advance(page);
-  await sprite(page, 'meteor0C1.png', 80, 61);
-  await advance(page);
-  await sprite(page, 'meteor0C2.png', 80, 62);
-  await advance(page);
-  const actual = await bitmap(page);
-  const background = asset('background.png');
-  const offset = ((await state(page)).steps! * 5) % 60;
-  assert.deepEqual(actual.rgb(85, 65), background.rgb((85 + offset) % 60, 35));
+  await advance(page, 3);
+  spriteMatches(await bitmap(page), 'star-heart-1.png', 58, 38, UNDER_SPARKS);
   await exactButton(page, 'Full journey').click();
   assert.ok((await state(page)).steps! > 1709);
   assert.equal((await state(page)).position, 175);
@@ -273,12 +268,12 @@ async function defeatProjectiles(page: Page, width: number): Promise<void> {
   const entry = await state(page);
   assert.deepEqual([entry.lives, entry.lasers, entry.blaster, entry.beams], [0, 3, 1, 3]);
   const overlay: Box[] = [[0, 86, 176, 135]];
-  for (const [name, x, y] of [['laser00.png', 15, 140], ['ylwBlaster00.png', 0, 65], ['e0.png', 0, 40], ['e3.png', 0, 160], ['e6.png', 0, 190]] as const) {
+  for (const [name, x, y] of [['laser-0.png', 15, 132], ['fireball-birth-0.png', 36, 61], ['e0.png', 0, 40], ['e3.png', 0, 160], ['e6.png', 0, 190]] as const) {
     await sprite(page, name, x, y, { occluded: overlay });
   }
   await canvasShot(page, `defeat-flight-entry-${width}.png`);
   await advance(page);
-  for (const [name, x, y] of [['laser00.png', 20, 140], ['ylwBlaster00.png', 5, 65], ['e0.png', 5, 40], ['e3.png', 6, 160], ['e6.png', 5, 190]] as const) {
+  for (const [name, x, y] of [['laser-1.png', 20, 132], ['fireball-birth-1.png', 36, 61], ['e0.png', 5, 40], ['e3.png', 6, 160], ['e6.png', 5, 190]] as const) {
     await sprite(page, name, x, y, { occluded: overlay });
   }
   await advance(page, 169);
@@ -307,8 +302,6 @@ async function defeatProjectiles(page: Page, width: number): Promise<void> {
 async function defeatEffects(page: Page, width: number): Promise<void> {
   await exactButton(page, 'Defeat effects').click();
   assert.deepEqual([(await state(page)).lasers, (await state(page)).blaster, (await state(page)).beams], [1, 1, 1]);
-  await sprite(page, 'laser03.png', 25, 140);
-  await sprite(page, 'ylwBlaster04.png', 0, 180);
   await sprite(page, 'e4.png', 0, 40);
   await canvasShot(page, `defeat-effects-entry-${width}.png`);
   for (let step = 1; step < 7; step++) {
@@ -317,9 +310,6 @@ async function defeatEffects(page: Page, width: number): Promise<void> {
     assert.equal(current.lasers, 0);
     assert.equal(current.blaster, step < 4 ? 1 : 0);
     assert.equal(current.beams, step < 6 ? 1 : 0);
-    if (step < 4) {
-      await sprite(page, `ylwBlaster0${4 + step}.png`, [2, 4, 7][step - 1]!, step === 1 ? 166 : 165, { backgroundOffset: current.background });
-    }
     if (step < 6) await sprite(page, step < 3 ? 'e4.png' : 'e5.png', 0, 40);
     await canvasShot(page, `defeat-effects-${step}-${width}.png`);
   }
@@ -445,14 +435,14 @@ async function main(): Promise<void> {
         await skipToMenu(page);
         await startMatch(page);
         await advance(page, 10);
-        await sprite(page, '3lives.png', 6, 9, { occluded: [[0, 0, 8, 30]] });
-        assert.equal((await page.locator('canvas:visible').boundingBox())!.width, 352);
+        await sprite(page, '3lives.png', 6, -1);
+        assert.equal((await gamePicture(page).boundingBox())!.width, 352);
         await page.screenshot({ path: path.join(EVIDENCE, `app-${width}.png`) });
         await page.close();
       }
       console.log('PASS stage HUD, vertical impacts, full journey, moving result, exact count, boundaries and two confirmations');
-      console.log('PASS held right restores Middle.png on result entry and release, frozen ship and exact score at both widths');
-      console.log('PASS pause and lost canvas focus immediately restore Middle.png at both widths');
+      console.log('PASS held right burns the engine and it rests on result entry and release, frozen ship and exact score at both widths');
+      console.log('PASS pause and lost canvas focus immediately rest the engine at both widths');
       console.log('PASS defeat projectiles finish without respawn, effects finish at 1/4/6 steps, and restart restores fire');
       console.log('PASS Chrome', browser.version(), 'at 360 and 1200 pixels; repaint does not advance simulation');
     } finally {

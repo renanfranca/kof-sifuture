@@ -14,6 +14,7 @@ class ControlKeys {
     Bool specialFocused = false
     String focusedOption = ""
     String discardOptionClick = ""
+    Bool onlySelecting = false
     Bool discardEnterClick = false
     Bool discardSurfaceClick = false
     Bool oneHeld = false
@@ -125,7 +126,10 @@ class ControlKeys {
         discardOptionClick = ""
     }
 
-    optionPointerDown() { discardOptionClick = "" }
+    optionPointerDown(MenuChoice choice) {
+        discardOptionClick = ""
+        onlySelecting = choice.screen == Screen.Hangar && !optionSelected(choice)
+    }
 
     optionClicked(MenuChoice choice): Bool {
         if (discardOptionClick == choice.id) {
@@ -134,7 +138,8 @@ class ControlKeys {
         }
         if (!optionShown(choice)) { return false }
         select(choice)
-        game.confirm()
+        if (!onlySelecting) { game.confirm() }
+        onlySelecting = false
         return true
     }
 
@@ -158,11 +163,5 @@ class ControlKeys {
 
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 
-    surfaceFocused(): Bool { return keyboardFocused || optionTarget(focusedOption) }
-
-    specialAvailable(): Bool { return game.canSpecial() }
-
     specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || navigating(game)) }
-
-    specialDisabled(): Bool { return !specialAvailable() && !specialRetained() }
 }

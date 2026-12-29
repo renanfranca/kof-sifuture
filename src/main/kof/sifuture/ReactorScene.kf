@@ -1,0 +1,88 @@
+package sifuture
+
+import sifuture.FlightScene
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+
+class ReactorPanel {
+    static final Int WIDTH = 96
+    static final Int HEIGHT = 72
+    static final Int LEFT = 18
+    static final Int TOP = 16
+    static final Int TUBES = 3
+    static final Int FILLING_STAGES = 10
+    static final Int DARK = 0
+    static final Int DARK_FIRING = 1
+    static final Int HOT = 2
+    static final Int READY = 3
+    static final Int REFUSED = 4
+}
+
+class ReactorLook {
+    Reactor reactor
+    Int charges
+    Int steps
+
+    public constructor(Game game) {
+        reactor = game.effects.reactor
+        charges = game.weapons.charges
+        steps = game.skySteps
+    }
+
+    refused(): Bool { return reactor.sinceRefused < 12 }
+
+    ready(): Bool { return charges > 0 && !reactor.refilling() }
+
+    left(): Int {
+        if (!refused()) { return ReactorPanel.LEFT }
+        return ReactorPanel.LEFT + (if (reactor.sinceRefused % 4 < 2) 1 else -1)
+    }
+
+    top(): Int {
+        var pressed = reactor.sinceFired < 5 || reactor.sinceRefused < 3
+        return ReactorPanel.TOP + (if (pressed) 2 else 0)
+    }
+
+    body(): Int {
+        if (refused()) { return ReactorPanel.REFUSED }
+        if (reactor.sinceFired < 4) { return ReactorPanel.HOT }
+        if (reactor.sinceFired < 14) { return ReactorPanel.DARK_FIRING }
+        if (ready()) { return ReactorPanel.READY }
+        return ReactorPanel.DARK
+    }
+
+    fill(Int tube): Double {
+        if (reactor.sinceFired < 4) { return 1.0 }
+        if (charges == 0) { return 0.0 }
+        if (reactor.refilling()) { return within((reactor.sinceFired - 16) / 49.0 - tube, 0.0, 1.0) }
+        return within(reactor.sinceGained * 3 / 14.0 - tube, 0.0, 1.0)
+    }
+}
+
+List<Sprite> reactorScene(Game game) {
+    var look = ReactorLook(game)
+    var sprites = listOf<Sprite>()
+    if (look.ready()) { sprites.add(Sprite(Art.REACTOR_HALO, 0, look.left() - 8, look.top() - 8).faded(listOf(0.12, 0.18, 0.24, 0.18)[look.steps / 8 % 4])) }
+    sprites.add(Sprite(Art.REACTOR, look.body(), look.left() - 3, look.top() - 3))
+    for (var tube = 0; tube < ReactorPanel.TUBES; tube++) { tubeSprite(sprites, look, tube) }
+    sprites.add(Sprite(Art.REACTOR_CHARGES, math.min(look.charges, 8), look.left(), look.top() + 40).faded(if (look.reactor.refilling()) 0.5 else 1.0))
+    reactorBursts(sprites, look)
+    return sprites
+}
+
+private tubeSprite(List<Sprite> sprites, ReactorLook look, Int tube) {
+    var fill = look.fill(tube)
+    var x = look.left() + 5
+    var y = look.top() + 3 + tube * 7
+    if (fill == 1.0) { sprites.add(Sprite(Art.REACTOR_TUBE, tube * 4 + look.steps % 4, x, y)) }
+    else if (fill > 0.0) { sprites.add(Sprite(Art.REACTOR_FILLING, tube * ReactorPanel.FILLING_STAGES + ((fill * ReactorPanel.FILLING_STAGES) as Int), x, y)) }
+}
+
+private reactorBursts(List<Sprite> sprites, ReactorLook look) {
+    var fired = look.reactor.sinceFired
+    var filled = fired - Reactor.REFILL_STEPS
+    if (fired >= 2 && fired < 16) { sprites.add(Sprite(Art.REACTOR_BURST, (fired - 2) / 2, 0, 0)) }
+    if (filled >= 0 && filled < 12 && look.charges > 0) { sprites.add(Sprite(Art.REACTOR_GLINT, filled / 2, 0, 0)) }
+    if (look.refused()) { sprites.add(Sprite(Art.REACTOR_REFUSAL, look.reactor.sinceRefused / 2, look.left() + 5, look.top())) }
+}

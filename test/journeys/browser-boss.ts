@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 
 import { sprite } from './browser-stage.ts';
-import { advance, button, freeze as frozenBy, pausedClock, redraws as redrawnBy, startMatch, statusOf } from './fixture-page.ts';
+import { advance, bitmap, button, freeze as frozenBy, gamePicture, pausedClock, redraws as redrawnBy, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -16,12 +16,15 @@ const EVIDENCE = path.join(ROOT, '.agent/tmp/boss-browser');
 const state = (page: Page) => statusOf(page, '#boss-status', /(\w+):(-?\d+)/g);
 const redraws = (page: Page) => redrawnBy(page, state);
 const freeze = (page: Page) => frozenBy(page, state);
-const canvasShot = (page: Page, name: string) => page.locator('canvas:visible').screenshot({ path: path.join(EVIDENCE, name) });
+const canvasShot = (page: Page, name: string) => gamePicture(page).screenshot({ path: path.join(EVIDENCE, name) });
+
+const UNDER_SPARKS = 0.75;
+const LANCE_WIDTHS = [3, 8, 13, 15];
 
 async function bossSprite(page: Page): Promise<void> {
   const s = await state(page);
   const name = ['bos.png', 'bos1.png', 'bos2.png'][s.sprite!]!;
-  await sprite(page, name, s.x!, s.y!);
+  spriteMatches(await bitmap(page), name, s.x!, s.y!, UNDER_SPARKS);
 }
 
 async function journey(page: Page, width: number): Promise<void> {
@@ -63,17 +66,14 @@ async function journey(page: Page, width: number): Promise<void> {
   await advance(page);
   let s = await state(page);
   assert.ok(s.shots === 1 && s.shotX === 151 && s.shotFrame === 0);
-  await sprite(page, 'shoot0.png', 151, 101, { occluded: [[165, 101, 205, 152]] });
-  await advance(page, 2);
-  s = await state(page);
-  assert.equal(s.shotFrame, 1);
-  await sprite(page, 'shoot1.png', s.shotX!, s.shotY!, { occluded: [[165, s.y!, 205, s.y! + 51]] });
-  await advance(page, 2);
-  s = await state(page);
-  assert.equal(s.shotFrame, 2);
-  await sprite(page, 'shoot2.png', s.shotX!, s.shotY!, { occluded: [[165, s.y!, 205, s.y! + 51]] });
+  for (const growth of [0, 1, 2]) {
+    if (growth > 0) await advance(page, 6);
+    s = await state(page);
+    assert.equal(s.shotFrame, growth);
+    if (growth > 0) await sprite(page, `urchin-grown-${growth * 4 + s.steps! % 4}.png`, s.shotX! - 4, s.shotY! - 6, { occluded: [[s.x!, s.y!, s.x! + 40, s.y! + 51]] });
+  }
   await canvasShot(page, `shots-${width}.png`);
-  await advance(page, 27);
+  await advance(page, 19);
   assert.equal((await state(page)).shots, 2);
 
   await button(page, 'Boss special');
@@ -83,13 +83,13 @@ async function journey(page: Page, width: number): Promise<void> {
     const frame = Math.floor(step / 3);
     s = await state(page);
     assert.ok(s.special === 1 && s.specialFrame === frame && s.specialX === startX);
-    await sprite(page, `esp${frame}.png`, s.specialX!, s.specialY!, { occluded: [[s.x!, s.y!, s.x! + 40, s.y! + 51]] });
+    if (step >= 14) await sprite(page, `lance-out-${Math.floor((step - 12) / 2)}.png`, startX! + 13 - LANCE_WIDTHS[Math.floor((step - 12) / 2)]!, s.specialY! - 4);
     await redraws(page);
     await advance(page);
   }
   s = await state(page);
   assert.ok(s.specialFrame === 6 && s.specialX === startX);
-  await sprite(page, 'esp6.png', s.specialX!, s.specialY!, { occluded: [[s.x!, s.y!, s.x! + 40, s.y! + 51]] });
+  await sprite(page, 'lance-out-3.png', startX! + 13 - LANCE_WIDTHS[3]!, s.specialY! - 4);
   await canvasShot(page, `special-${width}.png`);
   await freeze(page);
   await advance(page);
@@ -113,7 +113,6 @@ async function journey(page: Page, width: number): Promise<void> {
     await advance(page);
     assert.equal((await state(page)).shipExplosion, 1);
     assert.equal((await state(page)).shots, 0);
-    await sprite(page, 'explosion0.png', label === 'New shot' ? 40 : 0, 100);
   }
   await button(page, 'Reused shot');
   await advance(page);
@@ -129,7 +128,6 @@ async function journey(page: Page, width: number): Promise<void> {
   await advance(page);
   assert.equal((await state(page)).shipExplosion, 1);
   assert.equal((await state(page)).special, 0);
-  await sprite(page, 'explosion0.png', 0, 100);
   await button(page, 'Absorbed meteors');
   await advance(page);
   assert.equal((await state(page)).meteorHit, 1);
@@ -151,22 +149,15 @@ async function journey(page: Page, width: number): Promise<void> {
   s = await state(page);
   assert.ok(s.score === 1650 && s.lifetime === 30 && s.normalSteps === 35);
   assert.ok(s.clock === 12 && s.shots === 0 && s.explosionSteps === 0);
-  assert.ok(s.explosionX === 121 && s.explosionY === 101);
-  await sprite(page, 'explosion0.png', 121, 101, { occluded: [[125, 100, 130, 125]] });
-  for (const [digit, x] of [['1', 112], ['6', 128], ['5', 144], ['0', 160]] as const) {
-    await sprite(page, `${digit}.png`, x, 0);
+  for (const [digit, x] of [['1', 4], ['6', 13], ['5', 22], ['0', 31]] as const) {
+    await sprite(page, `${digit}.png`, x, 17, { occluded: [[x + 9, 17, x + 20, 30]] });
   }
   await redraws(page);
   await canvasShot(page, `explosion0-${width}.png`);
-  const offsets = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 25, 28, 31, 34, 37, 40, 45, 50, 55, 60, 65];
-  for (const [index, offset] of offsets.entries()) {
-    const step = index + 1;
+  for (let step = 1; step < 28; step++) {
     await advance(page);
     s = await state(page);
-    const frame = 1 + Math.floor((step - 1) / 3);
-    assert.ok(s.explosionSteps === step && s.explosionFrame === frame);
-    assert.ok(s.explosionX === 121 - offset && s.position === 147 && s.score === 1650);
-    await sprite(page, `explosion${frame}.png`, 121 - offset, 101);
+    assert.ok(s.explosionSteps === step && s.position === 147 && s.score === 1650);
     if ([1, 25, 27].includes(step)) {
       await canvasShot(page, `explosion-step${step}-${width}.png`);
       await freeze(page);

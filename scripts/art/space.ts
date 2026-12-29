@@ -32,27 +32,6 @@ export function meteor(turn: number): Pixels {
     rock.at(x, y) ?? (NEIGHBOURS.some(([stepX, stepY]) => rock.at(x + stepX, y + stepY)) ? ROCK_OUTLINE : undefined));
 }
 
-const SHARDS = 7;
-
-export function shatteredMeteor(frame: number): Pixels {
-  return sampled(26, 24, (x, y) => {
-    const [fromX, fromY] = [x - 13, y - 12];
-    const shard = Math.floor(((Math.atan2(fromY, fromX) + Math.PI) / 6.284) * SHARDS);
-    const angle = ((shard + 0.5) / SHARDS) * 6.284 - Math.PI;
-    const reach = 3.2 + frame * 3.1;
-    const [awayX, awayY] = [fromX - Math.cos(angle) * reach, fromY - Math.sin(angle) * reach];
-    const size = (3.3 - frame * 0.7) * (0.7 + hash(shard, 3) * 0.5);
-    const distance = Math.abs(awayX) + Math.abs(awayY);
-    if (distance < size) {
-      if (distance < size * 0.35 && frame < 2) return LAVA[3];
-      return awayX + awayY < 0 ? ROCK[4] : ROCK[2];
-    }
-    const flash = Math.hypot(fromX, fromY);
-    if (frame === 0 && flash < 6) return LAVA[4];
-    return frame === 1 && flash < 3 ? LAVA[2] : undefined;
-  });
-}
-
 const EXPLOSION_SPAN = 10.5;
 
 export function explosion(frame: number): Pixels {
@@ -72,14 +51,12 @@ export function explosion(frame: number): Pixels {
   });
 }
 
-const TILE = 60;
-const TILE_STARS = 9;
 const STAR_COLORS = ['#2c3060', '#5a5cc8', '#8f8fe0', '#dfe6ff'];
 
-export function starTile(): Pixels {
-  const tile = Pixels.drawn(TILE, TILE, () => SPACE);
-  for (let star = 0; star < TILE_STARS; star++) {
-    tile.set(Math.floor(hash(star, 11) * TILE), Math.floor(hash(star, 23) * TILE), STAR_COLORS[star % STAR_COLORS.length]);
+export function starTile(side: number, stars: number): Pixels {
+  const tile = Pixels.drawn(side, side, () => SPACE);
+  for (let star = 0; star < stars; star++) {
+    tile.set(Math.floor(hash(star, 11) * side), Math.floor(hash(star, 23) * side), STAR_COLORS[star % STAR_COLORS.length]);
   }
   return tile;
 }

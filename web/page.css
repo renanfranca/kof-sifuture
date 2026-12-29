@@ -26,7 +26,10 @@ body {
   font: 22px/1.2 'Jersey 10', monospace;
 }
 
-#kof-root, #game-page { height: 100%; overflow: auto; }
+#kof-root, #game-page { container-type: size; height: 100%; overflow: auto; background: url('assets/page-stars.png') center top / 316px 316px repeat; }
+
+:focus:not(:focus-visible) { outline: none; }
+#game-action:focus-visible, #game-special:focus-visible, div:has(> #game-keyboard:focus-visible), div:has(> div > button:focus-visible):has(> #game-keyboard) { outline: 2px solid var(--edge-top); outline-offset: -2px; }
 
 .kof-window, .kof-column { display: flex; flex-direction: column; gap: 8px; }
 .kof-row { display: flex; flex-flow: row wrap; gap: 8px; align-items: flex-start; }
@@ -72,3 +75,5 @@ body {
 #made-in-kof::after { content: ''; width: 24px; height: 24px; background: url('github-mark.svg') center / contain no-repeat; }
 #made-in-kof:hover { background: #1c1f52; }
 #made-in-kof:focus-visible, #credits-github:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+#game-buttons { margin-top: clamp(0px, 100cqh - 566px, 110px); }

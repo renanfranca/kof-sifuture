@@ -1,45 +1,37 @@
 package sifuture
 
-import sifuture.ArtPixels
+import sifuture.ReactorScene
+import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
-import sifuture.Sheet
+import sifuture.SpriteBoard
 import sifuture.game.*
 import kof.ui.*
 
 class GameView {
     Canvas canvas
-    List<List<Image>> sheet = listOf<List<Image>>()
+    SpriteBoard field
+    SpriteBoard reactor
 
     public constructor() {
-        canvas = Canvas(artPixels(Rules.WORLD_WIDTH), artPixels(Rules.WORLD_HEIGHT))
-        for (var paths in sheetPaths()) {
-            var images = listOf<Image>()
-            for (var path in paths) { images.add(Image(path)) }
-            sheet.add(images)
-        }
+        var sheet = loadedSheet()
+        field = SpriteBoard(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT, sheet)
+        reactor = SpriteBoard(ReactorPanel.WIDTH, ReactorPanel.HEIGHT, sheet)
+        canvas = field.canvas
     }
 
     render(Game game) { show(sceneOf(game)) }
 
     show(Scene scene) {
-        clearDown(Rules.WORLD_HEIGHT)
-        drawAll(scene.world)
-        if (scene.headed) { clearDown(Rules.HEADER_HEIGHT) }
-        drawAll(scene.hud)
-        drawAll(scene.top)
+        field.clear()
+        field.draw(shakenWorld(scene))
+        if (scene.headed) { field.clearDown(Rules.HEADER_HEIGHT) }
+        field.draw(scene.hud)
+        field.draw(scene.top)
     }
 
-    private drawAll(List<Sprite> sprites) {
-        for (var sprite in sprites) { draw(sprite) }
-    }
-
-    private clearDown(Int height) {
-        canvas.clearRect(0, 0, artPixels(Rules.WORLD_WIDTH), artPixels(height))
-    }
-
-    private draw(Sprite sprite) {
-        canvas.setGlobalAlpha(sprite.alpha)
-        canvas.drawImage(sheet[sprite.art][sprite.frame], artOrigin(sprite.x), artOrigin(sprite.y))
+    renderReactor(Game game) {
+        reactor.clear()
+        reactor.draw(reactorScene(game))
     }
 }

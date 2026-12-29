@@ -17,3 +17,7 @@ export function noise(x: number, y: number, z = 0): number {
   );
   return between(layer(cellZ), layer(cellZ + 1), smooth(z - cellZ));
 }
+
+export const wrapped = (value: number, size: number): number => ((value % size) + size) % size;
+
+export const ramp = (from: number, to: number, value: number): number => Math.max(0, Math.min(1, (value - from) / (to - from)));

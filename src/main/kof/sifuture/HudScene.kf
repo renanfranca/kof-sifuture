@@ -1,21 +1,53 @@
 package sifuture
 
+import sifuture.FlightScene
 import sifuture.MenuRows
 import sifuture.Scene
 import sifuture.Sheet
 import sifuture.game.*
 
+class Header {
+    static final Int TRACK_TOP = 7
+    static final Int MARKER_TOP = -1
+    static final Int DIGIT_WIDTH = 9
+    static final Int NUMBERS_TOP = 17
+    static final Int LIVES_RIGHT = 137
+    static final Int ENERGY_PERIOD = 46
+}
+
 hudScene(List<Sprite> hud, Game game) {
-    for (var i = 0; i < 10; i++) { hud.add(Sprite(Art.STAGE_TRACK, 0, 8 + i * 18, 0)) }
-    hud.add(lifeShip(stageMarkerFrame(game.ship.lives), game.hangar.selection, game.stagePosition(), 9))
-    hud.add(Sprite(Art.STAGE_START, 0, 0, 0))
-    var scoreX = Rules.WORLD_WIDTH - numberWidth(game.score)
-    numberSprites(hud, game.score, scoreX, 0)
-    hud.add(Sprite(Art.SCORE_LABEL, 0, scoreX - 24, 7))
-    hud.add(lifeShip(1, game.hangar.selection, 146, 21))
-    hud.add(Sprite(Art.TIMES, 0, 140, 21))
-    numberSprites(hud, game.ship.lives, 142 - numberWidth(game.ship.lives), 21)
-    if (game.weapons.charges > 0) { hud.add(Sprite(Art.SPECIAL_ICON, 0, 50, 21)) }
+    stageTrack(hud, game)
+    badges(hud, game)
+    hud.add(lifeShip(stageMarkerFrame(game.ship.lives), game.hangar.selection, game.stagePosition(), Header.MARKER_TOP))
+    scoreSprites(hud, game)
+    livesSprites(hud, game)
+}
+
+private stageTrack(List<Sprite> hud, Game game) {
+    var flow = game.steps * 2.5 % Header.ENERGY_PERIOD
+    hud.add(Sprite(Art.STAGE_ENERGY, 0, flow - Header.ENERGY_PERIOD, Header.TRACK_TOP))
+    hud.add(Sprite(Art.STAGE_REST, 0, game.stagePosition() + 6, Header.TRACK_TOP))
+    hud.add(Sprite(Art.STAGE_START, 0, 0, 1))
+}
+
+private badges(List<Sprite> hud, Game game) {
+    if (game.stagePosition() > 88 && game.subchief.phase != SubchiefPhase.Normal) { hud.add(Sprite(Art.BADGE, 0, 100, 1)) }
+    if (game.stagePosition() > 146 && !game.boss.vulnerable()) { hud.add(Sprite(Art.BADGE, 1, 156, 1)) }
+}
+
+private scoreSprites(List<Sprite> hud, Game game) {
+    var landed = game.effects.stepsOf(EffectKind.Mote) - FlightSteps.MOTE
+    var hopping = landed >= 0 && landed < 3
+    numberSprites(hud, game.score, 4, Header.NUMBERS_TOP - (if (hopping) 2 else 0))
+    if (landed >= 0) { hud.add(Sprite(Art.SCORE_SHINE, 0, 4, 28).faded(1.0 - landed / 8.0)) }
+}
+
+private livesSprites(List<Sprite> hud, Game game) {
+    var landed = game.effects.stepsOf(EffectKind.LifeGain) - FlightSteps.LIFE_END
+    var top = Header.NUMBERS_TOP - (if (landed >= 0 && landed < 3) 2 else 0)
+    numberSprites(hud, game.ship.lives, Header.LIVES_RIGHT - numberWidth(game.ship.lives), top)
+    hud.add(Sprite(Art.TIMES, 0, Header.LIVES_RIGHT + 1, top))
+    hud.add(lifeShip(1, game.hangar.selection, 146, top - 3))
 }
 
 Int stageMarkerFrame(Int lives) {
@@ -40,13 +72,13 @@ pauseScene(Scene scene, Game game) {
 Sprite lifeShip(Int frame, Int fighter, Int x, Int y) { return Sprite(Art.LIFE_SHIP, fighter * 3 + frame, x, y) }
 
 Int numberWidth(Int value) {
-    return value.toString().length * 16
+    return value.toString().length * Header.DIGIT_WIDTH
 }
 
 numberSprites(List<Sprite> sprites, Int value, Int x, Int y) {
     var digitX = x
     for (var digit in value.toString().split("")) {
         sprites.add(Sprite(Art.DIGIT, digit.toInt(), digitX, y))
-        digitX = digitX + 16
+        digitX = digitX + Header.DIGIT_WIDTH
     }
 }

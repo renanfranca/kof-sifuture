@@ -30,8 +30,6 @@ Scene takeOffAt(Int steps) {
     return sceneOf(g)
 }
 
-String onlyAt(List<Sprite> sprites, String asset) { return assetsOf(spritesOf(sprites, asset)) }
-
 test "the credits leave only the moving stars on the picture" {
     var g = Game()
     g.confirm()
@@ -96,11 +94,22 @@ test "the logo enters by slices while a fighter pulls its line" {
 
     assert(before.size == 20 && spritesOf(before, "assets/logo-row-18.png").size == 1)
     assert(spritesOf(pulling, "assets/swoosh-1.png").size == 1 && spritesOf(pulling, "assets/swoosh-3.png").size == 0)
-    assert(onlyAt(pulling, "assets/Middle2.png") == "assets/Middle2.png@9,62 ")
-    assert(onlyAt(ending, "assets/Middle2.png") == "assets/Middle2.png@151,79 ")
+    assert(onlyAt(pulling, "assets/Middle.png") == "assets/Middle.png@9,62 ")
+    assert(onlyAt(ending, "assets/Middle.png") == "assets/Middle.png@151,79 ")
     assert(onlyAt(ending, "assets/swoosh-19.png") == "assets/swoosh-19.png@157,23 ")
     assert(spritesOf(almost, "assets/swoosh-19.png").size == 1 && spritesOf(almost, "assets/swoosh-20.png").size == 0)
-    assert(spritesOf(whole, "assets/Middle2.png").size == 0 && onlyAt(whole, "assets/swoosh.png") == "assets/swoosh.png@5,23 ")
+    assert(spritesOf(whole, "assets/Middle.png").size == 0 && onlyAt(whole, "assets/swoosh.png") == "assets/swoosh.png@5,23 ")
+}
+
+test "the fighter of the logo rides the end of the line on its flame" {
+    assert(pullerAt(22, 0) == "assets/flame-heavy-3.png@21,66 assets/Middle.png@41,67 ")
+    assert(pullerAt(30, 1) == "assets/flame-stealth-3.png@87,77 assets/stealth.png@107,78 ")
+}
+
+String pullerAt(Int steps, Int fighter) {
+    var hud = listOf<Sprite>()
+    logoScene(hud, steps, fighter)
+    return assetsOf(hud.filter((sprite: Sprite) -> sprite.art == Art.FLAME || sprite.art == Art.SHIP))
 }
 
 test "the logo glow grows to three quarters behind the letters" {
@@ -162,7 +171,7 @@ test "the menu flies the fighter chosen in the hangar" {
     var scene = sceneOf(g)
 
     assert(onlyAt(scene.top, "assets/stealth-icon-3.png") == "assets/stealth-icon-3.png@-30,120 ")
-    assert(spritesOf(scene.hud, "assets/stealth-thrust.png").size == 1)
+    assert(spritesOf(scene.hud, "assets/stealth.png").size == 1)
 }
 
 test "the enabled ranking option appears below controls and accepts the selector" {
@@ -257,7 +266,7 @@ test "the match flies the chosen fighter and shows its lives" {
     var thrusting = sceneOf(g)
 
     assert(level.headed && spritesOf(level.world, "assets/Middle.png").size == 0)
-    assert(spritesOf(thrusting.world, "assets/stealth-thrust.png").size == 1)
+    assert(spritesOf(thrusting.world, "assets/stealth.png").size == 1)
     assert(spritesOf(thrusting.hud, "assets/stealth-icon-2.png").size == 1)
     g.pause()
     assert(spritesOf(sceneOf(g).top, "assets/stealth-icon-2.png").size == 1)

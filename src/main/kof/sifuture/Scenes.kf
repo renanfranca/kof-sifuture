@@ -4,6 +4,7 @@ import sifuture.MenuRows
 import sifuture.Scene
 import sifuture.Sheet
 import sifuture.WorldScene
+import sifuture.EffectScene
 import sifuture.HudScene
 import sifuture.HangarScene
 import sifuture.LogoScene
@@ -30,6 +31,8 @@ skyScene(Scene scene, Game game) { skySprites(scene.world, game.skySteps, game.h
 matchScene(Scene scene, Game game) {
     scene.headed = true
     worldScene(scene.world, game)
+    effectSprites(scene, game)
+    shakeScene(scene, game)
     hudScene(scene.hud, game)
     if (game.screen == Screen.Result) { resultScene(scene.hud, game) }
     if (game.screen == Screen.Pause) { pauseScene(scene, game) }

@@ -1,4 +1,3 @@
-import { sampled } from './fields.ts';
 import type { Pixels } from './pixels.ts';
 import { ball, plate, sculpted } from './solids.ts';
 
@@ -33,30 +32,5 @@ export function wingedHeart(turn: number): Pixels {
     ball(7.4, 7.4, 1.3, 1, 'pink', { depth: 9, glow: 1.4, angle: -30 }),
     ball(11.5, 12.4, 2, 2, 'metal', { depth: 4, radiusZ: 1.6 }),
     ball(11.5, 12.4, 1, 1, 'green', { depth: 7, glow: 0.7 + 0.3 * Math.sin(angle) }),
-  ]);
-}
-
-const SPARKLES = [[7, 9, 6], [18, 6, 5], [21, 13, 3]] as const;
-
-export function collectedSparkle(frame: number): Pixels {
-  return sampled(27, 17, (x, y) => {
-    const hit = SPARKLES.map(([centreX, centreY, size]) => {
-      const [acrossX, acrossY, reach] = [Math.abs(x - centreX), Math.abs(y - centreY), size * (1 - frame * 0.25)];
-      if (Math.sqrt(acrossX) + Math.sqrt(acrossY) >= Math.sqrt(reach)) return undefined;
-      if (acrossX + acrossY < reach * 0.35) return '#ffffff';
-      return frame > 0 ? '#ffb0e4' : '#ffe08a';
-    });
-    return hit.findLast((color) => color !== undefined);
-  });
-}
-
-export function missile(): Pixels {
-  return sculpted(27, 13, [
-    plate('red', [[3, 0.8], [8, 1], [11, 5], [5, 5]], { depth: -1, light: 0.6 }),
-    plate('red', [[3, 12.2], [8, 12], [11, 8], [5, 8]], { depth: -1, light: 0.35 }),
-    ball(13, 6.5, 10, 2.9, 'metal', { radiusZ: 3 }),
-    ball(21.4, 6.5, 4.6, 2.4, 'red', { depth: 1, radiusZ: 2.6 }),
-    plate('yellow', [[8, 3], [10, 3], [10, 10], [8, 10]], { depth: 4, light: 0.6, slope: -0.3 }),
-    plate('metal', [[4, 5.2], [10, 5.2], [8, 7.6], [4, 7.6]], { depth: 5, light: 0.4 }),
   ]);
 }

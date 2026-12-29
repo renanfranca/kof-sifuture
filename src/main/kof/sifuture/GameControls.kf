@@ -46,13 +46,19 @@ class GameControls {
         gameColumn = Column(listOf(surface))
         gameColumn.setStyle(styles.gameColumn)
         drag = DragArea(game, surface)
-        actionStrip = Row(listOf(action.button, special.column))
+        actionStrip = buttonStrip()
         var parts = listOf(drag.backdrop, gameColumn, guide.root, actionStrip, UprightNotice(game).layer)
         parts.addAll(ranking.contribution())
         root = Column(parts)
         drag.watch(root)
         keyboardListeners()
         update()
+    }
+
+    private buttonStrip(): Row {
+        var strip = Row(listOf(action.button, special.root))
+        strip.setId("game-buttons")
+        return strip
     }
 
     private keyboardListeners() {
@@ -80,14 +86,14 @@ class GameControls {
         overlay.setId("game-keyboard")
         overlay.setStyle(styles.keyboard)
         overlay.on("pointerdown", (e: Event) -> { this.keys.surfacePointerDown() })
-        overlay.on("focus", (e: Event) -> { this.keys.focusKeyboard(); this.updateSurfaceFocus() })
-        overlay.on("blur", (e: Event) -> { this.keys.blurKeyboard(); this.updateSurfaceFocus() })
+        overlay.on("focus", (e: Event) -> { this.keys.focusKeyboard() })
+        overlay.on("blur", (e: Event) -> { this.keys.blurKeyboard() })
     }
 
     private applyKey(KeyOutcome outcome) {
         if (outcome.render) { drawing.render(game) }
         if (outcome.update) { update() }
-        if (outcome.updateSpecial) { special.show() }
+        if (outcome.updateSpecial) { drawing.renderReactor(game) }
     }
 
     refresh() {
@@ -96,11 +102,10 @@ class GameControls {
     }
 
     update() {
-        special.show()
+        if (!navigating(game)) { drawing.renderReactor(game) }
         options.show(keys, styles)
         action.show()
         drag.show(styles)
-        updateSurfaceFocus()
         overlay.setAccessibleName(surfaceName(game))
         texts.show(game)
         if (guideLayout(game)) { showGuideLayout() }
@@ -109,41 +114,37 @@ class GameControls {
         ranking.update(game)
     }
 
-    private updateSurfaceFocus() {
-        var focused = keys.surfaceFocused()
-        if (guideLayout(game)) { surface.setStyle(if (focused) styles.focusedGuideSurface else styles.guideSurface) }
-        else if (rankingLayout(game)) { surface.setStyle(if (focused) styles.focusedRankingSurface else styles.rankingSurface) }
-        else { surface.setStyle(if (focused) styles.focusedSurface else styles.surface) }
-    }
-
     private showGuideLayout() {
         guide.show()
         showSurfaceParts(styles.hidden, styles.heading, styles.guideKeyboard)
+        surface.setStyle(styles.guideSurface)
         root.setStyle(styles.readingRoot)
         actionStrip.setStyle(styles.centeredStrip)
         gameColumn.setStyle(styles.readingColumn)
-        special.column.setStyle(hiddenSpecial())
+        special.root.setStyle(hiddenSpecial())
     }
 
     private showRankingLayout() {
         guide.close()
         showSurfaceParts(styles.rankingCanvas, styles.hidden, styles.rankingKeyboard)
+        surface.setStyle(styles.rankingSurface)
         root.setStyle(styles.root)
         actionStrip.setStyle(styles.centeredStrip)
         gameColumn.setStyle(styles.readingColumn)
-        special.column.setStyle(styles.hidden)
+        special.root.setStyle(styles.hidden)
     }
 
     private showGameLayout() {
         guide.close()
         showSurfaceParts(styles.canvas, styles.hidden, styles.keyboard)
+        surface.setStyle(styles.surface)
         root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
         actionStrip.setStyle(styles.strip)
         gameColumn.setStyle(styles.gameColumn)
-        special.column.setStyle(specialPlace())
+        special.root.setStyle(specialPlace())
     }
 
-    private specialPlace(): Style = if (navigating(game)) hiddenSpecial() else styles.specialColumn
+    private specialPlace(): Style = if (navigating(game)) hiddenSpecial() else styles.reactor
 
     private hiddenSpecial(): Style = if (keys.specialRetained()) styles.retainedOption else styles.hidden
 

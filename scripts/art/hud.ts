@@ -27,10 +27,18 @@ function glyph(shape: string): Pixels {
 export const digits = (): Pixels[] => DIGITS.map(glyph);
 export const timesSign = (): Pixels => glyph(TIMES);
 
-export const trackTile = (): Pixels => Pixels.drawn(18, 2, (x) => (x % 4 < 2 ? '#23405e' : undefined));
+const ENERGY_PERIOD = 46;
+const PULSE = 8;
+
+export const trackEnergy = (): Pixels => Pixels.drawn(ENERGY_PERIOD * 5, 3, (x, y) => {
+  if (x % ENERGY_PERIOD < PULSE) return '#ffffff';
+  return y === 1 ? '#dffaff' : '#3fb4e8';
+});
+
+export const trackRest = (): Pixels => Pixels.drawn(176, 3, (x, y) => (y === 1 && x % 4 < 2 ? '#23405e' : '#04060d'));
 
 export function trackStart(): Pixels {
-  const cap = new Pixels(8, 16);
+  const cap = Pixels.drawn(8, 15, () => '#04060d');
   cap.fill(0, 0, 3, 15, '#8fe6ff');
   cap.fill(3, 1, 2, 13, '#46a8f0');
   cap.fill(5, 3, 1, 9, '#2368c8');

@@ -47,7 +47,7 @@ async function twoPicturesPerStep(browser: JourneyBrowser, url: string): Promise
     const clear = CanvasRenderingContext2D.prototype.clearRect;
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.clearRect = function(...area) {
-      if (area[3] === this.canvas.height) { window.pictures++; window.tiles.push(null); }
+      if (area[3] === 880) { window.pictures++; window.tiles.push(null); }
       return clear.apply(this, area);
     };
     CanvasRenderingContext2D.prototype.drawImage = function(image, x, y) {
@@ -92,7 +92,7 @@ async function linksOpenInAnotherTab(browser: JourneyBrowser, url: string): Prom
 }
 
 const selectedFighter = (page: Page): Promise<string[]> => page.locator('#hangar-heavy, #hangar-stealth').evaluateAll((cards) =>
-  cards.filter((card) => getComputedStyle(card).color === 'rgb(255, 255, 255)').map((card) => (card as HTMLElement).innerText));
+  cards.filter((card) => getComputedStyle(card).color === 'rgb(255, 255, 255)').map((card) => (card as HTMLElement).innerText.split('\n')[0]!));
 
 async function fighterChoice(browser: JourneyBrowser, url: string): Promise<void> {
   const page = await openedGame(browser, url);
@@ -106,6 +106,10 @@ async function fighterChoice(browser: JourneyBrowser, url: string): Promise<void
     assert.deepEqual([card.width, card.height], [320, 168]);
   }
 
+  await exactButton(page, 'Furtivo').tap();
+  await advance(page, TAKE_OFF_STEPS);
+  assert.deepEqual(await selectedFighter(page), ['Furtivo']);
+  assert.ok(await page.getByText('Toque para decolar').isVisible());
   await exactButton(page, 'Furtivo').tap();
   await advance(page, 5);
   await exactButton(page, 'Pesado').tap();
@@ -127,7 +131,7 @@ async function fighterChoice(browser: JourneyBrowser, url: string): Promise<void
   await button(page, 'Novo Jogo');
   assert.deepEqual(await selectedFighter(page), ['Pesado']);
   await page.close();
-  console.log('PASS the hangar keeps the first tap, the match and its restart fly Furtivo, and a reload selects Pesado');
+  console.log('PASS the first tap selects a fighter, the second takes off, the match and its restart fly Furtivo, and a reload selects Pesado');
 }
 
 async function main(): Promise<void> {
