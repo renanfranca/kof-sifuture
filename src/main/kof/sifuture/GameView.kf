@@ -5,6 +5,7 @@ import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
 import sifuture.SpriteBoard
+import sifuture.WorldScene
 import sifuture.game.*
 import kof.ui.*
 
@@ -15,7 +16,7 @@ class GameView {
 
     public constructor() {
         var sheet = loadedSheet()
-        field = SpriteBoard(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT, sheet)
+        field = SpriteBoard(Rules.WORLD_WIDTH, Edge.FARTHEST, sheet)
         reactor = SpriteBoard(ReactorPanel.WIDTH, ReactorPanel.HEIGHT, sheet)
         canvas = field.canvas
     }
@@ -24,7 +25,10 @@ class GameView {
 
     show(Scene scene) {
         field.clear()
-        field.draw(shakenWorld(scene))
+        var world = shakenWorld(scene)
+        field.draw(endingAtTheEdge(world))
+        field.clearBelow(Rules.WORLD_HEIGHT)
+        field.draw(crossingTheEdge(world))
         if (scene.headed) { field.clearDown(Rules.HEADER_HEIGHT) }
         field.draw(scene.hud)
         field.draw(scene.top)

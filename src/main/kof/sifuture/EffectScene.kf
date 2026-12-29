@@ -7,7 +7,6 @@ import sifuture.ParticleScene
 import sifuture.Scene
 import sifuture.Sheet
 import sifuture.game.*
-import sifuture.game.Scatter
 
 portalSprites(List<Sprite> world, Effects effects) {
     for (var effect in effects.live) {
@@ -47,16 +46,4 @@ private shipEffectSprite(Scene scene, Effect effect, Game game) {
         case EffectKind.LifeGain: growth.life(effect); lifeFlight(scene.top, effect, game.ship, game.hangar.selection)
         default: scene.world.add(filmOf(effect).picture(effect))
     }
-}
-
-shakeScene(Scene scene, Game game) {
-    var strength = math.min(game.effects.shake(), 14) * 0.6
-    scene.shakeX = jolted(strength, 1, game.steps + game.settledSteps)
-    scene.shakeY = jolted(strength, 2, game.steps + game.settledSteps)
-    var light = game.effects.flash()
-    if (light > 0) { scene.world.add(Sprite(Art.FLASH, 0, -12, -12).faded(within(light / 16.0, 0.0, 0.5))) }
-}
-
-private Double jolted(Double strength, Int seed, Int steps) {
-    return math.floor((scatter(seed, steps) * 2.0 - 1.0) * strength + 0.5)
 }

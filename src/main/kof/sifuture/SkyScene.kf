@@ -17,7 +17,7 @@ skySprites(List<Sprite> world, Int steps, Bool rushing) {
         var depth = star % 3
         var x = (star * 67 % Sky.WIDTH + Sky.WIDTH - steps * (depth + 1) * 0.5 % Sky.WIDTH) % Sky.WIDTH
         var frame = if (rushing) depth + Sky.STRETCHED else depth
-        world.add(Sprite(Art.STAR, frame, x - 2, star * (star * 37 + 83) % Rules.WORLD_HEIGHT).followed(Art.STAR, star).repeatingEvery(Sky.WIDTH))
+        world.add(Sprite(Art.STAR, frame, x - 2, star * (star * 37 + 83) % Rules.WORLD_HEIGHT).followed(Art.STAR, star).repeatingEvery(Sky.WIDTH).endingAtTheEdge())
     }
 }
 
@@ -29,6 +29,6 @@ rushSprites(List<Sprite> world, Reactor reactor) {
         var depth = star % 3
         var x = (star * 67 % Sky.WIDTH + Sky.WIDTH - travel * (depth + 2) * 0.25 % Sky.WIDTH) % Sky.WIDTH
         var y = Rules.HEADER_HEIGHT + star * (star * 37 + 83) % (Rules.WORLD_HEIGHT - Rules.HEADER_HEIGHT)
-        world.add(Sprite(Art.STAR, depth + Sky.STRETCHED, x - 2, y).faded(left).followed(Art.STAR, star).repeatingEvery(Sky.WIDTH))
+        world.add(Sprite(Art.STAR, depth + Sky.STRETCHED, x - 2, y).faded(left).followed(Art.STAR, star).repeatingEvery(Sky.WIDTH).endingAtTheEdge())
     }
 }

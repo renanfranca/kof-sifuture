@@ -4,6 +4,7 @@ import sifuture.FlightScene
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Scenes
+import sifuture.ShakeScene
 import sifuture.Sheet
 import sifuture.game.*
 import sifuture.game.EffectKinds
@@ -144,7 +145,7 @@ String shakeOn(Int steps, Int settled) {
     return (scene.shakeX as Int) + "," + (scene.shakeY as Int)
 }
 
-test "a strong blast shakes and lights the world while the header stays still" {
+test "a strong blast shakes and lights the page while the header stays still" {
     var g = givenMatch()
     var still = sceneOf(g)
     g.steps = 3
@@ -152,10 +153,10 @@ test "a strong blast shakes and lights the world while the header stays still" {
 
     var shaken = sceneOf(g)
 
-    assert(still.shakeX == 0.0 && still.shakeY == 0.0 && spritesOf(still.world, "assets/flash.png").size == 0)
+    assert(still.shakeX == 0.0 && still.shakeY == 0.0)
     assert(shaken.shakeX != 0.0 || shaken.shakeY != 0.0)
     assert(shaken.shakeX <= 8.0 && shaken.shakeX >= -8.0 && shaken.shakeY <= 8.0 && shaken.shakeY >= -8.0)
-    assert(spritesOf(shaken.world, "assets/flash.png")[0].alpha == 0.5)
+    assert(pageFlash(g) == "flash-8")
 }
 
 Game givenMatch() {

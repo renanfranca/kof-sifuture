@@ -48,7 +48,7 @@ class GameControls {
         gameColumn = columnOfTheGame()
         drag = DragArea(game, surface)
         actionStrip = buttonStrip()
-        var parts = listOf(sky.stars, sky.streaks, drag.backdrop, gameColumn, guide.root)
+        var parts = listOf(sky.across, sky.flash, drag.backdrop, gameColumn, guide.root)
         parts.addAll(ranking.contribution())
         parts.addAll(listOf(actionStrip, UprightNotice(game).layer))
         root = Column(parts)
@@ -78,6 +78,7 @@ class GameControls {
         overlayButton()
         surface = View(styles.surface)
         bitmap = View(styles.canvas)
+        bitmap.setId("game-field")
         bitmap.bind(drawing.canvas)
         surface.bind(bitmap)
         controlsHeading = Label("Controles")
@@ -139,7 +140,7 @@ class GameControls {
         surface.setStyle(styles.rankingSurface)
         root.setStyle(styles.root)
         actionStrip.setStyle(styles.centeredStrip)
-        gameColumn.setStyle(styles.readingColumn)
+        gameColumn.setStyle(styles.gameColumn)
         special.root.setStyle(styles.hidden)
     }
 

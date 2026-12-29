@@ -2,6 +2,7 @@ package sifuture.game
 
 class Hangar {
     static final Int TAKE_OFF_STEPS = 26
+    static final Int FLASH_START = 16
     static final Int LAST_FIGHTER = 1
 
     Int selection = 0

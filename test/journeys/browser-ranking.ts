@@ -268,7 +268,7 @@ async function run(): Promise<void> {
             const item = document.querySelector(selector)!.getBoundingClientRect();
             return { left: item.left, right: item.right, top: item.top, bottom: item.bottom };
           };
-          return { ranking: rect('#ranking-list'), action: rect('#game-action'), canvas: rect('canvas'), scroll: document.documentElement.scrollWidth, width: innerWidth };
+          return { ranking: rect('#ranking-list'), action: rect('#game-action'), canvas: rect('#game-field'), scroll: document.documentElement.scrollWidth, width: innerWidth };
         });
         assert.ok(boxes.ranking.left >= 0 && boxes.ranking.right <= boxes.width && boxes.scroll <= boxes.width, JSON.stringify(boxes));
         for (const item of [boxes.action, boxes.canvas]) {

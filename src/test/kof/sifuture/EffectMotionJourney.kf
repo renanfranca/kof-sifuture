@@ -2,6 +2,7 @@ package sifuture
 import sifuture.EffectScene
 import sifuture.Scene
 import sifuture.SceneLookup
+import sifuture.ShakeScene
 import sifuture.Sheet
 import sifuture.game.*
 import sifuture.game.EffectKinds
@@ -116,10 +117,10 @@ String beneath(Effect effect, Int steps) {
 }
 
 test "the shake follows the strength left and the light fades with it" {
-    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 0) == "-1,-3 light 0@-12,-12*38 ")
-    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 2) == "-6,-7 light 0@-12,-12*25 ")
-    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 20) == "-2,2 light ")
-    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 28) == "0,0 light ")
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 0) == "-1,-3 flash-6")
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 2) == "-6,-7 flash-4")
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 20) == "-2,2 flash-0")
+    assert(shakeAt(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(28).flashing(6), 28) == "0,0 flash-0")
 }
 
 Scene drawnWith(Effect effect, Int steps) {
@@ -139,9 +140,8 @@ String shakeAt(Effect effect, Int steps) {
     g.steps = 3 + steps
     effect.steps = steps
     g.effects.add(effect)
-    var scene = Scene(Screen.Play)
-    shakeScene(scene, g)
-    return (scene.shakeX as Int) + "," + (scene.shakeY as Int) + " light " + tracesOf(scene.world)
+    g.screen = Screen.Play
+    return (shakeAcross(g) as Int) + "," + (shakeDown(g) as Int) + " " + pageFlash(g)
 }
 
 List<Sprite> flying(Effect effect, Int steps) { return drawnWith(effect, steps).top }

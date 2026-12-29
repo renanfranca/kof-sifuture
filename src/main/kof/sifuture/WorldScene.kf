@@ -7,6 +7,11 @@ import sifuture.Sheet
 import sifuture.SkyScene
 import sifuture.game.*
 
+class Edge {
+    static final Int LEAVING = Rules.WORLD_HEIGHT - 2 * Rules.METEOR_HEIGHT
+    static final Int FARTHEST = 300
+}
+
 worldScene(List<Sprite> world, Game game) {
     backgroundTiles(world, game.background.offset)
     rushSprites(world, game.effects.reactor)
@@ -26,7 +31,7 @@ worldScene(List<Sprite> world, Game game) {
 backgroundTiles(List<Sprite> world, Int offset) {
     for (var row = 0; row < 4; row++) {
         for (var column = 0; column < 4; column++) {
-            world.add(Sprite(Art.BACKGROUND, 0, column * 60 - offset, Rules.HEADER_HEIGHT + row * 60).followed(Art.BACKGROUND, world.size).repeatingEvery(60))
+            world.add(Sprite(Art.BACKGROUND, 0, column * 60 - offset, Rules.HEADER_HEIGHT + row * 60).followed(Art.BACKGROUND, world.size).repeatingEvery(60).endingAtTheEdge())
         }
     }
 }
@@ -60,8 +65,13 @@ subchiefSprites(List<Sprite> world, Subchief chief) {
 meteorSprites(List<Sprite> world, List<Meteor> meteors) {
     for (var i = 0; i < meteors.size; i++) {
         var meteor = meteors[i]
-        if (meteor.active && !meteor.collided) { world.add(Sprite(Art.METEOR, meteor.frame, meteor.x, meteor.y).followed(Art.METEOR, i)) }
+        if (meteor.active && !meteor.collided) { world.add(meteorSprite(meteor).followed(Art.METEOR, i)) }
     }
+}
+
+private Sprite meteorSprite(Meteor meteor) {
+    var sprite = Sprite(Art.METEOR, meteor.frame, meteor.x, meteor.y)
+    return if (meteor.y > Edge.LEAVING) sprite.endingAtTheEdge() else sprite
 }
 
 shipSprites(List<Sprite> world, Game game) {

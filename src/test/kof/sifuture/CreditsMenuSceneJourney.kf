@@ -228,8 +228,8 @@ test "the chosen fighter steps back and then rushes out on a growing flame" {
     assert(onlyAt(back.hud, "assets/take-off-2.png") == "assets/take-off-2.png@13,158 ")
     assert(onlyAt(rushing.hud, "assets/hangar-stealth-0.png") == "assets/hangar-stealth-0.png@122,114 ")
     assert(onlyAt(rushing.hud, "assets/take-off-6.png") == "assets/take-off-6.png@81,158 ")
-    assert(back.top.size == 0 && rushing.top[0].alpha == 0.1 && gone.top[0].alpha == 0.9)
-    assert(assetsOf(gone.top) == "assets/flash.png@0,0 " && spritesOf(gone.hud, "assets/take-off-8.png").size == 1)
+    assert(back.top.size == 0 && rushing.top.size == 0 && gone.top.size == 0)
+    assert(spritesOf(gone.hud, "assets/take-off-8.png").size == 1)
     assert(assetOf(rushing.world[0]) == "assets/star-3.png")
 }
 

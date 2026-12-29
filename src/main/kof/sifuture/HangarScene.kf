@@ -9,14 +9,10 @@ class HangarCards {
     static final Int TOP = 34
     static final Int SPACING = 92
     static final Int TURN_FRAMES = 32
-    static final Int FLASH_START = 16
 }
 
 hangarScene(Scene scene, Hangar hangar) {
     for (var fighter = 0; fighter <= Hangar.LAST_FIGHTER; fighter++) { fighterCard(scene.hud, hangar, fighter) }
-    if (hangar.takeOffSteps > HangarCards.FLASH_START) {
-        scene.top.add(Sprite(Art.FLASH, 0, 0, 0).faded((hangar.takeOffSteps - HangarCards.FLASH_START) / 10.0))
-    }
 }
 
 private fighterCard(List<Sprite> hud, Hangar hangar, Int fighter) {

@@ -22,7 +22,7 @@ Scene halfwayScene(Scene before, Scene now) {
 List<Sprite> shakenWorld(Scene scene) {
     var sprites = listOf<Sprite>()
     for (var sprite in scene.world) {
-        sprites.add(Sprite(sprite.art, sprite.frame, sprite.x + scene.shakeX, sprite.y + scene.shakeY).faded(sprite.alpha))
+        sprites.add(sprite.movedTo(sprite.x + scene.shakeX, sprite.y + scene.shakeY))
     }
     return sprites
 }
@@ -45,7 +45,7 @@ Sprite between(Sprite before, Sprite now) {
     var across = travelAcross(before, now)
     var down = now.y - before.y
     if (jumped(across) || jumped(down)) { return now }
-    return Sprite(now.art, now.frame, before.x + across / 2.0, before.y + down / 2.0).faded(now.alpha)
+    return now.movedTo(before.x + across / 2.0, before.y + down / 2.0)
 }
 
 Double travelAcross(Sprite before, Sprite now) {

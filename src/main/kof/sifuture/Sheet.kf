@@ -43,24 +43,23 @@ class Art {
     static final Int HANGAR_CARD = 39
     static final Int HANGAR_FIGHTER = 40
     static final Int TAKE_OFF_FLAME = 41
-    static final Int FLASH = 42
-    static final Int BLASTER_BIRTH = 43
-    static final Int FIRE_ARC = 44
-    static final Int PIERCE = 45
-    static final Int PORTAL = 46
-    static final Int RING_LOST = 47
-    static final Int DOT = 48
-    static final Int CHUNK = 49
-    static final Int SHIP_LIGHT = 50
-    static final Int SCORE_SHINE = 51
-    static final Int REACTOR = 52
-    static final Int REACTOR_FILLING = 53
-    static final Int REACTOR_TUBE = 54
-    static final Int REACTOR_HALO = 55
-    static final Int REACTOR_BURST = 56
-    static final Int REACTOR_GLINT = 57
-    static final Int REACTOR_REFUSAL = 58
-    static final Int REACTOR_CHARGES = 59
+    static final Int BLASTER_BIRTH = 42
+    static final Int FIRE_ARC = 43
+    static final Int PIERCE = 44
+    static final Int PORTAL = 45
+    static final Int RING_LOST = 46
+    static final Int DOT = 47
+    static final Int CHUNK = 48
+    static final Int SHIP_LIGHT = 49
+    static final Int SCORE_SHINE = 50
+    static final Int REACTOR = 51
+    static final Int REACTOR_FILLING = 52
+    static final Int REACTOR_TUBE = 53
+    static final Int REACTOR_HALO = 54
+    static final Int REACTOR_BURST = 55
+    static final Int REACTOR_GLINT = 56
+    static final Int REACTOR_REFUSAL = 57
+    static final Int REACTOR_CHARGES = 58
 }
 
 List<List<String>> sheetPaths() {
@@ -94,7 +93,7 @@ List<List<String>> screenArt() {
         frames("logo-row-", 19), frames("logo-shine-", 17), listOf("assets/logo-glow.png"),
         listOf("assets/swoosh.png"), frames("swoosh-", 21), frames("swoosh-lit-", 21), frames("selector-flame-", 4),
         listOf("assets/hangar-dark.png", "assets/hangar-lit.png"), hangarFighters(),
-        frames("take-off-", 9), listOf("assets/flash.png"))
+        frames("take-off-", 9))
 }
 
 List<String> frames(String name, Int count) {

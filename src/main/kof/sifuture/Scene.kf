@@ -12,6 +12,7 @@ class Sprite {
     Int group = 0
     Int slot = 0
     Int cycle = 0
+    Bool cutAtTheEdge
 
     public constructor(Int art, Int frame, Double x, Double y) {
         this.art = art
@@ -32,6 +33,17 @@ class Sprite {
         return this
     }
 
+    endingAtTheEdge(): Sprite {
+        cutAtTheEdge = true
+        return this
+    }
+
+    movedTo(Double x, Double y): Sprite {
+        var moved = Sprite(art, frame, x, y).faded(alpha)
+        moved.cutAtTheEdge = cutAtTheEdge
+        return moved
+    }
+
     repeatingEvery(Int width): Sprite {
         cycle = width
         return this
@@ -49,3 +61,7 @@ class Scene {
 
     public constructor(Screen screen) { this.screen = screen }
 }
+
+List<Sprite> endingAtTheEdge(List<Sprite> sprites) { return sprites.filter((sprite: Sprite) -> sprite.cutAtTheEdge) }
+
+List<Sprite> crossingTheEdge(List<Sprite> sprites) { return sprites.filter((sprite: Sprite) -> !sprite.cutAtTheEdge) }

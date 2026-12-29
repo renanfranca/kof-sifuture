@@ -49,7 +49,7 @@ export async function recordKeyboard(page: Page): Promise<void> {
         const draw = CanvasRenderingContext2D.prototype.drawImage;
         const clear = CanvasRenderingContext2D.prototype.clearRect;
         CanvasRenderingContext2D.prototype.clearRect = function(...args) {
-            if (args[3] === 880) window.shipDraw = null;
+            if (args[3] === 1200) window.shipDraw = null;
             return clear.apply(this, args);
         };
         CanvasRenderingContext2D.prototype.drawImage = function(image, x, y, ...args) {
@@ -479,7 +479,7 @@ async function controlsGuide(browser: JourneyBrowser, url: string): Promise<void
       assert.ok(backBox.y + backBox.height <= windowBox.y + windowBox.height);
       assert.equal((await page.locator('#controls-heading').boundingBox())!.height, 44);
       assert.equal((await page.locator('#game-keyboard').boundingBox())!.height, 44);
-      assert.ok(!(await gamePicture(page).isVisible()));
+      assert.ok(!(await page.locator('#game-field').isVisible()));
       assert.ok(!(await exactButton(page, 'Especial').isVisible()));
       assert.ok(await page.getByText('Na abertura, use Tab ou clique em um controle. O foco do menu permite jogar sem clicar na área; ela continua disponível por clique ou Tab.', { exact: true }).isVisible());
       assert.deepEqual(await guide.locator('th').allTextContents(), ['Tecla', 'Ação']);

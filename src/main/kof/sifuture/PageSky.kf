@@ -1,17 +1,28 @@
 package sifuture
 
 import sifuture.ScreenPresentation
+import sifuture.ShakeScene
 import sifuture.game.*
 import kof.ui.*
 
 class PageSky {
-    View stars = View(Style("padding: 0"))
-    View streaks = View(Style("padding: 0"))
+    View across = View(Style("padding: 0"))
+    View flash = View(Style("padding: 0"))
+    private View down = View(Style("padding: 0"))
+    private View stars = View(Style("padding: 0"))
+    private View streaks = View(Style("padding: 0"))
 
-    public constructor() { }
+    public constructor() {
+        down.bind(stars)
+        down.bind(streaks)
+        across.bind(down)
+    }
 
     show(Game game) {
         stars.setId(pageSky(game))
         streaks.setId(pageRush(game))
+        across.setId(pageShakeAcross(game))
+        down.setId(pageShakeDown(game))
+        flash.setId(pageFlash(game))
     }
 }

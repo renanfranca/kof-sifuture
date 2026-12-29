@@ -12,14 +12,19 @@ export async function statusOf(page: Page, selector: string, pattern: RegExp): P
   return Object.fromEntries([...text.matchAll(pattern)].map((match) => [match[1]!, Number.parseInt(match[2]!, 10)]));
 }
 
-export const gamePicture = (page: Page) => page.locator('canvas[height="880"]:visible');
+const FIELD_HEIGHT = 880;
+
+export const gamePicture = (page: Page) => page.locator('div:has(> #game-field):visible');
 
 export async function bitmap(page: Page): Promise<Picture> {
-  return fromBase64(await gamePicture(page).evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]"))).worldUnits();
+  const canvas = page.locator('canvas[height="1200"]:visible');
+  const drawn = fromBase64(await canvas.evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]")));
+  return drawn.crop(0, 0, drawn.width, FIELD_HEIGHT).worldUnits();
 }
 
 export async function openLoaded(page: Page, url: string): Promise<void> {
   await page.goto(url, { waitUntil: 'networkidle' });
+  await page.locator('canvas').first().waitFor({ state: 'attached' });
 }
 
 export async function pausedClock(page: Page): Promise<void> {
@@ -117,7 +122,7 @@ export function thrusts(canvas: Picture, x: number, y: number): boolean {
 export async function recordPictures(page: Page): Promise<void> {
   await page.addInitScript(String.raw`
         window.pictures = { field: [], reactor: [] };
-        const boardOf = canvas => canvas.height === 880 ? 'field' : 'reactor';
+        const boardOf = canvas => canvas.height === 1200 ? 'field' : 'reactor';
         const draw = CanvasRenderingContext2D.prototype.drawImage;
         const clear = CanvasRenderingContext2D.prototype.clearRect;
         CanvasRenderingContext2D.prototype.clearRect = function(...args) {

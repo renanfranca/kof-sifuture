@@ -22,6 +22,8 @@ Bool pauseLayout(Game game) { return game.screen == Screen.Pause }
 
 Bool resultLayout(Game game) { return game.screen == Screen.Result }
 
+Bool inTheMatch(Game game) { return matchLayout(game) || pauseLayout(game) || resultLayout(game) }
+
 Bool settled(Game game) { return resultLayout(game) && game.countComplete() }
 
 Bool counting(Game game) { return resultLayout(game) && !game.countComplete() }

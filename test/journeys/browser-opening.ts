@@ -145,7 +145,7 @@ async function twoPicturesPerStep(browser: JourneyBrowser, url: string): Promise
     const clear = CanvasRenderingContext2D.prototype.clearRect;
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.clearRect = function(...area) {
-      if (area[3] === 880) { window.pictures++; window.tiles.push(null); }
+      if (area[3] === 1200) { window.pictures++; window.tiles.push(null); }
       return clear.apply(this, area);
     };
     CanvasRenderingContext2D.prototype.drawImage = function(image, x, y) {

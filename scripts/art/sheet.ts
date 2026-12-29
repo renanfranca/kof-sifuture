@@ -8,7 +8,7 @@ import { basicUrchin, emergingLance, evolvedUrchin, greenLance, LANCE_WIDTHS, PO
 import { energyRing } from './energy-ring.ts';
 import { engineFlame, fighter, selectorFlame, type FighterModel } from './fighters.ts';
 import { cracklingFireball, fireArc, fireball, fireballBirth, pierce } from './fireball.ts';
-import { flash, hangarPanel, takeOffFlame } from './hangar.ts';
+import { hangarPanel, takeOffFlame } from './hangar.ts';
 import { digits, timesSign, trackEnergy, trackRest, trackStart } from './hud.ts';
 import { evolutionCrystal, wingedHeart } from './items.ts';
 import { kofOpening } from './kof-symbol.ts';
@@ -167,7 +167,6 @@ function hangarSheet(): Sheet {
   return {
     'hangar-dark.png': sprite(hangarPanel(false), -2, -2),
     'hangar-lit.png': sprite(hangarPanel(true), -2, -2),
-    'flash.png': sprite(flash()),
     ...numbered((frame) => `take-off-${frame}`, frames(9, (frame) => takeOffFlame((frame + 1) * 7))),
   };
 }
