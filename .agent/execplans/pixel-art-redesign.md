@@ -211,7 +211,8 @@ test claims that.
 
 - [x] Prototype approved and performance cause measured
 - [x] Stage 1 built; `npm run check:task` passed at 7b7832b
-- [ ] Stage 1 measured and accepted on the phone
+- [x] Stage 1 measured on the phone (63 to 67 pictures per second in a match) and accepted with the changes below, built together with stage 2
+- [x] Prototype of the shots and the smaller fighter chosen by the maintainer (v13, 2026-12-28)
 - [ ] Stage 2 delivered and accepted on the phone
 - [ ] Stage 3 delivered and accepted on the phone
 - [ ] Final validation, plan removed, pull request ready
@@ -233,6 +234,60 @@ test claims that.
   `game-action` is no longer shown before it.
 - The phone is measured by a script injected in a local copy of the build: the
   menu draws about 70 images per picture, above the 60 the plan asks for.
+
+### Maintainer feedback on stage 1, to build with stage 2
+
+- **Hangar:** the first tap selects and turns the fighter; a tap on the selected
+  one ("Toque para decolar") takes off. The last fighter opens selected, so
+  repeating it costs one tap. This replaces the first tap of row 11.
+- **Fighter size:** the drawing returns to the 2006 width (about 37 units) and
+  the collision follows the drawn fighter instead of 50 x 20. This is an approved
+  rule change and makes the match easier than for the scores already sent.
+- **Shake:** as in the prototype. Strong when the special is fired and when the
+  ship, the subchief or the boss explodes, short when the special hits. A meteor
+  destroyed by a common shot throws glowing particles and does not shake.
+- **Weapon levels** (looks only; `Weapons.kf` rules stay): the shot heats up.
+  Level 0 blue needle; 1 solid cyan dart; 2 golden helix plus the fireball;
+  3 plasma plus a fireball of the same size as level 2, hotter and with sparks,
+  so it hides fewer meteors and matches what it hits. The plasma is a thin crescent
+  blade with embers behind. No shot may have
+  a round head with a thin tail or a spine with ribs: the maintainer rejected
+  both. Today levels 2 and 3 look alike.
+- **Levelling up:** the item breaks into particles drawn into the fighter, a ring
+  in the colour of the new level opens and the nose glows, under one second,
+  without stopping the match. Losing a level shatters the colour.
+- **Meteor:** star heart. The cracks light up, the rock splits, its core shines
+  and a thin halo opens like an eclipse, in the colour of the shot that hit it.
+  The effect outlasts the six collision steps and never hurts. A mote flies to
+  the score, which hops.
+- **Life item:** a green glow and ring around the fighter; a small fighter of
+  light flies to the life counter, which hops. The life itself is granted on
+  pickup, as today.
+- **Special hit:** the beam brightens through three clearly different tones, as in 2006.
+- **Yellow shot:** torn fireball. It is drawn under the fighter, leaves the nose
+  as a thin beam, thickens, forms the ball and fires. It hurts from the first step, as
+  today; forming is only visual. A hit that leaves it alive shows a piercing
+  streak and it flies on; the hit that takes its last life, always the case on
+  the subchief and the boss, opens a fire arc.
+- **Boss:** three distinct shots: basic, evolved (grows in flight) and the one
+  from below. Basic and evolved are a spinning urchin with an eye; the one from
+  below is a green lance coming from another dimension, through a portal.
+  Basic and evolved are drawn under the boss and come out from behind it. Their timing does not change.
+- **Explosions:** each its own. Fighter: fire and metal; subchief: electric blue;
+  boss: a chain, bones and metal flying, and a final flash.
+- **Special button:** a reactor with three tubes, one comet each. It is never
+  disabled for the browser; the game decides whether it fires. Firing bursts the
+  glass and three trails leave for the edge the beams enter from. The tubes
+  refill one by one until the last beam leaves, then a glint. Without a charge
+  they stay dark. A refused press sinks, shakes and sparks red. This replaces
+  the missile icon.
+- **Engine:** bigger flame when the fighter moves forward.
+- **Progress marker:** centred on the track; it is about 3 units low today.
+- **Screen area:** on a phone the game grows to the full width, stars cover the
+  whole page, the gray outline goes away and the buttons move down near the
+  thumb. The field stays 176 x 220 units, so rules and difficulty do not change.
+- The shots and the smaller fighter are chosen in a prototype first
+  (`.agent/tmp/estetica/v13`, not versioned).
 
 ## Validation
 

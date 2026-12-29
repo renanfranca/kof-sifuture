@@ -84,11 +84,6 @@ class Meteor {
         if (frame == 0) { frameDirection = 1 }
     }
 
-    impactFrame(): Int {
-        if (motion == MeteorMotion.Vertical) { return collisionSteps }
-        return collisionSteps / Rules.METEOR_HIT_FRAME_STEPS
-    }
-
     touchesShip(Int shipX, Int shipY): Bool {
         return bodyTouchesShip(Box(x, y, 0, Rules.METEOR_HEIGHT), shipX, shipY)
     }
