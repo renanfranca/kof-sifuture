@@ -29,3 +29,18 @@ test('every picture named by the game exists and is made of whole art pixels', (
     assert.deepEqual([picture.width % 4, picture.height % 4], [0, 0], name);
   }
 });
+
+function starRows(name: string): number[] {
+  const picture = PNG.sync.read(assetBytes(name));
+  const shows = (x: number, y: number) => picture.data[(y * picture.width + x) * 4 + 3]! > 0;
+  return Array.from({ length: picture.height * picture.width }, (_, at) => [at % picture.width, Math.floor(at / picture.width)] as const)
+    .filter(([x, y]) => x % 4 === 0 && y % 4 === 0 && shows(x, y))
+    .map(([, y]) => y / picture.height);
+}
+
+test('the stars around the game leave no empty strip', () => {
+  const rows = [...starRows('page-stars-far.png'), ...starRows('page-stars-near.png')];
+  const strips = Array.from({ length: 10 }, (_, strip) => rows.filter((row) => Math.floor(row * 10) === strip).length);
+
+  assert.ok(Math.min(...strips) >= 5, `stars in each tenth of the page picture: ${strips.join(' ')}`);
+});

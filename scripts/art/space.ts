@@ -64,7 +64,7 @@ export function starTile(side: number, stars: number): Pixels {
 export const starLayer = (side: number, stars: number, colors: readonly Color[], length = 1): Pixels => {
   const layer = new Pixels(side, side);
   for (let star = 0; star < stars; star++) {
-    layer.fill(Math.floor(hash(star, 11 + length) * (side - length)), Math.floor(hash(star, 23 + length) * side), length + (length > 1 ? star % 9 : 0), 1, colors[star % colors.length]!);
+    layer.fill(Math.floor(hash(star, 11 + length) * (side - length)), Math.floor((star + hash(star, 23 + length)) / stars * side), length + (length > 1 ? star % 9 : 0), 1, colors[star % colors.length]!);
   }
   return layer;
 };
