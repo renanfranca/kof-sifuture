@@ -17,8 +17,8 @@
     "secret:sensor": "node scripts/gitleaks-sensor.mjs",
     "sensors:debt": "node scripts/sensors-debt.mjs",
     "sensors:doctor": "node scripts/sensors-doctor.mjs",
-    "test:sensors": "node --test test/sensors/*.test.mjs",
-    "test:tooling": "node --test test/tooling/*.test.ts",
+    "test:sensors": "scripts/cpu-share.sh node --test test/sensors/*.test.mjs",
+    "test:tooling": "scripts/cpu-share.sh node --test test/tooling/*.test.ts",
     "types:tooling": "tsc -p tsconfig.json",
     "prepare": "husky"
   },

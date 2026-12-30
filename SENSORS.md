@@ -34,6 +34,20 @@ npm run types:tooling    # tsc --noEmit in strict mode over every .ts file
 npm run test:tooling     # behaviour tests of the TypeScript tooling (project command, build server, sensor launchers)
 ```
 
+The heavy commands start in a CPU group of their own, made by
+[scripts/cpu-share.sh](scripts/cpu-share.sh) with the weight of every other
+group. A free machine is used in full; a busy one is divided by group, not by
+number of processes, so two heavy projects get about half each. The rule lives
+in the heavy script, so callers such as npm, the pre-commit hook and the agent
+hooks need nothing: `check`, `check:task`, the Stop hook and the browser
+journeys call `enterOwnCpuGroup` from
+[scripts/cpu-group.ts](scripts/cpu-group.ts) first. A command of another tool,
+as in `test:sensors` and `test:tooling`, is given to `cpu-share.sh` in
+`package.json`. A heavy script started by another one stays in its group.
+Without a systemd user session everything runs normally and prints
+`running without its own CPU group`. The group shares CPU only, not memory or
+disk.
+
 `lint:sensor` and `dup:sensor` accept explicit paths, for example
 `npm run lint:sensor -- src/main/kof/sifuture/game/Meteor.kf`. Without paths
 they analyse whole files changed against `main`, new ones included, or against
@@ -45,7 +59,12 @@ JVM and JS type checks, the JS type check of each browser fixture `tests/*.kf`
 as its own entry (`types:fixtures`), the TypeScript tooling
 tests (`tooling tests`), the type check and tests of the Ranking Worker
 (`worker:types`, `worker:tests`), the Kof tests on JVM and JS, `lint:sensor`, `dup:sensor`,
-`docs:sensor`, mutation and then the Worker's mutation (`worker:mutation`). The fixture check exists because the other type
+`docs:sensor`, the tests of these commands (`sensor tests`), mutation and then the Worker's
+mutation (`worker:mutation`). The tests of the commands take about 50 s, so they run only when
+a file of the sensors changed against the base: `scripts/` except `scripts/art/`,
+`test/sensors/`, the agent and Git hooks, `package.json` or `kof-mut.json`. A new
+version of a tool can break them without such a change; `npm run test:sensors`
+runs them at any time. The fixture check exists because the other type
 checks use an entry that imports every production directory, which puts the
 files of one directory in the same unit and hides a missing `import` between
 them, while the browser journeys build from each fixture; it stops at the first failing fixture

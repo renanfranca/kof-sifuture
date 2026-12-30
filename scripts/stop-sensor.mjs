@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { appendFileSync, mkdirSync } from 'node:fs';
 
+import { enterOwnCpuGroup } from './cpu-group.ts';
 import { answer, readHookPayload } from './hook-io.mjs';
 import { ledgerFile, ledgerRoot } from './ledger-path.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
@@ -43,6 +44,7 @@ function keep(root, payload, { verdict, reused }, response, startedAt) {
 if (!agentTierFires()) {
   process.stderr.write(DISABLED);
 } else {
+  enterOwnCpuGroup();
   const startedAt = performance.now();
   const { root } = sensorArguments();
   const payload = await readHookPayload();

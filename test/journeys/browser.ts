@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Page } from 'playwright';
 
+import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { sprite } from './browser-stage.ts';
 import { advance, button, exactButton, gamePicture, noMatchButtons, openLoaded, pausedClock, skipToMenu, startMatch, startMatchByTouch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
@@ -918,4 +919,7 @@ async function main(): Promise<void> {
   }));
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  enterOwnCpuGroup();
+  await main();
+}

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import type { Page, Route } from 'playwright';
 
+import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { advance, exactButton, openLoaded, pausedClock, skipToMenu, startMatch } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
@@ -767,5 +768,6 @@ async function run(): Promise<void> {
   }
 }
 
+enterOwnCpuGroup();
 journeyArguments(import.meta.filename, { kof: true });
 await run();

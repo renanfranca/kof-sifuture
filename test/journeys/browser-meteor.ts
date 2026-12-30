@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
+import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { bitmap, openLoaded, spriteMatches } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
@@ -51,4 +52,7 @@ async function main(): Promise<void> {
   console.log('PASS a meteor hit by a laser respawns after six steps while its star heart keeps opening where it broke, in Chrome');
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  enterOwnCpuGroup();
+  await main();
+}
