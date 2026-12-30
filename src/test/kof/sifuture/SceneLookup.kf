@@ -18,14 +18,8 @@ List<Sprite> spritesOf(List<Sprite> sprites, String asset) {
 
 String assetsOf(List<Sprite> sprites) {
     var names = ""
-    for (var sprite in sprites) { names = names + assetOf(sprite) + "@" + sprite.wholeX() + "," + sprite.wholeY() + " " }
+    for (var sprite in sprites) { names = names + assetOf(sprite) + "@" + (sprite.x as Int) + "," + (sprite.y as Int) + " " }
     return names
-}
-
-String captionsOf(Scene scene) {
-    var lines = ""
-    for (var caption in scene.captions) { lines = lines + caption.text + "@" + caption.x + "," + caption.baseline + " " }
-    return lines
 }
 
 String assetAt(List<Sprite> sprites, Int x, Int y) {
@@ -34,3 +28,19 @@ String assetAt(List<Sprite> sprites, Int x, Int y) {
     }
     return ""
 }
+
+String onlyAt(List<Sprite> sprites, String asset) { return assetsOf(spritesOf(sprites, asset)) }
+
+String namedLike(List<Sprite> sprites, String beginning) {
+    return assetsOf(sprites.filter((sprite: Sprite) -> assetOf(sprite).startsWith(beginning)))
+}
+
+String tracesOf(List<Sprite> sprites) {
+    var traces = ""
+    for (var sprite in sprites) {
+        traces = traces + sprite.frame + "@" + (sprite.x as Int) + "," + (sprite.y as Int) + fadeOf(sprite) + " "
+    }
+    return traces
+}
+
+private String fadeOf(Sprite sprite) { return if (sprite.alpha == 1.0) "" else "*" + (math.floor(sprite.alpha * 100.0 + 0.5) as Int) }

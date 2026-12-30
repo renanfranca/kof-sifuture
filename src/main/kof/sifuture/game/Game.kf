@@ -1,10 +1,20 @@
 package sifuture.game
+
+import sifuture.game.Hangar
+import sifuture.game.Opening
 import sifuture.game.DirectionInput
 import sifuture.game.Match
 import sifuture.game.MenuRules
+import sifuture.game.Effects
+import sifuture.game.FallenMeteors
+import sifuture.game.Notices
+import sifuture.game.Verdict
 
 class Game {
-    Screen screen = Screen.Credits
+    Screen screen = Screen.Opening
+    Int skySteps = 0
+    Opening opening = Opening()
+    Hangar hangar = Hangar()
     Int pauseSelection = 0
     Int menuSelection = 0
     Bool rankingOffered = false
@@ -15,12 +25,15 @@ class Game {
     List<Item> items = listOf(Item(ItemKind.Evolution), Item(ItemKind.Life))
     Int displayedScore = 0
     Int score = 0
+    Int settledSteps = 0
     Int steps = 0
     Int stageSteps = 0
     Subchief subchief = Subchief()
     Boss boss = Boss()
     List<Meteor> meteors = listOf(Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor())
+    FallenMeteors fallen = FallenMeteors()
     Weapons weapons = Weapons()
+    Effects effects = Effects()
     DirectionInput input = DirectionInput()
 
     public constructor() {
@@ -71,8 +84,7 @@ class Game {
         var offset = 0
         if (direction == Direction.Up) { offset = -1 }
         if (direction == Direction.Down) { offset = 1 }
-        if (screen == Screen.Pause) { pauseSelection = math.clamp(pauseSelection + offset, 0, 2) }
-        if (screen == Screen.Menu) { moveMenuSelection(this, offset) }
+        moveSelection(this, offset)
     }
 
     confirm() {
@@ -81,21 +93,15 @@ class Game {
 
     confirm(Int seed) {
         switch (screen) {
+            case Screen.Opening: screen = Screen.Credits
             case Screen.Credits: enterMenu(0)
-            case Screen.Menu: confirmMenu(this, seed)
+            case Screen.Menu: confirmMenu(this)
+            case Screen.Hangar: hangar.choose(seed)
             case Screen.Controls: enterMenu(menuSelection)
             case Screen.Ranking: enterMenu(menuSelection)
             case Screen.Play: pause()
-            case Screen.Pause: confirmPause(seed)
+            case Screen.Pause: confirmPause(this, seed)
             case Screen.Result: confirmResult()
-        }
-    }
-
-    private confirmPause(Int seed) {
-        switch (pauseSelection) {
-            case 0: resume()
-            case 1: restart(seed)
-            default: abandon()
         }
     }
 
@@ -129,7 +135,10 @@ class Game {
     }
 
     step() {
+        skySteps = skySteps + 1
         switch (screen) {
+            case Screen.Opening: advanceOpening(this)
+            case Screen.Hangar: advanceHangar(this)
             case Screen.Menu: menuEntrance.advance()
             case Screen.Credits: advanceCredits()
             case Screen.Result: advanceResult(this)
@@ -145,8 +154,11 @@ class Game {
     canSpecial(): Bool = screen == Screen.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
 
     trySpecial(): Bool {
-        if (!canSpecial()) { return false }
-        return weapons.fireSpecial(ship)
+        if (screen != Screen.Play) { return false }
+        if (!canSpecial()) { effects.reactor.refuse(); return false }
+        weapons.fireSpecial(ship)
+        noticeSpecial(this)
+        return true
     }
 
     finish() {
@@ -162,10 +174,5 @@ class Game {
         return math.min(5 + stageSteps / 10, width)
     }
 
-    resultIndex(): Int {
-        if (score < Rules.RESULT_GOOD) { return 0 }
-        if (score < Rules.RESULT_GREAT) { return 1 }
-        if (score < Rules.RESULT_BEST) { return 2 }
-        return 3
-    }
+    resultIndex(): Int = verdictOf(score)
 }

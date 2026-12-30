@@ -1,0 +1,113 @@
+package sifuture.game
+import sifuture.game.Effect
+import sifuture.game.JourneyScenarios
+import sifuture.game.Meteor
+import sifuture.game.Shot
+import sifuture.game.Ship
+import sifuture.game.State
+import sifuture.game.Subchief
+import sifuture.game.Weapons
+
+test "a laser of each level breaks the meteor with its own heat and keeps the height of the strike" {
+    assert(laserBreak(0) == "shot heat 0 at 102")
+    assert(laserBreak(1) == "shot heat 0 at 102")
+    assert(laserBreak(2) == "shot heat 1 at 102")
+    assert(laserBreak(3) == "shot heat 2 at 102")
+}
+
+test "a blaster breaks the meteor with the heat of its level and reports where it struck" {
+    var weapons = Weapons()
+    var meteor = givenMeteorBetween(70, 100)
+    weapons.blaster.fire(givenArmedShipAt(40, 100))
+    weapons.blaster.level = 3
+
+    assert(weapons.hitBlaster(listOf(meteor)))
+
+    assert(meteor.shot && meteor.heat == Heat.EMBER)
+    assert(weapons.blaster.struck && weapons.blaster.strikeX == 76)
+}
+
+test "each beam breaks a meteor with its own heat and glows only from the hit" {
+    assert(beamBreak(0) == "before false hit true heat 2 at 76 after false")
+    assert(beamBreak(1) == "before false hit true heat 0 at 76 after false")
+    assert(beamBreak(2) == "before false hit true heat 3 at 76 after false")
+}
+
+test "a beam that left does not report a hit" {
+    var beam = SpecialBeam(0)
+    beam.hit(70)
+
+    assert(!beam.justHit())
+}
+
+test "a beam glows in three tones while its hit fades" {
+    var beam = SpecialBeam(1)
+    beam.active = true
+    beam.hit(0)
+
+    assert(tonesOf(beam, 10) == "1220122110")
+}
+
+test "a meteor broken by the ship keeps the golden heat and is not a shot" {
+    var meteor = givenMeteorBetween(70, 100)
+    meteor.breakBy(Heat.VIOLET)
+
+    meteor.collide()
+
+    assert(!meteor.shot && meteor.heat == Heat.GOLD)
+}
+
+test "a blaster carries the level of the weapon that fired it" {
+    var weapons = Weapons()
+    weapons.level = 3
+    weapons.fireSteps = 5
+
+    weapons.attemptFire(givenArmedShipAt(40, 100))
+
+    assert(weapons.blaster.active && weapons.blaster.level == 3 && weapons.blaster.heat() == Heat.EMBER && weapons.blaster.launchX == 40)
+}
+
+Meteor givenMeteorBetween(Int x, Int y) {
+    var meteor = Meteor()
+    meteor.x = x
+    meteor.y = y
+    return meteor
+}
+
+Ship givenArmedShipAt(Int x, Int y) {
+    var ship = Ship()
+    ship.x = x
+    ship.y = y
+    return ship
+}
+
+String laserBreak(Int level) {
+    var weapons = Weapons()
+    var meteor = givenMeteorBetween(70, 95)
+    weapons.lasers.shots[0].fire(35, 100)
+    weapons.lasers.shots[0].level = level
+    weapons.hitLaser(listOf(meteor))
+    return (if (meteor.shot) "shot heat " else "whole heat ") + meteor.heat + " at " + weapons.lasers.shots[0].strikeY
+}
+
+String beamBreak(Int color) {
+    var weapons = Weapons()
+    var beam = weapons.beams[color]
+    var meteor = givenMeteorBetween(70, 100)
+    beam.active = true
+    beam.y = 100
+    var before = beam.justHit()
+    weapons.hitSpecial(listOf(meteor))
+    var hit = beam.justHit()
+    beam.advance()
+    return "before " + before + " hit " + hit + " heat " + meteor.heat + " at " + beam.strikeX + " after " + beam.justHit()
+}
+
+String tonesOf(SpecialBeam beam, Int steps) {
+    var tones = ""
+    for (var step = 0; step < steps; step++) {
+        tones = tones + beam.spriteFrame()
+        beam.advance()
+    }
+    return tones
+}

@@ -1,0 +1,26 @@
+package sifuture
+
+import sifuture.Scene
+
+class EntranceSlices {
+    static final Int HEIGHT = 4
+    Int art
+    Int count
+
+    public constructor(Int art, Int count) {
+        this.art = art
+        this.count = count
+    }
+
+    place(List<Sprite> sprites, Int x, Int y, Int steps) {
+        for (var slice = 0; slice < count; slice++) {
+            sprites.add(Sprite(art, slice, x + shift(slice, steps), y + slice * EntranceSlices.HEIGHT))
+        }
+    }
+
+    private shift(Int slice, Int steps): Int {
+        var remaining = math.clamp(8 + slice / 2 - steps, 0, 8)
+        var distance = remaining * remaining * 3 / 2
+        return if (slice % 2 == 0) -distance else distance
+    }
+}

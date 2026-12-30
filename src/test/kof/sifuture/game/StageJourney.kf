@@ -93,11 +93,11 @@ test "vertical impact has three moving frames and pair relaunch waits for both i
     second.x = 120
     second.y = -100
     first.collide()
-    assert(first.impactFrame() == 0)
+    assert(first.collisionSteps == 0)
     g.step()
-    assert(first.active && first.y == 51 && first.impactFrame() == 1)
+    assert(first.active && first.y == 51 && first.collisionSteps == 1)
     g.step()
-    assert(first.active && first.y == 52 && first.impactFrame() == 2)
+    assert(first.active && first.y == 52 && first.collisionSteps == 2)
     g.step()
     assert(!first.active && second.active)
     var waitingY = first.y

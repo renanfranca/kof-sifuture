@@ -6,9 +6,8 @@ import kof.ui.*
 main() {
     var game = Game()
     prepareOpening(game)
-    var canvas = Canvas(176, 220)
-    var drawing = GameView(canvas)
-    var controls = GameControls(game, drawing, canvas)
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
     var status = Label("")
     status.setId("stage-status")
     var window = Window("SiFuture fase e resultado")
@@ -21,6 +20,7 @@ main() {
 prepareOpening(Game game) {
     game.start(907)
     game.score = 1500
+    game.effects.board.shown = 1500
     game.ship.x = 40
     game.ship.phase = ShipPhase.Normal
     game.weapons.level = 3
@@ -57,12 +57,12 @@ resultButtons(Game game, GameView drawing, GameControls controls, Label status):
         Button("Zero result", () -> { prepareResult(game, 0); refresh(game, drawing, controls, status) }),
         Button("Vertical impact", () -> { prepareVerticalImpact(game); refresh(game, drawing, controls, status) }),
         Button("Full journey", () -> { prepareFullJourney(game); refresh(game, drawing, controls, status) }),
-        Button("Result 1499", () -> { prepareResult(game, 1499); refresh(game, drawing, controls, status) }),
-        Button("Result 1500", () -> { prepareResult(game, 1500); refresh(game, drawing, controls, status) }),
-        Button("Result 2199", () -> { prepareResult(game, 2199); refresh(game, drawing, controls, status) }),
-        Button("Result 2200", () -> { prepareResult(game, 2200); refresh(game, drawing, controls, status) }),
-        Button("Result 3299", () -> { prepareResult(game, 3299); refresh(game, drawing, controls, status) }),
-        Button("Result 3300", () -> { prepareResult(game, 3300); refresh(game, drawing, controls, status) }))
+        Button("Result 1699", () -> { prepareResult(game, 1699); refresh(game, drawing, controls, status) }),
+        Button("Result 1700", () -> { prepareResult(game, 1700); refresh(game, drawing, controls, status) }),
+        Button("Result 2499", () -> { prepareResult(game, 2499); refresh(game, drawing, controls, status) }),
+        Button("Result 2500", () -> { prepareResult(game, 2500); refresh(game, drawing, controls, status) }),
+        Button("Result 3799", () -> { prepareResult(game, 3799); refresh(game, drawing, controls, status) }),
+        Button("Result 3800", () -> { prepareResult(game, 3800); refresh(game, drawing, controls, status) }))
 }
 
 prepareRightFinish(Game game) {
@@ -128,8 +128,8 @@ impactLaserOnMeteor(Game game) {
 spendBlaster(Game game) {
     game.weapons.blaster.fire(game.ship)
     game.weapons.blaster.y = 180
-    game.weapons.blaster.hit()
-    game.weapons.blaster.hit()
+    game.weapons.blaster.hit(0)
+    game.weapons.blaster.hit(0)
 }
 
 spendBeam(Game game) {
@@ -137,12 +137,13 @@ spendBeam(Game game) {
     beam.fire(game.ship)
     beam.x = 0
     beam.y = 40
-    for (var i = 0; i < 10; i++) { beam.hit() }
+    for (var i = 0; i < 10; i++) { beam.hit(0) }
 }
 
 prepareResult(Game game, Int score) {
     game.start(907)
     game.score = score
+    game.effects.board.shown = score
     game.ship.lives = 0
     game.step()
 }
@@ -153,7 +154,7 @@ prepareVerticalImpact(Game game) {
     game.meteors[6].active = true
     game.meteors[6].x = 80
     game.meteors[6].y = 60
-    game.meteors[6].collide()
+    game.weapons.lasers.shots[0].fire(60, 55)
     game.meteors[7].active = true
     game.meteors[7].x = 120
     game.meteors[7].y = -100
@@ -184,7 +185,7 @@ prepareDefeat(Game game) {
     game.ship.lives = 1
     game.ship.explode()
     game.ship.explosionSteps = 29
-    game.score = 17
+    game.score = 67
     game.weapons.level = 3
     game.weapons.charges = 1
     game.weapons.fireSteps = 12

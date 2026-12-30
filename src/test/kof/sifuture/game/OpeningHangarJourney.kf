@@ -1,0 +1,115 @@
+package sifuture.game
+
+import sifuture.game.JourneyScenarios
+
+test "the Kof opening lasts eighty steps and gives way to the credits" {
+    var g = Game()
+    assert(g.screen == Screen.Opening)
+
+    advanceSteps(g, 79)
+    assert(g.screen == Screen.Opening)
+    g.step()
+
+    assert(g.screen == Screen.Credits && g.credits.x == -262)
+}
+
+test "one confirmation on the opening shows the credits and a second one shows the menu" {
+    var g = Game()
+
+    g.confirm()
+    assert(g.screen == Screen.Credits)
+    g.confirm()
+
+    assert(g.screen == Screen.Menu)
+}
+
+test "new game opens the hangar on the heavy fighter and no match step runs" {
+    var g = givenMenu()
+
+    g.confirm(55)
+    advanceSteps(g, 200)
+
+    assert(g.screen == Screen.Hangar && g.steps == 0)
+    assert(g.hangar.selection == 0 && !g.hangar.takingOff())
+}
+
+test "the match starts after the twenty six steps of the take off" {
+    var g = givenHangar()
+
+    g.confirm(55)
+    advanceSteps(g, 25)
+    assert(g.screen == Screen.Hangar && g.hangar.takingOff())
+    g.step()
+
+    assert(g.screen == Screen.Play && g.steps == 0)
+}
+
+test "the seed given when choosing the fighter decides the match" {
+    var chosen = givenHangar()
+    var direct = Game()
+
+    chosen.confirm(314)
+    advanceSteps(chosen, 26)
+    direct.start(314)
+
+    assert(chosen.meteors[0].x == direct.meteors[0].x && chosen.meteors[0].y == direct.meteors[0].y)
+    assert(chosen.meteors[3].x == direct.meteors[3].x)
+}
+
+test "nothing changes the fighter or the seed during the take off" {
+    var g = givenStealthTakingOff(314)
+    var direct = Game()
+    direct.start(314)
+
+    g.navigate(Direction.Up)
+    g.hangar.select(0)
+    g.confirm(99)
+    advanceSteps(g, 26)
+
+    assert(g.screen == Screen.Play && g.hangar.selection == 1)
+    assert(g.meteors[0].x == direct.meteors[0].x)
+}
+
+test "hangar navigation stops at both fighters" {
+    var g = givenHangar()
+
+    g.navigate(Direction.Up)
+    assert(g.hangar.selection == 0)
+    g.navigate(Direction.Down)
+    g.navigate(Direction.Down)
+
+    assert(g.hangar.selection == 1)
+}
+
+test "restarting flies the same fighter at once and the hangar remembers it" {
+    var g = givenStealthTakingOff(55)
+    advanceSteps(g, 26)
+
+    g.pause()
+    g.restart(56)
+    assert(g.screen == Screen.Play && g.hangar.selection == 1)
+    g.pause()
+    g.abandon()
+    g.confirm(57)
+
+    assert(g.screen == Screen.Hangar && g.hangar.selection == 1 && !g.hangar.takingOff())
+    advanceSteps(g, 30)
+    assert(g.screen == Screen.Hangar)
+}
+
+test "a fresh game selects the heavy fighter" {
+    assert(Game().hangar.selection == 0)
+}
+
+Game givenHangar() {
+    var g = givenMenu()
+    g.confirm(1)
+    return g
+}
+
+Game givenStealthTakingOff(Int seed) {
+    var g = givenHangar()
+    g.navigate(Direction.Down)
+    g.confirm(seed)
+    return g
+}

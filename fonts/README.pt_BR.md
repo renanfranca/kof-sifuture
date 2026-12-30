@@ -1,13 +1,23 @@
-# Texto dos créditos e menus
+<a id="texto-dos-créditos-e-menus"></a>
+
+# Fontes
 
 [English](README.md) | [Português (Brasil) — pt-BR](README.pt_BR.md)
 
-Créditos, menu principal e pausa usam a fonte padrão `10px sans-serif` do Canvas do navegador com transformação de escala `1.6`, resultando em tamanho efetivo de 16 px. O desenho compartilhado em `GameView.drawText` usa `save`, `setFill`, `transform`, `fillText` e `restore`: a escala e a cor temporárias não alteram sprites ou desenhos seguintes. A suavização é realizada pelo navegador; a família sans-serif concreta depende do ambiente.
+Títulos, menus, botões, créditos, posições e pontuações usam a **Jersey 10**, uma
+fonte de pixel servida de [web/jersey-10.woff2](../web/jersey-10.woff2) sob a
+[SIL Open Font License](../web/jersey-10-OFL.txt). A folha
+[web/page.css](../web/page.css) a carrega; cada tamanho está em
+[ControlStyles.kf](../src/main/kof/sifuture/ControlStyles.kf) ou nessa folha.
 
-Os créditos têm superfície exclusiva de 262 × 260 px, fundo #121212, margens de 12 px e linhas separadas por 24 px. Todos os textos usam RGB(0,128,255), inclusive `renan.andradefranca@gmail.com`, inteiro em uma linha. O nome ocupa “Renan Meneses” e “de Andrade Franca”. Os blocos começam em y40/136, com linhas de base locais16/40/64.
+Os nomes do ranking, a mensagem do formulário e os textos longos de Controles usam
+a fonte sem serifa do sistema: eles podem ter até 80 caracteres com qualquer
+acento, e uma fonte de pixel cansa num parágrafo.
 
-Menus usam branco, x48 e linha de base `y da opção + 14`, preservando áreas de toque128 × 19 px e a nave indicadora. O canvas do jogo permanece176 × 220 px. A animação dos créditos chega a x12 no passo55, espera 200 passos de30ms e move blocos de72px até saírem completamente. O passo476 fica vazio; o passo477 abre o menu.
+Os números do cabeçalho e da pontuação final e a palavra do botão do especial são
+desenhos nossos, feitos por [scripts/art](../scripts/art/hud.ts), porque fazem
+parte da imagem do jogo.
 
-A antiga composição por glifos PNG, seu gerador e suas métricas deixaram de ter consumidores. Imagens históricas, números do HUD e NOTICE são preservados. Os textos de licença [LIBERATION-LICENSE.txt](LIBERATION-LICENSE.txt) e [GPL-2.txt](GPL-2.txt) permanecem como registro da referência Liberation Serif usada pela antiga fonte; não descrevem a sans-serif atual do navegador.
-
-`node test/journeys/browser.ts` verifica texto, tamanho efetivo, cor, limites, áreas de toque, restauração do Canvas e animação, em Chrome nas larguras320/1200px e densidades1/2, com zoom100%. Capturas e inspeção visual do agente são registradas separadamente da aprovação visual do usuário em [controls-guide.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/controls-guide.md).
+Os textos [LIBERATION-LICENSE.txt](LIBERATION-LICENSE.txt) e
+[GPL-2.txt](GPL-2.txt) permanecem como registro da Liberation Serif, usada pelas
+imagens de letras de uma versão antiga.

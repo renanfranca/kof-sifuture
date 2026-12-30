@@ -1,6 +1,7 @@
 package sifuture.game
 import sifuture.game.Course
 import sifuture.game.Overlap
+import sifuture.game.ShipContact
 
 enum BossPhase { Inactive, Normal, Fury, Frenzy, Explosion }
 
@@ -10,8 +11,6 @@ class Boss {
     Int lifeTime = 0
     Int normalSteps = 0
     Int explosionSteps = 0
-    Int explosionX = 0
-    Int explosionY = 0
     Int lives = 100
     Int x = 0
     Int y = 0
@@ -29,8 +28,6 @@ class Boss {
         lifeTime = 0
         normalSteps = 0
         explosionSteps = 0
-        explosionX = 0
-        explosionY = 0
         Int spawnRange = 200
         Int yRange = 139
         x = 220 + rng.int(spawnRange)
@@ -54,8 +51,7 @@ class Boss {
     }
 
     touchesShip(Ship ship): Bool {
-        return phase == BossPhase.Normal && ship.phase == ShipPhase.Normal &&
-            bandsOverlap(ship.x, Rules.SHIP_WIDTH, x, 40) && bandsOverlap(ship.y, Rules.SHIP_HEIGHT, y, 51)
+        return phase == BossPhase.Normal && ship.phase == ShipPhase.Normal && bodyTouchesShip(Box(x, y, 40, 51), ship)
     }
 
     vulnerable(): Bool {
@@ -89,18 +85,7 @@ class Boss {
         return 0
     }
 
-    explosionFrame(): Int {
-        if (explosionSteps == 0) { return 0 }
-        return 1 + (explosionSteps - 1) / 3
-    }
-
     private advanceExplosion() {
-        var frame = explosionFrame()
-        var displacement = 1
-        if (frame >= 4) { displacement = 2 }
-        if (frame >= 6) { displacement = 3 }
-        if (frame >= 8) { displacement = 5 }
-        explosionX = explosionX - displacement
         explosionSteps = explosionSteps + 1
         if (explosionSteps == 28) { reset() }
     }
@@ -113,7 +98,6 @@ class Boss {
         moveTowardDestination()
         if (existingExplosion) { advanceExplosion() }
         if (vulnerable()) { advanceAttack() }
-        if (phase == BossPhase.Explosion && !existingExplosion) { explosionX = x; explosionY = y }
         weapons.advance(existingSpecial)
     }
 

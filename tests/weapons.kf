@@ -6,9 +6,8 @@ import kof.ui.*
 main() {
     var game = Game()
     prepareOpening(game)
-    var canvas = Canvas(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
-    var drawing = GameView(canvas)
-    var controls = GameControls(game, drawing, canvas)
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
     var status = Label("")
     status.setId("test-status")
     var window = Window("SiFuture armamento")
@@ -67,7 +66,7 @@ weaponButtons(Game game, GameView drawing, GameControls controls): List<Button> 
 collectItem(Game game, Int index) {
     game.items[index].collected = false
     game.items[index].x = game.ship.x + 10
-    game.items[index].y = game.ship.y - 16
+    game.items[index].y = game.ship.y - 10
     game.step()
 }
 

@@ -57,6 +57,17 @@ test "a boss special stays in flight until it passes forty-eight units beyond th
     assert(!special.active)
 }
 
+test "a boss special counts its steps away from the portal it left" {
+    var special = BossSpecial()
+    special.fire(100, 50)
+
+    advanceSpecial(special, 18)
+    var waiting = special.launchSteps()
+    advanceSpecial(special, 3)
+
+    assert(special.portalX() == 109 && waiting == 0 && special.launchSteps() == 3)
+}
+
 test "a new boss shot cannot hit the ship" {
     var ship = givenNormalShipAt(0, 0)
 
@@ -74,13 +85,17 @@ test "a boss shot fired before the boss evolves keeps its first sprite" {
     assert(shot.spriteFrame() == 0)
 }
 
-test "an evolved boss shot shows its second sprite after three steps" {
+test "an evolved boss shot grows every six steps" {
     var shot = givenBossArsenalAtLevel(1).shots[0]
     shot.fire(100, 50)
 
-    advanceShot(shot, 3)
+    advanceShot(shot, 5)
+    var newborn = shot.spriteFrame()
+    advanceShot(shot, 1)
+    var grown = shot.spriteFrame()
+    advanceShot(shot, 6)
 
-    assert(shot.spriteFrame() == 1)
+    assert(newborn == 0 && grown == 1 && shot.spriteFrame() == 2 && shot.flightSteps == 12)
 }
 
 test "a boss shot already in flight animates from its first sprite once the boss evolves" {

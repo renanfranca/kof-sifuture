@@ -14,7 +14,10 @@ class ControlKeys {
     Bool specialFocused = false
     String focusedOption = ""
     String discardOptionClick = ""
+    Bool onlySelecting = false
     Bool discardEnterClick = false
+    Bool discardSurfaceClick = false
+    Bool pressedWhileCounting = false
     Bool oneHeld = false
     Bool enterHeld = false
     Bool spaceHeld = false
@@ -56,7 +59,7 @@ class ControlKeys {
     }
 
     keyboardReceiver(String id): Bool {
-        return id == "game-keyboard" || id == "game-action" || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
+        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && !matchLayout(game)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
     }
 
     focusKeyboard() { keyboardFocused = true }
@@ -84,10 +87,22 @@ class ControlKeys {
         return true
     }
 
-    overlayClicked(): Bool {
-        if (game.screen != Screen.Credits) { return false }
-        return actionClicked()
+    surfacePointerDown() {
+        discardSurfaceClick = false
+        pressedWhileCounting = counting(game)
+        game.rearmKeyboard()
     }
+
+    overlayClicked(): Bool {
+        if (discardSurfaceClick || !surfaceConfirms()) {
+            discardSurfaceClick = false
+            return false
+        }
+        game.confirm()
+        return true
+    }
+
+    private surfaceConfirms(): Bool { return skippable(game) || (pressedWhileCounting && counting(game)) }
 
     focusSpecial() { specialFocused = true }
 
@@ -115,7 +130,10 @@ class ControlKeys {
         discardOptionClick = ""
     }
 
-    optionPointerDown() { discardOptionClick = "" }
+    optionPointerDown(MenuChoice choice) {
+        discardOptionClick = ""
+        onlySelecting = choice.screen == Screen.Hangar && !optionSelected(choice)
+    }
 
     optionClicked(MenuChoice choice): Bool {
         if (discardOptionClick == choice.id) {
@@ -124,26 +142,30 @@ class ControlKeys {
         }
         if (!optionShown(choice)) { return false }
         select(choice)
-        game.confirm()
+        if (!onlySelecting) { game.confirm() }
+        onlySelecting = false
         return true
     }
 
     private select(MenuChoice choice) {
-        if (choice.screen == Screen.Menu) { game.menuSelection = choice.index }
-        else { game.pauseSelection = choice.index }
+        switch (choice.screen) {
+            case Screen.Menu: game.menuSelection = choice.index
+            case Screen.Hangar: game.hangar.select(choice.index)
+            default: game.pauseSelection = choice.index
+        }
     }
 
     optionShown(MenuChoice choice): Bool {
         return choice.screen == game.screen && (choice.screen != Screen.Menu || choice.index < menuChoiceCount(game))
     }
 
+    optionSelected(MenuChoice choice): Bool {
+        if (choice.screen == Screen.Menu) { return game.menuSelection == choice.index }
+        if (choice.screen == Screen.Hangar) { return game.hangar.selection == choice.index }
+        return game.pauseSelection == choice.index
+    }
+
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 
-    surfaceFocused(): Bool { return keyboardFocused || optionTarget(focusedOption) }
-
-    specialAvailable(): Bool { return game.canSpecial() }
-
-    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld) }
-
-    specialDisabled(): Bool { return !specialAvailable() && !specialRetained() }
+    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || !matchLayout(game)) }
 }

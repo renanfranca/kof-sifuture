@@ -1,17 +1,12 @@
 package sifuture.game
+import sifuture.game.Overlap
 
 Bool edgeTouchesShip(Int x, Int y, Int height, Ship ship) {
-    return withinShipWidth(x, ship.x) && edgesWithinShipHeight(y, height, ship.y)
+    return bodyTouchesShip(Box(x, y, 0, height), ship)
 }
 
-Bool withinShipWidth(Int x, Int shipX) {
-    return x >= shipX && x <= shipX + Rules.SHIP_WIDTH
-}
+Bool bodyTouchesShip(Box body, Ship ship) { return bodyTouchesShip(body, ship.x, ship.y) }
 
-Bool edgesWithinShipHeight(Int y, Int height, Int shipY) {
-    return edgeWithinShipHeight(y, shipY) || edgeWithinShipHeight(y + height, shipY)
-}
-
-Bool edgeWithinShipHeight(Int edgeY, Int shipY) {
-    return edgeY >= shipY && edgeY <= shipY + Rules.SHIP_HEIGHT
+Bool bodyTouchesShip(Box body, Int shipX, Int shipY) {
+    return body.meets(Box(shipX + Rules.HULL_LEFT, shipY + Rules.HULL_TOP, Rules.HULL_WIDTH, Rules.HULL_HEIGHT))
 }

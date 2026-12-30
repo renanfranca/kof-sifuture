@@ -30,28 +30,81 @@ Game givenScreen(Screen screen) {
     return g
 }
 
-test "a new match hud shows the stage track, stage marker, zero score, three lives and no special" {
+test "a new match hud shows the energy of the stage, the marker, zero score and three lives" {
     var g = givenScreen(Screen.Play)
 
     var scene = sceneOf(g)
 
-    assert(assetsOf(scene.hud) == "assets/StageMiddle.png@8,0 assets/StageMiddle.png@26,0 assets/StageMiddle.png@44,0 assets/StageMiddle.png@62,0 assets/StageMiddle.png@80,0 assets/StageMiddle.png@98,0 assets/StageMiddle.png@116,0 assets/StageMiddle.png@134,0 assets/StageMiddle.png@152,0 assets/StageMiddle.png@170,0 assets/3lives.png@5,9 assets/StageBeginer.png@0,0 assets/0.png@160,0 assets/score.png@136,7 assets/2lives.png@146,21 assets/x.png@140,21 assets/3.png@126,21 ")
-    assert(scene.captions.size == 0 && scene.top.size == 0)
+    assert(assetsOf(scene.hud) == "assets/track-energy.png@-46,7 assets/track-rest.png@11,7 assets/StageBeginer.png@0,1 assets/damage-heavy-0.png@-4,-1 assets/0.png@4,17 assets/3.png@128,17 assets/x.png@138,17 assets/2lives.png@146,14 ")
+    assert(scene.top.size == 0)
 }
 
-test "the stage marker ship shrinks with the lives left" {
+test "the energy of the stage flows towards the marker without a jump" {
     var g = givenScreen(Screen.Play)
 
-    g.ship.lives = 2
-    var two = assetAt(sceneOf(g).hud, 5, 9)
-    g.ship.lives = 1
-    var one = assetAt(sceneOf(g).hud, 5, 9)
-    g.ship.lives = 0
-    var none = assetAt(sceneOf(g).hud, 5, 9)
+    g.steps = 10
+    var flowing = spritesOf(sceneOf(g).hud, "assets/track-energy.png")[0].x
+    g.steps = 20
+    var repeated = spritesOf(sceneOf(g).hud, "assets/track-energy.png")[0].x
 
-    assert(two == "assets/2lives.png")
-    assert(one == "assets/1lives.png")
-    assert(none == "assets/3lives.png")
+    assert(flowing == -21.0 && repeated == -42.0)
+}
+
+test "the badge of an enemy appears on the stage only after it is defeated" {
+    var g = givenScreen(Screen.Play)
+    g.stageSteps = 1100
+    g.subchief.phase = SubchiefPhase.Normal
+    var fighting = sceneOf(g).hud
+    g.subchief.phase = SubchiefPhase.Inactive
+    var defeated = sceneOf(g).hud
+
+    assert(assetsOf(fighting).indexOf("assets/badge-") < 0)
+    assert(assetsOf(spritesOf(defeated, "assets/badge-subchief.png")) == "assets/badge-subchief.png@100,1 ")
+    assert(assetsOf(defeated).indexOf("assets/badge-boss.png") < 0)
+}
+
+test "each badge waits until the marker has passed its place" {
+    assert(badgesAfter(830) == "")
+    assert(badgesAfter(840) == "assets/badge-subchief.png@100,1 ")
+    assert(badgesAfter(1410) == "assets/badge-subchief.png@100,1 ")
+    assert(badgesAfter(1420) == "assets/badge-subchief.png@100,1 assets/badge-boss.png@156,1 ")
+}
+
+test "the score hops for three steps when its mote lands and shines a little longer" {
+    assert(scoreAfterMote(15) == "assets/0.png@4,17 ")
+    assert(scoreAfterMote(16) == "assets/0.png@4,15 assets/score-shine-0.png@4,28 ")
+    assert(scoreAfterMote(18) == "assets/0.png@4,15 assets/score-shine-0.png@4,28 ")
+    assert(scoreAfterMote(19) == "assets/0.png@4,17 assets/score-shine-0.png@4,28 ")
+}
+
+String badgesAfter(Int stageSteps) {
+    var g = givenScreen(Screen.Play)
+    g.stageSteps = stageSteps
+    return namedLike(sceneOf(g).hud, "assets/badge-")
+}
+
+String scoreAfterMote(Int steps) {
+    var g = givenScreen(Screen.Play)
+    var effect = mote(Heat.GOLD, 100, 80)
+    effect.steps = steps
+    g.effects.add(effect)
+    return namedLike(sceneOf(g).hud, "assets/0.png") + namedLike(sceneOf(g).hud, "assets/score-shine")
+}
+
+test "the stage marker burns whole, fails with two lives and flies broken on the last one" {
+    assert(markerWith(3, 0, 0) == "assets/damage-heavy-0.png@-4,-1 ")
+    assert(markerWith(4, 0, 7) == "assets/damage-heavy-2.png@-4,-1 ")
+    assert(markerWith(2, 0, 3) == "assets/damage-heavy-5.png@-4,-1 ")
+    assert(markerWith(1, 1, 11) == "assets/damage-stealth-11.png@-4,-1 ")
+    assert(markerWith(0, 0, 12) == "assets/damage-heavy-8.png@-4,-1 ")
+}
+
+String markerWith(Int lives, Int fighter, Int steps) {
+    var g = givenScreen(Screen.Play)
+    g.ship.lives = lives
+    g.hangar.selection = fighter
+    g.steps = steps
+    return namedLike(sceneOf(g).hud, "assets/damage-")
 }
 
 test "the stage marker advances along the track with the stage" {
@@ -60,20 +113,17 @@ test "the stage marker advances along the track with the stage" {
 
     var hud = sceneOf(g).hud
 
-    assert(assetAt(hud, 15, 9) == "assets/3lives.png")
+    assert(assetAt(hud, 6, -1) == "assets/damage-heavy-0.png")
 }
 
-test "a four digit score is right aligned with its label just before it" {
+test "the score starts at the left edge without a label" {
     var g = givenScreen(Screen.Play)
-    g.score = 1050
+    g.effects.board.shown = 1050
 
     var hud = sceneOf(g).hud
 
-    assert(assetsOf(spritesOf(hud, "assets/1.png")) == "assets/1.png@112,0 ")
-    assert(assetAt(hud, 128, 0) == "assets/0.png")
-    assert(assetAt(hud, 144, 0) == "assets/5.png")
-    assert(assetAt(hud, 160, 0) == "assets/0.png")
-    assert(assetAt(hud, 88, 7) == "assets/score.png")
+    assert(assetAt(hud, 4, 17) == "assets/1.png" && assetAt(hud, 13, 17) == "assets/0.png")
+    assert(assetAt(hud, 22, 17) == "assets/5.png" && assetAt(hud, 31, 17) == "assets/0.png")
 }
 
 test "a two digit lives count ends just left of the times sign" {
@@ -82,48 +132,33 @@ test "a two digit lives count ends just left of the times sign" {
 
     var hud = sceneOf(g).hud
 
-    assert(assetAt(hud, 110, 21) == "assets/1.png")
-    assert(assetAt(hud, 126, 21) == "assets/2.png")
+    assert(assetAt(hud, 119, 17) == "assets/1.png")
+    assert(assetAt(hud, 128, 17) == "assets/2.png")
 }
 
-test "a charged special shows its icon in the hud" {
-    var g = givenScreen(Screen.Play)
-    g.weapons.charges = 1
-
-    var hud = sceneOf(g).hud
-
-    assert(assetAt(hud, 50, 21) == "assets/especialActivated1.png")
-}
-
-test "a running result count centers the final score without a verdict yet" {
+test "a running result count centers the final score over a bright match" {
     var g = givenScreen(Screen.Result)
     g.score = 500
     g.displayedScore = 120
 
     var scene = sceneOf(g)
 
-    assert(scene.world.size > 0)
-    assert(assetAt(scene.hud, 37, 86) == "assets/score1.png")
-    assert(assetAt(scene.hud, 90, 86) == "assets/1.png")
-    assert(assetAt(scene.hud, 106, 86) == "assets/2.png")
-    assert(assetAt(scene.hud, 122, 86) == "assets/0.png")
-    assert(spritesOf(scene.hud, "assets/result0.png").size == 0)
-    assert(scene.captions.size == 0 && scene.top.size == 0)
+    assert(scene.world.size > 0 && spritesOf(scene.world, "assets/shade.png").size == 0)
+    assert(assetAt(scene.hud, 74, 47) == "assets/1.png")
+    assert(assetAt(scene.hud, 83, 47) == "assets/2.png")
+    assert(assetAt(scene.hud, 92, 47) == "assets/0.png")
+    assert(scene.top.size == 0)
 }
 
-test "a finished result count shows the verdict image for the score band at its own column" {
+test "the match darkens in six steps behind a finished result" {
+    assert(shadeAfter(0) == 0.0 && shadeAfter(3) == 0.3)
+    assert(shadeAfter(6) == 0.6 && shadeAfter(40) == 0.6)
+}
+
+Double shadeAfter(Int steps) {
     var g = givenScreen(Screen.Result)
-
-    var good = countedResultHud(g, 1600)
-    var low = countedResultHud(g, 0)
-    var great = countedResultHud(g, 2500)
-    var best = countedResultHud(g, 4000)
-
-    assert(assetAt(good, 29, 86) == "assets/score1.png")
-    assert(assetAt(good, 22, 113) == "assets/result1.png")
-    assert(assetAt(low, 31, 113) == "assets/result0.png")
-    assert(assetAt(great, 54, 113) == "assets/result2.png")
-    assert(assetAt(best, 26, 113) == "assets/result3.png")
+    g.settledSteps = steps
+    return spritesOf(sceneOf(g).world, "assets/shade.png")[0].alpha
 }
 
 test "the pause scene keeps the match and lists its options with the selector ship" {
@@ -133,14 +168,7 @@ test "the pause scene keeps the match and lists its options with the selector sh
     var scene = sceneOf(g)
 
     assert(scene.world.size > 0)
-    assert(assetAt(scene.hud, 160, 0) == "assets/0.png")
-    assert(spritesOf(scene.hud, "assets/score1.png").size == 0)
-    assert(captionsOf(scene) == "Continuar@48,94 Reiniciar@48,113 Menu principal@48,132 ")
-    assert(assetsOf(scene.top) == "assets/2lives.png@18,118 ")
-}
-
-List<Sprite> countedResultHud(Game g, Int score) {
-    g.score = score
-    g.displayedScore = score
-    return sceneOf(g).hud
+    assert(assetAt(scene.hud, 4, 17) == "assets/0.png")
+    assert(assetsOf(scene.top) == "assets/shade.png@0,0 assets/2lives.png@18,134 ")
+    assert(scene.top[0].alpha == 0.6)
 }

@@ -1,0 +1,52 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+
+class Film {
+    Int art
+    Int frames
+    Int pace
+    Int left
+    Int top
+
+    public constructor(Int art, Int frames, Int pace) {
+        this.art = art
+        this.frames = frames
+        this.pace = pace
+    }
+
+    centredAt(Int left, Int top): Film {
+        this.left = left
+        this.top = top
+        return this
+    }
+
+    picture(Effect effect): Sprite {
+        var frame = math.min(effect.steps / pace, frames - 1)
+        return Sprite(art, effect.look * frames + frame, effect.x - left, effect.y - top)
+    }
+}
+
+Film blastFilm(Int look) {
+    var film = Film(Art.BLAST, 10, 3)
+    return switch (look) {
+        case BlastLook.SMALL_FIRE -> film.centredAt(15, 14)
+        case BlastLook.GREAT_FIRE -> film.centredAt(49, 43)
+        case BlastLook.ELECTRIC -> film.centredAt(32, 30)
+        case BlastLook.SMALL_ELECTRIC -> film.centredAt(19, 18)
+        default -> film.centredAt(26, 23)
+    }
+}
+
+Film filmOf(Effect effect) {
+    return switch (effect.kind) {
+        case EffectKind.Heart -> Film(Art.STAR_HEART, 12, 2).centredAt(32, 32)
+        case EffectKind.LaserHit -> Film(Art.LASER_HIT, 5, 2).centredAt(22, 22)
+        case EffectKind.Pierce -> Film(Art.PIERCE, 6, 3).centredAt(34, 22)
+        case EffectKind.FireArc -> Film(Art.FIRE_ARC, 6, 3).centredAt(32, 38)
+        case EffectKind.Portal -> Film(Art.PORTAL, 19, 2).centredAt(19, 26)
+        default -> blastFilm(effect.look)
+    }
+}

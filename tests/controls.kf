@@ -12,9 +12,8 @@ main() {
     game.weapons.charges = 1
     for (var meteor in game.meteors) { meteor.y = 30 }
 
-    var canvas = Canvas(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
-    var drawing = GameView(canvas)
-    var controls = GameControls(game, drawing, canvas)
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
     var window = Window("SiFuture controles")
     window.bind(controls.root)
     window.show()

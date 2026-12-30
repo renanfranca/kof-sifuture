@@ -1,5 +1,7 @@
 package sifuture
 
+import sifuture.Motion
+import sifuture.Playback
 import sifuture.RankingSetting
 import sifuture.game.*
 import kof.ui.*
@@ -7,16 +9,12 @@ import kof.ui.*
 main() {
     var game = Game()
     game.rankingOffered = RankingSetting.ON
-    var canvas = Canvas(Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
-    var drawing = GameView(canvas)
-    var controls = GameControls(game, drawing, canvas)
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
     var window = Window("SiFuture em Kof")
     window.bind(controls.root)
     window.show()
     drawing.render(game)
-    time.interval(Rules.STEP_MS, () -> {
-        game.step()
-        drawing.render(game)
-        controls.update()
-    })
+    var playback = Playback(game, drawing, controls)
+    time.interval(Motion.PICTURE_MS, () -> { playback.tick() })
 }

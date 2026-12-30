@@ -18,9 +18,8 @@ test "weapons without charges fire no special and keep zero charges" {
     var weapons = Weapons()
     var ship = givenNormalShipAt(50, 100)
 
-    var fired = weapons.fireSpecial(ship)
+    weapons.fireSpecial(ship)
 
-    assert(!fired)
     assert(weapons.charges == 0)
     assert(!weapons.beams[0].active)
 }

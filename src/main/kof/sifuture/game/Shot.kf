@@ -1,11 +1,13 @@
 package sifuture.game
+import sifuture.game.Effect
 import sifuture.game.Overlap
 
 class Shot {
     Int x = 0
     Int y = 0
     Int flightSteps
-    Bool animated
+    Int level
+    Int strikeY
     Bool active
     Bool impact
 
@@ -15,14 +17,14 @@ class Shot {
         active = false
         impact = false
         flightSteps = 0
-        animated = false
+        level = 0
     }
 
     fire(Int shipX, Int shipY) {
         if (active) { return }
         reset()
         x = shipX + Rules.LASER_WIDTH / 2
-        y = shipY + Rules.SHIP_HEIGHT / 2 - 2
+        y = shipY + (Rules.SHIP_HEIGHT - Rules.LASER_HEIGHT) / 2
         active = true
     }
 
@@ -39,10 +41,10 @@ class Shot {
     }
 
     spriteFrame(): Int {
-        if (!animated || flightSteps < 3) { return 0 }
-        if (flightSteps < 5) { return 1 }
-        return 2
+        return level * 4 + flightSteps % 4
     }
+
+    heat(): Int { return math.max(level - 1, Heat.BLUE) }
 
     hitsMeteor(Meteor m): Bool {
         Bool frontInside = x + Rules.LASER_WIDTH <= m.x + Rules.METEOR_WIDTH
@@ -65,6 +67,7 @@ class Shot {
 
     impactAt(Int left, Int top) {
         x = left
+        strikeY = y
         y = top
         impact = true
     }

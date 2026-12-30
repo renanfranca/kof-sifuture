@@ -1,0 +1,36 @@
+package sifuture
+
+import sifuture.ScreenPresentation
+import sifuture.game.*
+import sifuture.game.Scatter
+
+class Flash {
+    static final Int SHADES = 16
+    static final Int BRIGHTEST_BLAST = 8
+}
+
+Double shakeAcross(Game game) { return jolted(game, 1) }
+
+Double shakeDown(Game game) { return jolted(game, 2) }
+
+private Double jolted(Game game, Int seed) {
+    if (!inTheMatch(game)) { return 0.0 }
+    var strength = math.min(game.effects.shake(), 14) * 0.6
+    return math.floor((scatter(seed, game.steps + game.settledSteps) * 2.0 - 1.0) * strength + 0.5)
+}
+
+Int flashShade(Game game) {
+    if (hangarLayout(game)) { return takeOffShade(game.hangar) }
+    if (matchLayout(game) || resultLayout(game)) { return math.min(game.effects.flash(), Flash.BRIGHTEST_BLAST) }
+    return 0
+}
+
+private Int takeOffShade(Hangar hangar) {
+    return math.max(hangar.takeOffSteps - Hangar.FLASH_START, 0) * Flash.SHADES / (Hangar.TAKE_OFF_STEPS - Hangar.FLASH_START)
+}
+
+String pageShakeAcross(Game game) { return "shake-x-" + (shakeAcross(game) as Int) }
+
+String pageShakeDown(Game game) { return "shake-y-" + (shakeDown(game) as Int) }
+
+String pageFlash(Game game) { return "flash-" + flashShade(game) }

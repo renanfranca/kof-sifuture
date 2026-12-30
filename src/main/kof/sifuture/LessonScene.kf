@@ -1,0 +1,76 @@
+package sifuture
+
+import sifuture.FlightScene
+import sifuture.ReactorScene
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.WorldScene
+import sifuture.game.*
+import sifuture.game.SpecialBeam
+
+class Lesson {
+    static final Int WIDTH = 152
+    static final Int DRAG_HEIGHT = 56
+    static final Int SPECIAL_HEIGHT = 92
+    static final Int CRYSTAL_SIZE = 18
+    static final Int CYCLE = 240
+    static final Int PRESS = 30
+    static final Int TOUCH = 32
+    static final Double FULL_TURN = 6.2832
+    static final Int LAP = 126
+    static final Int LAP_HALF = 63
+    static final Int LAP_QUARTER = 31
+    static final Int BEAM_SPACING = 28
+    static final Int CHARGES = 3
+    static final Int SHIP_X = 14
+    static final Int SHIP_Y = 38
+    static final Int REACTOR_LEFT = 67
+    static final Int REACTOR_TOP = 26
+}
+
+List<Sprite> dragLesson(Int steps, Int fighter) {
+    var turn = steps * Lesson.FULL_TURN / Lesson.LAP
+    var x = 52.0 + math.sin(turn) * 34.0
+    var y = 12.0 + math.sin(turn * 1.7) * 9.0
+    var returning = (steps + Lesson.LAP_QUARTER) / Lesson.LAP_HALF % 2
+    var sprites = flyingShip(fighter, 2 - returning * 2 + steps / 2 % 2, x, y)
+    sprites.add(Sprite(Art.HAND, 0, x + 14.0, y + 22.0))
+    return sprites
+}
+
+List<Sprite> specialLesson(Int steps, Int fighter) {
+    var step = steps % Lesson.CYCLE
+    var sprites = lessonBeams(step - Lesson.PRESS)
+    sprites.addAll(flyingShip(fighter, steps / 2 % 2, Lesson.SHIP_X, Lesson.SHIP_Y))
+    for (var part in reactorSprites(lessonReactor(step, steps))) {
+        sprites.add(part.movedTo(part.x + Lesson.REACTOR_LEFT, part.y + Lesson.REACTOR_TOP))
+    }
+    var away = handDistance(step)
+    sprites.add(Sprite(Art.HAND, 0, 112.0 + away * 10.0, 66.0 + away * 30.0))
+    return sprites
+}
+
+List<Sprite> crystalLesson(Int steps) { return listOf(Sprite(Art.EVOLUTION_ITEM, steps / 2 % 5, 0, 0)) }
+
+private List<Sprite> flyingShip(Int fighter, Int flame, Double x, Double y) {
+    return listOf(Sprite(Art.FLAME, fighter * 4 + flame, x - 20.0, y - 1.0), Sprite(Art.SHIP, fighter, x, y))
+}
+
+private List<Sprite> lessonBeams(Int sinceFired) {
+    var sprites = listOf<Sprite>()
+    if (sinceFired < 0) { return sprites }
+    for (var color in listOf(0, 1, 2)) {
+        var y = Lesson.SHIP_Y - 36 + color * Lesson.BEAM_SPACING
+        sprites.add(Sprite(Art.SPECIAL_BEAM, color * 3, beamStart(color) + sinceFired * beamSpeed(color), y))
+    }
+    return sprites
+}
+
+private ReactorLook lessonReactor(Int step, Int steps) {
+    var reactor = Reactor()
+    var pressed = step >= Lesson.PRESS
+    if (pressed) { reactor.sinceFired = step - Lesson.PRESS }
+    return ReactorLook(reactor, if (pressed) Lesson.CHARGES - 1 else Lesson.CHARGES, steps)
+}
+
+private Double handDistance(Int step) { return within((math.abs(step - Lesson.TOUCH) - 8) / 18.0, 0.0, 1.0) }

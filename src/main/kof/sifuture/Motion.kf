@@ -1,0 +1,57 @@
+package sifuture
+
+import sifuture.Scene
+
+class Motion {
+    static final Double JUMP = 20.0
+    static final Int PICTURE_MS = 15
+}
+
+Scene halfwayScene(Scene before, Scene now) {
+    if (before.screen != now.screen) { return now }
+    var scene = Scene(now.screen)
+    scene.headed = now.headed
+    scene.shakeX = now.shakeX
+    scene.shakeY = now.shakeY
+    scene.hud = now.hud
+    scene.world = halfwaySprites(before.world, now.world)
+    scene.top = halfwaySprites(before.top, now.top)
+    return scene
+}
+
+List<Sprite> shakenWorld(Scene scene) {
+    var sprites = listOf<Sprite>()
+    for (var sprite in scene.world) {
+        sprites.add(sprite.movedTo(sprite.x + scene.shakeX, sprite.y + scene.shakeY))
+    }
+    return sprites
+}
+
+List<Sprite> halfwaySprites(List<Sprite> before, List<Sprite> now) {
+    var sprites = listOf<Sprite>()
+    for (var sprite in now) { sprites.add(halfwaySprite(before, sprite)) }
+    return sprites
+}
+
+Sprite halfwaySprite(List<Sprite> before, Sprite now) {
+    if (!now.tracked) { return now }
+    for (var sprite in before) {
+        if (sprite.group == now.group && sprite.slot == now.slot) { return between(sprite, now) }
+    }
+    return now
+}
+
+Sprite between(Sprite before, Sprite now) {
+    var across = travelAcross(before, now)
+    var down = now.y - before.y
+    if (jumped(across) || jumped(down)) { return now }
+    return now.movedTo(before.x + across / 2.0, before.y + down / 2.0)
+}
+
+Double travelAcross(Sprite before, Sprite now) {
+    var travel = now.x - before.x
+    if (jumped(travel)) { return travel - now.cycle }
+    return travel
+}
+
+Bool jumped(Double travel) { return travel > Motion.JUMP || travel < -Motion.JUMP }

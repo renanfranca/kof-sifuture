@@ -7,8 +7,8 @@ import type { Locator, Page } from 'playwright';
 
 import { recordKeyboard, tabTo } from './browser.ts';
 import { GAME_AREA, gamePoint, TouchContacts } from './browser-controls.ts';
-import { advance, bitmap, exactButton, pausedClock, statusOf } from './fixture-page.ts';
-import { fromFile, roundHalfEven, sameRgb, type Picture, type Rgb } from './image.ts';
+import { advance, bitmap, drawnFromTheShip, draws, exactButton, gamePicture, noMatchButtons, openLoaded, pausedClock, reactorShows, recordPictures, skipToMenu, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
+import { asset, type Picture } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -16,41 +16,9 @@ import { servedBuild } from './served-build.ts';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const EVIDENCE = path.join(ROOT, '.agent/tmp/background-items-weapons');
 
-function spriteMatches(actual: Picture, name: string, x: number, y: number): void {
-  const sprite = fromFile(path.join(ROOT, 'assets', name));
-  const included: Array<[number, number, Rgb]> = [];
-  for (let py = 0; py < sprite.height; py++) {
-    for (let px = 0; px < sprite.width; px++) {
-      if (sprite.rgba(px, py)[3] === 255 && 0 <= x + px && x + px < 176 && 0 <= y + py && y + py < 220) included.push([px, py, sprite.rgb(px, py)]);
-    }
-  }
-  const samples = included.filter((_sample, index) => index % 3 === 0);
-  assert.ok(samples.length > 0, name);
-  const matches = samples.filter(([px, py, rgb]) => sameRgb(actual.rgb(x + px, y + py), rgb)).length;
-  assert.ok(matches >= samples.length * 0.9, JSON.stringify([name, x, y, matches, samples.length]));
-}
-
-function translucentBlasterMatches(actual: Picture, x: number, y: number, offset: number): void {
-  const sprite = fromFile(path.join(ROOT, 'assets/ylwBlaster07.png'));
-  const background = fromFile(path.join(ROOT, 'assets/background.png'));
-  let samples = 0;
-  for (let py = 0; py < 15; py++) {
-    for (let px = 0; px < sprite.width; px++) {
-      const rgba = sprite.rgba(px, py);
-      if (rgba[3] === 0) continue;
-      const under = background.rgb((x + px + offset) % 60, (((y + py - 30) % 60) + 60) % 60);
-      const expected = [0, 1, 2].map((c) => roundHalfEven(rgba[c]! * rgba[3] / 255 + under[c]! * (1 - rgba[3] / 255)));
-      const observed = actual.rgb(x + px, y + py);
-      assert.ok(observed.every((value, channel) => Math.abs(value - expected[channel]!) <= 1), JSON.stringify([observed, expected]));
-      samples += 1;
-    }
-  }
-  assert.ok(samples > 50);
-}
-
 function backgroundMatches(actual: Picture, offset: number): void {
-  const sprite = fromFile(path.join(ROOT, 'assets/background.png'));
-  for (let y = 42; y < 50; y++) {
+  const sprite = asset('background.png');
+  for (let y = 42; y < 48; y++) {
     for (let x = 0; x < 176; x++) {
       assert.deepEqual(actual.rgb(x, y), sprite.rgb((x + offset) % 60, y - 30));
     }
@@ -69,10 +37,11 @@ async function withScene(browser: JourneyBrowser, url: string, use: (page: Page)
   try {
     const page = await context.newPage();
     await recordKeyboard(page);
+    await recordPictures(page);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await advance(page);
     await use(page);
     assert.deepEqual(errors, []);
@@ -99,11 +68,11 @@ async function itemsBackgroundAndLife(browser: JourneyBrowser, url: string): Pro
     spriteMatches(await bitmap(page), 'life0.png', 90, 150);
     const before = (await bitmap(page)).crop(0, 0, 176, 30).rgbBytes();
     await exactButton(page, 'Collect life').click();
-    spriteMatches(await bitmap(page), 'effect0.png', 49, 84);
+    await draws(page, 'ring-24.png -22 -22', 'light-heavy-3.png 0 0');
     await advance(page, 2);
-    spriteMatches(await bitmap(page), 'effect1.png', 47, 84);
+    await draws(page, 'ring-25.png -22 -22', 'light-heavy-3.png 0 0');
     await advance(page, 2);
-    spriteMatches(await bitmap(page), 'effect2.png', 45, 84);
+    await draws(page, 'ring-26.png -22 -22', 'light-heavy-3.png 0 0');
     assert.equal((await status(page)).lives, 4);
     assert.ok(!(await bitmap(page)).crop(0, 0, 176, 30).rgbBytes().equals(before));
     await advance(page, 2);
@@ -126,39 +95,33 @@ async function weaponFrames(browser: JourneyBrowser, url: string): Promise<void>
     const remaining = 13 - (await status(page)).steps!;
     await advance(page, remaining);
     await exactButton(page, 'Move ship down').click();
-    spriteMatches(await bitmap(page), 'laser00.png', 60, 108);
-    await advance(page);
-    spriteMatches(await bitmap(page), 'laser00.png', 65, 108);
-    await advance(page);
-    spriteMatches(await bitmap(page), 'laser01.png', 70, 108);
-    await advance(page, 2);
-    spriteMatches(await bitmap(page), 'laser02.png', 80, 108);
+    for (const [name, x] of [['laser-5.png', 60], ['laser-6.png', 65], ['laser-7.png', 70], ['laser-4.png', 75]] as const) {
+      spriteMatches(await bitmap(page), name, x, 100);
+      await advance(page);
+    }
   });
   await withScene(browser, url, async (page) => {
     await exactButton(page, 'Blaster scene').click();
-    spriteMatches(await bitmap(page), 'ylwBlaster00.png', 40, 100);
-    for (const [name, x] of [['ylwBlaster00.png', 45], ['ylwBlaster01.png', 50],
-      ['ylwBlaster02.png', 55], ['ylwBlaster03.png', 58], ['ylwBlaster08.png', 63]] as const) {
+    for (let birth = 0; birth < 6; birth++) {
+      await draws(page, `fireball-birth-${birth}.png 36 -106`);
       await advance(page);
-      spriteMatches(await bitmap(page), name, x, 100);
     }
+    await draws(page, 'fireball-2.png 28 -106');
+    await advance(page, 3);
+    spriteMatches(await bitmap(page), 'fireball-1.png', 83, 94);
     await exactButton(page, 'Blaster impact').click();
+    await draws(page, 'fireball-2.png 48 -106', 'pierce-0.png 25 -114');
     await exactButton(page, 'Blaster impact').click();
-    spriteMatches(await bitmap(page), 'ylwBlaster04.png', 73, 100);
-    for (const [name, x, y] of [['ylwBlaster05.png', 75, 86], ['ylwBlaster06.png', 77, 85]] as const) {
-      await advance(page);
-      spriteMatches(await bitmap(page), name, x, y);
-    }
-    await advance(page);
-    translucentBlasterMatches(await bitmap(page), 80, 85, ((await status(page)).steps! * 5) % 60);
+    await draws(page, 'fire-arc-0.png 32 -130');
+    assert.ok((await drawnFromTheShip(page)).every((picture) => !picture.startsWith('fireball')));
   });
   await withScene(browser, url, async (page) => {
     await collect(page, 5);
-    spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
+    assert.ok(await reactorShows(page, 'reactor-3.png'));
     await exactButton(page, 'Especial').click();
     await exactButton(page, 'Blaster scene').click();
     await advance(page, 54);
-    spriteMatches(await bitmap(page), 'e3.png', 5, 94);
+    spriteMatches(await bitmap(page), 'e3.png', 5, 92);
     await advance(page, 16);
     spriteMatches(await bitmap(page), 'e0.png', -288, 40);
     spriteMatches(await bitmap(page), 'e6.png', -288, 160);
@@ -167,29 +130,28 @@ async function weaponFrames(browser: JourneyBrowser, url: string): Promise<void>
     await collect(page, 5);
     await exactButton(page, 'Especial').click();
     await exactButton(page, 'Special impact').click();
-    spriteMatches(await bitmap(page), 'e4.png', 6, 94);
+    await draws(page, 'e4.png -34 -108');
     for (let hit = 0; hit < 9; hit++) await exactButton(page, 'Special impact').click();
     await advance(page, 3);
-    spriteMatches(await bitmap(page), 'e5.png', 6, 94);
+    await draws(page, 'e5.png -34 -108');
   });
   for (const [button, hitFrame, deathFrame, y] of [['Orange impact', 'e1.png', 'e2.png', 40], ['Dark impact', 'e7.png', 'e8.png', 160]] as const) {
     await withScene(browser, url, async (page) => {
       await collect(page, 5);
       await exactButton(page, 'Especial').click();
       await exactButton(page, button).click();
-      spriteMatches(await bitmap(page), hitFrame, 5, y);
+      await draws(page, `${hitFrame} -35 ${y - 200}`);
       for (let hit = 0; hit < 9; hit++) await exactButton(page, button).click();
       await advance(page, 3);
-      spriteMatches(await bitmap(page), deathFrame, 5, y);
+      await draws(page, `${deathFrame} -35 ${y - 200}`);
     });
   }
   console.log('PASS animated laser, blaster launch/impact and all special colors with hit/death frames');
 }
 
 const isFocused = (locator: Locator) => locator.evaluate(pageFunction('button => button === document.activeElement'));
-const LIT = 'rgb(255, 90, 31)';
-const DIMMED = 'rgb(26, 13, 16)';
-const colorOf = (locator: Locator) => locator.evaluate(pageFunction('button => getComputedStyle(button).backgroundColor'));
+const LIT = 'reactor-3.png';
+const FIRED = 'reactor-2.png';
 
 async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void> {
   for (const width of [360, 1200]) {
@@ -224,7 +186,7 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
         await advance(page, 69);
         const actual = await bitmap(page);
         spriteMatches(actual, 'e0.png', -288, 40);
-        spriteMatches(actual, 'e3.png', 101, 94);
+        spriteMatches(actual, 'e3.png', 101, 92);
         spriteMatches(actual, 'e6.png', -288, 160);
         await page.screenshot({ path: path.join(EVIDENCE, `keyboard-${receiver}-${width}.png`), fullPage: true });
         await page.keyboard.down('1');
@@ -268,13 +230,13 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
       assert.equal((await status(page)).charges, 1);
       assert.ok(await isFocused(special), key);
       assert.ok(await special.isEnabled(), key);
-      assert.equal(await colorOf(special), DIMMED, key);
+      assert.ok(await reactorShows(page, FIRED), key);
 
       await page.keyboard.up(key);
-      assert.ok(await special.isDisabled(), key);
+      assert.ok(!(await special.isDisabled()), key);
       await advance(page, 170);
       assert.ok(await special.isEnabled(), key);
-      assert.equal(await colorOf(special), LIT, key);
+      assert.ok(await reactorShows(page, LIT), key);
       await special.focus();
       await page.keyboard.down(key);
       await advance(page);
@@ -292,7 +254,7 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
       assert.equal((await status(page)).charges, 1);
 
       await page.locator(destination).focus();
-      assert.ok(await special.isDisabled());
+      assert.ok(!(await special.isDisabled()));
       await page.keyboard.up('Space');
       await advance(page, 170);
       await special.focus();
@@ -361,7 +323,7 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
       await advance(page, 170);
       assert.ok(await isFocused(special), key);
       assert.ok(await special.isEnabled(), key);
-      assert.equal(await colorOf(special), LIT, key);
+      assert.ok(await reactorShows(page, LIT), key);
       await page.keyboard.down(key);
       await advance(page);
       assert.equal((await status(page)).charges, 1);
@@ -387,7 +349,7 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
       }
       const last = releaseOrder.at(-1)!;
       await page.keyboard.up(last);
-      assert.ok(await special.isDisabled(), JSON.stringify(releaseOrder));
+      assert.ok(!(await special.isDisabled()), JSON.stringify(releaseOrder));
       await advance(page, 170);
       assert.equal((await status(page)).charges, 1, JSON.stringify(releaseOrder));
       await special.focus();
@@ -424,7 +386,7 @@ async function keyboardEdges(browser: JourneyBrowser, url: string): Promise<void
       await page.keyboard.down(key);
       await advance(page);
       await exactButton(page, 'Repaint').focus();
-      assert.ok(await special.isDisabled(), key);
+      assert.ok(!(await special.isDisabled()), key);
       await page.keyboard.up(key);
       await advance(page, 170);
       await special.focus();
@@ -453,7 +415,7 @@ async function simultaneousTouch(browser: JourneyBrowser, url: string): Promise<
     await withScene(browser, url, async (page) => {
       await collect(page, 5);
       await exactButton(page, 'Center ship').click();
-      await page.locator('canvas:visible').scrollIntoViewIfNeeded();
+      await gamePicture(page).scrollIntoViewIfNeeded();
       await advance(page);
       assert.deepEqual(await position(page), [60, 100, 2]);
       const touch = await TouchContacts.open(page);
@@ -484,7 +446,7 @@ async function simultaneousTouch(browser: JourneyBrowser, url: string): Promise<
   await withScene(browser, url, async (page) => {
     await collect(page, 5);
     await exactButton(page, 'Center ship').click();
-    await page.locator('canvas:visible').scrollIntoViewIfNeeded();
+    await gamePicture(page).scrollIntoViewIfNeeded();
     const touch = await TouchContacts.open(page);
     await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
     await touch.moveBy(GAME_AREA, 100, -60);
@@ -525,14 +487,14 @@ function specialPresentation(special: Locator): Promise<Presentation> {
 async function specialTouchExtent(browser: JourneyBrowser, url: string): Promise<void> {
   const evidence: unknown[] = [];
   for (const width of [360, 1200]) {
-    for (const [region, offset] of [['top', 8], ['middle', 46], ['bottom', 84]] as const) {
+    for (const [region, offset] of [['top', 8], ['middle', 50], ['bottom', 92]] as const) {
       await withScene(browser, url, async (page) => {
         await collect(page, 5);
-        await page.locator('canvas:visible').scrollIntoViewIfNeeded();
+        await gamePicture(page).scrollIntoViewIfNeeded();
         const special = exactButton(page, 'Especial');
         const presentation = await specialPresentation(special);
-        const canvas = (await page.locator('canvas:visible').boundingBox())!;
-        const point = { x: canvas.x + presentation.box.x + 46, y: canvas.y + presentation.box.y + offset };
+        const canvas = (await gamePicture(page).boundingBox())!;
+        const point = { x: canvas.x + presentation.box.x + 66, y: canvas.y + presentation.box.y + offset };
         assert.equal((await status(page)).charges, 2);
         assert.ok(await special.isEnabled());
         assert.equal(await page.evaluate(pageFunction('p => document.elementFromPoint(p.x, p.y).id'), point), 'game-special');
@@ -541,7 +503,7 @@ async function specialTouchExtent(browser: JourneyBrowser, url: string): Promise
         await touch.pressAt(new Map([['Especial', [point.x, point.y] as const]]));
         await advance(page);
         assert.equal((await status(page)).charges, 1);
-        assert.ok(await special.isDisabled());
+        assert.ok(!(await special.isDisabled()));
         assert.deepEqual(await specialPresentation(special), presentation);
         await advance(page, 3);
         assert.equal((await status(page)).charges, 1);
@@ -550,7 +512,7 @@ async function specialTouchExtent(browser: JourneyBrowser, url: string): Promise
         assert.equal((await status(page)).charges, 1);
         await exactButton(page, 'Move ship down').click();
         await advance(page, 49);
-        spriteMatches(await bitmap(page), 'e3.png', 5, 94);
+        spriteMatches(await bitmap(page), 'e3.png', 5, 92);
         assert.equal((await status(page)).charges, 1);
         evidence.push({ viewport: width, region, point, charges_before: 2, charges_after: (await status(page)).charges,
           presentation, events: await touch.events() });
@@ -562,6 +524,24 @@ async function specialTouchExtent(browser: JourneyBrowser, url: string): Promise
   console.log('PASS special touch at top/middle/bottom in 360/1200: actual game-special target, active beams, charges 2 -> 1, held/released without repeat');
 }
 
+async function pauseWithTheSpecialFocused(browser: JourneyBrowser, url: string): Promise<void> {
+  await withScene(browser, url, async (page) => {
+    await collect(page, 5);
+    await exactButton(page, 'Especial').focus();
+    await exactButton(page, 'Pausar').evaluate((action) => (action as HTMLElement).click());
+    await noMatchButtons(page);
+    assert.equal(await page.evaluate('document.activeElement.id'), 'game-special');
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+
+    assert.ok(await exactButton(page, 'Pausar').isVisible());
+    assert.equal((await status(page)).charges, 2);
+  });
+  console.log('PASS the pause answers arrows and Enter while the special keeps the focus');
+}
+
 async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise<void> {
   mkdirSync(EVIDENCE, { recursive: true });
   const releaseEvidence = path.join(ROOT, '.agent/tmp/special-key-release');
@@ -569,7 +549,7 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
   for (const width of [360, 1200]) {
     await withScene(browser, url, async (page) => {
       const special = exactButton(page, 'Especial');
-      assert.ok(await special.isDisabled());
+      assert.ok(!(await special.isDisabled()));
       const presentation = await specialPresentation(special);
       const box = presentation.box;
       await collect(page, 5);
@@ -580,8 +560,8 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
         await page.keyboard.press('Tab');
         assert.ok(await exactButton(page, label).evaluate(pageFunction('node => node === document.activeElement')), label);
       }
-      const canvas = (await page.locator('canvas:visible').boundingBox())!;
-      assert.deepEqual([box.width, box.height], [92, 92]);
+      const canvas = (await gamePicture(page).boundingBox())!;
+      assert.deepEqual([box.width, box.height], [132, 100]);
       assert.ok(presentation.text === 'Especial' && presentation.id === 'game-special');
       const text = presentation.text_box;
       assert.ok(text.width > text.height && text.height > 0);
@@ -590,23 +570,25 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
         assert.ok(Math.abs(text[axis] + text[size] / 2 - box[axis] - box[size] / 2) <= 1);
       }
       writeFileSync(path.join(EVIDENCE, `vertical-presentation-${width}.json`), `${JSON.stringify(presentation, null, 2)}\n`);
-      assert.ok(Math.abs(box.x + box.width - canvas.width) <= 1);
+      assert.ok(Math.abs(canvas.width - box.x - box.width - 30) <= 1);
       assert.ok(box.y >= canvas.height);
       assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'));
-      spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
+      assert.ok(await reactorShows(page, 'reactor-charges-2.png'));
       await page.screenshot({ path: path.join(EVIDENCE, `layout-${width}.png`), fullPage: true });
       await special.click();
       await advance(page);
       assert.equal((await status(page)).charges, 1);
-      assert.ok(await special.isDisabled());
+      assert.ok(!(await special.isDisabled()));
       assert.deepEqual(await specialPresentation(special), presentation);
-      spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
+      assert.ok(await reactorShows(page, 'reactor-charges-1.png'));
       await exactButton(page, 'Pausar').click();
-      assert.deepEqual(await specialPresentation(special), presentation);
+      await noMatchButtons(page);
       const frozen = (await bitmap(page)).rgbBytes();
       await advance(page, 20);
       assert.ok((await bitmap(page)).rgbBytes().equals(frozen));
-      spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
+      assert.ok(await reactorShows(page, 'reactor-charges-1.png'));
+      await exactButton(page, 'Continuar').click();
+      assert.deepEqual(await specialPresentation(special), presentation);
     }, width);
     await withScene(browser, url, async (page) => {
       await collect(page, 5);
@@ -617,30 +599,28 @@ async function layoutAndIndicator(browser: JourneyBrowser, url: string): Promise
       await advance(page);
       assert.ok(await special.isEnabled());
       assert.deepEqual(await specialPresentation(special), presentation);
-      assert.equal(await colorOf(special), DIMMED);
+      assert.ok(await reactorShows(page, FIRED));
       await page.screenshot({ path: path.join(releaseEvidence, `held-${width}.png`), fullPage: true });
       await page.keyboard.up('1');
-      assert.ok(await special.isDisabled());
+      assert.ok(!(await special.isDisabled()));
       assert.deepEqual(await specialPresentation(special), presentation);
       await page.screenshot({ path: path.join(releaseEvidence, `released-${width}.png`), fullPage: true });
       await advance(page, 170);
       assert.ok(await special.isEnabled());
       assert.deepEqual(await specialPresentation(special), presentation);
-      assert.equal(await colorOf(special), LIT);
+      assert.ok(await reactorShows(page, LIT));
       await page.screenshot({ path: path.join(releaseEvidence, `available-${width}.png`), fullPage: true });
     }, width);
   }
   await withScene(browser, url, async (page) => {
     await collect(page, 5);
     await exactButton(page, 'Move ship up').click();
-    const before = (await bitmap(page)).crop(80, 0, 176, 30).rgbBytes();
+    const before = (await bitmap(page)).crop(80, 12, 176, 30).rgbBytes();
     await exactButton(page, 'Especial').click();
     await advance(page, 100);
-    assert.ok((await bitmap(page)).crop(80, 0, 176, 30).rgbBytes().equals(before));
-    spriteMatches(await bitmap(page), 'StageMiddle.png', 80, 0);
-    spriteMatches(await bitmap(page), 'especialActivated1.png', 50, 21);
+    assert.ok((await bitmap(page)).crop(80, 12, 176, 30).rgbBytes().equals(before));
   });
-  console.log('PASS 360/1200: round 92x92 special under the right edge of the game; position retained through availability, firing, held key, release and pause');
+  console.log('PASS 360/1200: 132x100 special near the right edge of the game; position retained through availability, firing, held key, release and pause');
 }
 
 async function main(): Promise<void> {
@@ -653,6 +633,7 @@ async function main(): Promise<void> {
       await keyboardEdges(browser, url);
       await simultaneousTouch(browser, url);
       await layoutAndIndicator(browser, url);
+      await pauseWithTheSpecialFocused(browser, url);
       await specialTouchExtent(browser, url);
     } finally {
       await browser.close();
@@ -664,12 +645,12 @@ async function main(): Promise<void> {
       for (const width of [360, 1200]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
         await pausedClock(page);
-        await page.goto(url);
-        await exactButton(page, 'Pular créditos').click();
+        await openLoaded(page, url);
+        await skipToMenu(page);
         await advance(page);
-        await exactButton(page, 'Novo Jogo').click();
+        await startMatch(page);
         await advance(page, 45);
-        assert.ok(await exactButton(page, 'Especial').isDisabled());
+        assert.ok(!(await exactButton(page, 'Especial').isDisabled()));
         await page.screenshot({ path: path.join(EVIDENCE, `application-${width}.png`), fullPage: true });
         await page.close();
       }

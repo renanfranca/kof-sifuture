@@ -1,0 +1,191 @@
+package sifuture
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Scenes
+import sifuture.ScoreScene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.EffectKinds
+import sifuture.game.JourneyScenarios
+
+test "the score counts the points of a light only when it arrives" {
+    var g = givenQuietScore(100)
+    g.score = 110
+    g.effects.add(mote(Heat.GOLD, 90, 90).worth(10))
+
+    assert(shownAfter(g, 15) == 100)
+    assert(shownAfter(g, 1) == 105)
+    assert(shownAfter(g, 1) == 110)
+    assert(shownAfter(g, 1) == 110)
+}
+
+test "the score counts faster when more points arrive and stops at the total" {
+    var g = givenQuietScore(0)
+    g.score = 163
+
+    assert(shownAfter(g, 1) == 20)
+    assert(shownAfter(g, 1) == 37)
+    assert(shownAfter(g, 40) == 163)
+}
+
+test "the score counts down to what a death left and never below zero" {
+    var g = givenQuietScore(100)
+    g.score = 48
+
+    assert(shownAfter(g, 1) == 94)
+    assert(shownAfter(g, 1) == 89)
+    assert(shownAfter(g, 20) == 48)
+    g.score = 0
+    g.effects.add(mote(Heat.GOLD, 90, 90).worth(10))
+    assert(shownAfter(g, 12) == 0)
+}
+
+test "a new match shows a score of zero" {
+    var g = givenQuietScore(100)
+
+    g.start(9)
+
+    assert(g.effects.board.shown == 0)
+}
+
+test "a life outside a fight sends one green light and a fight sends none" {
+    var peace = lightsAfterItem(1, SubchiefPhase.Inactive)
+    var fight = lightsAfterItem(1, SubchiefPhase.Normal)
+
+    assert(peace == "4x50+0@11,9 " && fight == "")
+}
+
+test "a capsule sends two lights that arrive one after the other" {
+    assert(lightsAfterItem(0, SubchiefPhase.Inactive) == "1x5+0@4,11 1x5+5@16,11 ")
+}
+
+test "a defeated chief rains ten golden lights that carry the whole reward" {
+    var g = givenQuietScore(0)
+    rewardRain(g.effects, 1650, 100, 100)
+    var lights = g.effects.live
+
+    assert(lightsOf(g, 100, 100).startsWith("1x165+0@-18,-18 1x165+4@10,-6 1x165+8@-2,6 "))
+    assert(lights.size == 10 && lights[9].steps == -36 && lights[9].x == 94 && lights[9].y == 110)
+}
+
+test "the subchief and the boss pay their reward in lights from the middle of the body" {
+    var chief = givenQuietScore(0)
+    chief.subchief.phase = SubchiefPhase.Explosion
+    noticeContacts(chief)
+    var boss = givenQuietScore(0)
+    boss.boss.phase = BossPhase.Explosion
+    noticeContacts(boss)
+
+    assert(lightsOf(chief, chief.subchief.x, chief.subchief.y).startsWith("1x60+0@-4,-5 "))
+    assert(lightsOf(boss, boss.boss.x, boss.boss.y).startsWith("1x165+0@2,8 "))
+}
+
+test "the numbers take the colour of what arrives" {
+    assert(numbersAfter(mote(Heat.GOLD, 90, 90).worth(5), 16) == "assets/7.png@4,15 assets/score-shine-0.png@4,28 ")
+    assert(numbersAfter(mote(Heat.GOLD, 90, 90).worth(60), 16) == "assets/digit-17.png@4,15 assets/score-shine-2.png@4,28 ")
+    assert(numbersAfter(lifeLight(90, 90), 16) == "assets/digit-7.png@4,15 assets/score-shine-1.png@4,28 ")
+    assert(numbersAfter(lifeLight(90, 90), 39) == "assets/digit-7.png@4,17 ")
+    assert(numbersAfter(lifeLight(90, 90), 15) == "assets/7.png@4,17 ")
+}
+
+test "a loss turns the numbers red and shakes them until they rest" {
+    assert(numbersAfter(loss(), 0) == "assets/digit-27.png@7,17 assets/score-shine-3.png@4,28 ")
+    assert(numbersAfter(loss(), 1) == "assets/digit-27.png@2,17 assets/score-shine-3.png@4,28 ")
+    assert(numbersAfter(loss(), 8) == "assets/digit-27.png@5,17 ")
+    assert(numbersAfter(loss(), 9) == "assets/digit-27.png@4,17 ")
+}
+
+test "a loss wins over the light that arrives with it" {
+    var g = givenQuietScore(7)
+    showing(g, lifeLight(90, 90), 18)
+    showing(g, loss(), 10)
+
+    assert(numbersOf(g) == "assets/digit-27.png@6,17 assets/score-shine-3.png@4,28 ")
+}
+
+test "red pieces fall from the score in three waves and fade" {
+    assert(crumbsAt(0).size == 3 && crumbsAt(2).size == 6 && crumbsAt(4).size == 9)
+    assert(tracesOf(crumbsAt(0)) == "8@4,24 11@16,24 10@28,24 ")
+    assert(crumbsAt(12)[0].y == 36.0 && crumbsAt(12)[0].alpha == 1.0)
+    assert(crumbsAt(18)[0].y == 51.0 && crumbsAt(18)[0].alpha == 0.5)
+    assert(crumbsAt(24)[0].alpha == 0.0)
+    assert(tracesOf(crumbsAt(18)) == "10@-2,51*50 10@8,45*67 10@12,40*83 9@9,51*50 9@18,45*67 9@30,40*83 8@21,51*50 8@24,45*67 8@41,40*83 ")
+}
+
+test "a death shows the loss only when there were points to lose" {
+    assert(lossesAfterDeath(20) == 1)
+    assert(lossesAfterDeath(0) == 0)
+}
+
+test "a stronger light flies larger and coloured from head to tail" {
+    var g = givenQuietScore(0)
+    showing(g, mote(Heat.GOLD, 90, 90).worth(5), 8)
+    showing(g, mote(Heat.GOLD, 90, 90).worth(6), 8)
+
+    assert(framesOf(artOf(g, Art.DOT)) == "13 15 18 21 21 17 17 20 22 22 ")
+}
+
+Game givenQuietScore(Int score) {
+    var g = givenNormalShip(5)
+    givenMeteorsAway(g)
+    givenItemsAway(g)
+    g.score = score
+    g.effects.board.shown = score
+    return g
+}
+
+Int shownAfter(Game g, Int steps) {
+    for (var step = 0; step < steps; step++) {
+        g.effects.advance()
+        g.effects.countTo(g.score)
+    }
+    return g.effects.board.shown
+}
+
+String lightsAfterItem(Int index, SubchiefPhase phase) {
+    var g = givenQuietScore(0)
+    g.subchief.phase = phase
+    g.items[index].x = g.ship.x + 12
+    g.items[index].y = g.ship.y
+    g.step()
+    return lightsOf(g, g.items[index].x, g.items[index].y)
+}
+
+String lightsOf(Game g, Int fromX, Int fromY) {
+    var text = ""
+    for (var light in g.effects.live.filter((effect: Effect) -> effect.kind == EffectKind.Mote)) {
+        text = text + light.look + "x" + light.points + "+" + -light.steps + "@" + (light.x - fromX) + "," + (light.y - fromY) + " "
+    }
+    return text
+}
+
+String numbersAfter(Effect effect, Int steps) {
+    var g = givenQuietScore(7)
+    showing(g, effect, steps)
+    return numbersOf(g)
+}
+
+String numbersOf(Game g) {
+    var hud = sceneOf(g).hud
+    return namedLike(hud, "assets/7.png") + namedLike(hud, "assets/digit-") + namedLike(hud, "assets/score-shine")
+}
+
+List<Sprite> artOf(Game g, Int art) { return sceneOf(g).top.filter((sprite: Sprite) -> sprite.art == art) }
+
+String framesOf(List<Sprite> sprites) {
+    var frames = ""
+    for (var sprite in sprites) { frames = frames + sprite.frame + " " }
+    return frames
+}
+
+List<Sprite> crumbsAt(Int steps) {
+    var g = givenQuietScore(0)
+    showing(g, loss(), steps)
+    return artOf(g, Art.CHUNK)
+}
+
+Int lossesAfterDeath(Int score) {
+    var g = givenQuietScore(score)
+    advanceThroughExplosion(g)
+    return g.effects.live.filter((effect: Effect) -> effect.kind == EffectKind.Loss).size
+}

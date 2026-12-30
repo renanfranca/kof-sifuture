@@ -53,7 +53,7 @@ test "both items start offscreen reproduce their seed and relaunch after exit" {
     assert(g.items[0].x >= 220 && g.items[0].frame == 0)
 }
 
-test "life collection adds one life above three and ten points exactly once" {
+test "life collection adds one life above three and fifty points exactly once" {
     var g = Game()
     g.start(203)
     g.ship.phase = ShipPhase.Normal
@@ -62,12 +62,12 @@ test "life collection adds one life above three and ten points exactly once" {
     item.y = 100
 
     g.step()
-    assert(g.ship.lives == 4 && g.score == 10 && item.collected)
+    assert(g.ship.lives == 4 && g.score == 50 && item.collected)
     assert(item.effectSteps == 0)
     advanceSteps(g, 5)
-    assert(g.ship.lives == 4 && g.score == 10 && item.effectSteps == 5)
+    assert(g.ship.lives == 4 && g.score == 50 && item.effectSteps == 5)
     g.step()
-    assert(!item.collected && item.x >= 220 && g.score == 10)
+    assert(!item.collected && item.x >= 220 && g.score == 50)
 }
 
 test "first three evolution collections raise the level to three without special charges" {
@@ -112,18 +112,18 @@ test "evolution cycles five frames and life travels eleven frames forward and ba
 test "invulnerable ship cannot collect until normal and collection uses inclusive left edge" {
     var g = Game()
     g.start(215)
-    g.items[1].x = 11
+    g.items[1].x = 14
     g.items[1].y = 100
     g.step()
     assert(g.score == 0 && g.ship.lives == 3 && !g.items[1].collected)
     g.ship.phase = ShipPhase.Normal
-    g.items[1].x = -1
+    g.items[1].x = 2
     g.step()
     assert(g.score == 0)
-    g.items[1].x = 51
-    g.items[1].y = 84
+    g.items[1].x = 37
+    g.items[1].y = 87
     g.step()
-    assert(g.score == 10 && g.ship.lives == 4)
+    assert(g.score == 50 && g.ship.lives == 4)
 }
 
 Game givenNormalShipWithMeteorsAtTop(Int seed) {

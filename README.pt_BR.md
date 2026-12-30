@@ -35,9 +35,9 @@ sendo um objetivo que precisa ser demonstrado em cada ambiente.
 
 **[Jogar SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-Toque ou clique em **Pular créditos**, depois em **Novo Jogo**. Pelo teclado,
-use Tab para obter foco, Enter para pular os créditos e uma nova pressão de
-Enter para confirmar Novo Jogo. Mova a nave com as setas ou arraste o
+Toque em qualquer lugar para pular a abertura e os créditos, escolha **Novo
+Jogo** e o caça: o primeiro toque seleciona, o segundo decola. Pelo teclado, use
+Tab para obter foco e Enter para confirmar. Mova a nave com as setas ou arraste o
 dedo em qualquer lugar da tela. A opção **Controles** no menu explica teclado, toque e especial;
 o [guia de jogo](docs/jogar.pt_BR.md) acompanha o percurso completo.
 
@@ -62,7 +62,7 @@ distingue essas entregas da meta:
 | Ambiente | Resultado demonstrado e limite |
 | --- | --- |
 | Navegador | Jogo publicado na URL acima, atualizado a cada merge em `main`. O [guia de CI e publicação](docs/ci-e-publicacao.pt_BR.md#evidência-da-revisão-publicada) lista os registros de publicação. |
-| Modelo em JVM e JS | Os testes Kof rodam nos dois alvos no CI e localmente; oito percursos de navegador rodam localmente no Chromium. São provas diferentes: testes do modelo não demonstram desenho ou interação gráfica em JVM. Consulte os [resultados e limites](docs/desenvolvimento.pt_BR.md#o-que-as-verificações-demonstram). |
+| Modelo em JVM e JS | Os testes Kof rodam nos dois alvos no CI e localmente; nove percursos de navegador rodam localmente no Chromium. São provas diferentes: testes do modelo não demonstram desenho ou interação gráfica em JVM. Consulte os [resultados e limites](docs/desenvolvimento.pt_BR.md#o-que-as-verificações-demonstram). |
 | Android | Meta da v1, com execução em emulador ou aparelho. Nenhum APK foi gerado até agora; a [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) descreve os bloqueios na compilação e no empacotamento. |
 | JVM e Native gráficos | Alvos de pesquisa de portabilidade. A especificação não exige o port gráfico nesses alvos para aceitar a v1, e não há aceite gráfico do jogo nesses ambientes. |
 

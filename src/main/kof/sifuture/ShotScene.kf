@@ -1,0 +1,62 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+
+class LaserLook {
+    static final Int PLASMA = 3
+}
+
+class LanceLook {
+    static final Int FLYING_FRAMES = 4
+    static final Int OUTSIDE = 5
+    static final Int EMERGING_STEP = 12
+}
+
+bossShotSprites(List<Sprite> world, BossWeapons weapons, Int steps) {
+    for (var i = 0; i < weapons.shots.size; i++) {
+        var shot = weapons.shots[i]
+        if (shot.active) { world.add(urchinSprite(shot, steps % 4).followed(Art.BOSS_SHOT, i)) }
+    }
+}
+
+private Sprite urchinSprite(BossShot shot, Int spin) {
+    var x = shot.x + math.max(24 - shot.flightSteps * 4, 0)
+    if (!shot.animated) { return Sprite(Art.BOSS_SHOT, spin, x, shot.y + 2) }
+    return Sprite(Art.BOSS_SHOT, 4 + shot.spriteFrame() * 4 + spin, x - 4, shot.y - 6)
+}
+
+lanceSprites(List<Sprite> world, BossSpecial special, Int steps) {
+    if (!special.active || special.preparationSteps < LanceLook.EMERGING_STEP) { return }
+    if (special.launchSteps() >= LanceLook.OUTSIDE) { world.add(lance(steps % LanceLook.FLYING_FRAMES, special.x - 2, special)); return }
+    var stage = if (special.frame() < 6) (special.preparationSteps - LanceLook.EMERGING_STEP) / 2 else 3 + special.launchSteps()
+    var drawn = listOf(3, 8, 13, 15, 25, 35, 45, 55)[stage]
+    world.add(lance(LanceLook.FLYING_FRAMES + stage, special.portalX() + 1 - drawn, special))
+}
+
+private Sprite lance(Int frame, Int x, BossSpecial special) {
+    return Sprite(Art.BOSS_LANCE, frame, x, special.y - 4).followed(Art.BOSS_LANCE, 0)
+}
+
+weaponSprites(List<Sprite> world, Weapons weapons) {
+    for (var i = 0; i < weapons.lasers.shots.size; i++) {
+        var shot = weapons.lasers.shots[i]
+        if (shot.active && !shot.impact) { world.add(laserSprite(shot).followed(Art.LASER, i)) }
+    }
+    if (weapons.blaster.armed()) { world.add(blasterSprite(weapons.blaster)) }
+    for (var beam in weapons.beams) {
+        if (beam.active) { world.add(Sprite(Art.SPECIAL_BEAM, beam.color * 3 + beam.spriteFrame(), beam.x, beam.y).followed(Art.SPECIAL_BEAM, beam.color)) }
+    }
+}
+
+Sprite laserSprite(Shot shot) {
+    var behind = if (shot.level == LaserLook.PLASMA) 4 else 0
+    return Sprite(Art.LASER, shot.spriteFrame(), shot.x - behind, shot.y - listOf(2, 2, 3, 6)[shot.level])
+}
+
+Sprite blasterSprite(Blaster blaster) {
+    if (blaster.forming()) { return Sprite(Art.BLASTER_BIRTH, blaster.flightSteps, blaster.launchX + 36, blaster.y - 4) }
+    if (blaster.level == LaserLook.PLASMA) { return Sprite(Art.BLASTER, blaster.spriteFrame(), blaster.x - 10, blaster.y - 10).followed(Art.BLASTER, 0) }
+    return Sprite(Art.BLASTER, blaster.spriteFrame(), blaster.x, blaster.y - 4).followed(Art.BLASTER, 0)
+}

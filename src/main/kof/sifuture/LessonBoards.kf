@@ -1,0 +1,24 @@
+package sifuture
+
+import sifuture.LessonScene
+import sifuture.SpriteBoard
+import sifuture.game.*
+import kof.ui.*
+
+class LessonBoards {
+    SpriteBoard drag
+    SpriteBoard special
+    SpriteBoard crystal
+
+    public constructor(List<List<Image>> sheet) {
+        drag = SpriteBoard(Lesson.WIDTH, Lesson.DRAG_HEIGHT, sheet)
+        special = SpriteBoard(Lesson.WIDTH, Lesson.SPECIAL_HEIGHT, sheet)
+        crystal = SpriteBoard(Lesson.CRYSTAL_SIZE, Lesson.CRYSTAL_SIZE, sheet)
+    }
+
+    render(Game game) {
+        drag.show(dragLesson(game.skySteps, game.hangar.selection))
+        special.show(specialLesson(game.skySteps, game.hangar.selection))
+        crystal.show(crystalLesson(game.skySteps))
+    }
+}

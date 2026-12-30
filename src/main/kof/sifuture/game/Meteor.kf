@@ -1,4 +1,5 @@
 package sifuture.game
+import sifuture.game.Effect
 import sifuture.game.ShipContact
 
 class Meteor {
@@ -12,6 +13,8 @@ class Meteor {
     Int frameSteps = 0
     Int collisionSteps = 0
     Bool collided = false
+    Bool shot
+    Int heat = 1
 
     relocate() {
         Int spawnRange = Rules.METEOR_SPAWN_RANGE
@@ -63,6 +66,23 @@ class Meteor {
         if (collided) { advanceImpact() } else { advanceFrames() }
     }
 
+    leavingTheField(): Bool { return motion == MeteorMotion.Vertical && active && !collided && y >= Rules.WORLD_HEIGHT }
+
+    fallen(): Meteor {
+        var copy = Meteor()
+        copy.x = x
+        copy.y = y
+        copy.frame = frame
+        copy.frameDirection = frameDirection
+        copy.frameSteps = frameSteps
+        return copy
+    }
+
+    keepFalling() {
+        y = y + Rules.METEOR_SPEED
+        advanceFrames()
+    }
+
     private advanceImpact() {
         collisionSteps = collisionSteps + 1
         var hitSteps = if (motion == MeteorMotion.Vertical) 3 else Rules.METEOR_HIT_STEPS
@@ -81,16 +101,19 @@ class Meteor {
         if (frame == 0) { frameDirection = 1 }
     }
 
-    impactFrame(): Int {
-        if (motion == MeteorMotion.Vertical) { return collisionSteps }
-        return collisionSteps / Rules.METEOR_HIT_FRAME_STEPS
+    touchesShip(Int shipX, Int shipY): Bool {
+        return bodyTouchesShip(Box(x, y, 0, Rules.METEOR_HEIGHT), shipX, shipY)
     }
 
-    touchesShip(Int shipX, Int shipY): Bool {
-        return withinShipWidth(x, shipX) && edgesWithinShipHeight(y, Rules.METEOR_HEIGHT, shipY)
+    breakBy(Int heat) {
+        collide()
+        shot = true
+        this.heat = heat
     }
 
     collide() {
+        shot = false
+        heat = Heat.GOLD
         collided = true
         collisionSteps = 0
     }

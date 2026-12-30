@@ -1,0 +1,32 @@
+package sifuture.game
+
+class Reactor {
+    static final Int REFILL_STEPS = 163
+    static final Int LONG_AGO = 1000
+
+    Int sinceFired = LONG_AGO
+    Int sinceRefused = LONG_AGO
+    Int sinceGained = LONG_AGO
+
+    public constructor() { }
+
+    reset() {
+        sinceFired = Reactor.LONG_AGO
+        sinceRefused = Reactor.LONG_AGO
+        sinceGained = Reactor.LONG_AGO
+    }
+
+    advance() {
+        sinceFired = sinceFired + 1
+        sinceRefused = sinceRefused + 1
+        sinceGained = sinceGained + 1
+    }
+
+    fire() { sinceFired = 0 }
+
+    refuse() { sinceRefused = 0 }
+
+    gain() { sinceGained = 0 }
+
+    refilling(): Bool { return sinceFired < Reactor.REFILL_STEPS }
+}

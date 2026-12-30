@@ -37,5 +37,7 @@ List<MenuChoice> menuChoices() {
         MenuChoice(Screen.Pause, 0, "game-continue", "Continuar"),
         MenuChoice(Screen.Pause, 1, "game-restart", "Reiniciar"),
         MenuChoice(Screen.Pause, 2, "game-menu", "Menu principal"),
-        MenuChoice(Screen.Menu, 2, "game-ranking", "Ranking"))
+        MenuChoice(Screen.Menu, 2, "game-ranking", "Ranking"),
+        MenuChoice(Screen.Hangar, 0, "hangar-heavy", "Pesado"),
+        MenuChoice(Screen.Hangar, 1, "hangar-stealth", "Furtivo"))
 }

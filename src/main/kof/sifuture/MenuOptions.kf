@@ -12,14 +12,8 @@ class MenuOptions {
     MenuFocusState focus = MenuFocusState()
 
     public constructor(GameControls controls) {
-        var choices = controls.keys.choices
-        items.add(MenuOption(controls, choices[0], Style("position: absolute; left: 96; top: 240; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[1], Style("position: absolute; left: 96; top: 278; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[2], Style("position: absolute; left: 96; top: 160; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[3], Style("position: absolute; left: 96; top: 198; padding: 0; pointer-events: none")))
-        items.add(MenuOption(controls, choices[4], Style("position: absolute; left: 96; top: 236; padding: 0; pointer-events: none")))
-        if (controls.game.rankingOffered) {
-            items.add(MenuOption(controls, choices[5], Style("position: absolute; left: 96; top: 316; padding: 0; pointer-events: none")))
+        for (var choice in controls.keys.choices) {
+            if (choice.id != "game-ranking" || controls.game.rankingOffered) { items.add(MenuOption(controls, choice)) }
         }
     }
 

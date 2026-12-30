@@ -7,9 +7,11 @@ import sifuture.ControlsGuide
 import sifuture.DragArea
 import sifuture.MenuChoice
 import sifuture.MenuOptions
+import sifuture.PageSky
 import sifuture.RankingControls
 import sifuture.SpecialButton
 import sifuture.ScreenPresentation
+import sifuture.ScreenTexts
 import sifuture.UprightNotice
 import sifuture.game.*
 import kof.ui.*
@@ -25,54 +27,67 @@ class GameControls {
     ActionButton action
     SpecialButton special
     DragArea drag
+    PageSky sky = PageSky()
     View surface
     View bitmap
-    View creditsBitmap
+    ScreenTexts texts
     Label controlsHeading
     Column gameColumn
     Row actionStrip
     Column root
     RankingControls ranking
 
-    public constructor(Game game, GameView drawing, Canvas canvas) {
+    public constructor(Game game, GameView drawing) {
         this.game = game
         this.drawing = drawing
+        guide.illustrate(drawing.lessons)
         keys = ControlKeys(game, guide)
         action = ActionButton(this)
         ranking = RankingControls(this)
-        keyboardSurface(canvas)
+        keyboardSurface()
         special = SpecialButton(this)
-        gameColumn = Column(listOf(surface))
-        gameColumn.setStyle(styles.gameColumn)
+        gameColumn = columnOfTheGame()
         drag = DragArea(game, surface)
-        actionStrip = Row(listOf(action.button, special.column))
-        var parts = listOf(drag.backdrop, gameColumn, guide.root, actionStrip, UprightNotice(game).layer)
+        actionStrip = buttonStrip()
+        var parts = listOf(sky.across, sky.flash, drag.backdrop, gameColumn, guide.root)
         parts.addAll(ranking.contribution())
+        parts.addAll(listOf(actionStrip, UprightNotice(game).layer))
         root = Column(parts)
-        drag.watch(root)
-        keyboardListeners()
+        listenToThePlayer()
         update()
     }
 
-    private keyboardListeners() {
+    private columnOfTheGame(): Column {
+        var column = Column(listOf(surface))
+        column.setStyle(styles.gameColumn)
+        return column
+    }
+
+    private buttonStrip(): Row {
+        var strip = Row(listOf(action.button, special.root, texts.result.seal))
+        strip.setId("game-buttons")
+        return strip
+    }
+
+    private listenToThePlayer() {
+        drag.watch(root)
         root.on("keydown", (e: Event) -> { this.ranking.keyDown(e.key(), e.target()); this.applyKey(this.keys.keyDown(e.key(), e.target())) })
         root.on("keyup", (e: Event) -> { this.ranking.keyUp(e.key()); this.applyKey(this.keys.keyUp(e.key(), e.target())) })
     }
 
-    private keyboardSurface(Canvas canvas) {
+    private keyboardSurface() {
         overlayButton()
         surface = View(styles.surface)
         bitmap = View(styles.canvas)
-        bitmap.bind(canvas)
+        bitmap.setId("game-field")
+        bitmap.bind(drawing.canvas)
         surface.bind(bitmap)
-        creditsBitmap = View(styles.creditsCanvas)
-        creditsBitmap.bind(drawing.creditsCanvas)
-        surface.bind(creditsBitmap)
         controlsHeading = Label("Controles")
         controlsHeading.setId("controls-heading")
         controlsHeading.setStyle(styles.hidden)
         surface.bind(controlsHeading)
         surface.bind(overlay)
+        texts = ScreenTexts(surface, styles)
         options = MenuOptions(this)
     }
 
@@ -80,15 +95,15 @@ class GameControls {
         overlay = Button("", () -> { if (this.keys.overlayClicked()) { this.refresh() } })
         overlay.setId("game-keyboard")
         overlay.setStyle(styles.keyboard)
-        overlay.on("pointerdown", (e: Event) -> { this.game.rearmKeyboard() })
-        overlay.on("focus", (e: Event) -> { this.keys.focusKeyboard(); this.updateSurfaceFocus() })
-        overlay.on("blur", (e: Event) -> { this.keys.blurKeyboard(); this.updateSurfaceFocus() })
+        overlay.on("pointerdown", (e: Event) -> { this.keys.surfacePointerDown() })
+        overlay.on("focus", (e: Event) -> { this.keys.focusKeyboard() })
+        overlay.on("blur", (e: Event) -> { this.keys.blurKeyboard() })
     }
 
     private applyKey(KeyOutcome outcome) {
         if (outcome.render) { drawing.render(game) }
         if (outcome.update) { update() }
-        if (outcome.updateSpecial) { special.show() }
+        if (outcome.updateSpecial) { drawing.renderReactor(game) }
     }
 
     refresh() {
@@ -97,63 +112,48 @@ class GameControls {
     }
 
     update() {
-        special.show()
+        if (matchLayout(game)) { drawing.renderReactor(game) }
         options.show(keys, styles)
         action.show()
         drag.show(styles)
-        updateSurfaceFocus()
-        var credits = creditsLayout(game)
-        creditsBitmap.setStyle(if (credits) styles.creditsCanvas else styles.hidden)
+        sky.show(game)
+        overlay.setAccessibleName(surfaceName(game))
+        texts.show(game)
+        root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
         if (guideLayout(game)) { showGuideLayout() }
-        else if (credits) { showCreditsLayout() }
         else if (rankingLayout(game)) { showRankingLayout() }
         else { showGameLayout() }
         ranking.update(game)
     }
 
-    private updateSurfaceFocus() {
-        var focused = keys.surfaceFocused()
-        if (guideLayout(game)) { surface.setStyle(if (focused) styles.focusedGuideSurface else styles.guideSurface) }
-        else if (creditsLayout(game)) { surface.setStyle(if (focused) styles.focusedCreditsSurface else styles.creditsSurface) }
-        else if (rankingLayout(game)) { surface.setStyle(if (focused) styles.focusedRankingSurface else styles.rankingSurface) }
-        else { surface.setStyle(if (focused) styles.focusedSurface else styles.surface) }
-    }
-
     private showGuideLayout() {
         guide.show()
+        drawing.lessons.render(game)
         showSurfaceParts(styles.hidden, styles.heading, styles.guideKeyboard)
-        root.setStyle(styles.readingRoot)
+        surface.setStyle(styles.guideSurface)
         actionStrip.setStyle(styles.centeredStrip)
-        gameColumn.setStyle(styles.readingColumn)
-        special.column.setStyle(if (keys.specialRetained()) styles.retainedOption else styles.hidden)
-    }
-
-    private showCreditsLayout() {
-        guide.close()
-        showSurfaceParts(styles.hidden, styles.hidden, styles.creditsKeyboard)
-        root.setStyle(styles.root)
-        actionStrip.setStyle(styles.centeredStrip)
-        gameColumn.setStyle(styles.creditsColumn)
-        special.column.setStyle(styles.hidden)
+        special.root.setStyle(hiddenSpecial())
     }
 
     private showRankingLayout() {
         guide.close()
         showSurfaceParts(styles.rankingCanvas, styles.hidden, styles.rankingKeyboard)
-        root.setStyle(styles.root)
+        surface.setStyle(styles.rankingSurface)
         actionStrip.setStyle(styles.centeredStrip)
-        gameColumn.setStyle(styles.readingColumn)
-        special.column.setStyle(styles.hidden)
+        special.root.setStyle(styles.hidden)
     }
 
     private showGameLayout() {
         guide.close()
-        showSurfaceParts(styles.canvas, styles.hidden, styles.keyboard)
-        root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
-        actionStrip.setStyle(styles.strip)
-        gameColumn.setStyle(styles.gameColumn)
-        special.column.setStyle(styles.specialColumn)
+        showSurfaceParts(styles.canvas, styles.hidden, if (touchedAnywhere(game)) styles.wholePage else styles.keyboard)
+        surface.setStyle(styles.surface)
+        actionStrip.setStyle(if (matchLayout(game)) styles.strip else styles.centeredStrip)
+        special.root.setStyle(specialPlace())
     }
+
+    private specialPlace(): Style = if (matchLayout(game)) styles.reactor else hiddenSpecial()
+
+    private hiddenSpecial(): Style = if (keys.specialRetained()) styles.retainedOption else styles.hidden
 
     private showSurfaceParts(Style canvas, Style heading, Style keyboard) {
         bitmap.setStyle(canvas)

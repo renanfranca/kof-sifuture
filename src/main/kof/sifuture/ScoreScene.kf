@@ -1,0 +1,78 @@
+package sifuture
+
+import sifuture.HudScene
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.EffectKinds
+import sifuture.game.Scatter
+
+class ScoreGlow {
+    static final Int PLAIN = 0
+    static final Int GREEN = 1
+    static final Int GOLD = 2
+    static final Int RED = 3
+    static final Int NONE = 1000
+
+    Int age = ScoreGlow.NONE
+    Int tone = ScoreGlow.PLAIN
+
+    public constructor() { }
+
+    include(Effect effect) {
+        var steps = ageOf(effect)
+        if (steps < 0) { return }
+        age = math.min(age, steps)
+        tone = math.max(tone, toneOf(effect))
+    }
+
+    hop(): Int { return if (tone != ScoreGlow.RED && age < 3) 2 else 0 }
+
+    light(): Double { return within(1.0 - age / 8.0, 0.0, 1.0) }
+}
+
+private Int ageOf(Effect effect) {
+    if (effect.kind == EffectKind.Mote) { return effect.steps - ScoreLight.FLIGHT }
+    return if (effect.kind == EffectKind.Loss) effect.steps else -1
+}
+
+private Int toneOf(Effect effect) {
+    if (effect.kind == EffectKind.Loss) { return ScoreGlow.RED }
+    if (effect.look == Heat.GREEN) { return ScoreGlow.GREEN }
+    return if (effect.points > Rules.COLLISION_SCORE) ScoreGlow.GOLD else ScoreGlow.PLAIN
+}
+
+ScoreGlow scoreGlow(Effects effects) {
+    var glow = ScoreGlow()
+    for (var effect in effects.live) { glow.include(effect) }
+    return glow
+}
+
+scoreSprites(List<Sprite> hud, Game game) {
+    var glow = scoreGlow(game.effects)
+    var jolt = if (glow.tone == ScoreGlow.RED) joltAt(glow.age) else 0
+    Numbers(game.effects.board.shown, glow.tone).draw(hud, 4 + jolt, Header.NUMBERS_TOP - glow.hop())
+    if (glow.light() > 0.0) { hud.add(Sprite(Art.SCORE_SHINE, glow.tone, 4, 28).faded(glow.light())) }
+}
+
+private Int joltAt(Int age) {
+    var strength = math.max(12 - age, 0) / 4
+    return if (age % 2 == 0) strength else -strength
+}
+
+class Crumbs {
+    static final Int COUNT = 9
+}
+
+lossSprites(List<Sprite> top, Effect effect) {
+    for (var index = 0; index < Crumbs.COUNT; index++) {
+        var steps = effect.steps - index % 3 * 2
+        if (steps >= 0) { top.add(crumb(index, steps)) }
+    }
+}
+
+private Sprite crumb(Int index, Int steps) {
+    var x = 4 + index * 4 + (scatter(7, index) - 0.5) * steps
+    var y = 24 + steps * steps / 12.0
+    return Sprite(Art.CHUNK, ChunkLook.RED * 4 + (index + steps / 3) % 4, x, y).faded(within((24 - steps) / 12.0, 0.0, 1.0))
+}

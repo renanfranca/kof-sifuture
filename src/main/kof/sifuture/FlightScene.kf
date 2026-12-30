@@ -1,0 +1,71 @@
+package sifuture
+
+import sifuture.ParticleScene
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.EffectKinds
+
+class Flight {
+    Double fromX
+    Double fromY
+    Double toX
+    Double toY
+
+    public constructor(Double fromX, Double fromY, Double toX, Double toY) {
+        this.fromX = fromX
+        this.fromY = fromY
+        this.toX = toX
+        this.toY = toY
+    }
+
+    xAt(Double part): Double { return fromX + (toX - fromX) * part * part }
+
+    yAt(Double part): Double { return toY + (fromY - toY) * (1.0 - part) * (1.0 - part) }
+}
+
+class FlightSteps {
+    static final Int MOTE_TAIL = 5
+    static final Int TRAIL = 12
+    static final Int TRAIL_TAIL = 14
+    static final Int LIFE_START = 10
+    static final Int LIFE_END = 34
+}
+
+moteSprites(List<Sprite> top, Effect effect) {
+    if (effect.steps > ScoreLight.FLIGHT) { return }
+    var path = Flight(effect.x, effect.y, 12, 22)
+    for (var link = 0; link < FlightSteps.MOTE_TAIL; link++) {
+        var part = tailPart(effect.steps - link * 0.8, ScoreLight.FLIGHT)
+        top.add(dot(moteFrame(effect, link), path.xAt(part), path.yAt(part)))
+    }
+}
+
+private Int moteFrame(Effect effect, Int link) {
+    if (effect.points > Rules.COLLISION_SCORE) { return strongLink(effect.look, link) }
+    return dotFrame(effect.look, math.min(link, 3), if (link == 0) Dot.MEDIUM else Dot.SMALL)
+}
+
+private Int strongLink(Int heat, Int link) { return dotFrame(heat, math.clamp(link, 1, 3), if (link < 3) Dot.LARGE else Dot.MEDIUM) }
+
+trailSprites(List<Sprite> top, Effect effect) {
+    var path = Flight(146, Rules.WORLD_HEIGHT + 4, effect.x, effect.y)
+    for (var link = FlightSteps.TRAIL_TAIL - 1; link >= 0; link--) {
+        var part = tailPart(effect.steps - link * 0.35, FlightSteps.TRAIL)
+        if (part > 0.0) { top.add(dot(dotFrame(effect.look, link * 4 / FlightSteps.TRAIL_TAIL, trailSize(link)), path.xAt(part), path.yAt(part))) }
+    }
+}
+
+Int trailSize(Int link) {
+    if (link < 6) { return Dot.LARGE }
+    return if (link < 11) Dot.MEDIUM else Dot.SMALL
+}
+
+Double tailPart(Double steps, Int flight) { return within(steps / flight, 0.0, 1.0) }
+
+lifeFlight(List<Sprite> top, Effect effect, Ship ship, Int fighter) {
+    if (effect.steps < FlightSteps.LIFE_START || effect.steps > FlightSteps.LIFE_END) { return }
+    var part = tailPart(effect.steps - FlightSteps.LIFE_START, FlightSteps.LIFE_END - FlightSteps.LIFE_START)
+    var path = Flight(ship.exactX(), ship.exactY(), 146, 15)
+    top.add(Sprite(Art.SHIP_LIGHT, fighter * 5 + 4, path.xAt(part), path.yAt(part)))
+}

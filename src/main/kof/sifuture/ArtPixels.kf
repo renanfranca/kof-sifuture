@@ -1,0 +1,12 @@
+package sifuture
+
+class ArtPixels {
+    static final Int PER_UNIT = 4
+    static final Int MARGIN = 4
+}
+
+Int artPixels(Int units) { return units * ArtPixels.PER_UNIT }
+
+Int artOrigin(Double unit) {
+    return math.floor((unit - ArtPixels.MARGIN) * ArtPixels.PER_UNIT + 0.5) as Int
+}

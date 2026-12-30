@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 
 import { sprite, type Box } from './browser-stage.ts';
-import { advance, bitmap, button, exactButton, freeze as frozenBy, pausedClock, redraws as redrawnBy, statusOf } from './fixture-page.ts';
+import { advance, bitmap, button, draws, exactButton, freeze as frozenBy, gamePicture, openLoaded, pausedClock, recordPictures, redraws as redrawnBy, skipToMenu, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -16,7 +16,9 @@ const EVIDENCE = path.join(ROOT, '.agent/tmp/subchief-browser');
 const state = (page: Page) => statusOf(page, '#subchief-status', /(\w+):(-?\d+)/g);
 const redraws = (page: Page) => redrawnBy(page, state);
 const freeze = (page: Page) => frozenBy(page, state);
-const canvasShot = (page: Page, name: string) => page.locator('canvas:visible').screenshot({ path: path.join(EVIDENCE, name) });
+const canvasShot = (page: Page, name: string) => gamePicture(page).screenshot({ path: path.join(EVIDENCE, name) });
+
+const UNDER_SPARKS = 0.5;
 
 async function journey(page: Page, width: number): Promise<void> {
   assert.equal((await state(page)).position, 87);
@@ -68,7 +70,6 @@ async function journey(page: Page, width: number): Promise<void> {
   assert.equal((await state(page)).charges, 1);
   assert.ok((await state(page)).blueLives! < 10);
   assert.ok((await state(page)).hp! < 30);
-  await sprite(page, 'especialActivated1.png', 50, 21);
   await canvasShot(page, `special-hud-${width}.png`);
   await page.keyboard.up('1');
   await freeze(page);
@@ -80,15 +81,12 @@ async function journey(page: Page, width: number): Promise<void> {
   assert.equal((await state(page)).explosion, 1);
   assert.equal((await state(page)).frame, 0);
   assert.equal((await state(page)).position, 89);
-  const offsets = [0, 1, 4, 7, 10, 16, 22, 31, 40, 55];
-  for (const [frame, offset] of offsets.entries()) {
+  for (let frame = 0; frame < 10; frame++) {
     if (frame) await advance(page, 3);
     assert.equal((await state(page)).frame, frame);
-    assert.equal((await state(page)).explosionX, 120 - offset);
     assert.equal((await state(page)).position, 89);
     assert.equal((await state(page)).score, 600);
-    const occluded: Box[] = frame === 0 ? [[125, 100, 130, 125]] : [];
-    await sprite(page, `explosion${frame}.png`, 120 - offset, 100, { occluded });
+    if (frame === 6) spriteMatches(await bitmap(page), 'electric-6.png', 102, 83, UNDER_SPARKS);
     await redraws(page);
     if (frame === 4) await freeze(page);
     await canvasShot(page, `explosion-${frame}-${width}.png`);
@@ -113,7 +111,7 @@ async function journey(page: Page, width: number): Promise<void> {
   assert.equal((await state(page)).position, 89);
   await redraws(page);
   await button(page, 'Voltar ao menu');
-  await button(page, 'Novo Jogo');
+  await startMatch(page);
   await advance(page);
   assert.equal((await state(page)).hp, 30);
   assert.equal((await state(page)).position, 5);
@@ -142,22 +140,20 @@ async function repairJourney(page: Page, width: number): Promise<void> {
       const observed = await state(page);
       assert.ok(observed.score === reward && observed.lifetime === lifetime);
       assert.ok(observed.clock === 35 && observed.x === 120 && observed.frame === 0);
-      assert.ok(observed.explosionX === 120 && observed.shots === 0);
-      if (weapon === 'body') await sprite(page, 'explosion0.png', 100, 100);
-      if (weapon === 'laser') await sprite(page, 'explosion0.png', 120, 100, { occluded: [[125, 100, 130, 125]] });
-      if (weapon === 'blaster') await sprite(page, 'explosion0.png', 120, 100);
-      if (weapon === 'special') await sprite(page, 'e6.png', 5, 100);
-      const digits = String(reward);
-      const columns = [128, 144, 160];
-      for (let index = 0; index < Math.min(digits.length, columns.length); index++) {
-        await sprite(page, `${digits[index]}.png`, columns[index]!, 0);
-      }
+      assert.equal(observed.shots, 0);
+      await sprite(page, '0.png', 4, 17);
       await canvasShot(page, `r1-${lifetime}-${weapon}-${width}.png`);
       await redraws(page);
       await freeze(page);
       await advance(page);
       assert.equal((await state(page)).score, reward);
       assert.equal((await state(page)).frame, 0);
+      const digits = String(weapon === 'body' ? reward - 50 : reward);
+      await advance(page, 90);
+      const columns = [4, 13, 22];
+      for (let index = 0; index < digits.length; index++) {
+        await sprite(page, `${digits[index]}.png`, columns[index]!, 17, { occluded: [[columns[index]! + 9, 17, 60, 30]] });
+      }
     }
   }
 
@@ -173,7 +169,6 @@ async function repairJourney(page: Page, width: number): Promise<void> {
   await advance(page);
   assert.equal((await state(page)).shipExplosion, 1);
   assert.equal((await state(page)).shots, 0);
-  await sprite(page, 'explosion0.png', 40, 100);
 
   await button(page, 'Existing shot boundary');
   await advance(page);
@@ -185,14 +180,12 @@ async function repairJourney(page: Page, width: number): Promise<void> {
   await advance(page);
   assert.equal((await state(page)).shipExplosion, 1);
   assert.equal((await state(page)).shots, 0);
-  await sprite(page, 'explosion0.png', 0, 100);
 
   await button(page, 'Reuse shot slot');
   await advance(page);
   let observed = await state(page);
   assert.ok(observed.shipExplosion === 1 && observed.shots === 3 && observed.shotX === 90);
   assert.ok(observed.shot1X === 146 && observed.shot2X === 156);
-  await sprite(page, 'laser0.png', 90, 113, { occluded: [[101, 100, 129, 126]] });
 
   await button(page, 'Exhausted special');
   for (const lives of [0, -1, -2]) {
@@ -203,7 +196,6 @@ async function repairJourney(page: Page, width: number): Promise<void> {
   await advance(page, 4);
   observed = await state(page);
   assert.ok(observed.orangeActive === 1 && observed.orangeDeath === 4 && observed.orangeMarker === 6);
-  await sprite(page, 'e2.png', 5, 100, { occluded: [[observed.blueX!, 110, observed.blueX! + 319, 142], [observed.darkX!, 120, observed.darkX! + 319, 152]] });
   await canvasShot(page, `r3-seventh-step-${width}.png`);
   await freeze(page);
   await redraws(page);
@@ -218,7 +210,7 @@ async function repairJourney(page: Page, width: number): Promise<void> {
     await advance(page);
     assert.equal((await state(page)).orangeActive, 1);
     assert.equal((await state(page)).orangeDeath, step);
-    await sprite(page, step < 3 ? 'e1.png' : 'e2.png', 5, 100);
+    await draws(page, `${step < 3 ? 'e1.png' : 'e2.png'} 5 -100`);
   }
   const before = (await bitmap(page)).crop(5, 100, 176, 132).rgbBytes();
   await advance(page);
@@ -239,8 +231,9 @@ async function main(): Promise<void> {
         const page = await browser.newPage({ viewport: { width, height: 1000 }, hasTouch: true });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
+        await recordPictures(page);
         await pausedClock(page);
-        await page.goto(url);
+        await openLoaded(page, url);
         await journey(page, width);
         await repairJourney(page, width);
         assert.deepEqual(errors, []);
@@ -248,13 +241,13 @@ async function main(): Promise<void> {
         const app = await browser.newPage({ viewport: { width, height: 1000 } });
         await pausedClock(app);
         await app.goto(appUrl);
-        await button(app, 'Pular créditos');
-        await button(app, 'Novo Jogo');
+        await skipToMenu(app);
+        await startMatch(app);
         await advance(app, 10);
         await app.screenshot({ path: path.join(EVIDENCE, `app-${width}.png`) });
         await app.close();
       }
-      console.log('PASS midpoint combat, three shots, invulnerability, real special controls, ten explosion sprites, resumed track, defeat and new game');
+      console.log('PASS midpoint combat, three shots, invulnerability, real special controls, ten explosion frames, resumed track, defeat and new game');
       console.log(`PASS Chrome ${browser.version()} at 360 and 1200 pixels; pause and repaint preserve simulation`);
     } finally {
       await browser.close();

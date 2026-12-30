@@ -439,7 +439,7 @@ test "fatal boss damage by the special rewards once before clock increment stops
     assert(at121.score == 275 && at121.stagePosition() == 147)
 }
 
-test "boss explosion displays short first frame then three-step frames ends at 28 and resumes 290 steps" {
+test "boss explosion ends at 28 steps and the stage resumes for 290 steps" {
     var g = Game()
     prepareBoss(g)
     g.boss.lives = 1
@@ -448,9 +448,8 @@ test "boss explosion displays short first frame then three-step frames ends at 2
     g.boss.weapons.shots[0].fire(400, -100)
     g.boss.weapons.special.fire(400, -100)
     g.step()
-    assert(g.boss.explosionFrame() == 0 && g.boss.explosionX == 121 && g.boss.explosionY == 101)
-    assert(bossExplosionFollowsHistoricalOffsetsAndHoldsOnPause(g))
-    assert(g.boss.explosionFrame() == 9)
+    assert(g.boss.explosionSteps == 0)
+    assert(bossExplosionHoldsTheTrackAndStopsOnPause(g))
     g.step()
     assert(g.boss.phase == BossPhase.Inactive && g.stagePosition() == 147)
     assert(!g.boss.weapons.shots[0].active && !g.boss.weapons.special.active)
@@ -463,7 +462,7 @@ test "boss explosion displays short first frame then three-step frames ends at 2
 test "boss enemy contacts use previous positions new reused and special preparation shots wait a step" {
     var g = Game()
     prepareBoss(g)
-    g.ship.x = 40
+    g.ship.x = 50
     g.ship.y = 100
     g.boss.x = 91
     g.boss.weapons.fireSteps = 12
@@ -480,21 +479,21 @@ test "boss enemy contacts use previous positions new reused and special preparat
     g.boss.x = 400
     g.boss.endX = 400
     g.boss.weapons.shots[0].fire(0, 100)
-    g.boss.weapons.shots[0].x = 51
+    g.boss.weapons.shots[0].x = 37
     g.step()
     assert(g.ship.phase == ShipPhase.Normal)
-    assert(g.boss.weapons.shots[0].x == 47)
+    assert(g.boss.weapons.shots[0].x == 33)
     g.step()
     assert(g.ship.phase == ShipPhase.Explosion)
     assert(!g.boss.weapons.shots[0].active)
 
     prepareBoss(g)
-    g.ship.x = 40
+    g.ship.x = 50
     g.ship.y = 100
     g.boss.x = 91
     g.boss.weapons.level = 1
     g.boss.weapons.fireSteps = 30
-    g.boss.weapons.shots[0].fire(50, 100)
+    g.boss.weapons.shots[0].fire(70, 100)
     g.boss.weapons.shots[1].fire(160, 100)
     g.step()
     assert(g.ship.phase == ShipPhase.Explosion)
@@ -508,12 +507,12 @@ test "boss enemy contacts use previous positions new reused and special preparat
 
     prepareBoss(g)
     g.ship.y = 100
-    g.boss.weapons.special.fire(43, 62)
+    g.boss.weapons.special.fire(33, 62)
     g.boss.weapons.special.preparationSteps = 17
     g.step()
     assert(g.ship.phase == ShipPhase.Normal)
     assert(g.boss.weapons.special.frame() == 6)
-    assert(g.boss.weapons.special.x == 40)
+    assert(g.boss.weapons.special.x == 30)
     g.step()
     assert(g.ship.phase == ShipPhase.Explosion)
     assert(!g.boss.weapons.special.active)
@@ -650,11 +649,11 @@ test "boss fury frenzy and evolved shots keep historical sprite cadence without 
     assert(g.boss.phase == BossPhase.Frenzy && g.boss.spriteFrame() == 0)
     assert(g.boss.weapons.shots[0].spriteFrame() == 0)
     advanceSteps(g, 3)
-    assert(g.boss.spriteFrame() == 0 && g.boss.weapons.shots[0].spriteFrame() == 1)
+    assert(g.boss.spriteFrame() == 0 && g.boss.weapons.shots[0].spriteFrame() == 0)
     g.step()
-    assert(g.boss.spriteFrame() == 1 && g.boss.weapons.shots[0].spriteFrame() == 2)
+    assert(g.boss.spriteFrame() == 1 && g.boss.weapons.shots[0].spriteFrame() == 0)
     advanceSteps(g, 4)
-    assert(g.boss.spriteFrame() == 2)
+    assert(g.boss.spriteFrame() == 2 && g.boss.weapons.shots[0].spriteFrame() == 1)
     advanceSteps(g, 4)
     assert(g.boss.spriteFrame() == 0)
     g.boss.phase = BossPhase.Fury
@@ -892,7 +891,7 @@ Game givenNormalShipTouchingBossBody() {
     var g = Game()
     prepareBoss(g)
     g.boss.lives = 80
-    g.ship.x = 70
+    g.ship.x = 84
     g.ship.y = 100
     return g
 }
@@ -908,7 +907,7 @@ Game givenLastBossLifeAtLifetime(Int lifetime) {
 }
 
 givenShipOnBossBody(Game g) {
-    g.ship.x = 70
+    g.ship.x = 84
     g.ship.y = 100
 }
 
@@ -941,23 +940,21 @@ Bool bossRewardedBeforeClockIncrement(Game g, Int lifetime, Int reward) {
 
 Bool bossExplosionCapturedBeforeFire(Game g) {
     var b = g.boss
-    var position = b.x == 121 && b.y == 101 && b.explosionX == 121 && b.explosionY == 101
+    var position = b.x == 121 && b.y == 101
     return position && b.explosionSteps == 0 && !b.weapons.shots[0].active
 }
 
-Bool bossExplosionFollowsHistoricalOffsetsAndHoldsOnPause(Game g) {
-    var offsets = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 25, 28, 31, 34, 37, 40, 45, 50, 55, 60, 65)
+Bool bossExplosionHoldsTheTrackAndStopsOnPause(Game g) {
     var followed = true
     for (var step = 1; step <= 27; step++) {
         g.step()
-        var frame = g.boss.explosionSteps == step && g.boss.explosionFrame() == 1 + (step - 1) / 3
-        var position = g.boss.explosionX == 121 - offsets[step - 1] && g.boss.explosionY == 101
+        var advanced = g.boss.explosionSteps == step
         var track = g.stagePosition() == 147 && g.score == 1650
         g.pause()
         g.step()
         var held = g.boss.explosionSteps == step
         g.resume()
-        followed = followed && frame && position && track && held
+        followed = followed && advanced && track && held
     }
     return followed
 }
@@ -1007,7 +1004,7 @@ givenShipLosingLastLifeDuringBoss(Game g) {
     g.weapons.level = 3
     g.weapons.fireSteps = 12
     givenBeamOnBoss(g)
-    g.score = 17
+    g.score = 67
 }
 
 Bool noLaserActive(Game g) {

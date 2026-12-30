@@ -11,31 +11,38 @@
 
 **[Jogar SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-1. Na abertura, clique ou toque em **Pular créditos**. Também é possível tocar
-   na área dos créditos ou usar Tab até um controle e pressionar Enter.
+1. A abertura do Kof e os créditos terminam sozinhos. Um clique ou toque em
+   qualquer lugar da página pula um deles por vez; os links continuam links.
+   Pelo teclado, use Tab uma vez e depois Enter.
 2. No menu, clique ou toque em **Novo Jogo**. Pelo teclado, solte Enter e
-   pressione novamente em **Confirmar (Enter)**, com Novo Jogo selecionado.
+   pressione novamente, com Novo Jogo selecionado.
    Cima/Baixo mudam a seleção; a nave indica a opção atual.
-3. Mova a nave com as setas do teclado ou arraste o dedo em qualquer lugar da
+3. Escolha o caça: o primeiro toque seleciona e o faz girar, um toque no
+   selecionado decola. O último caça já abre selecionado. Os dois mudam só no
+   visual.
+4. Mova a nave com as setas do teclado ou arraste o dedo em qualquer lugar da
    tela. O controle usado no menu já recebe seu teclado para jogar.
-4. Para pausar, pressione Enter ou ative **Pausar**. Escolha **Continuar** e
+5. Para pausar, pressione Enter ou ative **Pausar**. Escolha **Continuar** e
    arraste de novo ou pressione uma direção para voltar a mover.
-5. Ao terminar, **Concluir contagem** mostra a pontuação total imediatamente.
-   Uma nova confirmação em **Voltar ao menu** retorna ao menu.
+6. Ao terminar, os pontos são contados. Um toque em qualquer lugar, ou
+   **Concluir contagem**, vai direto ao fim: a frase cai na tela e, quando o
+   ranking está disponível, o formulário e a lista abrem na mesma tela, com a
+   linha **Você ficaria aqui**. Enviar é opcional. **Voltar ao menu** retorna.
 
 Os tiros normais são automáticos. Para conhecer todos os comandos antes de
-jogar, abra **Controles** no menu. **Voltar** retorna com Controles selecionado;
+jogar, abra **Controles** no menu: duas animações mostram a nave seguindo o
+dedo e o disparo do especial. **Voltar** retorna com Controles selecionado;
 selecione Novo Jogo para iniciar. **Mais detalhes** começa fechado, passa a
 **Menos detalhes** quando aberto e fecha novamente na próxima entrada.
 Abrir detalhes não inicia a partida.
 
-Esse percurso corresponde aos rótulos do [guia dentro do jogo](../src/main/kof/sifuture/ControlsGuide.kf#L26):
+Esse percurso corresponde aos rótulos do [guia dentro do jogo](../src/main/kof/sifuture/KeyboardLesson.kf#L9):
 
 ```kof
-listOf("Setas", "Mover a nave na partida"),
-listOf("↑ / ↓", "Escolher uma opção nos menus"),
-listOf("Enter", "Confirmar nos menus; pausar na partida"),
-listOf("1", "Usar o especial quando disponível")))
+keyLesson(listOf("←", "↑", "↓", "→"), "Mover a nave na partida"),
+keyLesson(listOf("↑", "↓"), "Escolher uma opção nos menus"),
+keyLesson(listOf("Enter"), "Confirmar nos menus; pausar na partida"),
+keyLesson(listOf("1"), "Usar o especial quando disponível")))
 ```
 
 Enter confirma a ação da tela atual. Soltar e pressionar novamente distingue
@@ -44,12 +51,11 @@ a intenção de abrir o menu da intenção seguinte de iniciar a partida.
 ## Créditos e menus
 
 Os créditos aparecem uma vez por instância da aplicação. É possível esperar
-a animação ou pulá-la. Segurar Enter pula apenas para o menu, sem iniciar uma
-partida. Voltar de Controles, da pausa ou do resultado não repete os créditos.
+a animação ou pulá-la com um toque em qualquer lugar da página. Segurar Enter
+pula apenas uma tela, sem iniciar uma partida. Voltar de Controles, da pausa ou do resultado não repete os créditos.
 
 Cima/Baixo selecionam uma opção por pressão, sem ultrapassar as extremidades.
-Enter ou **Confirmar (Enter)** executam a seleção atual. Usar Tab até Confirmar
-conserva a seleção; clique e Espaço também confirmam. Clique ou toque
+Enter executa a seleção atual. Clique ou toque
 diretamente no nome de uma opção para executá-la. As opções têm nomes
 acessíveis; a nave indica a seleção e nenhum retângulo acompanha as linhas.
 Já é possível selecionar ou confirmar durante a entrada animada da nave.
@@ -92,11 +98,13 @@ Coloque o dedo em qualquer lugar da área do jogo, inclusive no espaço vazio
 abaixo dos botões, e arraste. A nave anda a mesma distância do dedo, em
 qualquer direção, até 5 pixels do jogo por passo: depois de um arrasto rápido,
 ela continua até alcançar a posição do dedo. Tirar o dedo para a nave na hora.
-A dica **Arraste em qualquer lugar** aparece sobre a parte de baixo do jogo no
-início de cada partida e some assim que a nave se move, por arrasto ou teclado.
+A dica **Arraste em qualquer lugar**, com uma mão em movimento, aparece embaixo
+do jogo no início de cada partida, ou sobre a parte de baixo dele quando não há
+espaço, e some assim que a nave se move, por arrasto ou teclado.
 
-Por exemplo, arrastar 40 pixels da tela para a direita move a nave 20 pixels
-do jogo, porque o jogo é desenhado com o dobro do tamanho. Na borda a nave
+Por exemplo, arrastar 40 pixels da página para a direita move a nave 20 pixels
+do jogo, porque o jogo é desenhado com o dobro do tamanho. No celular a página
+tem 352 pixels de largura, então o jogo ocupa a tela toda. Na borda a nave
 para, e arrastar de volta a move imediatamente.
 
 O mouse arrasta a nave do mesmo modo enquanto o botão está pressionado; sair
@@ -132,25 +140,22 @@ O especial lança três feixes e consome uma carga. Depois de atingir a terceira
 evolução do armamento, novas coletas do item de evolução guardam cargas;
 as [regras de coleta](regras-do-jogo.pt_BR.md#coleta-e-evolução) explicam essa progressão.
 
-O botão **Especial** é redondo e fica embaixo do jogo, à direita. Ele acende em
-laranja quando pode ser usado e fica apagado nos outros momentos. Pressione-o
+O botão **Especial** é um reator com três tubos, um para cada feixe, embaixo do
+jogo, à direita. A moldura acende quando ele pode ser usado. O disparo estoura o
+vidro e os tubos enchem de novo até o último feixe sair. Cada traço embaixo da
+palavra é uma carga, até sete; da oitava em diante, o último vira “+”. Pressione-o
 por mouse ou toque, ou use **1** com foco no jogo. Enter e Espaço no botão
 também tentam o disparo. Um segundo dedo pode usá-lo enquanto o primeiro
 arrasta a nave.
 
 Segurar uma tecla ou o botão não repete o disparo. Uma tentativa recusada não
-fica pendente: solte e pressione novamente. O especial fica indisponível sem
+fica pendente: o botão treme; solte e pressione novamente. O especial fica indisponível sem
 carga, durante outro especial, na pausa ou quando a nave não está normal.
-O ícone no cabeçalho aparece enquanto houver alguma carga, inclusive durante
-indisponibilidade temporária, sem mostrar a quantidade.
 
 Existe uma retenção de foco para observar a soltura: se o botão Especial está
-focado e **1**, Enter ou Espaço continuam mantidos, ele pode permanecer
-habilitado para receber eventos, com as cores apagadas quando indisponível.
-Isso não autoriza outro disparo. A última soltura ou a saída do botão reaplica
-a disponibilidade imediatamente. Se os feixes terminarem antes da soltura e
-ainda houver carga, o botão volta a acender, mas outra tentativa ainda
-exige soltar e pressionar.
+focado e **1**, Enter ou Espaço continuam mantidos, ele continua recebendo
+eventos. Isso não autoriza outro disparo: outra tentativa exige soltar e
+pressionar.
 
 Soltar **1**, Enter ou Espaço em qualquer controle do jogo libera o bloqueio
 do especial. Soltar fora conserva-o. O [registro dessa regressão](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/special-key-release.md)

@@ -1,64 +1,42 @@
 package sifuture
 
+import sifuture.ReactorScene
+import sifuture.LessonBoards
+import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
-import sifuture.Sheet
+import sifuture.SpriteBoard
 import sifuture.game.*
 import kof.ui.*
 
 class GameView {
     Canvas canvas
-    Canvas creditsCanvas
-    List<List<Image>> sheet = listOf<List<Image>>()
+    SpriteBoard field
+    SpriteBoard reactor
+    LessonBoards lessons
 
-    public constructor(Canvas canvas) {
-        this.canvas = canvas
-        creditsCanvas = Canvas(Rules.CREDITS_WIDTH, Rules.CREDITS_HEIGHT)
-        for (var paths in sheetPaths()) {
-            var images = listOf<Image>()
-            for (var path in paths) { images.add(Image(path)) }
-            sheet.add(images)
-        }
+    public constructor() {
+        var sheet = loadedSheet()
+        field = SpriteBoard(Rules.WORLD_WIDTH, Rules.SKY_HEIGHT, sheet)
+        reactor = SpriteBoard(ReactorPanel.WIDTH, ReactorPanel.HEIGHT, sheet)
+        lessons = LessonBoards(sheet)
+        canvas = field.canvas
     }
 
-    render(Game game) {
-        var scene = sceneOf(game)
-        if (scene.credits) { paintCredits(scene) }
-        else { paint(scene) }
+    render(Game game) { show(sceneOf(game)) }
+
+    show(Scene scene) {
+        field.clear()
+        var world = shakenWorld(scene)
+        field.draw(endingAtTheEdge(world))
+        field.clearBelow(Rules.WORLD_HEIGHT)
+        field.draw(crossingTheEdge(world))
+        if (scene.headed) { field.clearDown(Rules.HEADER_HEIGHT) }
+        field.draw(scene.hud)
+        field.draw(scene.top)
     }
 
-    private paintCredits(Scene scene) {
-        creditsCanvas.clearRect(0, 0, Rules.CREDITS_WIDTH, Rules.CREDITS_HEIGHT)
-        creditsCanvas.setFill(Palette.white)
-        for (var caption in scene.captions) { write(creditsCanvas, caption, Color(0, 128, 255)) }
-    }
-
-    private paint(Scene scene) {
-        canvas.clearRect(0, 0, Rules.WORLD_WIDTH, Rules.WORLD_HEIGHT)
-        canvas.setFill(Palette.white)
-        drawAll(scene.world)
-        canvas.clearRect(0, 0, Rules.WORLD_WIDTH, Rules.HEADER_HEIGHT)
-        drawAll(scene.hud)
-        for (var caption in scene.captions) { write(canvas, caption, Palette.white) }
-        drawAll(scene.top)
-    }
-
-    private drawAll(List<Sprite> sprites) {
-        for (var sprite in sprites) { draw(sprite) }
-    }
-
-    private draw(Sprite sprite) {
-        canvas.save()
-        canvas.transform(1.0, 0.0, 0.0, 1.0, sprite.partX(), sprite.partY())
-        canvas.drawImage(sheet[sprite.art][sprite.frame], sprite.wholeX(), sprite.wholeY())
-        canvas.restore()
-    }
-
-    private write(Canvas target, Caption caption, Color color) {
-        target.save()
-        target.setFill(color)
-        target.transform(1.6, 0.0, 0.0, 1.6, caption.x.toDouble(), caption.baseline.toDouble())
-        target.fillText(caption.text, 0, 0)
-        target.restore()
+    renderReactor(Game game) {
+        reactor.show(reactorScene(game))
     }
 }

@@ -1,0 +1,48 @@
+package sifuture
+
+import sifuture.ArtPixels
+import sifuture.Scene
+import sifuture.Sheet
+import kof.ui.*
+
+class SpriteBoard {
+    Canvas canvas
+    private Int width
+    private Int height
+    private List<List<Image>> sheet
+
+    public constructor(Int width, Int height, List<List<Image>> sheet) {
+        this.width = width
+        this.height = height
+        this.sheet = sheet
+        canvas = Canvas(artPixels(width), artPixels(height))
+    }
+
+    clear() { this.clearDown(height) }
+
+    clearDown(Int height) { canvas.clearRect(0, 0, artPixels(width), artPixels(height)) }
+
+    clearBelow(Int top) { canvas.clearRect(0, artPixels(top), artPixels(width), artPixels(height)) }
+
+    show(List<Sprite> sprites) {
+        clear()
+        draw(sprites)
+    }
+
+    draw(List<Sprite> sprites) {
+        for (var sprite in sprites) {
+            canvas.setGlobalAlpha(sprite.alpha)
+            canvas.drawImage(sheet[sprite.art][sprite.frame], artOrigin(sprite.x), artOrigin(sprite.y))
+        }
+    }
+}
+
+List<List<Image>> loadedSheet() {
+    var sheet = listOf<List<Image>>()
+    for (var paths in sheetPaths()) {
+        var images = listOf<Image>()
+        for (var path in paths) { images.add(Image(path)) }
+        sheet.add(images)
+    }
+    return sheet
+}

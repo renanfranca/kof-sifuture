@@ -1,0 +1,18 @@
+package sifuture.game
+import sifuture.game.Notices
+
+class Verdict {
+    static final Int LANDING_STEPS = 6
+}
+
+Int verdictOf(Int score) {
+    if (score < Rules.RESULT_GOOD) { return 0 }
+    if (score < Rules.RESULT_GREAT) { return 1 }
+    if (score < Rules.RESULT_BEST) { return 2 }
+    return 3
+}
+
+advanceVerdict(Game g) {
+    g.settledSteps = g.settledSteps + 1
+    if (g.settledSteps == Verdict.LANDING_STEPS) { verdictLands(g.effects) }
+}

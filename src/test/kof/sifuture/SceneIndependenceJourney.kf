@@ -1,0 +1,50 @@
+package sifuture
+
+import sifuture.Motion
+import sifuture.Scenes
+import sifuture.game.*
+
+test "drawing every picture of a match does not change the match" {
+    var drawn = givenMatchWithCharge()
+    var plain = givenMatchWithCharge()
+
+    var drawnStates = statesOfTwelveHundredSteps(drawn, true)
+    var plainStates = statesOfTwelveHundredSteps(plain, false)
+
+    assert(drawnStates == plainStates)
+    assert(drawn.score > 0 && drawn.weapons.charges == 0)
+}
+
+Game givenMatchWithCharge() {
+    var g = Game()
+    g.start(4242)
+    g.weapons.level = 3
+    g.weapons.charges = 1
+    return g
+}
+
+String statesOfTwelveHundredSteps(Game g, Bool drawing) {
+    rng.seed(4242)
+    var states = ""
+    var last = sceneOf(g)
+    for (var step = 0; step < 1200; step++) {
+        steerAndFire(g, step)
+        g.step()
+        if (drawing) { last = halfwayScene(last, sceneOf(g)) }
+        if (step % 100 == 99) { states = states + matchState(g) }
+    }
+    return states
+}
+
+steerAndFire(Game g, Int step) {
+    if (step % 60 == 0) { g.keyboard(Direction.Down, true) }
+    if (step % 60 == 30) { g.keyboard(Direction.Down, false); g.keyboard(Direction.Up, true) }
+    if (step % 60 == 59) { g.keyboard(Direction.Up, false) }
+    if (step == 20) { g.trySpecial() }
+}
+
+String matchState(Game g) {
+    var state = "" + g.score + "/" + g.ship.lives + "/" + g.stageSteps + "/" + g.ship.x + "/" + g.ship.y
+    for (var meteor in g.meteors) { state = state + " " + meteor.x + "," + meteor.y }
+    return state
+}

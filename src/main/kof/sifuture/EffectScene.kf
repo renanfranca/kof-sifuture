@@ -1,0 +1,51 @@
+package sifuture
+
+import sifuture.EffectFilms
+import sifuture.FlightScene
+import sifuture.GrowthScene
+import sifuture.ParticleScene
+import sifuture.Scene
+import sifuture.ScoreScene
+import sifuture.Sheet
+import sifuture.game.*
+
+portalSprites(List<Sprite> world, Effects effects) {
+    for (var effect in effects.live) {
+        if (effect.kind == EffectKind.Portal) { world.add(filmOf(effect).picture(effect)) }
+    }
+}
+
+wreckSprites(List<Sprite> world, Effects effects) {
+    for (var effect in effects.live) {
+        if (effect.kind == EffectKind.Wreck) { world.add(Sprite(Art.BOSS, effect.look, effect.x + listOf(0, 2, -1, -2)[effect.steps % 4], effect.y)) }
+    }
+}
+
+effectSprites(Scene scene, Game game) {
+    for (var effect in game.effects.live) {
+        if (effect.started() && !underneath(effect)) { effectSprite(scene, effect, game) }
+    }
+}
+
+private Bool underneath(Effect effect) { return effect.kind == EffectKind.Portal || effect.kind == EffectKind.Wreck }
+
+private effectSprite(Scene scene, Effect effect, Game game) {
+    switch (effect.kind) {
+        case EffectKind.Sparks: sparkSprites(scene.world, effect)
+        case EffectKind.Chunks: chunkSprites(scene.world, effect)
+        case EffectKind.Mote: moteSprites(scene.top, effect)
+        case EffectKind.Loss: lossSprites(scene.top, effect)
+        case EffectKind.Trail: trailSprites(scene.top, effect)
+        default: shipEffectSprite(scene, effect, game)
+    }
+}
+
+private shipEffectSprite(Scene scene, Effect effect, Game game) {
+    var growth = GrowthScene(scene.world, game.ship, game.hangar.selection)
+    switch (effect.kind) {
+        case EffectKind.Rise: growth.rise(effect)
+        case EffectKind.Fall: growth.fall(effect)
+        case EffectKind.LifeGain: growth.life(effect); lifeFlight(scene.top, effect, game.ship, game.hangar.selection)
+        default: scene.world.add(filmOf(effect).picture(effect))
+    }
+}

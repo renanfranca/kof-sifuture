@@ -5,6 +5,7 @@ import kof.ui.*
 
 class RankingRow {
     ControlStyles styles
+    Label position = Label("")
     Label text = Label("")
     Link profile = Link("", "")
     Label score = Label("")
@@ -12,18 +13,27 @@ class RankingRow {
 
     public constructor(ControlStyles styles) {
         this.styles = styles
+        position.setStyle(styles.hidden)
         text.setStyle(styles.rankingText)
         profile.setStyle(styles.hidden)
         score.setStyle(styles.hidden)
-        root = Row(listOf(text, profile, score))
+        root = Row(listOf(position, text, profile, score))
         root.setStyle(styles.hidden)
     }
 
     update(RankingLine line, Bool shown) {
-        if (line.linked()) { showProfile(line) } else { showText(line.text) }
+        if (line.linked()) { showProfile(line) } else { showText(line) }
+        showNumbers(line)
+        root.setStyle(if (shown) rowLook(line) else styles.hidden)
+    }
+
+    private rowLook(RankingLine line): Style = if (line.here) styles.rankingPlaceRow else styles.rankingRow
+
+    private showNumbers(RankingLine line) {
+        position.text = if (line.scored()) line.position.toString() else ""
+        position.setStyle(if (line.scored()) styles.medal(line.position) else styles.hidden)
         score.text = line.score
         score.setStyle(if (line.scored()) styles.rankingScore else styles.hidden)
-        root.setStyle(if (shown) styles.rankingRow else styles.hidden)
     }
 
     private showProfile(RankingLine line) {
@@ -34,9 +44,9 @@ class RankingRow {
         text.setStyle(styles.hidden)
     }
 
-    private showText(String shownText) {
-        text.text = shownText
-        text.setStyle(styles.rankingText)
+    private showText(RankingLine line) {
+        text.text = line.text
+        text.setStyle(if (line.here) styles.rankingPlace else styles.rankingText)
         profile.setText("")
         profile.setStyle(styles.hidden)
     }

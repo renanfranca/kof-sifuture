@@ -4,9 +4,8 @@ import sifuture.DragPointers
 import sifuture.game.*
 
 DragPointers pointersInMatch() {
-    var game = Game()
-    game.confirm()
-    game.confirm()
+    var game = givenMenu()
+    launchFromMenu(game, 1)
     game.ship.x = 60
     return DragPointers(game)
 }

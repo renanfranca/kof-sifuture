@@ -1,52 +1,87 @@
 package sifuture
 
+import sifuture.FlightScene
+import sifuture.MenuRows
 import sifuture.Scene
+import sifuture.ScoreScene
 import sifuture.Sheet
 import sifuture.game.*
 
-hudScene(List<Sprite> hud, Game game) {
-    for (var i = 0; i < 10; i++) { hud.add(Sprite(Art.STAGE_TRACK, 0, 8 + i * 18, 0)) }
-    hud.add(Sprite(Art.LIFE_SHIP, stageMarkerFrame(game.ship.lives), game.stagePosition(), 9))
-    hud.add(Sprite(Art.STAGE_START, 0, 0, 0))
-    var scoreX = Rules.WORLD_WIDTH - numberWidth(game.score)
-    numberSprites(hud, game.score, scoreX, 0)
-    hud.add(Sprite(Art.SCORE_LABEL, 0, scoreX - 24, 7))
-    hud.add(Sprite(Art.LIFE_SHIP, 1, 146, 21))
-    hud.add(Sprite(Art.TIMES, 0, 140, 21))
-    numberSprites(hud, game.ship.lives, 142 - numberWidth(game.ship.lives), 21)
-    if (game.weapons.charges > 0) { hud.add(Sprite(Art.SPECIAL_ICON, 0, 50, 21)) }
+class Header {
+    static final Int TRACK_TOP = 7
+    static final Int MARKER_TOP = -1
+    static final Int MARKER_EXHAUST = 9
+    static final Int MARKER_FRAMES = 4
+    static final Int DIGIT_WIDTH = 9
+    static final Int NUMBERS_TOP = 17
+    static final Int RESULT_TOP = 47
+    static final Int LIVES_RIGHT = 137
+    static final Int ENERGY_PERIOD = 46
 }
 
-Int stageMarkerFrame(Int lives) {
-    if (lives == 1) { return 0 }
-    if (lives == 2) { return 1 }
-    return 2
+hudScene(List<Sprite> hud, Game game) {
+    stageTrack(hud, game)
+    badges(hud, game)
+    hud.add(stageMarker(game))
+    scoreSprites(hud, game)
+    livesSprites(hud, game)
+}
+
+private stageTrack(List<Sprite> hud, Game game) {
+    var flow = game.steps * 2.5 % Header.ENERGY_PERIOD
+    hud.add(Sprite(Art.STAGE_ENERGY, 0, flow - Header.ENERGY_PERIOD, Header.TRACK_TOP))
+    hud.add(Sprite(Art.STAGE_REST, 0, game.stagePosition() + 6, Header.TRACK_TOP))
+    hud.add(Sprite(Art.STAGE_START, 0, 0, 1))
+}
+
+private badges(List<Sprite> hud, Game game) {
+    if (game.stagePosition() > 88 && game.subchief.phase != SubchiefPhase.Normal) { hud.add(Sprite(Art.BADGE, 0, 100, 1)) }
+    if (game.stagePosition() > 146 && !game.boss.vulnerable()) { hud.add(Sprite(Art.BADGE, 1, 156, 1)) }
+}
+
+private livesSprites(List<Sprite> hud, Game game) {
+    var landed = game.effects.stepsOf(EffectKind.LifeGain) - FlightSteps.LIFE_END
+    var top = Header.NUMBERS_TOP - (if (landed >= 0 && landed < 3) 2 else 0)
+    Numbers(game.ship.lives, ScoreGlow.PLAIN).draw(hud, Header.LIVES_RIGHT - numberWidth(game.ship.lives), top)
+    hud.add(Sprite(Art.TIMES, 0, Header.LIVES_RIGHT + 1, top))
+    hud.add(lifeShip(1, game.hangar.selection, 146, top - 3))
+}
+
+private Sprite stageMarker(Game game) {
+    var damage = 3 - math.clamp(game.ship.lives, 1, 3)
+    var frame = (game.hangar.selection * 3 + damage) * Header.MARKER_FRAMES + game.steps / 3 % Header.MARKER_FRAMES
+    return Sprite(Art.STAGE_MARKER, frame, game.stagePosition() - Header.MARKER_EXHAUST, Header.MARKER_TOP)
 }
 
 resultScene(List<Sprite> hud, Game game) {
-    var scoreX = (Rules.WORLD_WIDTH - 53 - numberWidth(game.displayedScore)) / 2
-    hud.add(Sprite(Art.FINAL_SCORE_LABEL, 0, scoreX, 86))
-    numberSprites(hud, game.displayedScore, scoreX + 53, 86)
-    if (!game.countComplete()) { return }
-    var verdict = game.resultIndex()
-    hud.add(Sprite(Art.RESULT, verdict, listOf(31, 22, 54, 26)[verdict], 113))
+    Numbers(game.displayedScore, ScoreGlow.PLAIN).draw(hud, (Rules.WORLD_WIDTH - numberWidth(game.displayedScore)) / 2, Header.RESULT_TOP)
 }
 
 pauseScene(Scene scene, Game game) {
-    scene.label("Continuar", 80)
-    scene.label("Reiniciar", 99)
-    scene.label("Menu principal", 118)
-    scene.top.add(Sprite(Art.LIFE_SHIP, 1, 18, 80 + game.pauseSelection * 19))
+    scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
+    scene.top.add(lifeShip(1, game.hangar.selection, 18, MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
 }
+
+Sprite lifeShip(Int frame, Int fighter, Int x, Int y) { return Sprite(Art.LIFE_SHIP, fighter * 3 + frame, x, y) }
 
 Int numberWidth(Int value) {
-    return value.toString().length * 16
+    return value.toString().length * Header.DIGIT_WIDTH
 }
 
-numberSprites(List<Sprite> sprites, Int value, Int x, Int y) {
-    var digitX = x
-    for (var digit in value.toString().split("")) {
-        sprites.add(Sprite(Art.DIGIT, digit.toInt(), digitX, y))
-        digitX = digitX + 16
+class Numbers {
+    Int value
+    Int tone
+
+    public constructor(Int value, Int tone) {
+        this.value = value
+        this.tone = tone
+    }
+
+    draw(List<Sprite> sprites, Int x, Int y) {
+        var digitX = x
+        for (var digit in value.toString().split("")) {
+            sprites.add(Sprite(Art.DIGIT, tone * 10 + digit.toInt(), digitX, y))
+            digitX = digitX + Header.DIGIT_WIDTH
+        }
     }
 }

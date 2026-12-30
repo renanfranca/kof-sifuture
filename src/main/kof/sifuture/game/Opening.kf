@@ -1,0 +1,13 @@
+package sifuture.game
+
+class Opening {
+    static final Int LAST_STEP = 80
+    Int steps = 0
+
+    public constructor() { }
+
+    advance(): Bool {
+        steps = steps + 1
+        return steps == Opening.LAST_STEP
+    }
+}

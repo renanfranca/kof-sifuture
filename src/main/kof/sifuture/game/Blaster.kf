@@ -2,8 +2,15 @@ package sifuture.game
 import sifuture.game.Overlap
 
 class Blaster {
+    static final Int HEIGHT = 21
+    static final Int FORMING_STEPS = 6
+
     Int x = 0
     Int y = 0
+    Int launchX = 0
+    Int strikeX = 0
+    Int level = 2
+    Bool struck
     Int flightSteps = 0
     Int lives = 2
     Int impactSteps = 0
@@ -21,42 +28,55 @@ class Blaster {
         reset()
         active = true
         x = ship.x
-        y = ship.y
+        launchX = ship.x
+        y = ship.y + (Rules.SHIP_HEIGHT - Blaster.HEIGHT) / 2
     }
 
     spriteFrame(): Int {
-        if (flightSteps < 2) { return 0 }
-        if (flightSteps > 4) { return 4 }
-        return flightSteps - 1
+        return (level - 2) * 4 + flightSteps % 4
     }
+
+    forming(): Bool { return flightSteps < Blaster.FORMING_STEPS }
+
+    heat(): Int { return level - 1 }
 
     armed(): Bool { return active && lives > 0 }
 
     hitsMeteor(Meteor m): Bool {
         return armed() && m.x >= x && m.x <= x + 68 &&
-            m.y + Rules.METEOR_HEIGHT >= y && m.y <= y + 21
+            m.y + Rules.METEOR_HEIGHT >= y && m.y <= y + Blaster.HEIGHT
     }
 
     hitsSubchief(Subchief chief): Bool {
         return armed() && chief.x >= x && chief.x <= x + 68 && (spans(chief.y) || spans(chief.y + 26))
     }
 
-    private spans(Int edgeY): Bool { return edgeY >= y && edgeY <= y + 21 }
+    private spans(Int edgeY): Bool { return edgeY >= y && edgeY <= y + Blaster.HEIGHT }
 
     hitsBoss(Boss boss): Bool {
         Int front = x + 68
-        return armed() && front >= boss.x && front <= boss.x + 40 && bandsOverlap(y, 21, boss.y, 51)
+        return armed() && front >= boss.x && front <= boss.x + 40 && bandsOverlap(y, Blaster.HEIGHT, boss.y, 51)
     }
 
-    spend(): Int {
+    spend(Int targetX): Int {
         var damage = lives
+        strike(targetX)
         lives = 0
         return damage
     }
 
-    hit() { lives = lives - 1 }
+    hit(Int targetX) {
+        lives = lives - 1
+        strike(targetX)
+    }
+
+    private strike(Int targetX) {
+        struck = true
+        strikeX = targetX + 6
+    }
 
     advance() {
+        struck = false
         if (!active) { return }
         if (lives > 0) { advanceFlight() }
         else { advanceImpact() }

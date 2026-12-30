@@ -1,0 +1,64 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.Scatter
+
+class Dot {
+    static final Int SHADES = 4
+    static final Int SIZES = 3
+    static final Int SMALL = 0
+    static final Int MEDIUM = 1
+    static final Int LARGE = 2
+}
+
+Int dotFrame(Int heat, Int shade, Int size) { return (heat * Dot.SHADES + shade) * Dot.SIZES + size }
+
+Sprite dot(Int frame, Double x, Double y) { return Sprite(Art.DOT, frame, math.floor(x + 0.5), math.floor(y + 0.5)) }
+
+class Particle {
+    Double angle
+    Double pace
+    Int lifetime
+
+    public constructor(Effect effect, Int index, Int shortest, Int spread) {
+        var seed = effect.x + effect.y * 31
+        angle = scatter(seed, index) * 6.283
+        pace = (0.3 + 0.7 * scatter(seed + 1, index)) * effect.speed
+        lifetime = shortest + ((scatter(seed + 2, index) * spread) as Int)
+    }
+
+    acrossAt(Double travel): Double { return math.cos(angle) * pace * travel }
+
+    downAt(Double travel): Double { return math.sin(angle) * pace * travel }
+
+    lightAt(Double steps): Double { return 1.0 - steps / lifetime }
+}
+
+sparkSprites(List<Sprite> world, Effect effect) {
+    for (var index = 0; index < effect.count; index++) {
+        var spark = Particle(effect, index, 12, 16)
+        if (spark.lifetime > effect.steps) { world.add(sparkSprite(effect, spark, index)) }
+    }
+}
+
+private Sprite sparkSprite(Effect effect, Particle spark, Int index) {
+    var travel = effect.steps * (56 - effect.steps) / 56.0
+    var size = if (effect.steps * 2 < spark.lifetime) Dot.MEDIUM else Dot.SMALL
+    var frame = dotFrame(effect.look, index % Dot.SHADES, size)
+    return dot(frame, effect.x + spark.acrossAt(travel), effect.y + spark.downAt(travel)).faded(spark.lightAt(effect.steps))
+}
+
+chunkSprites(List<Sprite> world, Effect effect) {
+    for (var index = 0; index < effect.count; index++) {
+        var chunk = Particle(effect, index, 26, 22)
+        if (chunk.lifetime > effect.steps) { world.add(chunkSprite(effect, chunk, index)) }
+    }
+}
+
+private Sprite chunkSprite(Effect effect, Particle chunk, Int index) {
+    var travel = effect.steps * (100 - effect.steps) / 100.0
+    var tumble = (index + effect.steps / 3) % 4
+    return Sprite(Art.CHUNK, effect.look * 4 + tumble, effect.x + chunk.acrossAt(travel), effect.y + chunk.downAt(travel))
+}

@@ -1,0 +1,63 @@
+package sifuture.game
+import sifuture.game.Game
+import sifuture.game.JourneyScenarios
+
+test "a life taken during a fight helps the ship and gives no points" {
+    assert(pointsForLife(SubchiefPhase.Inactive, BossPhase.Inactive) == 50)
+    assert(pointsForLife(SubchiefPhase.Normal, BossPhase.Inactive) == 0)
+    assert(pointsForLife(SubchiefPhase.Explosion, BossPhase.Inactive) == 0)
+    assert(pointsForLife(SubchiefPhase.Inactive, BossPhase.Normal) == 0)
+}
+
+test "a capsule gives ten points in a fight too" {
+    var g = givenNormalShip(5)
+    g.subchief.phase = SubchiefPhase.Normal
+
+    takeItem(g, 0)
+
+    assert(g.score == 10)
+}
+
+test "each death takes fifty points when the life is lost and never goes below zero" {
+    assert(scoreAfterDeath(120) == 70)
+    assert(scoreAfterDeath(50) == 0)
+    assert(scoreAfterDeath(30) == 0)
+}
+
+test "the last death takes its points before the result" {
+    var g = givenNormalShip(5)
+    g.ship.lives = 1
+    g.score = 200
+
+    advanceThroughExplosion(g)
+
+    assert(g.screen == Screen.Result && g.score == 150)
+}
+
+Int pointsForLife(SubchiefPhase subchief, BossPhase boss) {
+    var g = givenNormalShip(5)
+    g.subchief.phase = subchief
+    g.boss.phase = boss
+    takeItem(g, 1)
+    return if (g.ship.lives == 4) g.score else -1
+}
+
+takeItem(Game g, Int index) {
+    givenMeteorsAway(g)
+    givenItemsAway(g)
+    g.items[index].x = g.ship.x + 11
+    g.items[index].y = g.ship.y
+    g.step()
+}
+
+Int scoreAfterDeath(Int score) {
+    var g = givenNormalShip(5)
+    givenMeteorsAway(g)
+    givenItemsAway(g)
+    g.score = score
+    g.ship.explode()
+    advanceSteps(g, 29)
+    var untouched = g.score == score
+    g.step()
+    return if (untouched) g.score else -1
+}

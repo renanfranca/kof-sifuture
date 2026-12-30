@@ -1,0 +1,65 @@
+package sifuture
+
+import sifuture.EntranceSlices
+import sifuture.Scene
+import sifuture.Sheet
+
+class Logo {
+    static final Int LEFT = 5
+    static final Int TOP = 24
+    static final Int LETTER_ROWS = 19
+    static final Int COLUMN_WIDTH = 8
+    static final Int COLUMNS = 21
+    static final Int SWOOSH_START = 18
+    static final Int SWOOSH_END = 44
+    static final Int SHINE_START = 61
+    static final Int SHINE_EVERY = 130
+    static final Int SHINE_FRAMES = 17
+}
+
+logoScene(List<Sprite> hud, Int steps, Int fighter) {
+    var y = Logo.TOP + logoSway(steps)
+    hud.add(Sprite(Art.LOGO_GLOW, 0, Logo.LEFT - 20, y - 20).faded(math.min(steps, 10) * 0.075))
+    EntranceSlices(Art.LOGO_ROW, Logo.LETTER_ROWS).place(hud, Logo.LEFT, y, steps)
+    swooshSprites(hud, steps, y)
+    if (steps > Logo.SWOOSH_START && steps < Logo.SWOOSH_END) { swooshFighter(hud, steps, y, fighter) }
+    var shine = (steps - Logo.SHINE_START) % Logo.SHINE_EVERY / 2
+    if (steps >= Logo.SHINE_START && shine < Logo.SHINE_FRAMES) { hud.add(Sprite(Art.LOGO_SHINE, shine, Logo.LEFT, y)) }
+}
+
+restingLogo(List<Sprite> hud) {
+    hud.add(Sprite(Art.LOGO_GLOW, 0, Logo.LEFT - 20, Logo.TOP - 20).faded(0.75))
+    hud.add(Sprite(Art.SWOOSH, 0, Logo.LEFT, Logo.TOP))
+    hud.add(Sprite(Art.TITLE, 0, Logo.LEFT, Logo.TOP))
+}
+
+Int logoSway(Int steps) { return math.floor(math.sin(steps * 0.09) * 1.4 + 0.5) as Int }
+
+Int swooshLength(Int steps) {
+    var left = math.clamp(Logo.SWOOSH_END - steps, 0, 26)
+    return 160 - left * left * 154 / 676
+}
+
+private swooshSprites(List<Sprite> hud, Int steps, Int y) {
+    if (steps >= Logo.SWOOSH_END) {
+        hud.add(Sprite(Art.SWOOSH, 0, Logo.LEFT, y))
+        litColumn(hud, (steps - Logo.SWOOSH_END) % 118 / 4, y)
+        return
+    }
+    if (steps <= Logo.SWOOSH_START) { return }
+    for (var column = 0; column * Logo.COLUMN_WIDTH < swooshLength(steps); column++) {
+        hud.add(Sprite(Art.SWOOSH_COLUMN, column, Logo.LEFT + column * Logo.COLUMN_WIDTH, y))
+    }
+}
+
+private litColumn(List<Sprite> hud, Int column, Int y) {
+    if (column < Logo.COLUMNS) { hud.add(Sprite(Art.SWOOSH_LIT, column, Logo.LEFT + column * Logo.COLUMN_WIDTH, y)) }
+}
+
+private swooshFighter(List<Sprite> hud, Int steps, Int y, Int fighter) {
+    var length = swooshLength(steps)
+    var height = 40 + math.min(22, length / 6)
+    var x = Logo.LEFT + length - 14
+    hud.add(Sprite(Art.FLAME, fighter * 4 + 3, x - 20, y + height - 7))
+    hud.add(Sprite(Art.SHIP, fighter, x, y + height - 6))
+}

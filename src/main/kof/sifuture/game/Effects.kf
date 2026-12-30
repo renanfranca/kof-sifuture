@@ -1,0 +1,59 @@
+package sifuture.game
+import sifuture.game.Effect
+import sifuture.game.EffectKinds
+import sifuture.game.Reactor
+import sifuture.game.ScoreBoard
+
+class Effects {
+    List<Effect> live = listOf<Effect>()
+    Reactor reactor = Reactor()
+    ScoreBoard board = ScoreBoard()
+
+    public constructor() { }
+
+    reset() {
+        live = listOf<Effect>()
+        reactor.reset()
+        board.reset()
+    }
+
+    add(Effect effect) { live.add(effect) }
+
+    advance() {
+        var staying = listOf<Effect>()
+        for (var effect in live) {
+            if (effect.advance()) { staying.add(effect) }
+        }
+        live = staying
+        reactor.advance()
+    }
+
+    shake(): Int {
+        var strongest = 0
+        for (var effect in live) { strongest = math.max(strongest, effect.shake()) }
+        return strongest
+    }
+
+    flash(): Int {
+        var brightest = 0
+        for (var effect in live) { brightest = math.max(brightest, effect.flash()) }
+        return brightest
+    }
+
+    countTo(Int score) { board.countTo(math.max(score - pointsInFlight(), 0)) }
+
+    private pointsInFlight(): Int {
+        var points = 0
+        for (var effect in live) {
+            if (effect.steps < ScoreLight.FLIGHT) { points = points + effect.points }
+        }
+        return points
+    }
+
+    stepsOf(EffectKind kind): Int {
+        for (var effect in live) {
+            if (effect.kind == kind) { return effect.steps }
+        }
+        return 0
+    }
+}

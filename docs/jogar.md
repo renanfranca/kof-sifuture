@@ -15,21 +15,22 @@
 
 **[Play SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-1. On the opening screen, click or tap **“Pular créditos” (Skip credits)**. You can also tap the credits area, or press Tab until a control is focused and then press Enter.
-2. In the menu, click or tap **“Novo Jogo” (New Game)**. With a keyboard, release Enter and press it again on **Confirmar (Enter)** while New Game is selected. Up/Down changes the selection; the ship marks the current option.
-3. Move the ship with the keyboard arrows or drag a finger anywhere on the screen. The control used in the menu already has keyboard focus for play.
-4. To pause, press Enter or activate **Pausar** (Pause). Choose **Continuar** (Continue), then drag again or press a direction again to move.
-5. When the session ends, **Concluir contagem** (Finish count) immediately shows the final score. Confirm **Voltar ao menu** (Back to menu) to return.
+1. The Kof opening and the credits end by themselves. A click or tap anywhere on the page skips one of them at a time; links stay links. With a keyboard, press Tab once and then Enter.
+2. In the menu, click or tap **“Novo Jogo” (New Game)**. With a keyboard, release Enter and press it again while New Game is selected. Up/Down changes the selection; the ship marks the current option.
+3. Choose a fighter: the first tap selects it and turns it around, a tap on the selected one takes off. The last fighter opens selected. The two differ only in looks.
+4. Move the ship with the keyboard arrows or drag a finger anywhere on the screen. The control used in the menu already has keyboard focus for play.
+5. To pause, press Enter or activate **Pausar** (Pause). Choose **Continuar** (Continue), then drag again or press a direction again to move.
+6. When the session ends, the score counts up. A tap anywhere, or **Concluir contagem** (Finish count), goes to the end: the verdict lands and, when the ranking is available, the form and the list open on the same screen, with the row **Você ficaria aqui** (You would be here). Sending is optional. **Voltar ao menu** (Back to menu) returns.
 
-Normal shots fire automatically. To learn all controls first, open **Controles** (Controls) from the menu. **Voltar** (Back) returns with Controls selected; select New Game to begin. **Mais detalhes** (More details) starts closed, changes to **Menos detalhes** (Fewer details) when opened, and closes on the next entry. Opening details does not start the game.
+Normal shots fire automatically. To learn all controls first, open **Controles** (Controls) from the menu: two animations show the ship following the finger and the special being fired. **Voltar** (Back) returns with Controls selected; select New Game to begin. **Mais detalhes** (More details) starts closed, changes to **Menos detalhes** (Fewer details) when opened, and closes on the next entry. Opening details does not start the game.
 
-The labels match the [in-game controls guide](../src/main/kof/sifuture/ControlsGuide.kf#L26):
+The labels match the [in-game controls guide](../src/main/kof/sifuture/KeyboardLesson.kf#L9):
 
 ```kof
-listOf("Setas", "Mover a nave na partida"),
-listOf("↑ / ↓", "Escolher uma opção nos menus"),
-listOf("Enter", "Confirmar nos menus; pausar na partida"),
-listOf("1", "Usar o especial quando disponível")))
+keyLesson(listOf("←", "↑", "↓", "→"), "Mover a nave na partida"),
+keyLesson(listOf("↑", "↓"), "Escolher uma opção nos menus"),
+keyLesson(listOf("Enter"), "Confirmar nos menus; pausar na partida"),
+keyLesson(listOf("1"), "Usar o especial quando disponível")))
 ```
 
 Enter confirms the action for the current screen. Releasing and pressing it
@@ -41,12 +42,11 @@ game.
 ## Credits and menus
 
 Credits appear once per application instance. You can wait for the animation
-or skip it. Holding Enter skips only to the menu; it does not start a game.
+or skip it with a tap anywhere on the page. Holding Enter skips only one screen; it does not start a game.
 Returning from Controls, pause, or results does not replay the credits.
 
 Up/Down selects one option per press and stops at the ends of the list. Enter
-or **Confirmar (Enter)** activates the current selection. Tabbing to Confirm
-keeps that selection; click and Space also confirm. Click or tap an option's
+activates the current selection. Click or tap an option's
 name to activate it. Options have accessible names; the ship indicates the
 selection and no rectangle follows the lines. Selection and confirmation are
 available while the ship is still entering the menu.
@@ -93,12 +93,13 @@ Put a finger anywhere on the page area of the game, including the empty space
 below the buttons, and drag. The ship moves the same distance as the finger,
 in any direction, at up to 5 game pixels per step: after a fast drag it keeps
 going until it reaches the finger's position. Lifting the finger stops it at
-once. The hint **Arraste em qualquer lugar** (Drag anywhere) appears over the
-lower part of the game when a match starts and leaves as soon as the ship
-moves, by drag or keyboard.
+once. The hint **Arraste em qualquer lugar** (Drag anywhere), with a moving hand,
+appears below the game when a match starts, or over its lower part when there
+is no room, and leaves as soon as the ship moves, by drag or keyboard.
 
-For example, dragging 40 screen pixels to the right moves the ship 20 game
-pixels, because the game is drawn at twice its size. At an edge the ship
+For example, dragging 40 page pixels to the right moves the ship 20 game
+pixels, because the game is drawn at twice its size. On a phone the page is 352
+pixels wide, so the game fills the screen. At an edge the ship
 stops, and dragging back moves it immediately.
 
 A mouse drags the ship in the same way while its button is held; leaving the
@@ -140,25 +141,24 @@ the third weapon upgrade, further upgrade-item pickups store charges; the
 [item collection rules](regras-do-jogo.md#collection-and-upgrades) explain
 this progression.
 
-The **Especial** (Special) button is round and sits below the game, on the
-right. It is lit in orange when it can be used and dim otherwise. Press it with
+The **Especial** (Special) button is a reactor with three tubes, one for each
+beam, below the game on the right. Its frame is lit when it can be used. Firing
+bursts the glass and the tubes refill until the last beam leaves. A dash below
+the word stands for each charge, up to seven; from the eighth on the last one
+is a “+”. Press it with
 a mouse or touch, or press **1** while the game has focus. Enter and Space on
 the button also attempt the shot. A second finger can use it while the first
 one drags the ship.
 
 Holding a key or button does not repeat the shot. A rejected attempt does
-not remain pending: release and press again. The special attack is unavailable
+not remain pending: the button shakes; release and press again. The special attack is unavailable
 without a charge, while another special is in progress, during pause, or when
-the ship is not in its normal state. The header icon appears while any charge
-remains, including during temporary unavailability, and does not show the
-count.
+the ship is not in its normal state.
 
 Focus is retained so the game can observe a release: if the Special button is
-focused and **1**, Enter, or Space remains held, the button may remain enabled
-to receive events, with the dim colors while unavailable. This does not permit
-another shot. The final release or leaving the button applies availability
-immediately. If the beams end before release and a charge remains, it
-lights up again, but another attempt still requires release and a new press.
+focused and **1**, Enter, or Space remains held, it keeps receiving events.
+This does not permit another shot: another attempt requires release and a new
+press.
 
 Releasing **1**, Enter, or Space on any game control clears the special
 attack's lock. Releasing outside preserves it. The [regression record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/special-key-release.md)

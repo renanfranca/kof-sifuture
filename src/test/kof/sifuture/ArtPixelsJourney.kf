@@ -1,0 +1,14 @@
+package sifuture
+
+import sifuture.ArtPixels
+
+test "one world unit is four canvas pixels" {
+    assert(artPixels(176) == 704 && artPixels(30) == 120)
+}
+
+test "the picture of a sprite starts four units before it and keeps the quarter units" {
+    assert(artOrigin(4.0) == 0)
+    assert(artOrigin(40.25) == 145)
+    assert(artOrigin(40.1) == 144)
+    assert(artOrigin(-638.0) == -2568)
+}

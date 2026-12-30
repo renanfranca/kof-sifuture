@@ -1,18 +1,24 @@
 package sifuture.game
+import sifuture.game.EffectKinds
 import sifuture.game.Encounters
+import sifuture.game.Notices
+import sifuture.game.Verdict
 
 resetMatch(Game g) {
     g.ship.reset()
     g.score = 0
     g.displayedScore = 0
+    g.settledSteps = 0
     g.steps = 0
     g.stageSteps = 0
     g.background.reset()
     g.weapons.reset()
     for (var m in g.meteors) { m.reset() }
+    g.fallen.reset()
     for (var item in g.items) { item.reset() }
     g.subchief.reset()
     g.boss.reset()
+    g.effects.reset()
 }
 
 advanceResult(Game g) {
@@ -23,8 +29,9 @@ advanceResult(Game g) {
     if (g.ship.lives > 0 && (g.ship.phase == ShipPhase.Normal || g.ship.phase == ShipPhase.Hidden)) { g.weapons.attemptFire(g.ship) }
     g.weapons.advance()
     releaseVerticalPair(g)
-    for (var m in g.meteors) { m.advance() }
+    advanceMeteors(g)
     Int increment = Rules.COLLISION_SCORE
+    if (g.countComplete()) { advanceVerdict(g) }
     g.displayedScore = math.min(g.displayedScore + increment, g.score)
 }
 
@@ -35,7 +42,7 @@ advancePlay(Game g) {
     var normalBefore = g.ship.phase == ShipPhase.Normal
     var livesBefore = g.ship.lives
     g.ship.advance()
-    if (g.ship.lives < livesBefore) { g.weapons.loseOnDeath() }
+    if (g.ship.lives < livesBefore) { payForDeath(g) }
     if (g.ship.lives == 0) {
         endWithDefeat(g)
         return
@@ -44,6 +51,14 @@ advancePlay(Game g) {
     g.weapons.advance()
     resolveContacts(g)
     if (g.stagePosition() == Rules.WORLD_WIDTH) { g.finish() }
+}
+
+private payForDeath(Game g) {
+    if (g.score > 0) { g.effects.add(loss()) }
+    g.score = math.max(g.score - Rules.DEATH_COST, 0)
+    var levelBefore = g.weapons.level
+    g.weapons.loseOnDeath()
+    noticeDeath(g, levelBefore)
 }
 
 advanceStage(Game g) {
@@ -61,6 +76,8 @@ advanceStage(Game g) {
 
 advanceScenery(Game g) {
     g.background.advance()
+    g.effects.advance()
+    g.effects.countTo(g.score)
     for (var item in g.items) { item.advance() }
 }
 
@@ -71,12 +88,14 @@ endWithDefeat(Game g) {
 }
 
 resolveContacts(Game g) {
-    g.score = g.score + collectItems(g.items, g.ship, g.weapons)
+    g.score = g.score + collectItems(g)
     g.score = g.score + meetSubchief(g.subchief, g.ship, g.weapons)
     releaseVerticalPair(g)
-    var targets = advanceMeteors(g.meteors)
+    var targets = advanceMeteors(g)
     g.score = g.score + meetBoss(g.boss, g.ship, g.weapons, targets)
+    targets.addAll(g.fallen.meteors)
     g.score = g.score + meetMeteors(targets, g.ship, g.weapons)
+    noticeContacts(g)
 }
 
 Bool enemiesInactive(Game g) {

@@ -5,8 +5,8 @@ import path from 'node:path';
 import type { CDPSession, Page } from 'playwright';
 
 import { recordKeyboard, tabTo } from './browser.ts';
-import { bitmap, exactButton, pausedClock } from './fixture-page.ts';
-import { fromFile, sameRgb, type Rgb } from './image.ts';
+import { bitmap, exactButton, gamePicture, openLoaded, pausedClock, thrusts } from './fixture-page.ts';
+import { asset, sameRgb, type Rgb } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -15,15 +15,14 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
 const TOUCH_EVIDENCE: unknown[] = [];
 
-const SHIP = fromFile(path.join(ROOT, 'assets/Middle.png'));
-const SHIP_RIGHT = fromFile(path.join(ROOT, 'assets/Middle2.png'));
+const SHIP = asset('Middle.png');
 
 type Sample = readonly [number, number, Rgb];
 
 function shipSamples(include: (x: number, y: number) => boolean, rgbAt: (x: number, y: number) => Rgb, every: number): Sample[] {
   const samples: Sample[] = [];
-  for (let y = 0; y < 20; y++) {
-    for (let x = 0; x < 50; x++) {
+  for (let y = 0; y < SHIP.height; y++) {
+    for (let x = 0; x < SHIP.width; x++) {
       if (include(x, y)) samples.push([x, y, rgbAt(x, y)]);
     }
   }
@@ -31,7 +30,6 @@ function shipSamples(include: (x: number, y: number) => boolean, rgbAt: (x: numb
 }
 
 const SAMPLES = shipSamples((x, y) => SHIP.rgba(x, y)[3] === 255, (x, y) => SHIP.rgb(x, y), 7);
-const JET_SAMPLES = shipSamples((x, y) => SHIP.rgba(x, y)[3] === 0 && SHIP_RIGHT.rgba(x, y)[3] === 255, (x, y) => SHIP_RIGHT.rgb(x, y), 3);
 
 type Observation = [number | null, number | null, boolean | null];
 
@@ -39,8 +37,8 @@ async function shipObservation(page: Page): Promise<Observation> {
   const canvas = await bitmap(page);
   const [anchorX, anchorY, anchorRgb] = SAMPLES[0]!;
   const candidates: Array<[number, number, number]> = [];
-  for (let top = 30; top < 201; top++) {
-    for (let left = 0; left < 127; left++) {
+  for (let top = 30; top < 205; top++) {
+    for (let left = 0; left < 139; left++) {
       if (!sameRgb(canvas.rgb(left + anchorX, top + anchorY), anchorRgb)) continue;
       const matches = SAMPLES.filter(([x, y, rgb]) => sameRgb(canvas.rgb(left + x, top + y), rgb)).length;
       if (matches >= SAMPLES.length * 0.9) candidates.push([matches, left, top]);
@@ -53,8 +51,7 @@ async function shipObservation(page: Page): Promise<Observation> {
     }
     return best;
   });
-  const jets = JET_SAMPLES.filter(([px, py, rgb]) => sameRgb(canvas.rgb(x + px, y + py), rgb)).length;
-  return [x, y, jets >= JET_SAMPLES.length * 0.9];
+  return [x, y, thrusts(canvas, x, y)];
 }
 
 type Run = (steps: number) => Promise<void>;
@@ -67,7 +64,7 @@ async function withControlPage(browser: JourneyBrowser, url: string, { touch = f
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await pausedClock(page);
-    await page.goto(url);
+    await openLoaded(page, url);
     await page.clock.runFor(30);
     assert.deepEqual(await shipObservation(page), [60, 100, false]);
     let cycles = 1;
@@ -366,14 +363,15 @@ export class TouchContacts {
 }
 
 export const GAME_AREA = 'game-keyboard';
+const BELOW_THE_GAME = '';
 
 export async function gamePoint(page: Page): Promise<Point> {
-  const canvas = (await page.locator('canvas:visible').boundingBox())!;
+  const canvas = (await gamePicture(page).boundingBox())!;
   return [Math.round(canvas.x + canvas.width / 2), Math.round(canvas.y + canvas.height / 2)];
 }
 
 async function touchDragMovesShip(browser: JourneyBrowser, url: string): Promise<void> {
-  for (const width of [360, 1200]) {
+  for (const width of [352, 1200]) {
     await withControlPage(browser, url, { touch: true, width }, async (page, run) => {
       const touch = await TouchContacts.open(page);
       await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
@@ -403,7 +401,7 @@ async function touchDragMovesShip(browser: JourneyBrowser, url: string): Promise
       TOUCH_EVIDENCE.push({ case: 'drag', viewport: width, events: await touch.events() });
     });
   }
-  console.log('PASS touch drag at 360/1200: ship covers the finger distance at five units a step, release and cancel stop it');
+  console.log('PASS touch drag at 352/1200: ship covers the finger distance at five units a step, release and cancel stop it');
 }
 
 async function fractionalTouchesDoNotPullTheShip(browser: JourneyBrowser, url: string): Promise<void> {
@@ -441,14 +439,14 @@ async function hintLeavesWithTheFirstMove(browser: JourneyBrowser, url: string):
     const hint = page.locator('#drag-hint');
     const box = (await hint.boundingBox())!;
     const touch = await TouchContacts.open(page);
-    await touch.pressAt(new Map([[GAME_AREA, [box.x + box.width / 2, box.y + box.height / 2]]]));
+    await touch.pressAt(new Map([[BELOW_THE_GAME, [box.x + box.width / 2, box.y + box.height / 2]]]));
     await run(1);
     assert.equal(await hint.isVisible(), true);
-    await touch.moveBy(GAME_AREA, 20, 0);
+    await touch.moveBy(BELOW_THE_GAME, 20, 0);
     await run(2);
     await observed(page, [70, 100, true]);
     assert.equal(await hint.isVisible(), false);
-    await touch.release(GAME_AREA);
+    await touch.release(BELOW_THE_GAME);
     await run(2);
     assert.equal(await hint.isVisible(), false);
   });
@@ -459,7 +457,8 @@ async function touchDragStartsNearTheFooter(browser: JourneyBrowser, url: string
   await withControlPage(browser, url, { touch: true, width: 412, height: 760 }, async (page, run) => {
     const special = (await exactButton(page, 'Especial').boundingBox())!;
     const touch = await TouchContacts.open(page);
-    const point: Point = [206, special.y + special.height + 50];
+    const pageBottom = await page.evaluate<number>('innerHeight');
+    const point: Point = [206, (special.y + special.height + pageBottom) / 2];
     await touch.pressAt(new Map([[await page.evaluate(pageFunction('p => { const n = document.elementFromPoint(p[0], p[1]); return n.textContent || n.id; }'), point), point]]));
     const [label] = [...touch.contacts.keys()];
     await touch.moveBy(label!, 20, 0);
@@ -547,31 +546,36 @@ async function pauseDropsTheFinger(browser: JourneyBrowser, url: string): Promis
   console.log('PASS pause drops the held finger until a new touch and a drag over the pause options does nothing');
 }
 
+const SHAKE_STEPS = 14;
+
 async function specialFiresDuringDrag(browser: JourneyBrowser, url: string): Promise<void> {
   await withControlPage(browser, url, { touch: true, width: 360, height: 640 }, async (page, run) => {
     await page.evaluate(`window.beams = 0;
       const draw = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function(image, ...rest) {
         if (/\\/e\\d\\.png$/.test(image.src)) window.beams++;
+        if (/\\/reactor-\\d\\.png$/.test(image.src)) window.reactor = image.src.split('/').pop();
         return draw.call(this, image, ...rest);
       };`);
     const special = exactButton(page, 'Especial');
-    const color = () => special.evaluate(pageFunction('n => getComputedStyle(n).backgroundColor'));
-    assert.deepEqual([await special.isDisabled(), await color()], [false, 'rgb(255, 90, 31)']);
+    const reactor = () => page.evaluate('window.reactor');
+    await run(1);
+    assert.deepEqual([await special.isDisabled(), await reactor()], [false, 'reactor-3.png']);
     const touch = await TouchContacts.open(page);
     await touch.pressAt(new Map([[GAME_AREA, await gamePoint(page)]]));
     await touch.press('Especial');
     await touch.moveBy(GAME_AREA, 20, 0);
     await run(2);
     assert.ok(await page.evaluate('window.beams') as number > 0);
-    assert.deepEqual([await special.isDisabled(), await color()], [true, 'rgb(26, 13, 16)']);
+    assert.deepEqual([await special.isDisabled(), await reactor()], [false, 'reactor-2.png']);
+    await run(SHAKE_STEPS);
     assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [70, 100]);
     await touch.release('Especial');
     await touch.moveBy(GAME_AREA, 20, 0);
     await run(2);
     assert.deepEqual(await page.evaluate('[window.shipDraw.x, window.shipDraw.y]'), [80, 100]);
   });
-  console.log('PASS the special fires with a second finger, dims without a charge and the ship keeps following the first finger');
+  console.log('PASS the special fires with a second finger, empties the reactor and the ship keeps following the first finger');
 }
 
 async function longPressSelectsNothing(browser: JourneyBrowser, url: string): Promise<void> {
@@ -581,7 +585,8 @@ async function longPressSelectsNothing(browser: JourneyBrowser, url: string): Pr
     const special = (await exactButton(page, 'Especial').boundingBox())!;
     const session = await page.context().newCDPSession(page);
     const middle = (pause.x + pause.width + special.x) / 2;
-    const points: Point[] = [await gamePoint(page), [middle, special.y + special.height / 2], [middle, special.y + 4], [special.x - 6, special.y + special.height + 6], [206, special.y + special.height + 50]];
+    const belowTheButtons = (special.y + special.height + await page.evaluate<number>('innerHeight')) / 2;
+    const points: Point[] = [await gamePoint(page), [middle, special.y + special.height / 2], [middle, special.y + 4], [special.x - 6, belowTheButtons], [206, belowTheButtons]];
     for (const [x, y] of points) {
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       await page.waitForTimeout(1100);
@@ -592,43 +597,58 @@ async function longPressSelectsNothing(browser: JourneyBrowser, url: string): Pr
   console.log('PASS holding a finger on the game, between the buttons and below them starts no text selection');
 }
 
+async function phoneFillsItsWidth(browser: JourneyBrowser, url: string): Promise<void> {
+  for (const [width, height, layoutWidth] of [[360, 640, 352], [412, 760, 352], [800, 1100, 800]] as const) {
+    await withControlPage(browser, url, { touch: true, width, height }, async (page) => {
+      const canvas = (await gamePicture(page).boundingBox())!;
+      const special = (await exactButton(page, 'Especial').boundingBox())!;
+      const [innerWidth, innerHeight, hidden] = await page.evaluate<number[]>("[innerWidth, innerHeight, document.querySelector('#game-page').scrollHeight - document.querySelector('#game-page').clientHeight]");
+      assert.ok(Math.abs(innerWidth! - layoutWidth) <= 1, JSON.stringify([width, innerWidth]));
+      assert.equal(Math.round(canvas.width), 352);
+      assert.ok(special.y + special.height <= innerHeight! && hidden === 0, JSON.stringify([width, height, special, innerHeight, hidden]));
+    });
+  }
+  console.log('PASS the game fills the width of a phone at 360x640 and 412x760, a tablet keeps its own width, and nothing scrolls');
+}
+
 async function doubledLayout(browser: JourneyBrowser, url: string): Promise<void> {
   const evidence = path.join(ROOT, '.agent/tmp/sifuture-controls');
   mkdirSync(evidence, { recursive: true });
   for (const [width, height] of [[360, 640], [412, 760], [1200, 700]] as const) {
     await withControlPage(browser, url, { width, height }, async (page) => {
-      const canvas = (await page.locator('canvas:visible').boundingBox())!;
+      const canvas = (await gamePicture(page).boundingBox())!;
       const pause = (await exactButton(page, 'Pausar').boundingBox())!;
       const special = (await exactButton(page, 'Especial').boundingBox())!;
       const hint = page.getByText('Arraste em qualquer lugar', { exact: true });
       const hintBox = (await hint.boundingBox())!;
-      const footer = (await page.locator('#kof-status').boundingBox())!;
+      const gamePage = (await page.locator('#game-page').boundingBox())!;
       assert.deepEqual([canvas.width, canvas.height], [352, 440]);
-      assert.deepEqual([special.width, special.height], [92, 92]);
-      assert.ok(Math.abs(pause.x - canvas.x) <= 1 && Math.abs(special.x + special.width - canvas.x - canvas.width) <= 1, JSON.stringify([canvas, pause, special]));
-      assert.ok(canvas.y + canvas.height * 0.8 <= hintBox.y && hintBox.y + hintBox.height <= canvas.y + canvas.height, JSON.stringify([canvas, hintBox]));
-      for (const box of [pause, special]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= footer.y, JSON.stringify([height, box, footer]));
+      assert.deepEqual([special.width, special.height], [132, 100]);
+      assert.ok(Math.abs(pause.x - canvas.x - 14) <= 1 && Math.abs(canvas.x + canvas.width - special.x - special.width - 30) <= 1, JSON.stringify([canvas, pause, special]));
+      assert.ok(canvas.y + canvas.height <= hintBox.y && hintBox.y + hintBox.height <= Math.min(pause.y, special.y), JSON.stringify([canvas, hintBox, pause, special]));
+      for (const box of [pause, special]) assert.ok(canvas.y + canvas.height <= box.y && box.y + box.height <= gamePage.y + gamePage.height, JSON.stringify([height, box, gamePage]));
       assert.ok(0 <= canvas.x && canvas.x + canvas.width <= width);
       for (const label of ['↑', '↓', '←', '→']) assert.equal(await exactButton(page, label).count(), 0);
-      assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollWidth <= n.clientWidth, n.scrollHeight <= n.clientHeight]')), [true, true]);
+      assert.deepEqual(await page.locator('#game-page').evaluate(pageFunction('n => [n.scrollWidth <= n.clientWidth, n.scrollHeight <= n.clientHeight]')), [true, true]);
       writeFileSync(path.join(evidence, `geometry-${width}.json`), `${JSON.stringify({ width, height, canvas, pause, hint: hintBox, special }, null, 2)}\n`);
       await page.screenshot({ path: path.join(evidence, `drag-${width}.png`) });
     });
   }
-  console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, hint over the lower part of the game, pause on the left, round special on the right, no arrows and no scroll');
+  console.log('PASS 360x640, 412x760 and 1200x700: 352x440 game, hint between the game and the buttons, pause on the left, special on the right, no arrows and no scroll');
 }
 
 async function browserBarCausesNoScroll(browser: JourneyBrowser, url: string): Promise<void> {
   await withControlPage(browser, url, { touch: true, width: 360, height: 723 }, async (page) => {
     await page.addStyleTag({ content: 'body { height: calc(100% - 56px); }' });
     const special = (await exactButton(page, 'Especial').boundingBox())!;
-    const footer = (await page.locator('#kof-status').boundingBox())!;
-    const touchedArea = await page.evaluate(pageFunction('y => getComputedStyle(document.elementFromPoint(180, y)).touchAction'), footer.y - 4);
-    assert.ok(footer.y + footer.height <= 667 && special.y + special.height <= footer.y, JSON.stringify([special, footer]));
-    assert.deepEqual(await page.locator('#kof-root').evaluate(pageFunction('n => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]')), [0, 0]);
+    const gamePage = (await page.locator('#game-page').boundingBox())!;
+    const touchedArea = await page.evaluate(pageFunction('y => getComputedStyle(document.elementFromPoint(180, y)).touchAction'), gamePage.y + gamePage.height - 4);
+    const visibleBottom = await page.evaluate<number>('innerHeight') - 56;
+    assert.ok(Math.abs(gamePage.y + gamePage.height - visibleBottom) <= 1 && special.y + special.height <= visibleBottom, JSON.stringify([special, gamePage]));
+    assert.deepEqual(await page.locator('#game-page').evaluate(pageFunction('n => [n.scrollHeight - n.clientHeight, n.scrollWidth - n.clientWidth]')), [0, 0]);
     assert.equal(touchedArea, 'none');
   });
-  console.log('PASS a visible browser bar that takes 56px of the page causes no scroll and the drag area still reaches the footer');
+  console.log('PASS a visible browser bar that takes 56px of the page causes no scroll and the drag area still reaches the bottom of the page');
 }
 
 async function resized(page: Page, size: { width: number; height: number }): Promise<void> {
@@ -694,6 +714,7 @@ async function main(): Promise<void> {
     const browser = await launch();
     try {
       await doubledLayout(browser, url);
+      await phoneFillsItsWidth(browser, url);
       await browserBarCausesNoScroll(browser, url);
       await sidewaysPhoneShowsTheNotice(browser, url);
       await turningThePhonePausesTheMatch(browser, url);

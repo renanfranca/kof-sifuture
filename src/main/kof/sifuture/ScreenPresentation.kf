@@ -12,11 +12,54 @@ Bool matchLayout(Game game) { return game.screen == Screen.Play }
 
 Bool dragHintShown(Game game) { return matchLayout(game) && !game.ship.moved }
 
-Bool navigating(Game game) { return game.screen == Screen.Menu || game.screen == Screen.Pause }
+Bool openingLayout(Game game) { return game.screen == Screen.Opening }
+
+Bool menuLayout(Game game) { return game.screen == Screen.Menu }
+
+Bool hangarLayout(Game game) { return game.screen == Screen.Hangar }
+
+Bool pauseLayout(Game game) { return game.screen == Screen.Pause }
+
+Bool resultLayout(Game game) { return game.screen == Screen.Result }
+
+Bool inTheMatch(Game game) { return matchLayout(game) || pauseLayout(game) || resultLayout(game) }
+
+Bool settled(Game game) { return resultLayout(game) && game.countComplete() }
+
+Bool counting(Game game) { return resultLayout(game) && !game.countComplete() }
+
+String verdictPhrase(Game game) {
+    return listOf("Deu ruim!", "Dá para melhorar!", "Mandou bem!", "Não acredito!")[game.resultIndex()]
+}
+
+Bool skippable(Game game) { return openingLayout(game) || creditsLayout(game) }
+
+Bool touchedAnywhere(Game game) { return skippable(game) || counting(game) }
+
+Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || pauseLayout(game) }
+
+pageSky(Game game): String = switch (game.screen) {
+    case Screen.Play -> "sky-match"
+    case Screen.Pause -> "sky-paused"
+    case Screen.Result -> "sky-still"
+    default -> "sky-drift"
+}
+
+String pageRush(Game game) {
+    if (hangarLayout(game) && game.hangar.takingOff()) { return "rush-take-off" }
+    if (!game.effects.reactor.refilling()) { return "rush-none" }
+    if (matchLayout(game)) { return "rush-special" }
+    return if (pauseLayout(game)) "rush-paused" else "rush-none"
+}
+
+String surfaceName(Game game) {
+    if (openingLayout(game)) { return "Pular abertura" }
+    if (creditsLayout(game)) { return "Pular créditos" }
+    return "Área do jogo"
+}
 
 String actionLabel(Game game) {
-    if (creditsLayout(game)) { return "Pular créditos" }
-    if (navigating(game)) { return "Confirmar (Enter)" }
+    if (navigating(game)) { return "Confirmar" }
     if (guideLayout(game) || rankingLayout(game)) { return "Voltar" }
     if (matchLayout(game)) { return "Pausar" }
     if (game.countComplete()) { return "Voltar ao menu" }

@@ -2,6 +2,8 @@ package sifuture
 import sifuture.ControlKeys
 import sifuture.ControlsGuide
 import sifuture.GuideDisclosure
+import sifuture.MenuChoice
+import sifuture.MenuOption
 import sifuture.ScreenPresentation
 import sifuture.game.Background
 import sifuture.game.Blaster
@@ -38,6 +40,14 @@ String shownChoices(ControlKeys keys) {
     return ids
 }
 
+String selectedChoices(ControlKeys keys) {
+    var ids = ""
+    for (var choice in keys.choices) {
+        if (keys.optionShown(choice) && keys.optionSelected(choice)) { ids = ids + choice.id + " " }
+    }
+    return ids
+}
+
 String retainedChoices(ControlKeys keys) {
     var ids = ""
     for (var choice in keys.choices) {
@@ -46,10 +56,89 @@ String retainedChoices(ControlKeys keys) {
     return ids
 }
 
-test "the credits screen offers skipping the credits on a credits layout" {
+test "a touch anywhere on the page counts in the opening, in the credits and while the score is counted" {
+    var result = keysOn(Screen.Result).game
+    result.score = 5
+
+    assert(touchedAnywhere(keysOn(Screen.Opening).game) && touchedAnywhere(keysOn(Screen.Credits).game))
+    assert(touchedAnywhere(result))
+    result.displayedScore = 5
+    assert(!touchedAnywhere(result))
+    assert(!touchedAnywhere(keysOn(Screen.Menu).game) && !touchedAnywhere(keysOn(Screen.Play).game))
+}
+
+test "the opening and the credits are skipped by touching the picture" {
+    var opening = keysOn(Screen.Opening).game
+    var credits = keysOn(Screen.Credits).game
+    var match = keysOn(Screen.Play).game
+
+    assert(surfaceName(opening) == "Pular abertura" && openingLayout(opening) && skippable(opening))
+    assert(surfaceName(credits) == "Pular créditos" && !openingLayout(credits) && skippable(credits))
+    assert(surfaceName(match) == "Área do jogo" && !skippable(match))
+}
+
+test "only a match its result and the reading screens show the action button" {
+    assert(navigating(keysOn(Screen.Opening).game) && navigating(keysOn(Screen.Credits).game))
+    assert(navigating(keysOn(Screen.Menu).game) && navigating(keysOn(Screen.Hangar).game))
+    assert(navigating(keysOn(Screen.Pause).game) && !navigating(keysOn(Screen.Play).game))
+    assert(!navigating(keysOn(Screen.Result).game) && !navigating(keysOn(Screen.Controls).game))
+}
+
+test "the hangar shows both fighters and marks the chosen one" {
+    var keys = keysOn(Screen.Hangar)
+    keys.game.hangar.selection = 1
+
+    assert(shownChoices(keys) == "hangar-heavy hangar-stealth ")
+    assert(selectedChoices(keys) == "hangar-stealth ")
+    assert(hangarLayout(keys.game) && !menuLayout(keys.game))
+}
+
+test "the first tap on a fighter only selects it and the second one takes off" {
+    var keys = keysOn(Screen.Hangar)
+    var stealth = keys.choices[7]
+
+    tapOption(keys, stealth)
+    assert(keys.game.hangar.selection == 1 && !keys.game.hangar.takingOff())
+    tapOption(keys, stealth)
+
+    assert(keys.game.hangar.takingOff())
+}
+
+test "a tap on the fighter that opens selected takes off at once" {
+    var keys = keysOn(Screen.Hangar)
+    keys.game.hangar.selection = 1
+
+    tapOption(keys, keys.choices[7])
+
+    assert(keys.game.hangar.selection == 1 && keys.game.hangar.takingOff())
+}
+
+test "the keyboard click that follows a selecting tap takes off" {
+    var keys = keysOn(Screen.Hangar)
+    tapOption(keys, keys.choices[7])
+
+    keys.optionClicked(keys.choices[7])
+
+    assert(keys.game.hangar.takingOff())
+}
+
+test "only the selected fighter invites to take off" {
+    var keys = keysOn(Screen.Hangar)
+
+    assert(optionLabel(keys, keys.choices[6]).endsWith("Toque para decolar"))
+    assert(optionLabel(keys, keys.choices[7]) == "Furtivo")
+    assert(optionLabel(keysOn(Screen.Menu), keys.choices[0]) == "Novo Jogo")
+}
+
+tapOption(ControlKeys keys, MenuChoice choice) {
+    keys.optionPointerDown(choice)
+    keys.optionFocused(choice)
+    keys.optionClicked(choice)
+}
+
+test "the credits screen uses the credits layout" {
     var keys = keysOn(Screen.Credits)
 
-    assert(actionLabel(keys.game) == "Pular créditos")
     assert(creditsLayout(keys.game) && !guideLayout(keys.game))
     assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "")
@@ -58,8 +147,8 @@ test "the credits screen offers skipping the credits on a credits layout" {
 test "the menu confirms with enter, shows its two options outside the match layout" {
     var keys = keysOn(Screen.Menu)
 
-    assert(actionLabel(keys.game) == "Confirmar (Enter)")
-    assert(!creditsLayout(keys.game) && !guideLayout(keys.game))
+    assert(actionLabel(keys.game) == "Confirmar")
+    assert(!creditsLayout(keys.game) && !guideLayout(keys.game) && menuLayout(keys.game))
     assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "game-new game-controls ")
 }
@@ -67,7 +156,7 @@ test "the menu confirms with enter, shows its two options outside the match layo
 test "the pause confirms with enter, shows its three options outside the match layout" {
     var keys = keysOn(Screen.Pause)
 
-    assert(actionLabel(keys.game) == "Confirmar (Enter)")
+    assert(actionLabel(keys.game) == "Confirmar")
     assert(!matchLayout(keys.game))
     assert(shownChoices(keys) == "game-continue game-restart game-menu ")
 }
@@ -101,6 +190,16 @@ test "the result screen finishes the count first and then goes back to the menu"
     assert(!matchLayout(keys.game))
 }
 
+test "only the option chosen on its own screen looks selected" {
+    var menu = keysOn(Screen.Menu)
+    menu.game.menuSelection = 1
+    var pause = keysOn(Screen.Pause)
+    pause.game.pauseSelection = 2
+
+    assert(selectedChoices(menu) == "game-controls ")
+    assert(selectedChoices(pause) == "game-menu ")
+}
+
 test "a focused option outside its screen is retained while the others are not" {
     var keys = keysOn(Screen.Play)
     keys.focusedOption = "game-restart"
@@ -120,58 +219,31 @@ test "a focused option on its own screen is shown and not retained" {
     assert(keys.optionShown(restart) && !keys.optionRetained(restart))
 }
 
-test "the game surface looks focused with the keyboard area or a menu option focused" {
-    var keys = keysOn(Screen.Menu)
-
-    var idle = keys.surfaceFocused()
-    keys.focusedOption = "game-action"
-    var onAction = keys.surfaceFocused()
-    keys.focusedOption = "game-menu"
-    var onOption = keys.surfaceFocused()
-    keys.focusedOption = ""
-    keys.focusKeyboard()
-
-    assert(!idle && !onAction && onOption)
-    assert(keys.surfaceFocused())
-}
-
-test "the special is enabled only when a normal ship in a match has a charge" {
-    var keys = keysOn(Screen.Play)
-    keys.game.ship.phase = ShipPhase.Normal
-
-    var empty = keys.specialAvailable()
-    var lockedEmpty = keys.specialDisabled()
-    keys.game.weapons.charges = 1
-
-    assert(!empty && lockedEmpty)
-    assert(keys.specialAvailable() && !keys.specialDisabled())
-}
-
-test "an unavailable special stays enabled while focused with a confirming key held" {
+test "a focused special is retained only while a confirming key is held" {
     var keys = keysOn(Screen.Play)
     keys.focusSpecial()
 
-    var focusedOnly = keys.specialDisabled()
-    var withEnter = disabledWhileHolding(keys, true, false)
-    var withSpace = disabledWhileHolding(keys, false, true)
+    var focusedOnly = keys.specialRetained()
+    var withEnter = retainedWhileHolding(keys, true, false)
+    var withSpace = retainedWhileHolding(keys, false, true)
     keys.spaceHeld = false
     keys.oneHeld = true
 
-    assert(focusedOnly && !withEnter && !withSpace)
-    assert(!keys.specialDisabled() && keys.specialRetained())
+    assert(!focusedOnly && withEnter && withSpace)
+    assert(keys.specialRetained())
 }
 
-test "a held key without focus on the special neither retains nor enables it" {
+test "a held key without focus on the special does not retain it" {
     var keys = keysOn(Screen.Play)
     keys.oneHeld = true
 
-    assert(!keys.specialRetained() && keys.specialDisabled())
+    assert(!keys.specialRetained())
 }
 
-Bool disabledWhileHolding(ControlKeys keys, Bool enter, Bool space) {
+Bool retainedWhileHolding(ControlKeys keys, Bool enter, Bool space) {
     keys.enterHeld = enter
     keys.spaceHeld = space
-    return keys.specialDisabled()
+    return keys.specialRetained()
 }
 
 test "the drag hint stays from the start of a match until the finger moves the ship" {
@@ -241,4 +313,63 @@ Game givenMatchWithMovedShip() {
     game.keyboard(Direction.Down, true)
     game.step()
     return game
+}
+
+test "the stars of the page do what the stars of the picture do" {
+    assert(pageSky(keysOn(Screen.Opening).game) == "sky-drift" && pageSky(keysOn(Screen.Menu).game) == "sky-drift")
+    assert(pageSky(keysOn(Screen.Controls).game) == "sky-drift" && pageSky(keysOn(Screen.Ranking).game) == "sky-drift")
+    assert(pageSky(keysOn(Screen.Play).game) == "sky-match")
+    assert(pageSky(keysOn(Screen.Pause).game) == "sky-paused")
+    assert(pageSky(keysOn(Screen.Result).game) == "sky-still")
+}
+
+test "the stars of the page rush at the take off and while the beams of a special fly" {
+    var hangar = keysOn(Screen.Hangar).game
+    var parked = pageRush(hangar)
+    hangar.confirm(1)
+    var match = keysOn(Screen.Play).game
+    var quiet = pageRush(match)
+    match.effects.reactor.fire()
+    var fired = pageRush(match)
+    match.pause()
+
+    assert(parked == "rush-none" && pageRush(hangar) == "rush-take-off")
+    assert(quiet == "rush-none" && fired == "rush-special" && pageRush(match) == "rush-paused")
+}
+
+test "the verdict follows the score and waits for the end of the count" {
+    assert(verdictFor(1699) == "Deu ruim!" && verdictFor(1700) == "Dá para melhorar!")
+    assert(verdictFor(2499) == "Dá para melhorar!" && verdictFor(2500) == "Mandou bem!")
+    assert(verdictFor(3799) == "Mandou bem!" && verdictFor(3800) == "Não acredito!")
+}
+
+String verdictFor(Int score) {
+    var game = keysOn(Screen.Result).game
+    game.score = score
+    var counting = settled(game)
+    game.displayedScore = score
+    assert(!counting && settled(game))
+    return verdictPhrase(game)
+}
+
+test "a touch that starts on the result finishes the count and does nothing after it" {
+    var keys = keysOn(Screen.Result)
+    keys.game.score = 300
+
+    var liftedFromTheMatch = keys.overlayClicked()
+    var early = keys.game.countComplete()
+    keys.surfacePointerDown()
+    var touched = keys.overlayClicked()
+    var finished = keys.game.countComplete()
+    keys.surfacePointerDown()
+
+    assert(!liftedFromTheMatch && !early && touched && finished)
+    assert(!keys.overlayClicked() && keys.game.screen == Screen.Result)
+}
+
+test "the special that had the focus keeps it out of sight on every screen without a match" {
+    var keys = keysOn(Screen.Result)
+    keys.focusSpecial()
+
+    assert(keys.specialRetained() && keys.keyboardReceiver("game-special"))
 }

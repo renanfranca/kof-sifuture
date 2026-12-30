@@ -1,10 +1,18 @@
 package sifuture
 
+import sifuture.game.*
+
 class Sprite {
     Int art
     Int frame
     Double x
     Double y
+    Double alpha = 1.0
+    Bool tracked
+    Int group = 0
+    Int slot = 0
+    Int cycle = 0
+    Bool cutAtTheEdge
 
     public constructor(Int art, Int frame, Double x, Double y) {
         this.art = art
@@ -13,37 +21,47 @@ class Sprite {
         this.y = y
     }
 
-    wholeX(): Int { return x as Int }
+    followed(Int group, Int slot): Sprite {
+        tracked = true
+        this.group = group
+        this.slot = slot
+        return this
+    }
 
-    wholeY(): Int { return y as Int }
+    faded(Double opacity): Sprite {
+        alpha = opacity
+        return this
+    }
 
-    partX(): Double { return x - wholeX() }
+    endingAtTheEdge(): Sprite {
+        cutAtTheEdge = true
+        return this
+    }
 
-    partY(): Double { return y - wholeY() }
-}
+    movedTo(Double x, Double y): Sprite {
+        var moved = Sprite(art, frame, x, y).faded(alpha)
+        moved.cutAtTheEdge = cutAtTheEdge
+        return moved
+    }
 
-class Caption {
-    String text
-    Int x
-    Int baseline
-
-    public constructor(String text, Int x, Int baseline) {
-        this.text = text
-        this.x = x
-        this.baseline = baseline
+    repeatingEvery(Int width): Sprite {
+        cycle = width
+        return this
     }
 }
 
 class Scene {
-    Bool credits = false
+    Screen screen
+    Bool headed
+    Double shakeX = 0.0
+    Double shakeY = 0.0
     List<Sprite> world = listOf<Sprite>()
     List<Sprite> hud = listOf<Sprite>()
-    List<Caption> captions = listOf<Caption>()
     List<Sprite> top = listOf<Sprite>()
 
-    public constructor() { }
-
-    label(String text, Int y) {
-        captions.add(Caption(text, 48, y + 14))
-    }
+    public constructor(Screen screen) { this.screen = screen }
 }
+
+List<Sprite> endingAtTheEdge(List<Sprite> sprites) { return sprites.filter((sprite: Sprite) -> sprite.cutAtTheEdge) }
+
+List<Sprite> crossingTheEdge(List<Sprite> sprites) { return sprites.filter((sprite: Sprite) -> !sprite.cutAtTheEdge) }

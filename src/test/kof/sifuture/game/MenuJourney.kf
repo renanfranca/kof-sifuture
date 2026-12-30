@@ -42,7 +42,7 @@ test "pause main menu ends attempt clears contacts and selects a clean new game"
     g.step()
     g.resume()
     assert(g.screen == Screen.Menu && g.steps == steps && g.weapons.lasers.shots[0].x == projectileX)
-    g.confirm(55)
+    launchFromMenu(g, 55)
     assert(g.screen == Screen.Play && g.steps == 0 && g.ship.x == 0 && g.score == 0)
     g.keyboard(Direction.Down, true)
     g.step()
@@ -91,8 +91,7 @@ test "pause restart clears evolved combat and replays an injected seed" {
 }
 
 test "menu navigation clamps repeats and controls return preserves selection" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
     assert(g.menuSelection == 0)
     g.keyboard(Direction.Up, true)
     assert(g.menuSelection == 0)
@@ -114,13 +113,12 @@ test "menu navigation clamps repeats and controls return preserves selection" {
     g.keyboard(Direction.Up, true)
     assert(g.menuSelection == 0)
     g.confirm(123)
-    assert(g.screen == Screen.Play)
+    assert(g.screen == Screen.Hangar)
 }
 
 test "enabled third menu option is reachable and navigation clamps at both ends" {
-    var g = Game()
+    var g = givenMenu()
     g.rankingOffered = true
-    g.confirm()
 
     assert(g.menuSelection == 0)
     g.navigate(Direction.Down)
@@ -135,8 +133,7 @@ test "enabled third menu option is reachable and navigation clamps at both ends"
 }
 
 test "default main menu keeps two choices and clamps on controls" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
@@ -145,8 +142,7 @@ test "default main menu keeps two choices and clamps on controls" {
 }
 
 test "ranking screen cannot open with the default two-option menu" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
     g.menuSelection = 2
     g.confirm()
 
@@ -154,9 +150,8 @@ test "ranking screen cannot open with the default two-option menu" {
 }
 
 test "confirming the third menu option enters the ranking screen" {
-    var g = Game()
+    var g = givenMenu()
     g.rankingOffered = true
-    g.confirm()
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
     g.confirm(123)
@@ -166,9 +161,8 @@ test "confirming the third menu option enters the ranking screen" {
 }
 
 test "confirming the ranking screen returns to its selection without replaying credits" {
-    var g = Game()
+    var g = givenMenu()
     g.rankingOffered = true
-    g.confirm()
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
     g.confirm(123)
@@ -181,9 +175,8 @@ test "confirming the ranking screen returns to its selection without replaying c
 }
 
 test "stepping the ranking screen does not advance another game screen" {
-    var g = Game()
+    var g = givenMenu()
     g.rankingOffered = true
-    g.confirm()
     g.navigate(Direction.Down)
     g.navigate(Direction.Down)
     g.confirm(123)
@@ -198,6 +191,7 @@ test "stepping the ranking screen does not advance another game screen" {
 
 test "credits enter exactly at twelve wait six seconds and leave one empty frame" {
     var g = Game()
+    g.confirm()
     assert(g.credits.x == -262)
     assert(g.credits.firstY == 40)
     assert(g.credits.secondY == 136)
@@ -250,8 +244,9 @@ test "credits enter exactly at twelve wait six seconds and leave one empty frame
     assert(g.credits.firstY == 260)
 }
 
-test "application opens with credits and confirmation skips only to menu once" {
+test "confirmation on the credits skips only to menu once" {
     var g = Game()
+    g.confirm()
     assert(g.screen == Screen.Credits)
     g.confirm()
     assert(g.screen == Screen.Menu)
@@ -267,8 +262,7 @@ test "application opens with credits and confirmation skips only to menu once" {
 }
 
 test "each main menu arrival restarts its selector while staying does not" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
     assert(g.menuEntrance.x == -30)
     assert(g.menuEntrance.phase == MenuEntrancePhase.Entry)
     g.step()
@@ -293,8 +287,7 @@ test "each main menu arrival restarts its selector while staying does not" {
     assert(g.steps == 0)
     assert(g.stageSteps == 0)
 
-    var immediate = Game()
-    immediate.confirm()
+    var immediate = givenMenu()
     immediate.navigate(Direction.Down)
     immediate.confirm()
     assert(immediate.screen == Screen.Controls)
@@ -307,7 +300,7 @@ test "each main menu arrival restarts its selector while staying does not" {
     immediate.step()
     assert(immediate.menuEntrance.x == -20)
     immediate.navigate(Direction.Up)
-    immediate.confirm(99)
+    launchFromMenu(immediate, 99)
     assert(immediate.screen == Screen.Play)
     assert(immediate.steps == 0)
     immediate.pause()
@@ -319,7 +312,7 @@ test "each main menu arrival restarts its selector while staying does not" {
     assert(immediate.menuEntrance.x == -30)
     immediate.step()
     assert(immediate.menuEntrance.x == -20)
-    immediate.confirm(99)
+    launchFromMenu(immediate, 99)
     immediate.screen = Screen.Result
     immediate.confirm()
     assert(immediate.screen == Screen.Menu)
@@ -330,8 +323,7 @@ test "each main menu arrival restarts its selector while staying does not" {
 }
 
 test "repeated controls returns start entry and can leave before braking" {
-    var g = Game()
-    g.confirm()
+    var g = givenMenu()
     assert(controlsReturnReplaysEntryUntilReady(g))
     assert(controlsReturnReplaysEntryUntilReady(g))
     assert(controlsReturnReplaysEntryUntilReady(g))
@@ -339,7 +331,7 @@ test "repeated controls returns start entry and can leave before braking" {
     g.confirm()
     assert(g.menuEntrance.x == -30)
     g.navigate(Direction.Up)
-    g.confirm(99)
+    launchFromMenu(g, 99)
     assert(g.screen == Screen.Play && g.steps == 0)
 }
 

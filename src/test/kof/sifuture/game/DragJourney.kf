@@ -64,27 +64,27 @@ test "a slow drag adds up and the rules use the nearest whole position" {
 }
 
 test "a finger past the right edge turns the ship back at once" {
-    var g = givenNormalShipWithClearSky(404, 126, 100)
+    var g = givenNormalShipWithClearSky(404, 138, 100)
     g.dragStart(200, 300)
 
     g.dragTo(300, 300)
     g.step()
-    assert(g.ship.x == 126)
+    assert(g.ship.x == 138)
     g.dragTo(290, 300)
     g.step()
-    assert(g.ship.x == 121)
+    assert(g.ship.x == 133)
 }
 
 test "a finger past the bottom edge turns the ship back at once" {
-    var g = givenNormalShipWithClearSky(405, 60, 200)
+    var g = givenNormalShipWithClearSky(405, 60, 204)
     g.dragStart(200, 300)
 
     g.dragTo(200, 400)
     g.step()
-    assert(g.ship.y == 200)
+    assert(g.ship.y == 204)
     g.dragTo(200, 390)
     g.step()
-    assert(g.ship.y == 195)
+    assert(g.ship.y == 199)
 }
 
 test "a finger past the top left corner turns the ship back at once" {

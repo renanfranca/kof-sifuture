@@ -1,0 +1,125 @@
+package sifuture
+import sifuture.Motion
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Scenes
+import sifuture.ScreenPresentation
+import sifuture.ShakeScene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.EffectKinds
+
+test "the whole page lights up with a blast and fades with it" {
+    var g = givenBlastOf(4, 20)
+
+    var brightest = pageFlash(g)
+    g.effects.live[0].steps = 3
+    var fading = pageFlash(g)
+    g.effects.live[0].steps = 4
+    var over = pageFlash(g)
+
+    assert(brightest == "flash-4" && fading == "flash-1" && over == "flash-0")
+}
+
+test "the light of the greatest blast stops at half" {
+    var g = givenBlastOf(16, 28)
+
+    assert(pageFlash(g) == "flash-8")
+    g.effects.live[0].steps = 9
+    assert(pageFlash(g) == "flash-7")
+}
+
+test "the light shows on the result and rests on pause and in the menu" {
+    var g = givenBlastOf(4, 20)
+
+    assert(flashOn(g, Screen.Result) == "flash-4")
+    assert(flashOn(g, Screen.Pause) == "flash-0" && flashOn(g, Screen.Menu) == "flash-0")
+}
+
+test "the page whitens while the chosen fighter leaves the hangar" {
+    var g = Game()
+    g.screen = Screen.Hangar
+
+    assert(takeOffFlash(g, 16) == "flash-0" && takeOffFlash(g, 17) == "flash-1")
+    assert(takeOffFlash(g, 21) == "flash-8" && takeOffFlash(g, 26) == "flash-16")
+}
+
+test "the stars around the field shake as much as the field" {
+    var g = givenBlastOf(4, 20)
+    g.steps = 3
+    var scene = sceneOf(g)
+
+    assert(scene.shakeX != 0.0 && scene.shakeY != 0.0)
+    assert(pageShakeAcross(g) == "shake-x-" + (scene.shakeX as Int))
+    assert(pageShakeDown(g) == "shake-y-" + (scene.shakeY as Int))
+}
+
+test "the page and the field stay where the shake left them on pause and keep shaking on the result" {
+    var g = givenBlastOf(4, 20)
+    g.steps = 3
+    var playing = pageShakeAcross(g)
+
+    g.screen = Screen.Pause
+    var paused = pageShakeAcross(g)
+    g.screen = Screen.Result
+    var ended = pageShakeAcross(g)
+
+    assert(playing != "shake-x-0" && paused == playing && ended == playing)
+}
+
+test "a blast left from the match does not shake the menu" {
+    var g = givenBlastOf(4, 20)
+    g.steps = 3
+    g.screen = Screen.Menu
+
+    assert(pageShakeAcross(g) == "shake-x-0" && pageShakeDown(g) == "shake-y-0")
+}
+
+test "only the space behind the match ends at the lower edge of the field" {
+    var g = givenBlastOf(4, 20)
+    givenMeteorIn(g, 0, 210)
+
+    var world = sceneOf(g).world
+    var whole = crossingTheEdge(world)
+
+    assert(spritesOf(endingAtTheEdge(world), "assets/background.png").size == 16 && endingAtTheEdge(world).size == 16)
+    assert(whole.size == world.size - 16)
+    assert(namedLike(whole, "assets/meteor") != "" && namedLike(whole, "assets/blast") != "")
+}
+
+test "a picture that ends at the edge still ends there halfway and while the match shakes" {
+    var scene = Scene(Screen.Play)
+    scene.shakeY = 4.0
+    scene.world.add(Sprite(Art.METEOR, 0, 10, 200).followed(Art.METEOR, 0).endingAtTheEdge())
+    scene.world.add(Sprite(Art.LASER, 0, 10, 200).followed(Art.LASER, 0))
+
+    var drawn = shakenWorld(halfwayScene(scene, scene))
+
+    assert(tracesOf(endingAtTheEdge(drawn)) == "0@10,204 " && crossingTheEdge(drawn).size == 1)
+}
+
+Game givenBlastOf(Int light, Int jolt) {
+    var g = Game()
+    g.screen = Screen.Play
+    g.effects.add(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(jolt).flashing(light))
+    for (var meteor in g.meteors) { meteor.active = false }
+    return g
+}
+
+Meteor givenMeteorIn(Game g, Int slot, Int y) {
+    var meteor = g.meteors[slot]
+    meteor.active = true
+    meteor.collided = false
+    meteor.y = y
+    return meteor
+}
+
+String flashOn(Game g, Screen screen) {
+    g.screen = screen
+    return pageFlash(g)
+}
+
+String takeOffFlash(Game g, Int steps) {
+    g.hangar.takeOffSteps = steps
+    return pageFlash(g)
+}
