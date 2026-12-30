@@ -51,9 +51,9 @@ body {
   animation: sky-drift var(--pace, 9480ms) linear infinite;
 }
 [id^='sky-']::after { background-image: url('assets/page-stars-near.png'); animation-duration: var(--near-pace, 3160ms); }
-#sky-match, #sky-paused { --pace: 948ms; --near-pace: 948ms; }
+#sky-match, #sky-paused, #sky-result { --pace: 948ms; --near-pace: 948ms; }
 #sky-paused, #rush-paused { opacity: .35; }
-#sky-paused::before, #sky-paused::after, #sky-still::before, #sky-still::after, #rush-paused { animation-play-state: paused; }
+#sky-paused::before, #sky-paused::after, #rush-paused { animation-play-state: paused; }
 
 [id^='rush-'] { background: url('assets/page-streaks.png') 0 0 / 316px 316px repeat; }
 #rush-none { display: none; }
