@@ -20,6 +20,7 @@ main() {
 prepareOpening(Game game) {
     game.start(907)
     game.score = 1500
+    game.effects.board.shown = 1500
     game.ship.x = 40
     game.ship.phase = ShipPhase.Normal
     game.weapons.level = 3
@@ -56,12 +57,12 @@ resultButtons(Game game, GameView drawing, GameControls controls, Label status):
         Button("Zero result", () -> { prepareResult(game, 0); refresh(game, drawing, controls, status) }),
         Button("Vertical impact", () -> { prepareVerticalImpact(game); refresh(game, drawing, controls, status) }),
         Button("Full journey", () -> { prepareFullJourney(game); refresh(game, drawing, controls, status) }),
-        Button("Result 1499", () -> { prepareResult(game, 1499); refresh(game, drawing, controls, status) }),
-        Button("Result 1500", () -> { prepareResult(game, 1500); refresh(game, drawing, controls, status) }),
-        Button("Result 2199", () -> { prepareResult(game, 2199); refresh(game, drawing, controls, status) }),
-        Button("Result 2200", () -> { prepareResult(game, 2200); refresh(game, drawing, controls, status) }),
-        Button("Result 3299", () -> { prepareResult(game, 3299); refresh(game, drawing, controls, status) }),
-        Button("Result 3300", () -> { prepareResult(game, 3300); refresh(game, drawing, controls, status) }))
+        Button("Result 1699", () -> { prepareResult(game, 1699); refresh(game, drawing, controls, status) }),
+        Button("Result 1700", () -> { prepareResult(game, 1700); refresh(game, drawing, controls, status) }),
+        Button("Result 2499", () -> { prepareResult(game, 2499); refresh(game, drawing, controls, status) }),
+        Button("Result 2500", () -> { prepareResult(game, 2500); refresh(game, drawing, controls, status) }),
+        Button("Result 3799", () -> { prepareResult(game, 3799); refresh(game, drawing, controls, status) }),
+        Button("Result 3800", () -> { prepareResult(game, 3800); refresh(game, drawing, controls, status) }))
 }
 
 prepareRightFinish(Game game) {
@@ -142,6 +143,7 @@ spendBeam(Game game) {
 prepareResult(Game game, Int score) {
     game.start(907)
     game.score = score
+    game.effects.board.shown = score
     game.ship.lives = 0
     game.step()
 }
@@ -183,7 +185,7 @@ prepareDefeat(Game game) {
     game.ship.lives = 1
     game.ship.explode()
     game.ship.explosionSteps = 29
-    game.score = 17
+    game.score = 67
     game.weapons.level = 3
     game.weapons.charges = 1
     game.weapons.fireSteps = 12

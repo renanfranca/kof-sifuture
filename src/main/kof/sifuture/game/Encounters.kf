@@ -1,17 +1,23 @@
 package sifuture.game
+import sifuture.game.Match
 import sifuture.game.Notices
 
 Int collectItems(Game g) {
     var points = 0
     for (var item in g.items) {
         if (item.collect(g.ship)) {
-            points = points + 10
+            points = points + pointsFor(item, g)
             var levelBefore = g.weapons.level
             applyItem(item, g.ship, g.weapons)
             noticeItem(g, item, levelBefore)
         }
     }
     return points
+}
+
+private Int pointsFor(Item item, Game g) {
+    if (item.kind == ItemKind.Evolution) { return Rules.CAPSULE_SCORE }
+    return if (enemiesInactive(g)) Rules.LIFE_SCORE else 0
 }
 
 applyItem(Item item, Ship ship, Weapons weapons) {

@@ -82,7 +82,7 @@ test "a mote flies from the meteor to the score and the score hops when it lands
     assert(leaving.top[0].x == 100 && leaving.top[0].y == 80 && assetAt(leaving.hud, 4, 17) == "assets/0.png")
     assert(landing.top[0].x == 12 && landing.top[0].y == 22 && assetAt(landing.hud, 4, 15) == "assets/0.png")
     assert(landed.top.size == 0 && assetAt(landed.hud, 4, 17) == "assets/0.png")
-    assert(spritesOf(landed.hud, "assets/score-shine.png")[0].alpha == 0.5)
+    assert(spritesOf(landed.hud, "assets/score-shine-0.png")[0].alpha == 0.5)
 }
 
 test "a life of light flies to the life counter, which hops when it lands" {

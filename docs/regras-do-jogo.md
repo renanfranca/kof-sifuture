@@ -111,9 +111,10 @@ retroactively.
 
 **Collection** occurs when a normal ship touches an available item. There is
 always one **upgrade** crystal, which improves weapons, and one winged heart,
-which adds a life. Each
-pickup grants ten points once and relaunches the item; its effect is only
-drawing. Initial blinking and explosion do not allow collection. Lives can
+which adds a life. The
+crystal grants ten points. The heart grants fifty while no boss is on the
+screen and none during a fight, so a slow fight never pays. Each pickup counts
+once and relaunches the item; its effect is only drawing. Initial blinking and explosion do not allow collection. Lives can
 exceed three.
 
 | Upgrade pickups | Weapon |
@@ -128,7 +129,7 @@ The rule is in [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L4):
 
 ```kof
 if (item.collect(g.ship)) {
-    points = points + 10
+    points = points + pointsFor(item, g)
     var levelBefore = g.weapons.level
     applyItem(item, g.ship, g.weapons)
     noticeItem(g, item, levelBefore)
@@ -279,7 +280,11 @@ redraws, ending, and repeat play with the same seed at 360/1200 pixels.
 with the fighter as its marker; the score at the left; and the lives at the
 right. The marker shows the damage, as in 2006: engine flame with three lives or
 more, failing engine with two, broken wings with smoke and sparks on the last
-one. The icons of the miniboss and of the final boss appear on the track only
+one. Points travel to the score as lights and count when they
+arrive, in [ScoreBoard.kf](../src/main/kof/sifuture/game/ScoreBoard.kf); a chief
+rains golden lights and a heart sends a green one. Each lost life takes fifty
+points, never below zero: the numbers turn red, shake, count down and drop
+pieces. The icons of the miniboss and of the final boss appear on the track only
 after each one is defeated, so the encounter stays a surprise. The world remains
 176 × 220 and the ship keeps the `y = 30` limit. The
 [scene of the HUD](../src/main/kof/sifuture/HudScene.kf) reads the model.
@@ -295,10 +300,10 @@ when the count ends:
 
 | Score | Rating index | Verdict |
 | --- | --- | --- |
-| Below 1500 | 0 | Deu ruim! |
-| 1500 to 2199 | 1 | Dá para melhorar! |
-| 2200 to 3299 | 2 | Mandou bem! |
-| 3300 or more | 3 | Não acredito! |
+| Below 1700 | 0 | Deu ruim! |
+| 1700 to 2499 | 1 | Dá para melhorar! |
+| 2500 to 3799 | 2 | Mandou bem! |
+| 3800 or more | 3 | Não acredito! |
 
 In [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L8):
 
@@ -311,8 +316,8 @@ Int verdictOf(Int score) {
 }
 ```
 
-Because the thresholds are strict, exactly 1500 belongs to the second range
-and exactly 2200 to the third. This fixes historical cases with no message at
+Because the thresholds are strict, exactly 1700 belongs to the second range
+and exactly 2500 to the third. This fixes historical cases with no message at
 those boundaries. A zero score starts with the count already complete. The
 [two result commands](jogar.md#start-a-game) let the player finish the count
 and then return to the menu, without a double confirmation from holding Enter.

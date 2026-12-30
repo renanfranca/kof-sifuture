@@ -202,6 +202,7 @@ test "ship moves five units and stops at bounds and release" {
 test "three meteor hits end the attempt and result persists" {
     var g = Game()
     g.start(3)
+    g.score = 200
     hitNormalShipWithMeteor(g)
     assert(g.ship.phase == ShipPhase.Explosion && g.ship.lives == 3)
     advanceSteps(g, 30)

@@ -100,7 +100,9 @@ para normal dentro de `ship.advance()` não altera retroativamente essa condiç�
 
 **Coleta** é o contato de uma nave normal com um item disponível. Há sempre
 um cristal de **evolução**, que melhora o armamento, e um coração alado, que
-acrescenta uma vida. Cada coleta concede dez pontos uma única vez e relança o
+acrescenta uma vida. O cristal concede dez pontos. O coração concede
+cinquenta enquanto não há chefe na tela e nenhum durante a luta, então
+demorar na luta nunca compensa. Cada coleta conta uma única vez e relança o
 item; o efeito é só desenho.
 O piscar inicial e a explosão não permitem coleta. Vidas podem ultrapassar três.
 
@@ -116,7 +118,7 @@ A regra está em [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L4)
 
 ```kof
 if (item.collect(g.ship)) {
-    points = points + 10
+    points = points + pointsFor(item, g)
     var levelBefore = g.weapons.level
     applyItem(item, g.ship, g.weapons)
     noticeItem(g, item, levelBefore)
@@ -259,7 +261,12 @@ a mesma semente em 360/1200 pixels.
 **HUD** é o conjunto de indicadores sobre a cena: a trilha da fase, com o caça
 como marcador; a pontuação à esquerda; e as vidas à direita. O marcador mostra o
 estrago, como em 2006: fogo no motor com três vidas ou mais, motor falhando com
-duas, asas quebradas com fumaça e faíscas na última. Os ícones do subchefe e do
+duas, asas quebradas com fumaça e faíscas na última. Os pontos viajam até o
+placar como luzes e contam quando chegam, em
+[ScoreBoard.kf](../src/main/kof/sifuture/game/ScoreBoard.kf); um chefe solta uma
+chuva de luzes douradas e o coração manda uma verde. Cada vida perdida tira
+cinquenta pontos, nunca abaixo de zero: os números ficam vermelhos, tremem,
+descem e soltam pedaços. Os ícones do subchefe e do
 boss aparecem na trilha só depois de cada um ser vencido, para o encontro
 continuar surpresa. O mundo continua 176 × 220 e a nave conserva o limite
 `y = 30`. A [cena do HUD](../src/main/kof/sifuture/HudScene.kf) consulta o modelo.
@@ -273,10 +280,10 @@ A avaliação aparece apenas ao terminar:
 
 | Pontuação | Índice da avaliação | Frase |
 | --- | --- | --- |
-| Menor que 1500 | 0 | Deu ruim! |
-| 1500 a 2199 | 1 | Dá para melhorar! |
-| 2200 a 3299 | 2 | Mandou bem! |
-| 3300 ou mais | 3 | Não acredito! |
+| Menor que 1700 | 0 | Deu ruim! |
+| 1700 a 2499 | 1 | Dá para melhorar! |
+| 2500 a 3799 | 2 | Mandou bem! |
+| 3800 ou mais | 3 | Não acredito! |
 
 Em [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L8):
 
@@ -289,8 +296,8 @@ Int verdictOf(Int score) {
 }
 ```
 
-Como os limites são estritos, exatamente 1500 pertence à segunda faixa e
-exatamente 2200 à terceira. Isso corrige os casos históricos sem mensagem
+Como os limites são estritos, exatamente 1700 pertence à segunda faixa e
+exatamente 2500 à terceira. Isso corrige os casos históricos sem mensagem
 nessas fronteiras. Pontuação zero já começa com a contagem concluída.
 Os [dois comandos do resultado](jogar.pt_BR.md#começar-uma-partida) permitem concluir
 a contagem e depois retornar ao menu, sem confirmação dupla por Enter mantido.

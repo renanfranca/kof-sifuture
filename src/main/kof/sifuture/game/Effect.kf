@@ -1,6 +1,6 @@
 package sifuture.game
 
-enum EffectKind { Heart, Mote, Rise, Fall, LifeGain, LaserHit, Pierce, FireArc, Blast, Sparks, Chunks, Wreck, Portal, Trail }
+enum EffectKind { Heart, Mote, Rise, Fall, LifeGain, Loss, LaserHit, Pierce, FireArc, Blast, Sparks, Chunks, Wreck, Portal, Trail }
 
 class Heat {
     static final Int BLUE = 0
@@ -34,6 +34,7 @@ class Effect {
     Int steps = 0
     Int count = 0
     Double speed = 0.0
+    Int points = 0
     private Int jolt = 0
     private Int light = 0
     private Int lifetime
@@ -68,6 +69,11 @@ class Effect {
 
     flashing(Int strength): Effect {
         light = strength
+        return this
+    }
+
+    worth(Int points): Effect {
+        this.points = points
         return this
     }
 

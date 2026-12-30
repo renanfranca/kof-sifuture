@@ -1004,7 +1004,7 @@ givenShipLosingLastLifeDuringBoss(Game g) {
     g.weapons.level = 3
     g.weapons.fireSteps = 12
     givenBeamOnBoss(g)
-    g.score = 17
+    g.score = 67
 }
 
 Bool noLaserActive(Game g) {

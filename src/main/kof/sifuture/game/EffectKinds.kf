@@ -1,5 +1,12 @@
 package sifuture.game
 import sifuture.game.Effect
+import sifuture.game.Effects
+
+class ScoreLight {
+    static final Int FLIGHT = 16
+    static final Int RAIN = 10
+    static final Int RAIN_PACE = 4
+}
 
 Effect blast(Int look, Int x, Int y) { return Effect(EffectKind.Blast, x, y, 30).looking(look) }
 
@@ -9,7 +16,19 @@ Effect chunks(Int look, Int x, Int y) { return Effect(EffectKind.Chunks, x, y, 4
 
 Effect starHeart(Int heat, Int x, Int y) { return Effect(EffectKind.Heart, x, y, 24).looking(heat) }
 
-Effect mote(Int heat, Int x, Int y) { return Effect(EffectKind.Mote, x, y, 24).looking(heat).after(9) }
+Effect mote(Int heat, Int x, Int y) { return Effect(EffectKind.Mote, x, y, 24).looking(heat) }
+
+Effect lifeLight(Int x, Int y) { return Effect(EffectKind.Mote, x, y, 40).looking(Heat.GREEN).worth(Rules.LIFE_SCORE) }
+
+rewardRain(Effects effects, Int reward, Int x, Int y) {
+    for (var drop = 0; drop < ScoreLight.RAIN; drop++) {
+        var across = drop * 7 % ScoreLight.RAIN * 4 - 18
+        var down = drop * 3 % ScoreLight.RAIN * 4 - 18
+        effects.add(mote(Heat.GOLD, x + across, y + down).worth(reward / ScoreLight.RAIN).after(drop * ScoreLight.RAIN_PACE))
+    }
+}
+
+Effect loss() { return Effect(EffectKind.Loss, 0, 0, 30) }
 
 Effect rise(Int heat, Int x, Int y) { return Effect(EffectKind.Rise, x, y, 40).looking(heat) }
 

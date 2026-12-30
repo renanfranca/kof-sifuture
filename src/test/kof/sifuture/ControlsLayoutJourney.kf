@@ -338,9 +338,9 @@ test "the stars of the page rush at the take off and while the beams of a specia
 }
 
 test "the verdict follows the score and waits for the end of the count" {
-    assert(verdictFor(1499) == "Deu ruim!" && verdictFor(1500) == "Dá para melhorar!")
-    assert(verdictFor(2199) == "Dá para melhorar!" && verdictFor(2200) == "Mandou bem!")
-    assert(verdictFor(3299) == "Mandou bem!" && verdictFor(3300) == "Não acredito!")
+    assert(verdictFor(1699) == "Deu ruim!" && verdictFor(1700) == "Dá para melhorar!")
+    assert(verdictFor(2499) == "Dá para melhorar!" && verdictFor(2500) == "Mandou bem!")
+    assert(verdictFor(3799) == "Mandou bem!" && verdictFor(3800) == "Não acredito!")
 }
 
 String verdictFor(Int score) {

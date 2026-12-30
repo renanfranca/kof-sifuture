@@ -261,7 +261,7 @@ async function defeat(page: Page): Promise<void> {
   assert.equal((await state(page)).lives, 0);
   assert.equal((await state(page)).explosion, 30);
   assert.equal((await state(page)).steps, 2);
-  assert.equal((await state(page)).score, 1500);
+  assert.equal((await state(page)).score, 1450);
   assert.equal((await state(page)).displayed, 500);
   await exactButton(page, 'Concluir contagem').click();
   assert.equal(await exactButton(page, 'Voltar ao menu').count(), 1);
@@ -329,7 +329,7 @@ async function defeatEffects(page: Page, width: number): Promise<void> {
 }
 
 async function boundaries(page: Page): Promise<void> {
-  for (const [total, emoticon, phrase] of [[1499, 0, 'Deu ruim!'], [1500, 1, 'Dá para melhorar!'], [2199, 1, 'Dá para melhorar!'], [2200, 2, 'Mandou bem!'], [3299, 2, 'Mandou bem!'], [3300, 3, 'Não acredito!']] as const) {
+  for (const [total, emoticon, phrase] of [[1699, 0, 'Deu ruim!'], [1700, 1, 'Dá para melhorar!'], [2499, 1, 'Dá para melhorar!'], [2500, 2, 'Mandou bem!'], [3799, 2, 'Mandou bem!'], [3800, 3, 'Não acredito!']] as const) {
     await exactButton(page, `Result ${total}`).click();
     assert.equal(await page.locator('#verdict').isVisible(), false);
     await page.locator('#score-heading').scrollIntoViewIfNeeded();

@@ -9,7 +9,7 @@ import { energyRing } from './energy-ring.ts';
 import { engineFlame, fighter, selectorFlame, type FighterModel } from './fighters.ts';
 import { cracklingFireball, fireArc, fireball, fireballBirth, pierce } from './fireball.ts';
 import { hangarPanel, takeOffFlame } from './hangar.ts';
-import { digits, timesSign, trackEnergy, trackRest, trackStart } from './hud.ts';
+import { digits, scoreDigits, scoreShines, timesSign, trackEnergy, trackRest, trackStart } from './hud.ts';
 import { evolutionCrystal, wingedHeart } from './items.ts';
 import { kofOpening } from './kof-symbol.ts';
 import { logo } from './logo.ts';
@@ -139,7 +139,8 @@ function hudSheet(): Sheet {
     'hand.png': sprite(pointingHand()),
     'pause-bars.png': sprite(pauseBars()),
     'shade.png': sprite(nightShade()),
-    'score-shine.png': sprite(Pixels.drawn(40, 1, () => '#ffe45c')),
+    ...numbered((index) => `digit-${index}`, scoreDigits()),
+    ...numbered((tone) => `score-shine-${tone}`, scoreShines()),
   };
 }
 

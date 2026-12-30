@@ -187,7 +187,7 @@ prepareDefeat(Game game) {
     game.ship.lives = 1
     game.ship.explode()
     game.ship.explosionSteps = 29
-    game.score = 17
+    game.score = 67
     game.weapons.level = 3
     game.weapons.fireSteps = 12
     game.weapons.lasers.shots[0].fire(0, 100)

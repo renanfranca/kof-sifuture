@@ -72,9 +72,9 @@ test "each badge waits until the marker has passed its place" {
 
 test "the score hops for three steps when its mote lands and shines a little longer" {
     assert(scoreAfterMote(15) == "assets/0.png@4,17 ")
-    assert(scoreAfterMote(16) == "assets/0.png@4,15 assets/score-shine.png@4,28 ")
-    assert(scoreAfterMote(18) == "assets/0.png@4,15 assets/score-shine.png@4,28 ")
-    assert(scoreAfterMote(19) == "assets/0.png@4,17 assets/score-shine.png@4,28 ")
+    assert(scoreAfterMote(16) == "assets/0.png@4,15 assets/score-shine-0.png@4,28 ")
+    assert(scoreAfterMote(18) == "assets/0.png@4,15 assets/score-shine-0.png@4,28 ")
+    assert(scoreAfterMote(19) == "assets/0.png@4,17 assets/score-shine-0.png@4,28 ")
 }
 
 String badgesAfter(Int stageSteps) {
@@ -118,7 +118,7 @@ test "the stage marker advances along the track with the stage" {
 
 test "the score starts at the left edge without a label" {
     var g = givenScreen(Screen.Play)
-    g.score = 1050
+    g.effects.board.shown = 1050
 
     var hud = sceneOf(g).hud
 

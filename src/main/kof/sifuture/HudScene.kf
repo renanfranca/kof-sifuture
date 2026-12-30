@@ -3,6 +3,7 @@ package sifuture
 import sifuture.FlightScene
 import sifuture.MenuRows
 import sifuture.Scene
+import sifuture.ScoreScene
 import sifuture.Sheet
 import sifuture.game.*
 
@@ -38,17 +39,10 @@ private badges(List<Sprite> hud, Game game) {
     if (game.stagePosition() > 146 && !game.boss.vulnerable()) { hud.add(Sprite(Art.BADGE, 1, 156, 1)) }
 }
 
-private scoreSprites(List<Sprite> hud, Game game) {
-    var landed = game.effects.stepsOf(EffectKind.Mote) - FlightSteps.MOTE
-    var hopping = landed >= 0 && landed < 3
-    numberSprites(hud, game.score, 4, Header.NUMBERS_TOP - (if (hopping) 2 else 0))
-    if (landed >= 0) { hud.add(Sprite(Art.SCORE_SHINE, 0, 4, 28).faded(1.0 - landed / 8.0)) }
-}
-
 private livesSprites(List<Sprite> hud, Game game) {
     var landed = game.effects.stepsOf(EffectKind.LifeGain) - FlightSteps.LIFE_END
     var top = Header.NUMBERS_TOP - (if (landed >= 0 && landed < 3) 2 else 0)
-    numberSprites(hud, game.ship.lives, Header.LIVES_RIGHT - numberWidth(game.ship.lives), top)
+    Numbers(game.ship.lives, ScoreGlow.PLAIN).draw(hud, Header.LIVES_RIGHT - numberWidth(game.ship.lives), top)
     hud.add(Sprite(Art.TIMES, 0, Header.LIVES_RIGHT + 1, top))
     hud.add(lifeShip(1, game.hangar.selection, 146, top - 3))
 }
@@ -60,7 +54,7 @@ private Sprite stageMarker(Game game) {
 }
 
 resultScene(List<Sprite> hud, Game game) {
-    numberSprites(hud, game.displayedScore, (Rules.WORLD_WIDTH - numberWidth(game.displayedScore)) / 2, Header.RESULT_TOP)
+    Numbers(game.displayedScore, ScoreGlow.PLAIN).draw(hud, (Rules.WORLD_WIDTH - numberWidth(game.displayedScore)) / 2, Header.RESULT_TOP)
 }
 
 pauseScene(Scene scene, Game game) {
@@ -74,10 +68,20 @@ Int numberWidth(Int value) {
     return value.toString().length * Header.DIGIT_WIDTH
 }
 
-numberSprites(List<Sprite> sprites, Int value, Int x, Int y) {
-    var digitX = x
-    for (var digit in value.toString().split("")) {
-        sprites.add(Sprite(Art.DIGIT, digit.toInt(), digitX, y))
-        digitX = digitX + Header.DIGIT_WIDTH
+class Numbers {
+    Int value
+    Int tone
+
+    public constructor(Int value, Int tone) {
+        this.value = value
+        this.tone = tone
+    }
+
+    draw(List<Sprite> sprites, Int x, Int y) {
+        var digitX = x
+        for (var digit in value.toString().split("")) {
+            sprites.add(Sprite(Art.DIGIT, tone * 10 + digit.toInt(), digitX, y))
+            digitX = digitX + Header.DIGIT_WIDTH
+        }
     }
 }

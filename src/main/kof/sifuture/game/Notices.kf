@@ -3,13 +3,17 @@ import sifuture.game.Effect
 import sifuture.game.Effects
 import sifuture.game.EffectKinds
 import sifuture.game.Explosions
+import sifuture.game.Match
 
 noticeContacts(Game g) {
     noticeMeteors(g.effects, g.meteors)
     noticeMeteors(g.effects, g.fallen.meteors)
     noticeShots(g.effects, g.weapons)
     if (g.ship.phase == ShipPhase.Explosion && g.ship.explosionSteps == 0) { fighterExplodes(g.effects, g.ship) }
-    if (g.subchief.phase == SubchiefPhase.Explosion && g.subchief.explosionSteps == 0) { subchiefExplodes(g.effects, g.subchief) }
+    if (g.subchief.phase == SubchiefPhase.Explosion && g.subchief.explosionSteps == 0) {
+        subchiefExplodes(g.effects, g.subchief)
+        rewardRain(g.effects, g.subchief.reward(), g.subchief.x + 14, g.subchief.y + 13)
+    }
     noticeBoss(g.effects, g.boss)
 }
 
@@ -24,7 +28,7 @@ private meteorBreaks(Effects effects, Meteor meteor) {
     var y = meteor.y + 9
     effects.add(starHeart(meteor.heat, x, y))
     effects.add(sparks(meteor.heat, x, y).scattering(7, 3.0))
-    if (meteor.shot) { effects.add(mote(meteor.heat, x, y)) }
+    if (meteor.shot) { effects.add(mote(meteor.heat, x, y).worth(Rules.COLLISION_SCORE).after(9)) }
 }
 
 private noticeShots(Effects effects, Weapons weapons) {
@@ -47,13 +51,28 @@ private Effect blasterStrike(Blaster blaster) {
 private noticeBoss(Effects effects, Boss boss) {
     var special = boss.weapons.special
     if (special.active && special.preparationSteps == 0) { effects.add(portal(special.portalX(), special.y + BossSpecial.HEIGHT / 2)) }
-    if (boss.phase == BossPhase.Explosion && boss.explosionSteps == 0) { bossExplodes(effects, boss) }
+    if (boss.phase == BossPhase.Explosion && boss.explosionSteps == 0) {
+        bossExplodes(effects, boss)
+        rewardRain(effects, boss.reward(), boss.x + 20, boss.y + 26)
+    }
 }
 
 noticeItem(Game g, Item item, Int levelBefore) {
-    if (item.kind == ItemKind.Life) { g.effects.add(lifeGain(item.x + 11, item.y + 9)); return }
+    if (item.kind == ItemKind.Life) { noticeLife(g, item.x + 11, item.y + 9); return }
+    capsuleLights(g.effects, item.x + 10, item.y + 11)
     if (g.weapons.level == levelBefore) { g.effects.reactor.gain() }
     g.effects.add(rise(g.weapons.level - 1, item.x + 10, item.y + 11))
+}
+
+private noticeLife(Game g, Int x, Int y) {
+    g.effects.add(lifeGain(x, y))
+    if (enemiesInactive(g)) { g.effects.add(lifeLight(x, y)) }
+}
+
+private capsuleLights(Effects effects, Int x, Int y) {
+    var half = Rules.CAPSULE_SCORE / 2
+    effects.add(mote(Heat.GOLD, x - 6, y).worth(half))
+    effects.add(mote(Heat.GOLD, x + 6, y).worth(half).after(5))
 }
 
 noticeDeath(Game g, Int levelBefore) {

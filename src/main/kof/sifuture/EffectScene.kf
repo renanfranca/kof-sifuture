@@ -5,6 +5,7 @@ import sifuture.FlightScene
 import sifuture.GrowthScene
 import sifuture.ParticleScene
 import sifuture.Scene
+import sifuture.ScoreScene
 import sifuture.Sheet
 import sifuture.game.*
 
@@ -33,6 +34,7 @@ private effectSprite(Scene scene, Effect effect, Game game) {
         case EffectKind.Sparks: sparkSprites(scene.world, effect)
         case EffectKind.Chunks: chunkSprites(scene.world, effect)
         case EffectKind.Mote: moteSprites(scene.top, effect)
+        case EffectKind.Loss: lossSprites(scene.top, effect)
         case EffectKind.Trail: trailSprites(scene.top, effect)
         default: shipEffectSprite(scene, effect, game)
     }

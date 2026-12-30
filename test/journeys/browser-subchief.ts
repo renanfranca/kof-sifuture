@@ -141,17 +141,19 @@ async function repairJourney(page: Page, width: number): Promise<void> {
       assert.ok(observed.score === reward && observed.lifetime === lifetime);
       assert.ok(observed.clock === 35 && observed.x === 120 && observed.frame === 0);
       assert.equal(observed.shots, 0);
-      const digits = String(reward);
-      const columns = [4, 13, 22];
-      for (let index = 0; index < Math.min(digits.length, columns.length); index++) {
-        await sprite(page, `${digits[index]}.png`, columns[index]!, 17, { occluded: [[columns[index]! + 9, 17, 60, 30]] });
-      }
+      await sprite(page, '0.png', 4, 17);
       await canvasShot(page, `r1-${lifetime}-${weapon}-${width}.png`);
       await redraws(page);
       await freeze(page);
       await advance(page);
       assert.equal((await state(page)).score, reward);
       assert.equal((await state(page)).frame, 0);
+      const digits = String(weapon === 'body' ? reward - 50 : reward);
+      await advance(page, 90);
+      const columns = [4, 13, 22];
+      for (let index = 0; index < digits.length; index++) {
+        await sprite(page, `${digits[index]}.png`, columns[index]!, 17, { occluded: [[columns[index]! + 9, 17, 60, 30]] });
+      }
     }
   }
 

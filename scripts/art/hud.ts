@@ -14,17 +14,23 @@ const DIGITS = [
 const TIMES = '....... ....... ##...## .##.##. ..###.. ..###.. .##.##. ##...## .......';
 const OUTLINE = '#0a0a34';
 
-function glyph(shape: string): Pixels {
+type Ink = readonly [string, string, string];
+const WHITE: Ink = ['#ffffff', '#cfd0ff', '#9a9ae8'];
+const SCORE_INKS: readonly Ink[] = [['#f0ffe0', '#b4ffa0', '#56ec62'], ['#fffbd8', '#ffe45c', '#ffa81c'], ['#ffb0a0', '#ff5040', '#d01c24']];
+
+function glyph(shape: string, ink = WHITE): Pixels {
   const rows = shape.split(' ');
   const filled = (x: number, y: number) => rows[y]?.[x] === '#';
   return Pixels.drawn(rows[0]!.length + 2, rows.length + 2, (column, row) => {
     const [x, y] = [column - 1, row - 1];
-    if (filled(x, y)) return y < 6 ? '#ffffff' : y < 8 ? '#cfd0ff' : '#9a9ae8';
+    if (filled(x, y)) return y < 6 ? ink[0] : y < 8 ? ink[1] : ink[2];
     return [-1, 0, 1].some((stepY) => [-1, 0, 1].some((stepX) => filled(x + stepX, y + stepY))) ? OUTLINE : undefined;
   });
 }
 
-export const digits = (): Pixels[] => DIGITS.map(glyph);
+export const digits = (): Pixels[] => DIGITS.map((shape) => glyph(shape));
+export const scoreDigits = (): Pixels[] => SCORE_INKS.flatMap((ink) => DIGITS.map((shape) => glyph(shape, ink)));
+export const scoreShines = (): Pixels[] => ['#ffe45c', '#56ec62', '#ffe45c', '#ff5040'].map((shade) => Pixels.drawn(40, 1, () => shade));
 export const timesSign = (): Pixels => glyph(TIMES);
 
 const ENERGY_PERIOD = 46;

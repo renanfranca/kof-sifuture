@@ -1,4 +1,5 @@
 package sifuture.game
+import sifuture.game.EffectKinds
 import sifuture.game.Encounters
 import sifuture.game.Notices
 import sifuture.game.Verdict
@@ -41,7 +42,7 @@ advancePlay(Game g) {
     var normalBefore = g.ship.phase == ShipPhase.Normal
     var livesBefore = g.ship.lives
     g.ship.advance()
-    if (g.ship.lives < livesBefore) { loseEquipment(g) }
+    if (g.ship.lives < livesBefore) { payForDeath(g) }
     if (g.ship.lives == 0) {
         endWithDefeat(g)
         return
@@ -52,7 +53,9 @@ advancePlay(Game g) {
     if (g.stagePosition() == Rules.WORLD_WIDTH) { g.finish() }
 }
 
-private loseEquipment(Game g) {
+private payForDeath(Game g) {
+    if (g.score > 0) { g.effects.add(loss()) }
+    g.score = math.max(g.score - Rules.DEATH_COST, 0)
     var levelBefore = g.weapons.level
     g.weapons.loseOnDeath()
     noticeDeath(g, levelBefore)
@@ -74,6 +77,7 @@ advanceStage(Game g) {
 advanceScenery(Game g) {
     g.background.advance()
     g.effects.advance()
+    g.effects.countTo(g.score)
     for (var item in g.items) { item.advance() }
 }
 

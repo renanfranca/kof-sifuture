@@ -38,17 +38,17 @@ test "finishing with right held restores normal ship while score counts and posi
 
 test "all result boundaries select a message" {
     var g = Game()
-    g.score = 1499
+    g.score = 1699
     assert(g.resultIndex() == 0)
-    g.score = 1500
+    g.score = 1700
     assert(g.resultIndex() == 1)
-    g.score = 2199
+    g.score = 2499
     assert(g.resultIndex() == 1)
-    g.score = 2200
+    g.score = 2500
     assert(g.resultIndex() == 2)
-    g.score = 3299
+    g.score = 3799
     assert(g.resultIndex() == 2)
-    g.score = 3300
+    g.score = 3800
     assert(g.resultIndex() == 3)
 }
 
@@ -338,7 +338,7 @@ Game givenLastLifeExplodingWithWeaponsReady(Int seed, Int level) {
     g.weapons.charges = 1
     g.weapons.fireSteps = 12
     g.weapons.laserAttempts = 6
-    g.score = 5
+    g.score = 55
     return g
 }
 

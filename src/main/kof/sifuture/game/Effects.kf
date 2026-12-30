@@ -1,16 +1,20 @@
 package sifuture.game
 import sifuture.game.Effect
+import sifuture.game.EffectKinds
 import sifuture.game.Reactor
+import sifuture.game.ScoreBoard
 
 class Effects {
     List<Effect> live = listOf<Effect>()
     Reactor reactor = Reactor()
+    ScoreBoard board = ScoreBoard()
 
     public constructor() { }
 
     reset() {
         live = listOf<Effect>()
         reactor.reset()
+        board.reset()
     }
 
     add(Effect effect) { live.add(effect) }
@@ -34,6 +38,16 @@ class Effects {
         var brightest = 0
         for (var effect in live) { brightest = math.max(brightest, effect.flash()) }
         return brightest
+    }
+
+    countTo(Int score) { board.countTo(math.max(score - pointsInFlight(), 0)) }
+
+    private pointsInFlight(): Int {
+        var points = 0
+        for (var effect in live) {
+            if (effect.steps < ScoreLight.FLIGHT) { points = points + effect.points }
+        }
+        return points
     }
 
     stepsOf(EffectKind kind): Int {

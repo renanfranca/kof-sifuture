@@ -150,7 +150,7 @@ prepareDefeatEncounter(Game game) {
     game.ship.lives = 1
     game.ship.explode()
     game.ship.explosionSteps = 29
-    game.score = 17
+    game.score = 67
 }
 
 prepareCompleteJourney(Game game) {

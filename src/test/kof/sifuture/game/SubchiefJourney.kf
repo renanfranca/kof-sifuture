@@ -205,25 +205,25 @@ test "fatal subchief contact with the ship rewards once at lifetime boundaries a
     g.step()
     assert(g.subchief.phase == SubchiefPhase.Explosion && g.score == 600)
     assert(subchiefRewardLeavesItemsWeaponsAndLivesAlone(g))
-    assert(subchiefRewardHoldsUntilTrackResumes(g, 600))
+    assert(subchiefRewardHoldsUntilTrackResumes(g, 600, 550))
     givenLastSubchiefLifeAtLifetime(g, 31)
     prepareFatalContact(g, 0)
     g.step()
     assert(g.subchief.phase == SubchiefPhase.Explosion && g.score == 300)
     assert(subchiefRewardLeavesItemsWeaponsAndLivesAlone(g))
-    assert(subchiefRewardHoldsUntilTrackResumes(g, 300))
+    assert(subchiefRewardHoldsUntilTrackResumes(g, 300, 250))
     givenLastSubchiefLifeAtLifetime(g, 60)
     prepareFatalContact(g, 0)
     g.step()
     assert(g.subchief.phase == SubchiefPhase.Explosion && g.score == 300)
     assert(subchiefRewardLeavesItemsWeaponsAndLivesAlone(g))
-    assert(subchiefRewardHoldsUntilTrackResumes(g, 300))
+    assert(subchiefRewardHoldsUntilTrackResumes(g, 300, 250))
     givenLastSubchiefLifeAtLifetime(g, 61)
     prepareFatalContact(g, 0)
     g.step()
     assert(g.subchief.phase == SubchiefPhase.Explosion && g.score == 150)
     assert(subchiefRewardLeavesItemsWeaponsAndLivesAlone(g))
-    assert(subchiefRewardHoldsUntilTrackResumes(g, 150))
+    assert(subchiefRewardHoldsUntilTrackResumes(g, 150, 100))
 }
 
 test "fatal subchief contact with a laser rewards once at lifetime boundaries and leaves recurring items in place" {
@@ -830,13 +830,15 @@ Bool subchiefRewardLeavesItemsWeaponsAndLivesAlone(Game g) {
     return items && g.weapons.level == 0 && g.weapons.charges == 0 && g.ship.lives == 3
 }
 
-Bool subchiefRewardHoldsUntilTrackResumes(Game g, Int reward) {
+Bool subchiefRewardHoldsUntilTrackResumes(Game g, Int reward) { return subchiefRewardHoldsUntilTrackResumes(g, reward, reward) }
+
+Bool subchiefRewardHoldsUntilTrackResumes(Game g, Int reward, Int afterwards) {
     advanceSteps(g, 29)
     var exploding = g.score == reward && g.stagePosition() == 89 && g.subchief.phase == SubchiefPhase.Explosion
     g.step()
-    var gone = g.score == reward && g.subchief.phase == SubchiefPhase.Inactive
+    var gone = g.score == afterwards && g.subchief.phase == SubchiefPhase.Inactive
     advanceSteps(g, 20)
-    var resumed = g.stagePosition() == 91 && g.subchief.phase == SubchiefPhase.Inactive && g.score == reward
+    var resumed = g.stagePosition() == 91 && g.subchief.phase == SubchiefPhase.Inactive && g.score == afterwards
     return exploding && gone && resumed
 }
 
@@ -861,7 +863,7 @@ givenShipLosingLastLifeDuringSubchief(Game g) {
     g.ship.explosionSteps = 29
     g.weapons.level = 3
     g.weapons.charges = 1
-    g.score = 17
+    g.score = 67
 }
 
 givenLaserAtSubchiefHeight(Game g, Int x) {

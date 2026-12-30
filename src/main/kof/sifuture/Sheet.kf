@@ -84,7 +84,7 @@ List<List<String>> matchArt() {
         frames("laser-", 16), frames("fireball-", 8), frames("e", 9),
         frames("laser-hit-", 20), listOf("assets/StageBeginer.png"), listOf("assets/track-energy.png"),
         listOf("assets/1lives.png", "assets/2lives.png", "assets/3lives.png", "assets/stealth-icon-1.png", "assets/stealth-icon-2.png", "assets/stealth-icon-3.png"),
-        frames("", 10), listOf("assets/track-rest.png"), listOf("assets/shade.png"), listOf("assets/x.png"),
+        joined(frames("", 10), frames("digit-", 30)), listOf("assets/track-rest.png"), listOf("assets/shade.png"), listOf("assets/x.png"),
         joined(frames("damage-heavy-", 12), frames("damage-stealth-", 12)))
 }
 
@@ -115,7 +115,7 @@ List<List<String>> effectArt() {
         frames("ring-lost-", 24), frames("dot-", 72), frames("chunk-", 16),
         listOf("assets/light-heavy-0.png", "assets/light-heavy-1.png", "assets/light-heavy-2.png", "assets/light-heavy-3.png", "assets/icon-light-heavy.png",
             "assets/light-stealth-0.png", "assets/light-stealth-1.png", "assets/light-stealth-2.png", "assets/light-stealth-3.png", "assets/icon-light-stealth.png"),
-        listOf("assets/score-shine.png"))
+        frames("score-shine-", 4))
 }
 
 List<List<String>> controlArt() {

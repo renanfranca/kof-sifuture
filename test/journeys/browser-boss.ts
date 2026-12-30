@@ -149,9 +149,7 @@ async function journey(page: Page, width: number): Promise<void> {
   s = await state(page);
   assert.ok(s.score === 1650 && s.lifetime === 30 && s.normalSteps === 35);
   assert.ok(s.clock === 12 && s.shots === 0 && s.explosionSteps === 0);
-  for (const [digit, x] of [['1', 4], ['6', 13], ['5', 22], ['0', 31]] as const) {
-    await sprite(page, `${digit}.png`, x, 17, { occluded: [[x + 9, 17, x + 20, 30]] });
-  }
+  await sprite(page, '0.png', 4, 17);
   await redraws(page);
   await canvasShot(page, `explosion0-${width}.png`);
   for (let step = 1; step < 28; step++) {
@@ -171,6 +169,9 @@ async function journey(page: Page, width: number): Promise<void> {
   await advance(page, 289);
   assert.equal((await state(page)).position, 175);
   assert.equal((await state(page)).result, 0);
+  for (const [digit, x] of [['1', 4], ['6', 13], ['5', 22], ['0', 31]] as const) {
+    await sprite(page, `${digit}.png`, x, 17, { occluded: [[x + 9, 17, x + 20, 30]] });
+  }
   await advance(page);
   assert.equal((await state(page)).position, 176);
   assert.equal((await state(page)).result, 1);
