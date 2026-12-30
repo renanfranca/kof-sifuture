@@ -25,7 +25,7 @@ npm run sensors:debt     # all rules on every .kf file, report only (exit 0)
 npm run sensors:doctor   # tools, versions, command files and hooks
 npm run check            # the full gate, in order, stopping at the first failure
 npm run check -- --since HEAD  # the same gate on what is not committed yet, with size limits
-npm run check:task       # check, then the nine browser journeys
+npm run check:task       # check, then the nine browser journeys at the same time
 npm run design:scope     # the brief for a design review: changed source and prose
 npm run design:review -- -   # record a design review given as JSON on stdin
 npm run design:report    # the last recorded design review
@@ -53,6 +53,11 @@ disk.
 they analyse whole files changed against `main`, new ones included, or against
 the commit given with `--since <ref>`; with none they print SKIP. A file that cannot be read or tokenized makes the sensor
 UNAVAILABLE, never PASS. No suppression comments or baselines exist.
+
+When `check` passes, `check:task` runs the browser journeys at the same time.
+The output of each one is shown whole when it ends, and all of them finish, so
+one run names every journey that failed. Before the summary, `check` and
+`check:task` list the time of each step of a second or more, slowest first.
 
 `check` runs `secret:sensor`, the TypeScript type check (`types:tooling`), the
 JVM and JS type checks, the JS type check of each browser fixture `tests/*.kf`

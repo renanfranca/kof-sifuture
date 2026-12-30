@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import type { Page } from 'playwright';
 
-import { asset, fromBase64, sameRgb, type Picture, type Rgb } from './image.ts';
+import { ART_PIXEL, asset, centerOfEachBlock, Picture, sameRgb, type Rgb } from './image.ts';
 import { pageFunction } from './journey-browser.ts';
 
 export type Status = Record<string, number>;
@@ -16,10 +16,16 @@ const FIELD_HEIGHT = 880;
 
 export const gamePicture = (page: Page) => page.locator('div:has(> #game-field):visible');
 
+const FIELD_IN_WORLD_UNITS = `canvas => {
+  const { data, width, height } = canvas.getContext('2d').getImageData(0, 0, canvas.width, ${FIELD_HEIGHT});
+  return (${centerOfEachBlock})(data, width, height, ${ART_PIXEL}).toBase64();
+}`;
+
 export async function bitmap(page: Page): Promise<Picture> {
   const canvas = page.locator('canvas[height="1600"]:visible');
-  const drawn = fromBase64(await canvas.evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]")));
-  return drawn.crop(0, 0, drawn.width, FIELD_HEIGHT).worldUnits();
+  const pixels = Buffer.from(await canvas.evaluate(pageFunction<string>(FIELD_IN_WORLD_UNITS)), 'base64');
+  const height = FIELD_HEIGHT / ART_PIXEL;
+  return new Picture(pixels.length / 4 / height, height, pixels);
 }
 
 export async function openLoaded(page: Page, url: string): Promise<void> {

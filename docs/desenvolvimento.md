@@ -213,7 +213,7 @@ checks the [Ranking Worker](#ranking-worker) and fails without its dependencies.
 check, JVM and JS type checks, TypeScript tooling tests, the Worker's type check and tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, the tests of the sensors when a sensor file changed, mutation of the
 production `.kf` files changed against `main`, and mutation of the Worker when any file under `ranking-worker/` changed, tests included. It stops at the first failure,
 so mutation never runs on a red baseline. `npm run check:task` adds the nine
-browser journeys.
+browser journeys, all at the same time. Both list the time of the slow steps.
 
 Each `git commit` runs `npm run check -- --since HEAD`: the same gate, with
 lint, duplication and mutation on what is not committed yet, at most 25
