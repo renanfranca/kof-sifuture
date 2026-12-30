@@ -107,6 +107,29 @@ async function touchAnywhereSkips(browser: JourneyBrowser, url: string): Promise
   console.log('PASS a touch below the field skips the opening and then the credits, and does nothing on the menu');
 }
 
+const UNTIL_THE_SHIP_BLINKS_BACK = 5;
+
+async function keysReachTheGameFromAnywhere(browser: JourneyBrowser, url: string): Promise<void> {
+  const page = await openedGame(browser, url);
+  assert.equal(await page.evaluate('document.activeElement.tagName'), 'BODY');
+  await page.keyboard.press('Enter');
+  await exactButton(page, 'Pular créditos').waitFor({ timeout: 2000 });
+  await page.keyboard.press('Enter');
+  await exactButton(page, 'Novo Jogo').waitFor({ timeout: 2000 });
+  await startMatch(page);
+  await sprite(page, 'Middle.png', 0, 100);
+
+  await page.evaluate('document.activeElement.blur()');
+  await page.keyboard.down('ArrowRight');
+  await advance(page, 2);
+  await page.keyboard.up('ArrowRight');
+  await advance(page, UNTIL_THE_SHIP_BLINKS_BACK);
+
+  await sprite(page, 'Middle.png', 10, 100);
+  await page.close();
+  console.log('PASS the keys reach the game when nothing on the page has the focus');
+}
+
 async function oneSkyOnThePage(browser: JourneyBrowser, url: string): Promise<void> {
   const page = await openedGame(browser, url);
   const opening = await drift(page);
@@ -235,6 +258,7 @@ async function main(): Promise<void> {
       await hurriedPlayerSeesTheLogo(browser, url);
       await picturesComeOneByOneWithoutThePack(browser, url);
       await touchAnywhereSkips(browser, url);
+      await keysReachTheGameFromAnywhere(browser, url);
       await oneSkyOnThePage(browser, url);
       await twoPicturesPerStep(browser, url);
       await linksOpenInAnotherTab(browser, url);
