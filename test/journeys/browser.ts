@@ -737,6 +737,7 @@ async function startupJourney(browser: JourneyBrowser, url: string, width: numbe
   await recordKeyboard(startupPage);
   await pausedClock(startupPage);
   await startupPage.goto(url);
+  await startupPage.locator('#game-keyboard').waitFor({ state: 'attached' });
   assert.equal(await startupPage.evaluate('document.activeElement.tagName'), 'BODY');
   await tabTo(startupPage, 'game-keyboard');
   await startupPage.keyboard.down('Enter');
