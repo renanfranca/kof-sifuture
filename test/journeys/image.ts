@@ -7,8 +7,20 @@ export type Rgb = readonly [number, number, number];
 export type Rgba = readonly [number, number, number, number];
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const ART_PIXEL = 4;
+export const ART_PIXEL = 4;
 const ART_MARGIN = 4;
+
+export function centerOfEachBlock(data: ArrayLike<number>, width: number, height: number, block: number): Uint8Array {
+  const centers = new Uint8Array((width / block) * (height / block) * 4);
+  let next = 0;
+  for (let y = block / 2; y < height; y += block) {
+    for (let x = block / 2; x < width; x += block) {
+      const at = (y * width + x) * 4;
+      for (let channel = 0; channel < 4; channel++) centers[next++] = data[at + channel]!;
+    }
+  }
+  return centers;
+}
 
 export class Picture {
   readonly width: number;
@@ -47,11 +59,7 @@ export class Picture {
   }
 
   worldUnits(): Picture {
-    const world = filled(this.width / ART_PIXEL, this.height / ART_PIXEL, [0, 0, 0]);
-    for (let y = 0; y < world.height; y++) {
-      for (let x = 0; x < world.width; x++) world.data.set(this.rgba(x * ART_PIXEL + ART_PIXEL / 2, y * ART_PIXEL + ART_PIXEL / 2), (y * world.width + x) * 4);
-    }
-    return world;
+    return new Picture(this.width / ART_PIXEL, this.height / ART_PIXEL, Buffer.from(centerOfEachBlock(this.data, this.width, this.height, ART_PIXEL)));
   }
 
   rgbBytes(): Buffer {
@@ -66,8 +74,6 @@ export function decoded(png: Buffer): Picture {
   return new Picture(image.width, image.height, image.data);
 }
 
-export const fromBase64 = (encoded: string): Picture => decoded(Buffer.from(encoded, 'base64'));
-
 export function asset(name: string): Picture {
   const enlarged = decoded(readFileSync(path.join(ROOT, 'assets', name)));
   const art = enlarged.worldUnits();
@@ -75,13 +81,6 @@ export function asset(name: string): Picture {
 }
 
 export const sameRgb = (first: Rgb, second: Rgb): boolean => first[0] === second[0] && first[1] === second[1] && first[2] === second[2];
-
-export function filled(width: number, height: number, color: Rgb | Rgba): Picture {
-  const pixel = [color[0], color[1], color[2], color[3] ?? 255];
-  const data = Buffer.alloc(width * height * 4);
-  for (let index = 0; index < width * height; index++) data.set(pixel, index * 4);
-  return new Picture(width, height, data);
-}
 
 export function roundHalfEven(value: number): number {
   const floor = Math.floor(value);
