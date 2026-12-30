@@ -78,6 +78,20 @@ async function unpack(openingReady) {
   openingReady();
 }
 
+const GAME_KEYS = new Set(['Enter', ' ', '1', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+
+function handLooseKeysToTheGame() {
+  document.addEventListener('keydown', (event) => {
+    if (event.target !== document.body || !GAME_KEYS.has(event.key)) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    const game = document.getElementById('game-keyboard');
+    if (!game) return;
+    event.preventDefault();
+    game.focus({ preventScroll: true, focusVisible: false });
+    game.dispatchEvent(new KeyboardEvent('keydown', { key: event.key, code: event.code, repeat: event.repeat, bubbles: true }));
+  });
+}
+
 fillPhoneWidth();
 takePicturesFromThePack();
 await new Promise((openingReady) => {
@@ -85,3 +99,4 @@ await new Promise((openingReady) => {
 });
 await import('./Default.mjs');
 stopPageSerialization();
+handLooseKeysToTheGame();
