@@ -110,8 +110,8 @@ function reactorSheet(): Sheet {
 function spaceSheet(): Sheet {
   return {
     'background.png': sprite(starTile(60, 9)),
-    'page-stars-far.png': sprite(starLayer(150, 20, ['#2c3060', '#5a5cc8'])),
-    'page-stars-near.png': sprite(starLayer(150, 14, ['#8f8fe0', '#dfe6ff'])),
+    'page-stars-far.png': sprite(starLayer(150, 48, ['#2c3060', '#5a5cc8'])),
+    'page-stars-near.png': sprite(starLayer(150, 34, ['#8f8fe0', '#dfe6ff'])),
     'page-streaks.png': sprite(starLayer(150, 22, ['#5a5cc8', '#8f8fe0', '#dfe6ff'], 10)),
     ...numbered((frame) => `meteor00${frame}`, frames(6, (frame) => meteor(frame / 6)), -2, -2),
     ...numbered((frame) => `explosion${frame}`, frames(10, explosion), -1, -3),
