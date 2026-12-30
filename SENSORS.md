@@ -34,6 +34,20 @@ npm run types:tooling    # tsc --noEmit in strict mode over every .ts file
 npm run test:tooling     # behaviour tests of the TypeScript tooling (project command, build server, sensor launchers)
 ```
 
+The heavy commands start in a CPU group of their own, made by
+[scripts/cpu-share.sh](scripts/cpu-share.sh) with the weight of every other
+group. A free machine is used in full; a busy one is divided by group, not by
+number of processes, so two heavy projects get about half each. The rule lives
+in the heavy script, so callers such as npm, the pre-commit hook and the agent
+hooks need nothing: `check`, `check:task`, the Stop hook and the browser
+journeys call `enterOwnCpuGroup` from
+[scripts/cpu-group.ts](scripts/cpu-group.ts) first. A command of another tool,
+as in `test:sensors` and `test:tooling`, is given to `cpu-share.sh` in
+`package.json`. A heavy script started by another one stays in its group.
+Without a systemd user session everything runs normally and prints
+`running without its own CPU group`. The group shares CPU only, not memory or
+disk.
+
 `lint:sensor` and `dup:sensor` accept explicit paths, for example
 `npm run lint:sensor -- src/main/kof/sifuture/game/Meteor.kf`. Without paths
 they analyse whole files changed against `main`, new ones included, or against

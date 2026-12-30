@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import type { CDPSession, Page } from 'playwright';
 
+import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { recordKeyboard, tabTo } from './browser.ts';
 import { bitmap, exactButton, gamePicture, openLoaded, pausedClock, thrusts } from './fixture-page.ts';
 import { asset, sameRgb, type Rgb } from './image.ts';
@@ -743,4 +744,7 @@ async function main(): Promise<void> {
   console.log('PASS isolated keyboard, focus, pointer and touch controls in Chrome');
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  enterOwnCpuGroup();
+  await main();
+}

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { enterOwnCpuGroup } from './cpu-group.ts';
 import { BASE, changedAgainstBase, changedKofFiles, comparedWith } from './git-changes.mjs';
 import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
@@ -114,6 +115,7 @@ export function summary(title, results) {
 }
 
 if (import.meta.main) {
+  enterOwnCpuGroup();
   const { root, since, mergeHead } = sensorArguments();
   const { text, failed } = summary('CHECK', runSteps(root, checkSteps, { since, mergeHead }));
   process.stdout.write(text);

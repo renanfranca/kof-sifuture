@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import type { Page } from 'playwright';
 
+import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { sprite, type Box } from './browser-stage.ts';
 import { advance, bitmap, button, draws, exactButton, freeze as frozenBy, gamePicture, openLoaded, pausedClock, recordPictures, redraws as redrawnBy, skipToMenu, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
@@ -255,4 +256,7 @@ async function main(): Promise<void> {
   }));
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  enterOwnCpuGroup();
+  await main();
+}

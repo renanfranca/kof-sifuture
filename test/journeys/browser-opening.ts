@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 import type { Page } from 'playwright';
 
+import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { sprite } from './browser-stage.ts';
 import { advance, button, drift, exactButton, noMatchButtons, openLoaded, pausedClock, skipToMenu, startMatch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
@@ -246,4 +247,7 @@ async function main(): Promise<void> {
   else await servedBuild({ kof: args.kof }, journeys);
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  enterOwnCpuGroup();
+  await main();
+}

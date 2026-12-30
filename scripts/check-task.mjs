@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { checkSteps, runSteps, summary } from './check.mjs';
+import { enterOwnCpuGroup } from './cpu-group.ts';
 import { sensorArguments } from './sensor-arguments.mjs';
 
 function journeys(root) {
@@ -20,6 +21,7 @@ function journeys(root) {
     }));
 }
 
+enterOwnCpuGroup();
 const { root } = sensorArguments();
 const { text, failed } = summary('CHECK:TASK', runSteps(root, [...checkSteps, ...journeys(root)]));
 process.stdout.write(text);

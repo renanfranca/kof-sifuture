@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Locator, Page } from 'playwright';
 
+import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { recordKeyboard, tabTo } from './browser.ts';
 import { GAME_AREA, gamePoint, TouchContacts } from './browser-controls.ts';
 import { advance, bitmap, drawnFromTheShip, draws, exactButton, gamePicture, noMatchButtons, openLoaded, pausedClock, reactorShows, recordPictures, skipToMenu, spriteMatches, startMatch, statusOf } from './fixture-page.ts';
@@ -661,4 +662,7 @@ async function main(): Promise<void> {
   console.log('PASS deterministic background, collection, weapon evolution and special journey in Chrome');
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  enterOwnCpuGroup();
+  await main();
+}
