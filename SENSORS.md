@@ -59,7 +59,12 @@ JVM and JS type checks, the JS type check of each browser fixture `tests/*.kf`
 as its own entry (`types:fixtures`), the TypeScript tooling
 tests (`tooling tests`), the type check and tests of the Ranking Worker
 (`worker:types`, `worker:tests`), the Kof tests on JVM and JS, `lint:sensor`, `dup:sensor`,
-`docs:sensor`, mutation and then the Worker's mutation (`worker:mutation`). The fixture check exists because the other type
+`docs:sensor`, the tests of these commands (`sensor tests`), mutation and then the Worker's
+mutation (`worker:mutation`). The tests of the commands take about 50 s, so they run only when
+a file of the sensors changed against the base: `scripts/` except `scripts/art/`,
+`test/sensors/`, the agent and Git hooks, `package.json` or `kof-mut.json`. A new
+version of a tool can break them without such a change; `npm run test:sensors`
+runs them at any time. The fixture check exists because the other type
 checks use an entry that imports every production directory, which puts the
 files of one directory in the same unit and hides a missing `import` between
 them, while the browser journeys build from each fixture; it stops at the first failing fixture

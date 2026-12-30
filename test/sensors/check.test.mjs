@@ -32,6 +32,12 @@ const toolingTestStub = `import { appendFileSync } from 'node:fs';
 appendFileSync('calls.log', 'tooling tests\\n');
 `;
 
+const sensorTestStub = `import { appendFileSync } from 'node:fs';
+const fromTheCommit = Object.keys(process.env).filter((name) => name.startsWith('GIT_'));
+appendFileSync('calls.log', ['sensor tests', ...fromTheCommit].join(' ') + '\\n');
+process.exitCode = Number(process.env.FAIL_sensor_tests ?? 0);
+`;
+
 const workerToolStub = (name) => `import { appendFileSync } from 'node:fs';
 import path from 'node:path';
 const inWorker = path.basename(process.cwd()) === 'ranking-worker';
@@ -51,6 +57,7 @@ function aCheckedProject() {
     'scripts/kof-tests.mjs': kofTestsStub,
     'node_modules/typescript/bin/tsc': tscStub,
     'test/tooling/stub.test.ts': toolingTestStub,
+    'test/sensors/stub.test.mjs': sensorTestStub,
     'ranking-worker/package.json': '{"type":"module"}',
     'ranking-worker/src/index.ts': 'export default {};\n',
     'ranking-worker/node_modules/typescript/bin/tsc': workerToolStub('tsc'),
@@ -90,6 +97,52 @@ test('check runs the cheap and expensive steps in order and skips mutation when 
   ]);
   assert.match(report.out, /\n {2}mutation +SKIP \(no production Kof file changed against main\)\n/);
   assert.match(report.out, /\nCHECK: PASS\n$/);
+});
+
+const SENSOR_FILES = ['scripts/new-sensor.mjs', 'test/sensors/project.mjs', '.codex/hooks/new.mjs', '.claude/settings.json', '.husky/pre-commit', 'package.json', 'kof-mut.json'];
+
+for (const file of SENSOR_FILES) {
+  test(`check runs the sensor tests when ${file} changed`, () => {
+    const root = aCheckedProject();
+    writeInto(root, file, file === 'kof-mut.json' ? JSON.stringify({ ...kofMutConfig, budgetMs: 1 }) : '{}\n');
+
+    const report = runSensorWith(process.env, 'check.mjs', root);
+
+    assert.equal(calls(root).at(-1), 'sensor tests');
+    assert.match(report.out, /\n {2}sensor tests +PASS\n/);
+  });
+}
+
+for (const file of ['scripts/art/ship.ts', 'src/main/kof/notes.txt', 'web/page.css']) {
+  test(`check leaves the sensor tests out when only ${file} changed`, () => {
+    const root = aCheckedProject();
+    writeInto(root, file, 'changed\n');
+
+    const report = runSensorWith(process.env, 'check.mjs', root, '--since', 'HEAD');
+
+    assert.ok(!calls(root).includes('sensor tests'));
+    assert.match(report.out, /\n {2}sensor tests +SKIP \(no sensor file changed against HEAD\)\n/);
+  });
+}
+
+test('a red sensor test fails check before mutation', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'scripts/new-sensor.mjs', '{}\n');
+
+  const report = runSensorWith({ ...process.env, FAIL_sensor_tests: '1' }, 'check.mjs', root);
+
+  assert.equal(report.code, 1);
+  assert.match(report.out, /\n {2}mutation +NOT RUN \(an earlier step failed\)\n/);
+  assert.match(report.out, /\nCHECK: FAIL at sensor tests\n$/);
+});
+
+test('the sensor tests do not see the repository of the commit that runs them', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'scripts/new-sensor.mjs', '{}\n');
+
+  runSensorWith({ ...process.env, GIT_EDITOR: ':', GIT_PREFIX: '' }, 'check.mjs', root);
+
+  assert.equal(calls(root).at(-1), 'sensor tests');
 });
 
 test('check without the Worker dependencies stops at the Worker type check and says how to install them', () => {
@@ -618,7 +671,7 @@ function receivedConfig(root) {
   return JSON.parse(readFileSync(path.join(root, 'received-config.json'), 'utf8'));
 }
 
-test('check since HEAD gives KofMut a 175 s budget in a copy of kof-mut.json, while check alone keeps the project file', () => {
+test('check since HEAD gives KofMut a 595 s budget in a copy of kof-mut.json, while check alone keeps the project file', () => {
   const root = aCheckedProject();
   writeInto(root, 'src/main/kof/Game.kf', 'main() {\n    println(1)\n}\n');
   const env = withScopeEchoingKofMut(root);
@@ -630,7 +683,7 @@ test('check since HEAD gives KofMut a 175 s budget in a copy of kof-mut.json, wh
 
   assert.equal(sinceHead.code, 0, sinceHead.out + sinceHead.err);
   assert.ok(path.isAbsolute(sinceHeadConfig), sinceHeadConfig);
-  assert.deepEqual(sinceHeadReceived, { ...kofMutConfig, budgetMs: 175000 });
+  assert.deepEqual(sinceHeadReceived, { ...kofMutConfig, budgetMs: 595000 });
   assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
   assert.equal(calls(root).at(-1), 'config kof-mut.json');
   assert.deepEqual(receivedConfig(root), kofMutConfig);
@@ -686,16 +739,16 @@ test('a survivor still decides the failure of check when mutant schemata was off
 
 const timedOut = { id: 'src/main/kof/Game.kf:20:-', status: 'Timeout', phase: 'test', durationMs: 30000, evidence: 'test interrupted at its deadline' };
 
-test('check since HEAD tells to split the commit when KofMut ran out of its 175 s budget, and only then', () => {
+test('check since HEAD tells to split the commit when KofMut ran out of its 595 s budget, and only then', () => {
   const pending = { ...timedOut, status: 'Pending', durationMs: 0 };
   const sinceHead = (report) => checkWithKofMutReport(report, {}, undefined, '--since', 'HEAD');
 
-  const outOfBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 175012 });
+  const outOfBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 595012 });
   const pastTheStopBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 95000 });
   const commandTimeout = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 31000 });
   const againstMain = checkWithKofMutReport({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 95000 });
 
-  assert.match(outOfBudget.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 180 s; split this commit\)\n/);
+  assert.match(outOfBudget.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 600 s; split this commit\)\n/);
   assert.equal(outOfBudget.code, 1);
   assert.match(pastTheStopBudget.out, /\n {2}mutation +FAIL \(KofMut incomplete; quality not approved\)\n/);
   assert.equal(pastTheStopBudget.code, 1);
@@ -714,7 +767,7 @@ test('check since HEAD stops a KofMut that outlives the outer time limit and tel
   const againstMain = runSensorWith(env, 'check.mjs', root);
 
   assert.equal(sinceHead.code, 1);
-  assert.match(sinceHead.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 180 s; split this commit\)\n/);
+  assert.match(sinceHead.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 600 s; split this commit\)\n/);
   assert.equal(againstMain.code, 0, againstMain.out + againstMain.err);
   assert.match(againstMain.out, /\n {2}mutation +PASS\n/);
 });
@@ -727,7 +780,7 @@ test('check since HEAD shows the disabled schemata notice that KofMut printed be
 
   const report = runSensorWith(env, 'check.mjs', root, '--since', 'HEAD');
 
-  assert.match(report.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 180 s; split this commit; mutantSchemata=disabled: compilation failed\)\n/);
+  assert.match(report.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 600 s; split this commit; mutantSchemata=disabled: compilation failed\)\n/);
   assert.equal(report.code, 1);
 });
 

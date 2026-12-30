@@ -9,7 +9,10 @@ import { sensorArguments } from './sensor-arguments.mjs';
 
 const command = (name, program, args, env = process.env) => ({ name, run: (root) => spawned(root, program, args, env) });
 const { NODE_TEST_CONTEXT: _parentTestRunner, ...outsideTestRunner } = process.env;
+const outsideTheCommit = Object.fromEntries(Object.entries(outsideTestRunner).filter(([name]) => !name.startsWith('GIT_')));
+const SENSOR_FILE = /^(?:scripts\/(?!art\/)|test\/sensors\/|\.codex\/|\.claude\/|\.husky\/|(?:package|kof-mut)\.json$)/;
 const WORKER = 'ranking-worker';
+const WORKER_FILE = /^ranking-worker\//;
 const inWorker = (root, program, args) => spawned(path.join(root, WORKER), program, args);
 const comparisonArguments = ({ since, mergeHead }) => [...(since ? ['--since', since] : []), ...(mergeHead ? ['--merge-head', mergeHead] : [])];
 const scoped = (name, program, args) => ({ name, run: (root, comparison) => spawned(root, program, [...args, ...comparisonArguments(comparison)]) });
@@ -28,8 +31,9 @@ export const checkSteps = [
   scoped('lint:sensor', 'node', ['scripts/lint-sensor.mjs']),
   scoped('dup:sensor', 'node', ['scripts/dup-sensor.mjs']),
   command('docs:sensor', 'node', ['scripts/docs-sensor.mjs']),
+  { name: 'sensor tests', run: onlyWhenChanged(SENSOR_FILE, 'sensor', (root) => spawned(root, 'node', ['--test', 'test/sensors/*.test.mjs'], outsideTheCommit)) },
   { name: 'mutation', run: mutationStep },
-  { name: 'worker:mutation', run: workerMutationStep },
+  { name: 'worker:mutation', run: onlyWhenChanged(WORKER_FILE, 'Worker', (root) => inWorker(root, 'node', ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run'])) },
 ];
 
 const SKIPPED = /^SENSOR \S+: SKIP \((.*)\)$/m;
@@ -81,12 +85,14 @@ function mutationStep(root, { since = BASE, mergeHead } = {}) {
   return mutate(root, scope, COMMIT_LIMITS);
 }
 
-function workerMutationStep(root, { since = BASE, mergeHead } = {}) {
-  const changes = changedAgainstBase(root, since, mergeHead);
-  if (changes.unavailable) return { state: 'FAIL', detail: changes.unavailable.join(' ') };
-  if (!changes.files.some((file) => file.startsWith(`${WORKER}/`))) return { state: 'SKIP', detail: `no Worker file changed against ${comparedWith(since, mergeHead)}` };
+function onlyWhenChanged(touched, kind, run) {
+  return (root, { since = BASE, mergeHead } = {}) => {
+    const changes = changedAgainstBase(root, since, mergeHead);
+    if (changes.unavailable) return { state: 'FAIL', detail: changes.unavailable.join(' ') };
+    if (!changes.files.some((file) => touched.test(file))) return { state: 'SKIP', detail: `no ${kind} file changed against ${comparedWith(since, mergeHead)}` };
 
-  return inWorker(root, 'node', ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run']);
+    return run(root);
+  };
 }
 
 export function runSteps(root, steps, comparison = {}) {
