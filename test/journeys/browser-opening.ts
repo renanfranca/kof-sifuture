@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 
 import { sprite } from './browser-stage.ts';
-import { advance, button, exactButton, noMatchButtons, openLoaded, pausedClock, skipToMenu, startMatch, TAKE_OFF_STEPS } from './fixture-page.ts';
+import { advance, button, drift, exactButton, noMatchButtons, openLoaded, pausedClock, skipToMenu, startMatch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -105,14 +105,6 @@ async function touchAnywhereSkips(browser: JourneyBrowser, url: string): Promise
   await page.close();
   console.log('PASS a touch below the field skips the opening and then the credits, and does nothing on the menu');
 }
-
-type Drift = { sky: string; rush: string; moving: string[] };
-
-const drift = (page: Page): Promise<Drift> => page.evaluate(`({
-  sky: document.querySelector('[id^="sky-"]').id,
-  rush: document.querySelector('[id^="rush-"]').id,
-  moving: document.getAnimations().filter(a => a.animationName.startsWith('sky-')).map(a => a.animationName + ' ' + a.playState + ' ' + a.effect.getTiming().duration).sort(),
-})`);
 
 async function oneSkyOnThePage(browser: JourneyBrowser, url: string): Promise<void> {
   const page = await openedGame(browser, url);

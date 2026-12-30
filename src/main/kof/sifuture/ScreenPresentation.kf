@@ -41,7 +41,7 @@ Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hanga
 pageSky(Game game): String = switch (game.screen) {
     case Screen.Play -> "sky-match"
     case Screen.Pause -> "sky-paused"
-    case Screen.Result -> "sky-still"
+    case Screen.Result -> "sky-result"
     default -> "sky-drift"
 }
 

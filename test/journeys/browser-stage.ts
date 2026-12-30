@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { Page } from 'playwright';
 
-import { advance, bitmap, exactButton, gamePicture, openLoaded, pausedClock, skipToMenu, spriteMatches, startMatch, startMatchByTouch, statusOf, thrusts } from './fixture-page.ts';
+import { advance, bitmap, drift, exactButton, gamePicture, openLoaded, pausedClock, skipToMenu, spriteMatches, startMatch, startMatchByTouch, statusOf, thrusts } from './fixture-page.ts';
 import { asset, roundHalfEven } from './image.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
@@ -151,6 +151,7 @@ async function verdictShown(page: Page, emoticon: number, phrase: string): Promi
 async function movingResult(page: Page, width: number): Promise<void> {
   await exactButton(page, 'Finish stage').click();
   assert.equal(await exactButton(page, 'Concluir contagem').count(), 1);
+  assert.deepEqual(await drift(page), { sky: 'sky-result', rush: 'rush-none', moving: ['sky-drift running 948', 'sky-drift running 948'] });
   await sprite(page, '0.png', 83, 47);
   const initial = await state(page);
   const initialPixels = (await bitmap(page)).rgbBytes();

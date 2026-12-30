@@ -152,3 +152,11 @@ export async function draws(page: Page, ...expected: string[]): Promise<void> {
   const drawn = await drawnFromTheShip(page);
   assert.deepEqual(expected.filter((picture) => !drawn.includes(picture)), [], JSON.stringify(drawn));
 }
+
+export type Drift = { sky: string; rush: string; moving: string[] };
+
+export const drift = (page: Page): Promise<Drift> => page.evaluate(`({
+  sky: document.querySelector('[id^="sky-"]').id,
+  rush: document.querySelector('[id^="rush-"]').id,
+  moving: document.getAnimations().filter(a => a.animationName.startsWith('sky-')).map(a => a.animationName + ' ' + a.playState + ' ' + a.effect.getTiming().duration).sort(),
+})`);

@@ -320,7 +320,7 @@ test "the stars of the page do what the stars of the picture do" {
     assert(pageSky(keysOn(Screen.Controls).game) == "sky-drift" && pageSky(keysOn(Screen.Ranking).game) == "sky-drift")
     assert(pageSky(keysOn(Screen.Play).game) == "sky-match")
     assert(pageSky(keysOn(Screen.Pause).game) == "sky-paused")
-    assert(pageSky(keysOn(Screen.Result).game) == "sky-still")
+    assert(pageSky(keysOn(Screen.Result).game) == "sky-result")
 }
 
 test "the stars of the page rush at the take off and while the beams of a special fly" {
