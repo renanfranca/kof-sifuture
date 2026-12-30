@@ -337,6 +337,17 @@ To build:
 
 Decided after the prototype: the pause stays as it is (items 7 and its title are dropped); the Ranking screen keeps its list and only gets a larger logo that fills the empty space (replaces item 6); the titles keep the current lettering (item 8 dropped).
 
+### Interview on the phone build 1c33ab0 (2026-12-29)
+
+Accepted: logo after a fast skip, flash and shake of the page, Controles, Ranking logo, title lettering, fluidity.
+
+To build:
+
+1. Meteor (replaces the end of item 3): a falling meteor continues below the field, behind the buttons, until it leaves the page. A shot or the special breaks it there as any other, for five points. It does not touch the ship. The next meteor starts exactly as before.
+2. Points: a life taken outside a fight gives 50 at once, instead of 10; during the subchief or the boss it gives nothing, so a slow fight never pays. Each death takes 50, never below zero.
+3. Score: every gain sends light to the score, which counts up, stronger with the value (meteor, capsule, life in green, subchief and boss golden). A loss turns the numbers red, shakes them, counts down and drops red sparks. No number such as -50 is written.
+4. Ratings start at 1700, 2500 and 3800 (were 1500, 2200 and 3300).
+
 Approved as they are: opening and touch anywhere, stars and their rush, damage on the marker, nose of the ship, pause button, drag hint, count of 5 points per step as in 2006, phrases and emoticons, form and list on the result. The published scores made with the larger ship stay.
 
 ## Validation

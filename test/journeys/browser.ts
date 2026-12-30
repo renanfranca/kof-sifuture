@@ -49,7 +49,7 @@ export async function recordKeyboard(page: Page): Promise<void> {
         const draw = CanvasRenderingContext2D.prototype.drawImage;
         const clear = CanvasRenderingContext2D.prototype.clearRect;
         CanvasRenderingContext2D.prototype.clearRect = function(...args) {
-            if (args[3] === 1200) window.shipDraw = null;
+            if (args[3] === 1600) window.shipDraw = null;
             return clear.apply(this, args);
         };
         CanvasRenderingContext2D.prototype.drawImage = function(image, x, y, ...args) {

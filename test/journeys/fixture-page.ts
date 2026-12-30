@@ -17,7 +17,7 @@ const FIELD_HEIGHT = 880;
 export const gamePicture = (page: Page) => page.locator('div:has(> #game-field):visible');
 
 export async function bitmap(page: Page): Promise<Picture> {
-  const canvas = page.locator('canvas[height="1200"]:visible');
+  const canvas = page.locator('canvas[height="1600"]:visible');
   const drawn = fromBase64(await canvas.evaluate(pageFunction<string>("n => n.toDataURL().split(',')[1]")));
   return drawn.crop(0, 0, drawn.width, FIELD_HEIGHT).worldUnits();
 }
@@ -122,7 +122,7 @@ export function thrusts(canvas: Picture, x: number, y: number): boolean {
 export async function recordPictures(page: Page): Promise<void> {
   await page.addInitScript(String.raw`
         window.pictures = { field: [], reactor: [] };
-        const boardOf = canvas => canvas.height === 1200 ? 'field' : 'reactor';
+        const boardOf = canvas => canvas.height === 1600 ? 'field' : 'reactor';
         const draw = CanvasRenderingContext2D.prototype.drawImage;
         const clear = CanvasRenderingContext2D.prototype.clearRect;
         CanvasRenderingContext2D.prototype.clearRect = function(...args) {

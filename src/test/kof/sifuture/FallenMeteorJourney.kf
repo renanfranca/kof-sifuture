@@ -1,0 +1,148 @@
+package sifuture
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Scenes
+import sifuture.Sheet
+import sifuture.game.*
+
+test "a meteor that leaves the field keeps falling and turning at the same pace" {
+    var g = givenFallingMeteor(219)
+
+    assert(meteorsOf(g) == "0@60,219 ")
+    assert(meteorsAfter(g, 1) == "0@60,220 " && meteorsAfter(g, 1) == "1@60,221 ")
+    assert(meteorsAfter(g, 2) == "2@60,223 ")
+}
+
+test "the meteor that left the field gives way to the next one as before" {
+    var g = givenFallingMeteor(220)
+
+    g.step()
+
+    assert(!g.meteors[6].active && g.meteors[6].y <= 0 && g.fallen.meteors.size == 1)
+}
+
+test "a meteor broken at the edge does not keep falling" {
+    var g = givenFallingMeteor(220)
+    g.meteors[6].collide()
+
+    g.step()
+
+    assert(g.fallen.meteors.size == 0)
+}
+
+test "only the meteors that fall leave the field" {
+    var g = givenFallingMeteor(220)
+    g.meteors[6].motion = MeteorMotion.Horizontal
+
+    g.step()
+
+    assert(g.fallen.meteors.size == 0)
+}
+
+test "a waiting meteor does not leave the field" {
+    var g = givenFallingMeteor(220)
+    g.meteors[6].active = false
+
+    g.step()
+
+    assert(g.fallen.meteors.size == 0)
+}
+
+test "the special breaks a meteor below the field as any other and it is worth five points" {
+    var g = givenFallingMeteor(220)
+    g.step()
+    var beam = g.weapons.beams[2]
+    beam.active = true
+    beam.x = 0
+    beam.y = 225
+
+    g.step()
+
+    assert(g.score == 5 && beam.lives == 9 && meteorsOf(g) == "")
+    assert(namedLike(sceneOf(g).world, "assets/star-heart") == "assets/star-heart-36.png@38,199 ")
+    g.step()
+    assert(g.fallen.meteors.size == 0 && g.score == 5)
+}
+
+test "a meteor below the field does not touch the ship that rests on the edge" {
+    var g = givenFallingMeteor(220)
+    g.ship.place(55.0, Rules.SHIP_BOTTOM_BOUND.toDouble())
+
+    g.step()
+    g.step()
+
+    assert(g.ship.phase == ShipPhase.Normal && g.score == 0 && g.fallen.meteors.size == 1)
+}
+
+test "the fall ends below every page and fades on the way out" {
+    var g = givenFallingMeteor(220)
+    g.step()
+
+    assert(fadeAfterReaching(g, 380) == 1.0)
+    assert(fadeAfterReaching(g, 390) == 0.5)
+    assert(fadeAfterReaching(g, 400) == 0.0)
+    g.step()
+    assert(g.fallen.meteors.size == 0)
+}
+
+test "a meteor keeps falling on the result and a new match starts without it" {
+    var g = givenFallingMeteor(220)
+    g.finish()
+
+    g.step()
+    g.step()
+    var onResult = meteorsOf(g)
+    g.start(7)
+
+    assert(onResult == "1@60,222 " && g.fallen.meteors.size == 0)
+}
+
+test "each meteor below the field keeps its own smooth motion when another one breaks" {
+    var g = givenFallingMeteor(219)
+    g.fallen.meteors.add(fallenAt(40))
+    g.fallen.meteors.add(fallenAt(90))
+    var both = tracksOf(meteorSpritesOf(g))
+    g.fallen.meteors[0].collide()
+
+    assert(both == "6 -41 -91 " && tracksOf(meteorSpritesOf(g)) == "6 -91 ")
+}
+
+Meteor fallenAt(Int x) {
+    var meteor = Meteor()
+    meteor.x = x
+    meteor.y = 300
+    return meteor
+}
+
+String tracksOf(List<Sprite> sprites) {
+    var tracks = ""
+    for (var sprite in sprites) { tracks = tracks + sprite.slot + " " }
+    return tracks
+}
+
+Game givenFallingMeteor(Int y) {
+    var g = Game()
+    g.start(5)
+    g.ship.phase = ShipPhase.Normal
+    for (var meteor in g.meteors) { meteor.active = false }
+    var falling = g.meteors[6]
+    falling.active = true
+    falling.x = 60
+    falling.y = y
+    return g
+}
+
+List<Sprite> meteorSpritesOf(Game g) { return sceneOf(g).world.filter((sprite: Sprite) -> sprite.art == Art.METEOR) }
+
+String meteorsOf(Game g) { return tracesOf(meteorSpritesOf(g)) }
+
+String meteorsAfter(Game g, Int steps) {
+    advanceSteps(g, steps)
+    return meteorsOf(g)
+}
+
+Double fadeAfterReaching(Game g, Int y) {
+    g.fallen.meteors[0].y = y - 1
+    g.step()
+    return meteorSpritesOf(g)[0].alpha
+}

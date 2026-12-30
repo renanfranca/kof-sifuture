@@ -200,7 +200,9 @@ and the journeys in [browser-meteor.ts](../test/journeys/browser-meteor.ts) and
 
 Vertical meteors reset between −153 and 0 when created or after impact; after
 leaving through the bottom, they use the historical range −171 to 0 and keep
-the pair wait. Regressions are recorded in [ship-meteor-reset.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md).
+the pair wait. The meteor that left keeps falling below the field, in
+[FallenMeteors.kf](../src/main/kof/sifuture/game/FallenMeteors.kf): a shot or
+the special still breaks it for the same reward, and it no longer reaches the ship. Regressions are recorded in [ship-meteor-reset.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md).
 
 <a id="subchefe"></a>
 

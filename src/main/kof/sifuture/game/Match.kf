@@ -13,6 +13,7 @@ resetMatch(Game g) {
     g.background.reset()
     g.weapons.reset()
     for (var m in g.meteors) { m.reset() }
+    g.fallen.reset()
     for (var item in g.items) { item.reset() }
     g.subchief.reset()
     g.boss.reset()
@@ -27,7 +28,7 @@ advanceResult(Game g) {
     if (g.ship.lives > 0 && (g.ship.phase == ShipPhase.Normal || g.ship.phase == ShipPhase.Hidden)) { g.weapons.attemptFire(g.ship) }
     g.weapons.advance()
     releaseVerticalPair(g)
-    for (var m in g.meteors) { m.advance() }
+    advanceMeteors(g)
     Int increment = Rules.COLLISION_SCORE
     if (g.countComplete()) { advanceVerdict(g) }
     g.displayedScore = math.min(g.displayedScore + increment, g.score)
@@ -86,8 +87,9 @@ resolveContacts(Game g) {
     g.score = g.score + collectItems(g)
     g.score = g.score + meetSubchief(g.subchief, g.ship, g.weapons)
     releaseVerticalPair(g)
-    var targets = advanceMeteors(g.meteors)
+    var targets = advanceMeteors(g)
     g.score = g.score + meetBoss(g.boss, g.ship, g.weapons, targets)
+    targets.addAll(g.fallen.meteors)
     g.score = g.score + meetMeteors(targets, g.ship, g.weapons)
     noticeContacts(g)
 }

@@ -46,9 +46,10 @@ hitShipWithFirstShot(Subchief chief, Ship ship) {
     }
 }
 
-List<Meteor> advanceMeteors(List<Meteor> meteors) {
+List<Meteor> advanceMeteors(Game g) {
+    g.fallen.advance(g.meteors)
     var targets = listOf<Meteor>()
-    for (var m in meteors) {
+    for (var m in g.meteors) {
         var wasCollided = m.collided
         m.advance()
         if (m.active && !wasCollided && !m.collided) { targets.add(m) }

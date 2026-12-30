@@ -783,8 +783,8 @@ every `drawImage`, and the game does not reach 60 pictures per second. This is a
 detour, not an idiom; check it when Kof is updated.
 [web/page.css](../web/page.css) moves the stars around the game and turns the ids chosen by
 [ShakeScene.kf](../src/main/kof/sifuture/ShakeScene.kf) into the flash and the shake
-of the whole page. The canvas is taller than the field: shots and blasts continue
-below it, while the space and the falling meteors end at its edge.
+of the whole page. The canvas is taller than the field: meteors, shots and blasts
+continue below it, while the space ends at its edge.
 
 <a id="classes-e-estados-em-kof"></a>
 

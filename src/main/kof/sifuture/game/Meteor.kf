@@ -66,6 +66,23 @@ class Meteor {
         if (collided) { advanceImpact() } else { advanceFrames() }
     }
 
+    leavingTheField(): Bool { return motion == MeteorMotion.Vertical && active && !collided && y >= Rules.WORLD_HEIGHT }
+
+    fallen(): Meteor {
+        var copy = Meteor()
+        copy.x = x
+        copy.y = y
+        copy.frame = frame
+        copy.frameDirection = frameDirection
+        copy.frameSteps = frameSteps
+        return copy
+    }
+
+    keepFalling() {
+        y = y + Rules.METEOR_SPEED
+        advanceFrames()
+    }
+
     private advanceImpact() {
         collisionSteps = collisionSteps + 1
         var hitSteps = if (motion == MeteorMotion.Vertical) 3 else Rules.METEOR_HIT_STEPS

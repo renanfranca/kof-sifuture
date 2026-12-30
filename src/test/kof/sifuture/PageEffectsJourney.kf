@@ -75,20 +75,16 @@ test "a blast left from the match does not shake the menu" {
     assert(pageShakeAcross(g) == "shake-x-0" && pageShakeDown(g) == "shake-y-0")
 }
 
-test "everything ends at the lower edge of the field only when it belongs to the space behind the match" {
+test "only the space behind the match ends at the lower edge of the field" {
     var g = givenBlastOf(4, 20)
-    var leaving = givenMeteorIn(g, 0, 185)
-    var crossing = givenMeteorIn(g, 1, 184)
+    givenMeteorIn(g, 0, 210)
 
     var world = sceneOf(g).world
-    var ending = endingAtTheEdge(world)
     var whole = crossingTheEdge(world)
 
-    assert(ending.size + whole.size == world.size)
-    assert(namedLike(ending, "assets/meteor") == "assets/meteor000.png@" + leaving.x + ",185 ")
-    assert(namedLike(whole, "assets/meteor") == "assets/meteor000.png@" + crossing.x + ",184 ")
-    assert(spritesOf(ending, "assets/background.png").size == 16 && spritesOf(whole, "assets/background.png").size == 0)
-    assert(namedLike(whole, "assets/blast") != "")
+    assert(spritesOf(endingAtTheEdge(world), "assets/background.png").size == 16 && endingAtTheEdge(world).size == 16)
+    assert(whole.size == world.size - 16)
+    assert(namedLike(whole, "assets/meteor") != "" && namedLike(whole, "assets/blast") != "")
 }
 
 test "a picture that ends at the edge still ends there halfway and while the match shakes" {

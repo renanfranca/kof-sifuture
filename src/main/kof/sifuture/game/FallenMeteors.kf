@@ -1,0 +1,19 @@
+package sifuture.game
+import sifuture.game.Meteor
+
+class FallenMeteors {
+    List<Meteor> meteors = listOf<Meteor>()
+
+    public constructor() { }
+
+    reset() { meteors = listOf<Meteor>() }
+
+    advance(List<Meteor> aboutToMove) {
+        var falling = meteors.filter((meteor: Meteor) -> !meteor.collided && meteor.y < Rules.SKY_HEIGHT)
+        for (var meteor in aboutToMove) {
+            if (meteor.leavingTheField()) { falling.add(meteor.fallen()) }
+        }
+        for (var meteor in falling) { meteor.keepFalling() }
+        meteors = falling
+    }
+}

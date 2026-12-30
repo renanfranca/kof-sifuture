@@ -6,6 +6,7 @@ import sifuture.game.DirectionInput
 import sifuture.game.Match
 import sifuture.game.MenuRules
 import sifuture.game.Effects
+import sifuture.game.FallenMeteors
 import sifuture.game.Notices
 import sifuture.game.Verdict
 
@@ -30,6 +31,7 @@ class Game {
     Subchief subchief = Subchief()
     Boss boss = Boss()
     List<Meteor> meteors = listOf(Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor(), Meteor())
+    FallenMeteors fallen = FallenMeteors()
     Weapons weapons = Weapons()
     Effects effects = Effects()
     DirectionInput input = DirectionInput()

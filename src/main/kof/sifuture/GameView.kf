@@ -6,7 +6,6 @@ import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
 import sifuture.SpriteBoard
-import sifuture.WorldScene
 import sifuture.game.*
 import kof.ui.*
 
@@ -18,7 +17,7 @@ class GameView {
 
     public constructor() {
         var sheet = loadedSheet()
-        field = SpriteBoard(Rules.WORLD_WIDTH, Edge.FARTHEST, sheet)
+        field = SpriteBoard(Rules.WORLD_WIDTH, Rules.SKY_HEIGHT, sheet)
         reactor = SpriteBoard(ReactorPanel.WIDTH, ReactorPanel.HEIGHT, sheet)
         lessons = LessonBoards(sheet)
         canvas = field.canvas

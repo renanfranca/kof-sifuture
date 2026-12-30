@@ -7,11 +7,6 @@ import sifuture.Sheet
 import sifuture.SkyScene
 import sifuture.game.*
 
-class Edge {
-    static final Int LEAVING = Rules.WORLD_HEIGHT - 2 * Rules.METEOR_HEIGHT
-    static final Int FARTHEST = 300
-}
-
 worldScene(List<Sprite> world, Game game) {
     backgroundTiles(world, game.background.offset)
     rushSprites(world, game.effects.reactor)
@@ -22,6 +17,7 @@ worldScene(List<Sprite> world, Game game) {
     wreckSprites(world, game.effects)
     subchiefSprites(world, game.subchief)
     meteorSprites(world, game.meteors)
+    fallenSprites(world, game.fallen.meteors)
     portalSprites(world, game.effects)
     lanceSprites(world, game.boss.weapons.special, game.steps)
     weaponSprites(world, game.weapons)
@@ -69,9 +65,13 @@ meteorSprites(List<Sprite> world, List<Meteor> meteors) {
     }
 }
 
-private Sprite meteorSprite(Meteor meteor) {
-    var sprite = Sprite(Art.METEOR, meteor.frame, meteor.x, meteor.y)
-    return if (meteor.y > Edge.LEAVING) sprite.endingAtTheEdge() else sprite
+private Sprite meteorSprite(Meteor meteor) { return Sprite(Art.METEOR, meteor.frame, meteor.x, meteor.y) }
+
+fallenSprites(List<Sprite> world, List<Meteor> meteors) {
+    for (var meteor in meteors) {
+        var left = within((Rules.SKY_HEIGHT - meteor.y) / 20.0, 0.0, 1.0)
+        if (!meteor.collided) { world.add(meteorSprite(meteor).faded(left).followed(Art.METEOR, -1 - meteor.x)) }
+    }
 }
 
 shipSprites(List<Sprite> world, Game game) {

@@ -186,7 +186,9 @@ durante três quadros de dois passos. Consulte a ordem em
 
 Os verticais reiniciam entre −153 e 0 na criação ou após impacto; depois de
 sair pelo fundo, usam a faixa histórica de −171 até 0, mantendo a espera pelo
-par. As regressões estão em [ship-meteor-reset.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md).
+par. O meteoro que saiu continua caindo abaixo do campo, em
+[FallenMeteors.kf](../src/main/kof/sifuture/game/FallenMeteors.kf): um tiro ou o
+especial ainda o quebra com o mesmo prêmio, e ele já não alcança a nave. As regressões estão em [ship-meteor-reset.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/ship-meteor-reset.md).
 
 ## Subchefe
 

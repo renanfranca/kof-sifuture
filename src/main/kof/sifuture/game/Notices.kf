@@ -6,6 +6,7 @@ import sifuture.game.Explosions
 
 noticeContacts(Game g) {
     noticeMeteors(g.effects, g.meteors)
+    noticeMeteors(g.effects, g.fallen.meteors)
     noticeShots(g.effects, g.weapons)
     if (g.ship.phase == ShipPhase.Explosion && g.ship.explosionSteps == 0) { fighterExplodes(g.effects, g.ship) }
     if (g.subchief.phase == SubchiefPhase.Explosion && g.subchief.explosionSteps == 0) { subchiefExplodes(g.effects, g.subchief) }

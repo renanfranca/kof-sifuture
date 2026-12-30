@@ -768,8 +768,8 @@ inteira a cada `drawImage`, e o jogo não chega a 60 imagens por segundo. Isso �
 desvio, não um idioma; confira quando o Kof for atualizado.
 [web/page.css](../web/page.css) move as estrelas em volta do jogo e transforma os ids escolhidos por
 [ShakeScene.kf](../src/main/kof/sifuture/ShakeScene.kf) no clarão e no tremor da
-página inteira. O canvas é mais alto que o campo: tiros e explosões continuam
-abaixo dele, enquanto o espaço e os meteoros que caem terminam na borda.
+página inteira. O canvas é mais alto que o campo: meteoros, tiros e explosões
+continuam abaixo dele, enquanto o espaço termina na borda.
 
 ### Classes e estados em Kof
 
