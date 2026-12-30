@@ -569,23 +569,71 @@ test('an unusable KofMut report on exit 3 fails mutation as unreadable, never as
 
 const browserStub = (name) => `import { appendFileSync } from 'node:fs';\nappendFileSync('calls.log', '${name}\\n');\n`;
 
-test('check task adds every browser journey after check, and skips them when check fails', () => {
+function aProjectWithJourneys(journeys) {
   const root = aCheckedProject();
-  writeInto(root, 'test/journeys/browser.ts', browserStub('browser'));
-  writeInto(root, 'test/journeys/browser-meteor.ts', browserStub('browser-meteor'));
+  for (const [name, script] of Object.entries(journeys)) writeInto(root, `test/journeys/${name}.ts`, script);
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'journeys');
+  return root;
+}
+
+const journeyMeeting = (name, other) => `import { existsSync, writeFileSync } from 'node:fs';
+import { setTimeout } from 'node:timers/promises';
+console.log('${name} starts');
+writeFileSync('calls.log.${name}', '');
+const deadline = Date.now() + 10000;
+while (!existsSync('calls.log.${other}') && Date.now() < deadline) await setTimeout(20);
+await setTimeout(100);
+console.error('${name} ends');
+process.exitCode = existsSync('calls.log.${other}') ? 0 : 1;
+`;
+
+test('check task runs the browser journeys at the same time and shows the output of each one whole', () => {
+  const root = aProjectWithJourneys({ browser: journeyMeeting('browser', 'browser-meteor'), 'browser-meteor': journeyMeeting('browser-meteor', 'browser') });
+
+  const report = runSensorWith(process.env, 'check-task.mjs', root);
+
+  assert.equal(report.code, 0, report.out + report.err);
+  for (const name of ['browser', 'browser-meteor']) assert.ok(report.out.includes(`\n> node test/journeys/${name}.ts\n${name} starts\n${name} ends\n`), report.out);
+});
+
+test('check task lets every browser journey finish and names all that failed', () => {
+  const failing = (name) => `${browserStub(name)}process.exitCode = 1;\n`;
+  const root = aProjectWithJourneys({ browser: failing('browser'), 'browser-boss': browserStub('browser-boss'), 'browser-meteor': failing('browser-meteor') });
+
+  const report = runSensorWith(process.env, 'check-task.mjs', root);
+
+  assert.equal(report.code, 1);
+  assert.match(report.out, /\n {2}browser:browser +FAIL \(exit 1\)\n {2}browser:browser-boss +PASS\n {2}browser:browser-meteor +FAIL \(exit 1\)\n/);
+  assert.match(report.out, /\nCHECK:TASK: FAIL at browser:browser, browser:browser-meteor\n$/);
+});
+
+test('check task adds every browser journey after check, and skips them when check fails', () => {
+  const root = aProjectWithJourneys({ browser: browserStub('browser'), 'browser-meteor': browserStub('browser-meteor') });
 
   const passing = runSensorWith(process.env, 'check-task.mjs', root);
   const passingCalls = calls(root);
   const failing = runSensorWith({ ...process.env, FAIL_lint: '1' }, 'check-task.mjs', root);
 
   assert.equal(passing.code, 0, passing.out + passing.err);
-  assert.deepEqual(passingCalls.slice(-5), ['lint', 'dup', 'docs', 'browser', 'browser-meteor']);
+  assert.equal(passingCalls.at(-3), 'docs');
+  assert.deepEqual(passingCalls.slice(-2).sort(), ['browser', 'browser-meteor']);
   assert.match(passing.out, /\nCHECK:TASK: PASS\n$/);
   assert.equal(failing.code, 1);
   assert.match(failing.out, /\n {2}browser:browser-meteor +NOT RUN \(an earlier step failed\)\n/);
   assert.match(failing.out, /\nCHECK:TASK: FAIL at lint:sensor\n$/);
+});
+
+test('check task shows the time of the steps of a second or more, slowest first', () => {
+  const taking = (name, milliseconds) => `${nodeStub(name)}await new Promise((resolve) => setTimeout(resolve, ${milliseconds}));\n`;
+  const root = aProjectWithJourneys({ browser: taking('browser', 3000) });
+  writeInto(root, 'scripts/lint-sensor.mjs', taking('lint', 1500));
+  git(root, 'commit', '-q', '-am', 'slow lint');
+
+  const report = runSensorWith(process.env, 'check-task.mjs', root);
+
+  assert.match(report.out, /\nCHECK:TASK TIMES \(1 s or more\)\n +\d+\.\d s {2}browser:browser\n +\d+\.\d s {2}lint:sensor\n/);
+  assert.doesNotMatch(report.out, / s {2}docs:sensor\n/);
 });
 
 test('check reports a sensor that skipped as SKIP with its reason, not as PASS', () => {

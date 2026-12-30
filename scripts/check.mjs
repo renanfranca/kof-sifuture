@@ -95,14 +95,19 @@ function onlyWhenChanged(touched, kind, run) {
   };
 }
 
+export const secondsSince = (started) => (performance.now() - started) / 1000;
+
+export const notRun = ({ name }) => ({ name, state: 'NOT RUN', detail: 'an earlier step failed' });
+
 export function runSteps(root, steps, comparison = {}) {
   const results = [];
   for (const step of steps) {
     if (results.some((result) => result.state === 'FAIL')) {
-      results.push({ name: step.name, state: 'NOT RUN', detail: 'an earlier step failed' });
+      results.push(notRun(step));
       continue;
     }
-    results.push({ name: step.name, ...step.run(root, comparison) });
+    const started = performance.now();
+    results.push({ name: step.name, ...step.run(root, comparison), seconds: secondsSince(started) });
   }
   return results;
 }
@@ -112,12 +117,20 @@ function stateLine({ state, detail, notice }) {
   return explanation ? `${state} (${explanation})` : state;
 }
 
+function times(title, results) {
+  const slow = results.filter(({ seconds }) => seconds >= 1).sort((first, second) => second.seconds - first.seconds);
+  if (slow.length === 0) return '';
+  const lines = slow.map(({ name, seconds }) => `${seconds.toFixed(1).padStart(7)} s  ${name}`);
+  return `\n${title} TIMES (1 s or more)\n${lines.join('\n')}\n`;
+}
+
 export function summary(title, results) {
   const width = Math.max(...results.map((result) => result.name.length));
-  const failed = results.find((result) => result.state === 'FAIL');
+  const failures = results.filter((result) => result.state === 'FAIL').map((result) => result.name);
+  const failed = failures.length > 0;
   const lines = results.map((result) => `  ${result.name.padEnd(width)}  ${stateLine(result)}`);
-  const verdict = failed ? `${title}: FAIL at ${failed.name}` : `${title}: PASS`;
-  return { text: `\n${title} SUMMARY\n${lines.join('\n')}\n${verdict}\n`, failed: Boolean(failed) };
+  const verdict = failed ? `${title}: FAIL at ${failures.join(', ')}` : `${title}: PASS`;
+  return { text: `${times(title, results)}\n${title} SUMMARY\n${lines.join('\n')}\n${verdict}\n`, failed };
 }
 
 if (import.meta.main) {

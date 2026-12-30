@@ -205,7 +205,8 @@ verificação local: segredos, check de tipos do TypeScript, check de tipos JVM 
 testes das ferramentas em TypeScript, check de tipos e testes do Worker, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação, os testes dos sensores quando um arquivo deles mudou, mutação
 dos arquivos `.kf` de produção alterados em relação à `main` e mutação do Worker quando qualquer arquivo em `ranking-worker/` mudou, inclusive os testes. Ele para na
 primeira falha, então a mutação nunca roda com testes vermelhos.
-`npm run check:task` acrescenta as nove jornadas de navegador.
+`npm run check:task` acrescenta as nove jornadas de navegador, todas ao mesmo tempo.
+Os dois mostram o tempo das etapas demoradas.
 
 Cada `git commit` roda `npm run check -- --since HEAD`: a mesma verificação,
 com lint, duplicação e mutação sobre o que ainda não foi commitado, no máximo

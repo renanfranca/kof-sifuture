@@ -1,28 +1,39 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { checkSteps, runSteps, summary } from './check.mjs';
+import { checkSteps, notRun, runSteps, secondsSince, summary } from './check.mjs';
 import { enterOwnCpuGroup } from './cpu-group.ts';
 import { sensorArguments } from './sensor-arguments.mjs';
 
-function journeys(root) {
+function journeyScripts(root) {
   return readdirSync(path.join(root, 'test/journeys'))
     .filter((name) => /^browser.*\.ts$/.test(name))
     .map((name) => name.replace(/\.ts$/, ''))
     .sort()
-    .map((journey) => ({
-      name: `browser:${journey}`,
-      run: () => {
-        process.stdout.write(`\n> node test/journeys/${journey}.ts\n`);
-        const result = spawnSync('node', [`test/journeys/${journey}.ts`], { cwd: root, stdio: 'inherit' });
-        return result.status === 0 ? { state: 'PASS' } : { state: 'FAIL', detail: `exit ${result.status}` };
-      },
-    }));
+    .map((journey) => ({ name: `browser:${journey}`, script: `test/journeys/${journey}.ts` }));
+}
+
+function runJourney(root, { name, script }) {
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const output = [];
+    const journey = spawn('node', [script], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    journey.stdout.on('data', (chunk) => output.push(chunk));
+    journey.stderr.on('data', (chunk) => output.push(chunk));
+    journey.on('close', (status, signal) => {
+      process.stdout.write(`\n> node ${script}\n${Buffer.concat(output)}`);
+      const outcome = status === 0 ? { state: 'PASS' } : { state: 'FAIL', detail: `exit ${status ?? signal}` };
+      resolve({ name, ...outcome, seconds: secondsSince(started) });
+    });
+  });
 }
 
 enterOwnCpuGroup();
 const { root } = sensorArguments();
-const { text, failed } = summary('CHECK:TASK', runSteps(root, [...checkSteps, ...journeys(root)]));
+const checked = runSteps(root, checkSteps);
+const journeys = journeyScripts(root);
+const played = checked.some((result) => result.state === 'FAIL') ? journeys.map(notRun) : await Promise.all(journeys.map((journey) => runJourney(root, journey)));
+const { text, failed } = summary('CHECK:TASK', [...checked, ...played]);
 process.stdout.write(text);
 process.exitCode = failed ? 1 : 0;
