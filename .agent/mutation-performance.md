@@ -119,3 +119,18 @@ Lacunas:
 
 - O KofMut 0.5.0 não conferia se cada grupo parcial de testes passa sem mutação; o 0.5.1 confere antes de aceitar um `Killed`. No 0.5.0, conferido aqui à mão no commit `02be403`: os 381 grupos distintos, cada um dos 457 testes sozinho e a suíte em ordem inversa passam, então nenhum `Killed` falso foi achado. Isso vale só para os testes daquele commit.
 - A memória dos processos do schemata não foi medida.
+
+## `commandTimeoutMs` sob carga (31/12/2026)
+
+A decisão anterior (manter `30000`) baseou-se na folga medida com a máquina quieta nos 630 mutantes. Em 31/12/2026, a leitura de 208 relatórios em `.agent/tmp/kof-mut-reports/` mostrou outro cenário sob carga:
+
+| Baseline | Mediana | p90 | Máximo |
+| --- | ---: | ---: | ---: |
+| `check` | 1,7 s | 5,6 s | 21,7 s |
+| `test` | 4,0 s | 12,9 s | 30,9 s (cortado pelo limite) |
+
+Duas rodadas pararam na baseline por timeout do teste em 30/12 às 00:22 e 01:07 no horário local (`startedAt` 03:22Z e 04:07Z), cortadas em 30,9 s e 30,2 s enquanto verificações pesadas rodavam na máquina.
+
+Decisão: subir `commandTimeoutMs` em [`kof-mut.json`](../kof-mut.json) para `120000` (usado pelo `check` e pelo pre-commit, que tem `budgetMs: 595000`), e sobrescrever `commandTimeoutMs: 30000` apenas na cópia temporária usada pelo hook Stop (`budgetMs: 85000`), para que um único mutante travado não consuma todo o orçamento do Stop. O Stop continua mais sujeito a timeout sob carga em troca de responder em até 90 s.
+
+Lacuna: não foi medido quanto a baseline das duas rodadas de 30/12 levaria sem o corte, portanto `120000` ms é uma folga estimada.

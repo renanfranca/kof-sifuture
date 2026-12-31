@@ -140,14 +140,17 @@ than `main` the check also limits the size of the change, as the
 
 - more than 25 production `.kf` files fail mutation without running KofMut:
   `scope-too-large: 26 production Kof files changed since HEAD, more than 25; split this commit`;
-- KofMut gets a copy of `kof-mut.json` with `budgetMs` 595000 and is stopped
-  after 600 s. A report `incomplete` whose `durationMs` reached the budget, or a
-  stopped KofMut, fails with
+- KofMut gets a copy of `kof-mut.json` with `budgetMs` 595000 (preserving
+  `commandTimeoutMs` 120000) and is stopped after 600 s. A report `incomplete`
+  whose `durationMs` reached the budget, or a stopped KofMut, fails with
   `scope-too-large: mutation did not finish within 600 s; split this commit`.
   An `incomplete` for another reason, such as a single command timing out,
   follows the rule above.
 
-The pre-commit hook gets 600 s while the Stop keeps 90 s. It had 180 s until
+The pre-commit hook gets 600 s while the Stop keeps 90 s (`budgetMs` 85000) and
+lowers `commandTimeoutMs` to 30000 in its temporary copy so a single hanging
+mutant does not consume the whole Stop budget (accepting higher sensitivity to
+timeouts on a busy machine). It had 180 s until
 2026-12-29: the screens of the redesign had to be split into commits that only
 served the limit, and 413 candidates took about 150 s of KofMut on an idle
 machine. The numbers below were measured before `kof-mut.json` had `warmTestCompiler` and
@@ -225,7 +228,8 @@ The agent hooks run the same sensors during a session of the Codex CLI
 file edit, they run `lint`, `dup` and Gitleaks on the files that changed. At the
 end of a turn, they run the cheap sensors, then the JVM and JS type checks, then
 the Kof tests, then mutation of the production Kof files that the session
-changed and that are still uncommitted, at most 25 files and 90 s. A passing
+changed and that are still uncommitted, at most 25 files, 90 s overall and
+30 s per command. A passing
 verdict is reused while HEAD and every changed file stay the same. When all of
 that passes and the session changed source that no recorded design review
 covers, the Stop hands the turn back with `SENSOR design: DUE`, also right after

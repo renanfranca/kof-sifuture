@@ -7,7 +7,7 @@ import path from 'node:path';
 export const PRODUCTION = 'src/main/kof/';
 export const MOST_FILES = 25;
 export const COMMIT_LIMITS = { budgetMs: 595_000, timeoutMs: 600_000 };
-export const STOP_LIMITS = { budgetMs: 85_000, timeoutMs: 90_000 };
+export const STOP_LIMITS = { budgetMs: 85_000, timeoutMs: 90_000, commandTimeoutMs: 30_000 };
 
 const VERDICTS = {
   0: { state: 'PASS' },
@@ -131,7 +131,10 @@ function configWithin(root, workspace, limits) {
 
   const config = path.join(workspace, CONFIG);
   const project = JSON.parse(readFileSync(path.join(root, CONFIG), 'utf8'));
-  writeFileSync(config, JSON.stringify({ ...project, budgetMs: limits.budgetMs }));
+  const overrides = limits.commandTimeoutMs === undefined
+    ? { budgetMs: limits.budgetMs }
+    : { budgetMs: limits.budgetMs, commandTimeoutMs: limits.commandTimeoutMs };
+  writeFileSync(config, JSON.stringify({ ...project, ...overrides }));
   return config;
 }
 

@@ -208,12 +208,15 @@ test('exactly 25 production files are still mutated', () => {
   assert.equal(verdict.passed, true, verdict.report);
 });
 
-test('the Stop gives KofMut an 85 s budget in a copy of kof-mut.json', () => {
-  const root = aMutableProject({ 'src/main/kof/A.kf': 'Int a() { return 1 }\n' });
+test('the Stop gives KofMut an 85 s budget and a 30 s command timeout in a copy of kof-mut.json', () => {
+  const root = aMutableProject({
+    'kof-mut.json': JSON.stringify({ commandTimeoutMs: 120000, budgetMs: 0 }),
+    'src/main/kof/A.kf': 'Int a() { return 1 }\n',
+  });
 
   mutatedVerdict(root, ['src/main/kof/A.kf']);
 
-  assert.deepEqual(JSON.parse(readFileSync(path.join(root, 'received-config.json'), 'utf8')), { budgetMs: 85000 });
+  assert.deepEqual(JSON.parse(readFileSync(path.join(root, 'received-config.json'), 'utf8')), { commandTimeoutMs: 30000, budgetMs: 85000 });
 });
 
 const aMutant = (status, line, column, original, replacement) => ({ file: 'src/main/kof/A.kf', operator: 'boundary', original, replacement, location: { line, column }, status });

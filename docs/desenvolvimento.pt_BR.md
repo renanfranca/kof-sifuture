@@ -226,7 +226,13 @@ crie as units de usuário:
 - `~/.config/systemd/user/sifuture-ranking-verifier.timer`:
   `OnBootSec=30s`, `OnUnitActiveSec=60s`, `Unit=sifuture-ranking-verifier.service`
 
-Ative com `systemctl --user enable --now sifuture-ranking-verifier.timer`. Se
+Ative com `systemctl --user enable --now sifuture-ranking-verifier.timer`. Por
+padrão, timers do `systemd --user` só rodam enquanto a sua conta está logada
+(bloquear a tela não interrompe; reiniciar ou fazer logout interrompe). Para
+manter units de usuário habilitadas rodando após o boot sem login, use
+`sudo loginctl enable-linger "$USER"` (confira antes o que está habilitado com
+`systemctl --user list-unit-files --state=enabled`, e reverta com
+`sudo loginctl disable-linger "$USER"`). Se
 `rulesVersion` continuar diferente após a atualização automática (ou se ela
 falhar), o verificador mantém a entrada pendente e envia uma notificação
 discreta via `notify-send`.
@@ -410,8 +416,10 @@ node scripts/kof-tests.mjs --target js
 `kof-mut.json` configura o KofMut para usar as versões JVM: o check de tipos
 pelo wrapper e os testes pelo `scripts/kof-tests.mjs`, com o executável `kof`
 resolvido no `PATH`. Cada comando completo de check ou
-teste tem timeout de 30 segundos; `budgetMs: 0` remove apenas o orçamento total
-da avaliação. `maxParallelMutants: 4`, o máximo do KofMut, avalia até quatro
+teste tem timeout de 120 segundos no `kof-mut.json` (usado pelo `check` e
+pelo pre-commit); o hook Stop reduz `commandTimeoutMs` para 30 segundos na sua
+cópia temporária para que um mutante travado não esgote o limite de 90 s;
+`budgetMs: 0` remove apenas o orçamento total da avaliação. `maxParallelMutants: 4`, o máximo do KofMut, avalia até quatro
 mutantes ao mesmo tempo; evite outro trabalho pesado durante uma rodada, porque
 a máquina sobrecarregada pode levar um comando a passar do timeout.
 `fastJvmCommands: true` faz o KofMut colocar `-XX:TieredStopAtLevel=1` em
@@ -424,7 +432,7 @@ KofMut numa máquina quieta encontrou cerca de 62%. Nos 27 arquivos de
 `src/main/kof/sifuture/game/` ([nota da medição](../.agent/mutation-performance.md)),
 os 630 mutantes foram `Killed` com e sem a chave, nenhum mutante deu
 `Timeout` só com a chave, e o mutante mais lento levou 7,1 s com a chave,
-contra o timeout de 30 s (17 s sem ela). Cada log de
+contra o timeout de 30 s usado na época (17 s sem ela). Cada log de
 stderr de comando ganha o aviso `Picked up JAVA_TOOL_OPTIONS`. A chave exige um
 KofMut instalado a partir do merge `1234290` (renanfranca/kof-mut#8) ou
 posterior: um KofMut antigo a ignora sem erro.
