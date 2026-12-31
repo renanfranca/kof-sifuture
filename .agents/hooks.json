@@ -1,0 +1,39 @@
+{
+  "edit-sensors": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ../scripts/worktree-baseline.mjs --agent antigravity",
+        "timeout": 10
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/post-edit-sensor.mjs --agent antigravity",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/pre-invocation-sensor.mjs --agent antigravity",
+        "timeout": 10
+      }
+    ]
+  },
+  "stop-sensors": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/stop-sensor.mjs --agent antigravity",
+        "timeout": 300
+      }
+    ]
+  }
+}

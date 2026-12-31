@@ -241,13 +241,15 @@ every command and rule.
 
 ## Agent hooks
 
-The sensors are tied to three events of an agent session, with the same
-scripts for both agents: [`.codex/hooks.json`](../.codex/hooks.json) serves
+The sensors are tied to the events of an agent session, sharing the core
+scripts across three agents: [`.codex/hooks.json`](../.codex/hooks.json) serves
 the Codex CLI (`codex` in a terminal, the desktop app, and `codex exec`, which
-`luna`, `lc` and `lp` use), and
-[`.claude/settings.json`](../.claude/settings.json) serves Claude Code. Their
+`luna`, `lc` and `lp` use),
+[`.claude/settings.json`](../.claude/settings.json) serves Claude Code, and
+[`.agents/hooks.json`](../.agents/hooks.json) serves Antigravity. Their
 state lives in `.sensors/ledger/`, which Git ignores. The events below use the
-Codex names and messages; [In Claude Code](#in-claude-code) lists what differs.
+Codex names and messages; [In Claude Code](#in-claude-code) and
+[In Antigravity](#in-antigravity) list what differs.
 
 - **SessionStart** takes a snapshot of the dirty files in the worktree. A
   resumed session keeps its earlier snapshot, so a change made while the
@@ -338,15 +340,41 @@ Turning them on in Codex takes two steps, both yours:
   the checkout where it started.
 - `.claude/settings.local.json` is for personal settings, and Git ignores it.
 
+### In Antigravity
+
+- **SessionStart** shares `scripts/worktree-baseline.mjs` using
+  `conversationId` and emits `{}` on stdout to satisfy Antigravity's strict
+  protojson contract.
+- **PostToolUse** runs after `edit_file`, `write_file` or `run_command`. It
+  combines `toolCall.args.Path` (normalized to repository-relative paths) with
+  `worktree-watch` so edits are checked even when `SessionStart` did not run
+  first. For `edit_file` and `write_file`, findings come back in
+  `overwriteResult`. For `run_command`, the hook emits `{}` to preserve the
+  command output and stores the report in `.pending-sensor.txt`.
+- **PreInvocation** delivers any pending `run_command` report once through
+  `injectSteps` (`systemMessage`) and deletes the pending file.
+- **Stop** runs only when `terminationReason` is absent or `NO_TOOL_CALL` and
+  `fullyIdle` is not `false`, avoiding heavy checks on cancellations, errors,
+  and pauses waiting for background commands. It keeps the full `kof-sifuture`
+  policy (pushback limits, `SENSOR design: DUE` even when
+  `continuationActive` is `true`, and passing verdict reuse), logs
+  `terminationReason`, `fullyIdle` and `continuationActive` in `.stop.log`,
+  and translates the verdict to `{ "decision": "continue", "reason": ... }`
+  or `{ "decision": "allow" }`.
+- To remove the Antigravity hooks, delete `.agents/hooks.json`.
+
 ### Check them and turn them off
 
-`npm run sensors:doctor` shows, under `Codex hooks` and `Claude Code hooks`,
-the manifest and the script of each event, and, under `Last fired, by any
-agent`, when each event last fired. The `node` in `~/.local/bin` appears under
+`npm run sensors:doctor` shows, under `Codex hooks`, `Claude Code hooks` and
+`Antigravity hooks`, the manifest, the scripts of each event, and each agent's
+own `last fired` timestamp (fed by `--agent` in each manifest). Under
+`Last fired, by any agent`, it keeps the last time `SessionStart`,
+`PostToolUse` and `Stop` completed. The `node` in `~/.local/bin` appears under
 `Codex hooks`.
 
 `SENSORS=git` turns the hooks off for a session. To remove them for good,
-delete `.codex/hooks.json` or the `hooks` of `.claude/settings.json`. The Codex
+delete `.codex/hooks.json`, `.agents/hooks.json`, or the `hooks` of
+`.claude/settings.json`. The Codex
 desktop app may inherit a `PATH` with only
 `~/.local/bin`, so `node`, `mvn` and `java` need links there. The `node` link
 points at a fixed nvm version and has to be redone when the default changes.

@@ -4,19 +4,37 @@ import { test } from 'node:test';
 
 import path from 'node:path';
 
-import { stamp } from '../../scripts/sensor-liveness.mjs';
+import { stamp, stampAgent } from '../../scripts/sensor-liveness.mjs';
 import { aProject, git, runSensor, runSensorWith } from './project.mjs';
 
 const healthy = JSON.stringify({ scripts: { 'docs:sensor': 'node scripts/docs-sensor.mjs' } });
 
-const hook = (script) => ({ hooks: [{ type: 'command', command: `node "$(git rev-parse --show-toplevel)/${script}"` }] });
+const hook = (script) => ({ hooks: [{ type: 'command', command: `node "$(git rev-parse --show-toplevel)/${script}" --agent codex` }] });
 const manifest = (stopScript) =>
   JSON.stringify({ hooks: { SessionStart: [hook('scripts/worktree-baseline.mjs')], PostToolUse: [hook('.codex/hooks/post-edit-sensor.mjs')], Stop: [hook(stopScript)] } });
-const claudeHook = (script) => ({ hooks: [{ type: 'command', command: `node "\${CLAUDE_PROJECT_DIR}/${script}"` }] });
+const claudeHook = (script) => ({ hooks: [{ type: 'command', command: `node "\${CLAUDE_PROJECT_DIR}/${script}" --agent claude` }] });
 const claudeManifest = (failureScript) =>
   JSON.stringify({ hooks: { SessionStart: [claudeHook('scripts/worktree-baseline.mjs')], PostToolUseFailure: [claudeHook(failureScript)], Stop: [claudeHook('scripts/stop-sensor.mjs')] } });
+const antigravityManifest = (postEdit = './hooks/post-edit-sensor.mjs') =>
+  JSON.stringify({
+    'edit-sensors': {
+      SessionStart: [{ type: 'command', command: 'node ../scripts/worktree-baseline.mjs --agent antigravity' }],
+      PostToolUse: [{ matcher: 'edit_file|write_file|run_command', hooks: [{ type: 'command', command: `node ${postEdit} --agent antigravity` }] }],
+      PreInvocation: [{ type: 'command', command: 'node ./hooks/pre-invocation-sensor.mjs --agent antigravity' }],
+    },
+    'stop-sensors': {
+      Stop: [{ type: 'command', command: 'node ./hooks/stop-sensor.mjs --agent antigravity' }],
+    },
+  });
 const POST_EDIT = '.codex/hooks/post-edit-sensor.mjs';
-const hookScripts = { 'scripts/worktree-baseline.mjs': '', '.codex/hooks/post-edit-sensor.mjs': '', 'scripts/stop-sensor.mjs': '' };
+const hookScripts = {
+  'scripts/worktree-baseline.mjs': '',
+  '.codex/hooks/post-edit-sensor.mjs': '',
+  '.agents/hooks/post-edit-sensor.mjs': '',
+  '.agents/hooks/pre-invocation-sensor.mjs': '',
+  '.agents/hooks/stop-sensor.mjs': '',
+  'scripts/stop-sensor.mjs': '',
+};
 const huskyFiles = { '.husky/pre-commit': 'node scripts/pre-commit.mjs\n', '.husky/_/pre-commit': '' };
 
 function withHuskyInstalled(root) {
@@ -29,6 +47,7 @@ const healthyFiles = {
   'scripts/docs-sensor.mjs': '',
   '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'),
   '.claude/settings.json': claudeManifest(POST_EDIT),
+  '.agents/hooks.json': antigravityManifest(),
   ...hookScripts,
   ...huskyFiles,
 };
@@ -133,4 +152,43 @@ test('sensors doctor shows the pre-commit hook as installed only after npm insta
   assert.match(missing.out, /\n {2}Git hooks\n {4}pre-commit +run npm install +MISSING\n/);
   assert.equal(ok.code, 0, ok.out + ok.err);
   assert.match(ok.out, /\n {2}Git hooks\n {4}pre-commit +\.husky\/pre-commit +ok\n/);
+});
+
+test('sensors doctor lists the Antigravity hooks with resolved repository-relative paths and isolates last fired per agent', () => {
+  const root = aHealthyProject();
+  stampAgent(root, 'antigravity', Date.parse('2026-12-30T15:00:00Z'));
+
+  const report = runSensor('sensors-doctor.mjs', root);
+
+  const antigravity = report.out.match(/\n {2}Antigravity hooks\n((?: {4}.+\n)+)/)?.[1] ?? '';
+  const codex = report.out.match(/\n {2}Codex hooks\n((?: {4}.+\n)+)/)?.[1] ?? '';
+  const claude = report.out.match(/\n {2}Claude Code hooks\n((?: {4}.+\n)+)/)?.[1] ?? '';
+  assert.equal(report.code, 0, report.out + report.err);
+  assert.match(antigravity, /^ {4}manifest +\.agents\/hooks\.json +ok\n/);
+  assert.match(antigravity, / {4}SessionStart +scripts\/worktree-baseline\.mjs +ok\n/);
+  assert.match(antigravity, / {4}PostToolUse +\.agents\/hooks\/post-edit-sensor\.mjs +ok\n/);
+  assert.match(antigravity, / {4}PreInvocation +\.agents\/hooks\/pre-invocation-sensor\.mjs +ok\n/);
+  assert.match(antigravity, / {4}Stop +\.agents\/hooks\/stop-sensor\.mjs +ok\n/);
+  assert.match(antigravity, / {4}last fired +2026-12-30T15:00:00\.000Z +ok\n/);
+  assert.match(codex, / {4}last fired +never fired +UNAVAILABLE\n/);
+  assert.match(claude, / {4}last fired +never fired +UNAVAILABLE\n/);
+});
+
+test('sensors doctor fails when the Antigravity manifest names a missing relative hook script', () => {
+  const root = aHealthyProject({ '.agents/hooks.json': antigravityManifest('./hooks/gone.mjs') });
+
+  const report = runSensor('sensors-doctor.mjs', root);
+
+  assert.equal(report.code, 1, report.err);
+  assert.match(report.out, /\n {4}PostToolUse +\.agents\/hooks\/gone\.mjs +MISSING\n/);
+});
+
+test('sensors doctor fails when the project has no Antigravity manifest', () => {
+  const root = aHealthyProject();
+  rmSync(path.join(root, '.agents/hooks.json'));
+
+  const report = runSensor('sensors-doctor.mjs', root);
+
+  assert.equal(report.code, 1, report.err);
+  assert.match(report.out, /\n {4}manifest +\.agents\/hooks\.json +MISSING\n/);
 });

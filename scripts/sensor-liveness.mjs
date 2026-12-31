@@ -27,3 +27,12 @@ export function lastSeen(root, event) {
 
   return Number.isFinite(at) ? at : null;
 }
+
+export function stampAgent(root, agent, at = Date.now()) {
+  if (!agent) return;
+  stamp(root, `agent-${agent}`, at);
+}
+
+export function lastSeenAgent(root, agent) {
+  return lastSeen(root, `agent-${agent}`);
+}

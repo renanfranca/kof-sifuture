@@ -2,7 +2,7 @@ import path from 'node:path';
 
 export const repositoryRoot = path.resolve(import.meta.dirname, '..');
 
-const OPTIONS = new Set(['--root', '--since', '--merge-head']);
+const OPTIONS = new Set(['--root', '--since', '--merge-head', '--agent']);
 
 const USAGE_ERROR = 2;
 
@@ -24,5 +24,5 @@ export function sensorArguments(argv = process.argv.slice(2)) {
       paths.push(argv[at]);
     }
   }
-  return { root: options.root ? path.resolve(options.root) : repositoryRoot, since: options.since, mergeHead: options['merge-head'], paths };
+  return { root: options.root ? path.resolve(options.root) : repositoryRoot, since: options.since, mergeHead: options['merge-head'], agent: options.agent, paths };
 }

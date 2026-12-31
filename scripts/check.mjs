@@ -10,7 +10,7 @@ import { sensorArguments } from './sensor-arguments.mjs';
 const command = (name, program, args, env = process.env) => ({ name, run: (root) => spawned(root, program, args, env) });
 const { NODE_TEST_CONTEXT: _parentTestRunner, ...outsideTestRunner } = process.env;
 const outsideTheCommit = Object.fromEntries(Object.entries(outsideTestRunner).filter(([name]) => !name.startsWith('GIT_')));
-const SENSOR_FILE = /^(?:scripts\/(?!art\/)|test\/sensors\/|\.codex\/|\.claude\/|\.husky\/|(?:package|kof-mut)\.json$)/;
+const SENSOR_FILE = /^(?:scripts\/(?!art\/)|test\/sensors\/|\.codex\/|\.claude\/|\.agents\/hooks(?:\.json|\/)|\.husky\/|(?:package|kof-mut)\.json$)/;
 const WORKER = 'ranking-worker';
 const WORKER_FILE = /^ranking-worker\//;
 const inWorker = (root, program, args) => spawned(path.join(root, WORKER), program, args);

@@ -13,3 +13,13 @@ export async function readHookPayload(stream = process.stdin) {
 export function answer(response) {
   process.stdout.write(JSON.stringify(response));
 }
+
+export function sessionId(payload) {
+  return payload.session_id ?? payload.conversationId;
+}
+
+export function editedPaths(payload) {
+  const input = payload.tool_input ?? {};
+  const args = payload.toolCall?.args ?? {};
+  return [input.file_path, input.notebook_path, args.Path, args.TargetFile].filter(Boolean);
+}

@@ -1,4 +1,5 @@
 import { designDue } from './design-due.mjs';
+import { sessionId } from './hook-io.mjs';
 import { shouldPushBack } from './stop-continuation.mjs';
 
 const OUTPUT_LIMIT = 6_000;
@@ -29,7 +30,7 @@ export function stopResponse(verdict, pushBack) {
 }
 
 function withDesign(root, payload, verdict, scope, answer) {
-  const design = designDue(root, payload.session_id, scope, verdict.passed, new Date().toISOString());
+  const design = designDue(root, sessionId(payload), scope, verdict.passed, new Date().toISOString());
   if (design.fires) return { decision: 'block', reason: `${design.reason}\n\n${verdict.report.trim()}` };
   if (!design.note) return answer;
 
@@ -37,9 +38,14 @@ function withDesign(root, payload, verdict, scope, answer) {
 }
 
 export function stopAnswer(root, payload, verdict, scope = []) {
-  const pushBack = !verdict.passed && shouldPushBack(root, payload.session_id, verdict.findings);
+  const pushBack = !verdict.passed && shouldPushBack(root, sessionId(payload), verdict.findings);
   const answer = stopResponse(verdict, pushBack);
   if (answer.decision) return answer;
 
   return withDesign(root, payload, verdict, scope, answer);
+}
+
+export function toAntigravityDecision(response) {
+  if (response.decision === 'block') return { decision: 'continue', reason: response.reason };
+  return { decision: 'allow' };
 }
