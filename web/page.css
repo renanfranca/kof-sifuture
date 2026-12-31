@@ -95,6 +95,15 @@ body {
 
 #pause-heading { position: absolute; inset: 104px 0 auto; justify-content: center; font-size: 44px; line-height: 44px; text-shadow: 3px 3px 0 var(--edge-bottom); }
 
+#connection-heading { position: absolute; inset: 92px 0 auto; justify-content: center; font-size: 44px; line-height: 44px; text-shadow: 3px 3px 0 var(--edge-bottom); }
+[id^='connection-notice'] { position: absolute; inset: 146px 16px auto; gap: 4px; align-items: center; padding: 8px 12px 10px; background: var(--panel); box-shadow: 0 -2px 0 var(--edge-top), 0 2px 0 var(--edge-bottom), -2px 0 0 var(--edge-left), 2px 0 0 var(--edge-right); text-align: center; line-height: 24px; }
+[id^='connection-notice'] > .kof-label { padding: 0; text-wrap: balance; }
+[id^='connection-notice'] > .kof-label + .kof-label { color: var(--dim); font-size: 20px; line-height: 22px; }
+#connection-notice-0 { animation: notice-again-0 300ms steps(6) both; }
+#connection-notice-1 { animation: notice-again-1 300ms steps(6) both; }
+@keyframes notice-again-0 { 0% { transform: translateX(0); } 25% { transform: translateX(-6px); } 60% { transform: translateX(6px); } 100% { transform: none; } }
+@keyframes notice-again-1 { 0% { transform: translateX(0); } 25% { transform: translateX(-6px); } 60% { transform: translateX(6px); } 100% { transform: none; } }
+
 #score-heading { position: absolute; inset: 64px 0 auto; justify-content: center; font-size: 28px; line-height: 26px; }
 
 #verdict { position: absolute; inset: 122px 0 auto; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; height: 56px; font-size: 38px; text-shadow: 3px 3px 0 var(--edge-bottom); animation: verdict-lands 420ms both; }

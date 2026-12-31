@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { PACK_NAME, picturePack } from './picture-pack.ts';
+import { rulesVersion } from './rules-version.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -82,7 +83,9 @@ function copySources(main: string, files: string[], source: string): void {
 }
 
 const MODEL = 'sifuture/game';
+const REPLAY = 'sifuture/replay';
 const LOCAL_RANKING_ADDRESS = 'http://127.0.0.1:8787/ranking';
+const DEFAULT_RULES_VERSION = 'static final String RULES_VERSION = "dev"';
 
 type RankingOptions = { ranking?: boolean; rankingAddress?: string };
 
@@ -91,7 +94,7 @@ function replacedOnce(contents: string, from: string, to: string): string {
   return contents.replace(from, to);
 }
 
-function turnRankingOn(setting: string, address: string | undefined): void {
+function turnRankingOn(setting: string, address: string | undefined, root: string): void {
   let contents: string;
   try {
     contents = readFileSync(setting, 'utf8');
@@ -99,21 +102,34 @@ function turnRankingOn(setting: string, address: string | undefined): void {
     throw new PreparationError(`cannot read RankingSetting.kf: ${(error as Error).message}`);
   }
   const enabled = replacedOnce(contents, 'static final Bool ON = false', 'static final Bool ON = true');
-  writeFileSync(setting, address === undefined ? enabled : replacedOnce(enabled, LOCAL_RANKING_ADDRESS, address));
+  const addressed = address === undefined ? enabled : replacedOnce(enabled, LOCAL_RANKING_ADDRESS, address);
+  const versioned = addressed.includes(DEFAULT_RULES_VERSION)
+    ? replacedOnce(addressed, DEFAULT_RULES_VERSION, `static final String RULES_VERSION = "${rulesVersion(root)}"`)
+    : addressed;
+  writeFileSync(setting, versioned);
 }
 
-type Preparation = RankingOptions & { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean };
+type Preparation = RankingOptions & { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean; replayOnly?: boolean };
 
-function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, ranking = false, rankingAddress }: Preparation, use: (source: string) => T): T {
+function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, replayOnly = false, ranking = false, rankingAddress }: Preparation, use: (source: string) => T): T {
   return withTemporaryDirectory('sifuture-kof-', (temporary) => {
     const source = path.join(temporary, 'source');
     mkdirSync(source);
     checkTemporaryRoot(source, root);
     const main = path.join(root, 'src/main/kof');
-    const copied = modelOnly ? path.join(main, MODEL) : main;
-    const files = existingKofSources(copied);
-    copySources(copied, files, modelOnly ? path.join(source, MODEL) : source);
-    if (ranking) turnRankingOn(path.join(source, 'sifuture/RankingSetting.kf'), rankingAddress);
+    let files: string[];
+    if (replayOnly) {
+      const gameFiles = existingKofSources(path.join(main, MODEL));
+      const replayFiles = existingKofSources(path.join(main, REPLAY));
+      copySources(path.join(main, MODEL), gameFiles, path.join(source, MODEL));
+      copySources(path.join(main, REPLAY), replayFiles, path.join(source, REPLAY));
+      files = [...gameFiles, ...replayFiles];
+    } else {
+      const copied = modelOnly ? path.join(main, MODEL) : main;
+      files = existingKofSources(copied);
+      copySources(copied, files, modelOnly ? path.join(source, MODEL) : source);
+    }
+    if (ranking) turnRankingOn(path.join(source, 'sifuture/RankingSetting.kf'), rankingAddress, root);
     if (fixture === undefined) writeFileSync(path.join(source, 'Main.kf'), entry(main, files));
     else copyFileSync(fixture, path.join(source, 'Main.kf'));
     return use(source);
@@ -221,6 +237,26 @@ function filesIn(directory: string): string[] {
 function copyInto(destination: string, files: string[]): void {
   mkdirSync(destination, { recursive: true });
   for (const file of files) copyFileSync(file, path.join(destination, path.basename(file)));
+}
+
+const replayEntry: Entry = () => 'import sifuture.game.*\nimport sifuture.replay.*\n';
+const REPLAY_EXPORTS = '\nexport { verifyReplay, verifyPayload, sifuture_replay_ReplayRecorder as ReplayRecorder, sifuture_replay_ReplayPayload as ReplayPayload, sifuture_replay_ReplayVerdict as ReplayVerdict, sifuture_game_Game as Game, sifuture_game_Direction as Direction, sifuture_game_Screen as Screen, sifuture_game_BossPhase as BossPhase, sifuture_game_SubchiefPhase as SubchiefPhase };\n';
+
+export function buildReplayModule({ output, kof, root = ROOT }: { output: string; kof?: string; root?: string }): number {
+  return withPreparedSources({ root, entry: replayEntry, fixture: undefined, replayOnly: true }, (source) =>
+    withTemporaryDirectory('sifuture-replay-output-', (temporary) => {
+      const built = path.join(temporary, 'js');
+      const result = spawnSync(kofExecutable(kof), ['build', source, '--target', 'js', '--output', built], { stdio: 'inherit' });
+      if (result.error) throw new PreparationError(`cannot run Kof: ${result.error.message}`);
+      if (result.status !== 0) return result.status ?? 1;
+      const entryModule = path.join(built, 'Default.mjs');
+      if (!statSync(entryModule, { throwIfNoEntry: false })?.isFile()) {
+        throw new PreparationError('Kof replay build returned success without Default.mjs');
+      }
+      writeFileSync(entryModule, readFileSync(entryModule, 'utf8') + REPLAY_EXPORTS);
+      publish(built, path.resolve(output));
+      return 0;
+    }));
 }
 
 type BuildOptions = RankingOptions & { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[] };

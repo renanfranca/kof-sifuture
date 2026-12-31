@@ -35,6 +35,10 @@ class MenuOption {
 }
 
 String optionLabel(ControlKeys keys, MenuChoice choice) {
+    if (keys.connecting()) {
+        if (choice.id == "connection-retry" || choice.id == "game-restart") { return "Conectando..." }
+        if (choice.screen == Screen.Hangar && keys.optionSelected(choice)) { return choice.name + "\n\n\n\nConectando ao ranking..." }
+    }
     if (choice.screen != Screen.Hangar || !keys.optionSelected(choice)) { return choice.name }
     return choice.name + "\n\n\n\nToque para decolar"
 }

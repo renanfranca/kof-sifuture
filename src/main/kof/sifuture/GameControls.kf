@@ -5,6 +5,7 @@ import sifuture.ControlKeys
 import sifuture.ControlStyles
 import sifuture.ControlsGuide
 import sifuture.DragArea
+import sifuture.MatchSession
 import sifuture.MenuChoice
 import sifuture.MenuOptions
 import sifuture.PageSky
@@ -36,34 +37,41 @@ class GameControls {
     Row actionStrip
     Column root
     RankingControls ranking
+    MatchSession session
 
     public constructor(Game game, GameView drawing) {
         this.game = game
         this.drawing = drawing
         guide.illustrate(drawing.lessons)
         keys = ControlKeys(game, guide)
+        session = keys.session
         action = ActionButton(this)
         ranking = RankingControls(this)
         keyboardSurface()
         special = SpecialButton(this)
         gameColumn = columnOfTheGame()
         drag = DragArea(game, surface)
+        drag.pointers.recorder = session.recorder
         actionStrip = buttonStrip()
-        var parts = listOf(sky.across, sky.flash, drag.backdrop, gameColumn, guide.root)
-        parts.addAll(ranking.contribution())
-        parts.addAll(listOf(actionStrip, UprightNotice(game).layer))
-        root = Column(parts)
+        root = buildRoot()
         listenToThePlayer()
         update()
     }
 
-    private columnOfTheGame(): Column {
+    private Column buildRoot() {
+        var parts = listOf(sky.across, sky.flash, drag.backdrop, gameColumn, guide.root)
+        parts.addAll(ranking.contribution())
+        parts.addAll(listOf(actionStrip, UprightNotice(game, session).layer))
+        return Column(parts)
+    }
+
+    private Column columnOfTheGame() {
         var column = Column(listOf(surface))
         column.setStyle(styles.gameColumn)
         return column
     }
 
-    private buttonStrip(): Row {
+    private Row buttonStrip() {
         var strip = Row(listOf(action.button, special.root, texts.result.seal))
         strip.setId("game-buttons")
         return strip
@@ -101,24 +109,26 @@ class GameControls {
     }
 
     private applyKey(KeyOutcome outcome) {
-        if (outcome.render) { drawing.render(game) }
+        if (outcome.render) { drawing.show(scene()) }
         if (outcome.update) { update() }
         if (outcome.updateSpecial) { drawing.renderReactor(game) }
     }
 
-    refresh() {
-        drawing.render(game)
-        update()
-    }
+    Scene scene() { return sceneOf(game, session.connectionFromPause(game), session.showRival()) }
+
+    stepGame() { session.beforeStep(game); game.step(); session.afterStep(game) }
+
+    refresh() { drawing.show(scene()); update() }
 
     update() {
+        if (session.update(game, time.now())) { drawing.show(scene()) }
         if (matchLayout(game)) { drawing.renderReactor(game) }
         options.show(keys, styles)
         action.show()
         drag.show(styles)
-        sky.show(game)
+        sky.show(game, session.connectionFromPause(game))
         overlay.setAccessibleName(surfaceName(game))
-        texts.show(game)
+        texts.show(game, session.failures, session.showRival())
         root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
         if (guideLayout(game)) { showGuideLayout() }
         else if (rankingLayout(game)) { showRankingLayout() }
@@ -152,12 +162,6 @@ class GameControls {
     }
 
     private specialPlace(): Style = if (matchLayout(game)) styles.reactor else hiddenSpecial()
-
     private hiddenSpecial(): Style = if (keys.specialRetained()) styles.retainedOption else styles.hidden
-
-    private showSurfaceParts(Style canvas, Style heading, Style keyboard) {
-        bitmap.setStyle(canvas)
-        controlsHeading.setStyle(heading)
-        overlay.setStyle(keyboard)
-    }
+    private showSurfaceParts(Style canvas, Style heading, Style keyboard) { bitmap.setStyle(canvas); controlsHeading.setStyle(heading); overlay.setStyle(keyboard) }
 }

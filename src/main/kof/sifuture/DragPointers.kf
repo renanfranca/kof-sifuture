@@ -1,29 +1,31 @@
 package sifuture
 
 import sifuture.game.*
+import sifuture.replay.ReplayRecorder
 
 class DragPointers {
     Game game
+    ReplayRecorder recorder = ReplayRecorder()
     private Bool buttonLifted
 
     public constructor(Game game) { this.game = game }
 
     pressed(String target, Double x, Double y) {
         buttonLifted = false
-        if (movesShip(target)) { game.dragStart(x, y) }
+        if (movesShip(target)) { recorder.dragStart(game, x, y); game.dragStart(x, y) }
     }
 
     moved(String target, Double x, Double y) {
-        if (movesShip(target)) { game.dragTo(x, y) }
+        if (movesShip(target)) { recorder.dragTo(game, x, y); game.dragTo(x, y) }
     }
 
     lifted(String target) {
         buttonLifted = !movesShip(target)
-        if (!buttonLifted) { game.dragEnd() }
+        if (!buttonLifted) { recorder.dragEnd(game); game.dragEnd() }
     }
 
     left() {
-        if (!buttonLifted) { game.dragEnd() }
+        if (!buttonLifted) { recorder.dragEnd(game); game.dragEnd() }
         buttonLifted = false
     }
 

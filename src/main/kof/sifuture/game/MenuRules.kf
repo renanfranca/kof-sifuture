@@ -3,7 +3,7 @@ package sifuture.game
 menuChoiceCount(Game g): Int = if (g.rankingOffered) 3 else 2
 
 moveSelection(Game g, Int offset) {
-    if (g.screen == Screen.Pause) { g.pauseSelection = math.clamp(g.pauseSelection + offset, 0, 2) }
+    if (g.screen == Screen.Pause || g.screen == Screen.Connection) { g.pauseSelection = math.clamp(g.pauseSelection + offset, 0, 2) }
     if (g.screen == Screen.Menu) { g.menuSelection = math.clamp(g.menuSelection + offset, 0, menuChoiceCount(g) - 1) }
     if (g.screen == Screen.Hangar) { g.hangar.move(offset) }
 }
@@ -13,6 +13,15 @@ confirmPause(Game g, Int seed) {
         case 0: g.resume()
         case 1: g.restart(seed)
         default: g.abandon()
+    }
+}
+
+confirmMatchScreen(Game g, Int seed) {
+    switch (g.screen) {
+        case Screen.Play: g.pause()
+        case Screen.Pause: confirmPause(g, seed)
+        case Screen.Result: g.confirmResult()
+        default: return
     }
 }
 

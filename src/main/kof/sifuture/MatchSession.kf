@@ -1,0 +1,172 @@
+package sifuture
+
+import sifuture.RankingEntry
+import sifuture.RankingSetting
+import sifuture.SeedPool
+import sifuture.game.*
+import sifuture.replay.ReplayFormat
+import sifuture.replay.ReplayRecorder
+
+enum ConnectionOrigin { None, Hangar, Pause }
+
+class RankingSubmission {
+    String name = ""
+    Int score = 0
+    String token = ""
+    ReplayPayload replay = ReplayPayload()
+
+    public constructor() { }
+}
+
+class MatchSession {
+    static final Long WAIT_TIMEOUT_MS = 5000
+
+    Bool rankingEnabled
+    SeedPool pool = SeedPool()
+    ReplayRecorder recorder = ReplayRecorder()
+    Bool waiting = false
+    Long waitStartedAt = 0
+    Int waitFetchNumber = 0
+    ConnectionOrigin origin = ConnectionOrigin.None
+    Int failures = 0
+    Bool unranked = false
+    Bool pendingUnranked
+    String activeToken = ""
+    String pendingToken = ""
+    private Bool hangarBeforeStep
+
+    public constructor() { this.rankingEnabled = RankingSetting.ON }
+
+    public constructor(Bool rankingEnabled) { this.rankingEnabled = rankingEnabled }
+
+    Bool update(Game game, Long now) {
+        if (!rankingEnabled) { return false }
+        pool.onScreen(game.screen, now)
+        if (!waiting || now - waitStartedAt < WAIT_TIMEOUT_MS) { return false }
+        failWait(game)
+        return true
+    }
+
+    startFromHangar(Game game, Long now) {
+        if (!game.hangar.takingOff()) { startFrom(game, ConnectionOrigin.Hangar, now) }
+    }
+
+    startFromPause(Game game, Long now) {
+        startFrom(game, ConnectionOrigin.Pause, now)
+    }
+
+    confirmConnection(Game game, Long now) {
+        if (game.pauseSelection == 0) { retryConnection(game, now); return }
+        if (game.pauseSelection == 1) { waiting = false; launchWith(game, random.int(Rules.RANDOM_SEED_BOUND), "", true); return }
+        back(game)
+    }
+
+    back(Game game) {
+        waiting = false
+        if (origin == ConnectionOrigin.Pause) { game.screen = Screen.Pause; game.pauseSelection = 1 }
+        else { game.screen = Screen.Hangar }
+        origin = ConnectionOrigin.None
+    }
+
+    cancelWait() {
+        waiting = false
+        origin = ConnectionOrigin.None
+    }
+
+    Bool onSeedsReceived(Game game, Int request, String body, Long now) {
+        if (!pool.received(request, body, now)) { return onSeedsFailed(game, request) }
+        if (!waiting) { return false }
+        var seed = pool.take(now)
+        waiting = false
+        if (seed != null) { launchWith(game, seed.seed, seed.token, false) }
+        return true
+    }
+
+    Bool onSeedsFailed(Game game, Int request) {
+        pool.failed(request)
+        if (!waiting || request != waitFetchNumber) { return false }
+        failWait(game)
+        return true
+    }
+
+    Bool connectionFromPause(Game game) { return game.screen == Screen.Connection && origin == ConnectionOrigin.Pause }
+
+    Bool showRival() { return !unranked }
+
+    pauseMatch(Game game) {
+        if (game.screen == Screen.Play) { recorder.pause(game); game.pause() }
+    }
+
+    beforeStep(Game game) {
+        hangarBeforeStep = game.screen == Screen.Hangar
+        recorder.beforeStep(game)
+    }
+
+    afterStep(Game game) {
+        if (hangarBeforeStep && game.screen == Screen.Play) {
+            activeToken = pendingToken
+            unranked = pendingUnranked
+            recorder.start()
+        } else { recorder.afterStep(game) }
+    }
+
+    RankingSubmission submissionFor(RankingEntry entry, Game game) {
+        var submission = RankingSubmission()
+        submission.name = entry.name
+        submission.score = entry.score
+        submission.token = activeToken
+        submission.replay = recorder.payload(game)
+        return submission
+    }
+
+    private startFrom(Game game, ConnectionOrigin from, Long now) {
+        if (waiting) { return }
+        origin = from
+        if (!rankingEnabled) { launchWith(game, random.int(Rules.RANDOM_SEED_BOUND), "", false); return }
+        var seed = pool.take(now)
+        if (seed != null) { launchWith(game, seed.seed, seed.token, false); return }
+        beginWait(from, now, true)
+    }
+
+    private retryConnection(Game game, Long now) {
+        if (waiting) { return }
+        var seed = pool.take(now)
+        if (seed != null) { launchWith(game, seed.seed, seed.token, false); return }
+        beginWait(origin, now, false)
+    }
+
+    private beginWait(ConnectionOrigin from, Long now, Bool resetFailures) {
+        if (resetFailures) { failures = 0 }
+        origin = from
+        waiting = true
+        waitStartedAt = now
+        pool.ensureFetching()
+        waitFetchNumber = pool.fetchNumber
+    }
+
+    private failWait(Game game) {
+        waiting = false
+        failures = failures + 1
+        if (game.screen == Screen.Connection) { return }
+        game.screen = Screen.Connection
+        game.pauseSelection = 0
+        game.clearMovement()
+    }
+
+    private launchWith(Game game, Int seed, String token, Bool isUnranked) {
+        var from = origin
+        origin = ConnectionOrigin.None
+        if (from == ConnectionOrigin.Pause) {
+            game.screen = Screen.Pause
+            activeToken = token
+            unranked = isUnranked
+            recorder.start()
+            game.restart(seed)
+            return
+        }
+        game.screen = Screen.Hangar
+        pendingToken = token
+        pendingUnranked = isUnranked
+        game.hangar.choose(seed)
+    }
+}

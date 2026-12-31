@@ -18,9 +18,11 @@ class RankingControls {
     RankingFormView form
     Column panel
     ControlStyles styles
+    private GameControls controls
     private RivalRequest rivals = RivalRequest()
 
     public constructor(GameControls controls) {
+        this.controls = controls
         styles = controls.styles
         form = RankingFormView(controls, model)
         panel = Column(listOf(form.root, view.root))
@@ -38,12 +40,28 @@ class RankingControls {
 
     update(Game game) {
         if (!RankingSetting.ON) { return }
-        model.updateScreen(game.screen, game.countComplete(), game.score)
+        model.updateScreen(game.screen, game.countComplete(), game.score, controls.session.unranked)
         view.update(model)
+        if (model.unranked) { view.root.setStyle(styles.hidden) }
         panel.setStyle(panelPlace(game))
         form.update()
         if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
+        if (controls.session.pool.fetchRequested) { fetchSeeds(controls.session.pool.takeFetchRequest()) }
         if (rivals.due(game.screen)) { meetRivals(game) }
+    }
+
+    private fetchSeeds(Int request) {
+        spawn {
+            try {
+                var handle = spawn http.post(RankingSetting.ADDRESS + "/seeds", "")
+                var body = await handle
+                if (controls.session.onSeedsReceived(controls.game, request, "" + body, time.now())) { controls.refresh() }
+                else { controls.update() }
+            } catch (String error) {
+                if (controls.session.onSeedsFailed(controls.game, request)) { controls.refresh() }
+                else { controls.update() }
+            }
+        }
     }
 
     private meetRivals(Game game) {

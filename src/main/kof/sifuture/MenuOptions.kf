@@ -12,13 +12,32 @@ class MenuOptions {
     MenuFocusState focus = MenuFocusState()
 
     public constructor(GameControls controls) {
+        var rankingAvailable = controls.game.rankingOffered || RankingSetting.ON
         for (var choice in controls.keys.choices) {
-            if (choice.id != "game-ranking" || controls.game.rankingOffered) { items.add(MenuOption(controls, choice)) }
+            if (shouldInclude(choice, controls.game.rankingOffered, rankingAvailable)) { items.add(MenuOption(controls, choice)) }
         }
     }
 
     show(ControlKeys keys, ControlStyles styles) {
         for (var option in items) { option.show(keys, styles) }
-        if (focus.update(keys.game.screen)) { items[5].button.focus() }
+        var focusRanking = focus.update(keys.game.screen)
+        var focusConnection = focus.connectionFocus(keys.game.screen, keys.game.hangar.takingOff(), keys.confirmHeld())
+        if (focusRanking) { items[5].button.focus() }
+        else if (focusConnection) { focusSelected(keys) }
+    }
+
+    private Bool shouldInclude(MenuChoice choice, Bool offered, Bool rankingAvailable) {
+        if (choice.id == "game-ranking") { return offered }
+        if (choice.screen == Screen.Connection) { return rankingAvailable }
+        return true
+    }
+
+    private focusSelected(ControlKeys keys) {
+        for (var option in items) {
+            if (keys.optionFocusedTarget(option.choice)) {
+                option.button.focus()
+                return
+            }
+        }
     }
 }

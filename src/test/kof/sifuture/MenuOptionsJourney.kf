@@ -14,7 +14,29 @@ test "the menu adds a ranking choice only when the ranking is offered" {
     game.rankingOffered = true
     var rankingOptions = MenuOptions(controls)
 
-    assert(rankingOptions.items.size == 8)
+    assert(rankingOptions.items.size == 11)
+    assertConnectionFocusBehavior()
+}
+
+assertConnectionFocusBehavior() {
+    var focus = MenuFocusState()
+    assert(!focus.connectionFocus(Screen.Hangar, false, false))
+    assert(focus.connectionFocus(Screen.Connection, false, false))
+    assert(!focus.connectionFocus(Screen.Connection, false, false))
+    assert(!focus.connectionFocus(Screen.Hangar, false, true))
+    assert(!focus.connectionFocus(Screen.Hangar, false, true))
+    assert(focus.connectionFocus(Screen.Hangar, false, false))
+    assert(!focus.connectionFocus(Screen.Hangar, false, false))
+    assert(focus.connectionFocus(Screen.Connection, false, false))
+    assert(focus.connectionFocus(Screen.Pause, false, false))
+    assert(focus.connectionFocus(Screen.Connection, false, false))
+    assert(!focus.connectionFocus(Screen.Hangar, false, true))
+    assert(!focus.connectionFocus(Screen.Hangar, true, false))
+    assert(!focus.connectionFocus(Screen.Hangar, false, false))
+    assert(focus.connectionFocus(Screen.Connection, false, false))
+    assert(!focus.connectionFocus(Screen.Hangar, false, true))
+    assert(!focus.connectionFocus(Screen.Menu, false, false))
+    assert(!focus.connectionFocus(Screen.Hangar, false, false))
 }
 
 test "returning from ranking focuses the selected option on the next update" {

@@ -5,6 +5,7 @@ send_metrics = false
 
 [vars]
 GAME_ORIGIN = "http://127.0.0.1:8766"
+RULES_VERSION = "dev"
 
 [[d1_databases]]
 binding = "DB"

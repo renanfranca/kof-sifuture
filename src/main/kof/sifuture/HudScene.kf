@@ -22,10 +22,16 @@ class Header {
 }
 
 hudScene(List<Sprite> hud, Game game) {
+    hudScene(hud, game, true)
+}
+
+hudScene(List<Sprite> hud, Game game, Bool showRival) {
     stageTrack(hud, game)
     badges(hud, game)
-    rivalSparks(hud, game)
-    rivalSprites(hud, game)
+    if (showRival) {
+        rivalSparks(hud, game)
+        rivalSprites(hud, game)
+    }
     hud.add(stageMarker(game))
     scoreSprites(hud, game)
     livesSprites(hud, game)

@@ -1,0 +1,367 @@
+package sifuture
+
+import sifuture.ControlKeys
+import sifuture.ControlsGuide
+import sifuture.DragPointers
+import sifuture.HudScene
+import sifuture.MatchSession
+import sifuture.MenuChoice
+import sifuture.MenuOption
+import sifuture.RankingEntry
+import sifuture.Scenes
+import sifuture.ScreenPresentation
+import sifuture.ScreenTexts
+import sifuture.game.*
+import sifuture.replay.ReplayRunner
+
+test "match session handles ranking off, pool hits, waiting, timeouts, retries, back, unranked and live replay recording" {
+    assertRankingOffSkipsSeedPool()
+    assertPoolHitHangarAndPause()
+    assertWaitAndFighterChange()
+    assertEarlierFailureNeedsNewAttempt()
+    assertTimeoutAndLateArrival()
+    assertRetryAndBackFromPause()
+    assertUnrankedAndRestartReconnects()
+    assertLiveRecordingVerifies()
+    assertEscapeAndConnectingLabels()
+    assertConnectionScenesAndRivalSuppression()
+    assertControlsAndDragRecording()
+}
+
+assertRankingOffSkipsSeedPool() {
+    var game = Game()
+    game.screen = Screen.Hangar
+    var session = MatchSession(false)
+    session.update(game, 1000)
+    session.startFromHangar(game, 1000)
+    assert(!session.pool.fetchRequested && !session.waiting && game.hangar.takingOff())
+}
+
+assertPoolHitHangarAndPause() {
+    var game = Game()
+    var session = MatchSession(true)
+    loadFiveSeeds(game, session, 100)
+    game.screen = Screen.Hangar
+    session.startFromHangar(game, 1000)
+    assert(!session.waiting && game.hangar.takingOff())
+    takeOff(game, session)
+    assert(game.screen == Screen.Play && session.activeToken == "s100.100.1000.v1.sig" && !session.unranked)
+    session.pauseMatch(game)
+    session.startFromPause(game, 2000)
+    assert(game.screen == Screen.Play && session.activeToken == "s101.101.1000.v1.sig")
+    session.pauseMatch(game)
+    game.resume()
+    assert(session.activeToken == "s101.101.1000.v1.sig")
+}
+
+assertWaitAndFighterChange() {
+    var game = Game()
+    var session = MatchSession(true)
+    game.screen = Screen.Hangar
+    session.startFromHangar(game, 1000)
+    var request = session.pool.takeFetchRequest()
+    assert(session.waiting && game.screen == Screen.Hangar && !game.hangar.takingOff())
+    game.hangar.select(1)
+    var launched = session.onSeedsReceived(game, request, fiveSeedsJson(200), 1500)
+    assert(launched && !session.waiting && game.hangar.takingOff() && game.hangar.selection == 1)
+}
+
+assertEarlierFailureNeedsNewAttempt() {
+    var game = Game()
+    var session = MatchSession(true)
+    session.update(game, 1000)
+    var openingRequest = session.pool.takeFetchRequest()
+    session.onSeedsFailed(game, openingRequest)
+    assert(game.screen == Screen.Opening && session.failures == 0)
+    game.screen = Screen.Hangar
+    session.startFromHangar(game, 2000)
+    var retryRequest = session.pool.takeFetchRequest()
+    assert(session.waiting && retryRequest > openingRequest && game.screen == Screen.Hangar)
+}
+
+assertTimeoutAndLateArrival() {
+    var game = Game()
+    var session = MatchSession(true)
+    game.screen = Screen.Hangar
+    session.startFromHangar(game, 1000)
+    var request = session.pool.takeFetchRequest()
+    assert(!session.update(game, 5999) && session.waiting)
+    assert(session.update(game, 6000) && game.screen == Screen.Connection && session.failures == 1)
+    var late = session.onSeedsReceived(game, request, fiveSeedsJson(300), 7000)
+    assert(!late && game.screen == Screen.Connection && session.pool.size(7000) == 5)
+    game.pauseSelection = 0
+    session.confirmConnection(game, 7100)
+    assert(game.screen == Screen.Hangar && game.hangar.takingOff() && !session.unranked && !session.pendingUnranked)
+}
+
+assertRetryAndBackFromPause() {
+    var game = Game()
+    game.start(10)
+    game.pause()
+    var session = MatchSession(true)
+    session.startFromPause(game, 1000)
+    var req1 = session.pool.takeFetchRequest()
+    session.onSeedsFailed(game, req1)
+    assert(game.screen == Screen.Connection && session.connectionFromPause(game) && session.failures == 1)
+    game.pauseSelection = 0
+    session.confirmConnection(game, 1500)
+    var req2 = session.pool.takeFetchRequest()
+    session.onSeedsReceived(game, req2, "{\"error\":\"too_many_requests\"}", 1600)
+    assert(game.screen == Screen.Connection && session.failures == 2)
+    game.pauseSelection = 2
+    session.confirmConnection(game, 1700)
+    assert(game.screen == Screen.Pause && game.pauseSelection == 1 && !session.connectionFromPause(game))
+}
+
+assertUnrankedAndRestartReconnects() {
+    var game = Game()
+    var session = MatchSession(true)
+    game.screen = Screen.Hangar
+    session.startFromHangar(game, 1000)
+    session.onSeedsFailed(game, session.pool.takeFetchRequest())
+    game.pauseSelection = 1
+    session.confirmConnection(game, 1200)
+    takeOff(game, session)
+    assert(game.screen == Screen.Play && session.unranked && !session.showRival() && session.activeToken == "")
+    session.pauseMatch(game)
+    session.startFromPause(game, 2000)
+    var request = session.pool.takeFetchRequest()
+    session.onSeedsReceived(game, request, fiveSeedsJson(400), 2100)
+    assert(game.screen == Screen.Play && !session.unranked && session.showRival())
+}
+
+assertLiveRecordingVerifies() {
+    var game = Game()
+    var session = MatchSession(true)
+    loadFiveSeeds(game, session, 500)
+    game.screen = Screen.Hangar
+    session.startFromHangar(game, 1000)
+    takeOff(game, session)
+    runRecordedSteps(game, session)
+    var entry = RankingEntry()
+    entry.name = "ANA"
+    entry.score = game.score
+    var submission = session.submissionFor(entry, game)
+    var result = verifyPayload(500, game.score, submission.replay)
+    assert(submission.token == "s500.500.1000.v1.sig" && result.verdict == ReplayVerdict.Valid)
+}
+
+runRecordedSteps(Game game, MatchSession session) {
+    while (game.screen == Screen.Play && game.steps < 5000) {
+        if (game.steps == 10) {
+            session.recorder.keyboard(game, Direction.Right, true)
+            game.keyboard(Direction.Right, true)
+        }
+        if (game.steps == 30) {
+            session.pauseMatch(game)
+            game.pause()
+            game.resume()
+        }
+        session.beforeStep(game)
+        game.step()
+        session.afterStep(game)
+    }
+}
+
+loadFiveSeeds(Game game, MatchSession session, Int start) {
+    session.update(game, 1000)
+    session.onSeedsReceived(game, session.pool.takeFetchRequest(), fiveSeedsJson(start), 1000)
+}
+
+takeOff(Game game, MatchSession session) {
+    for (var i = 0; i < Hangar.TAKE_OFF_STEPS; i++) {
+        session.beforeStep(game)
+        game.step()
+        session.afterStep(game)
+    }
+}
+
+String fiveSeedsJson(Int start) {
+    return "[" + seedJson(start) + "," + seedJson(start + 1) + "," + seedJson(start + 2) + "," + seedJson(start + 3) + "," + seedJson(start + 4) + "]"
+}
+
+String seedJson(Int seed) {
+    return "{\"seed\":" + seed + ",\"token\":\"s" + seed + "." + seed + ".1000.v1.sig\"}"
+}
+
+assertEscapeAndConnectingLabels() {
+    var keys = ControlKeys(Game(), ControlsGuide())
+    keys.session = MatchSession(true)
+    keys.game.screen = Screen.Hangar
+    keys.session.startFromHangar(keys.game, 1000)
+    assert(keys.connecting())
+    assert(optionLabel(keys, MenuChoice(Screen.Connection, 0, "connection-retry", "Tentar de novo")) == "Conectando...")
+    assert(optionLabel(keys, MenuChoice(Screen.Pause, 1, "game-restart", "Reiniciar")) == "Conectando...")
+    assert(optionLabel(keys, MenuChoice(Screen.Hangar, 0, "hangar-heavy", "Pesado")) == "Pesado\n\n\n\nConectando ao ranking...")
+    assert(optionLabel(keys, MenuChoice(Screen.Hangar, 1, "hangar-stealth", "Furtivo")) == "Furtivo")
+    var releaseOnly = keys.keyUp("Escape", "game-keyboard")
+    var cancel = keys.keyDown("Escape", "game-keyboard")
+    var repeat = keys.keyDown("Escape", "game-keyboard")
+    keys.keyUp("Escape", "game-keyboard")
+    assert(!releaseOnly.render && cancel.render && cancel.update && !repeat.render && !keys.connecting())
+
+    keys.game.start(12)
+    keys.game.pause()
+    keys.session.startFromPause(keys.game, 2000)
+    var failReq = keys.session.pool.takeFetchRequest()
+    assert(!keys.session.onSeedsFailed(keys.game, failReq + 1) && keys.connecting())
+    assert(keys.session.onSeedsFailed(keys.game, failReq) && !keys.connecting())
+    assert(!keys.session.onSeedsFailed(keys.game, failReq))
+    var back = keys.keyDown("Escape", "connection-retry")
+    keys.keyUp("Escape", "connection-retry")
+    var idle = keys.keyDown("Escape", "game-keyboard")
+    assert(back.render && !idle.render && keys.game.screen == Screen.Pause && keys.game.pauseSelection == 1)
+
+    keys.game.screen = Screen.Connection
+    moveSelection(keys.game, 1)
+    assert(keys.game.pauseSelection == 2)
+    keys.game.screen = Screen.Play
+    assert(!keys.session.connectionFromPause(keys.game))
+    keys.session.origin = ConnectionOrigin.Pause
+    assert(!keys.session.connectionFromPause(keys.game))
+    keys.session.origin = ConnectionOrigin.None
+    keys.game.screen = Screen.Opening
+    moveSelection(keys.game, 1)
+    assert(keys.game.pauseSelection == 2)
+}
+
+assertConnectionScenesAndRivalSuppression() {
+    var game = Game()
+    game.screen = Screen.Connection
+    game.pauseSelection = 2
+    assert(navigating(game))
+    assert(pageSky(game, true) == "sky-paused" && pageSky(game, false) == "sky-drift")
+    var fromHangar = sceneOf(game, false, true)
+    var defaultConn = sceneOf(game)
+    assert(!fromHangar.headed && fromHangar.top.size == 1 && fromHangar.world.size > 0)
+    assert(fromHangar.top[0].y == 180.0 && defaultConn.top[0].y == 180.0)
+
+    game.start(44)
+    game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
+    var withoutRival = sceneOf(game, false, false)
+    var withRival = sceneOf(game, false, true)
+    var defaultScene = Scene(Screen.Play)
+    matchScene(defaultScene, game)
+    assert(withoutRival.hud.size < withRival.hud.size && defaultScene.hud.size == withRival.hud.size)
+    game.screen = Screen.Connection
+    var fromPause = sceneOf(game, true, false)
+    assert(fromPause.headed && fromPause.top.size == 2)
+    game.start(44)
+    game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
+    var directHud = listOf<Sprite>()
+    hudScene(directHud, game)
+    var noRivalHud = listOf<Sprite>()
+    hudScene(noRivalHud, game, false)
+    assert(directHud.size > noRivalHud.size)
+}
+
+assertControlsAndDragRecording() {
+    var game = Game()
+    var keys = ControlKeys(game, ControlsGuide())
+    keys.session = MatchSession(false)
+    assert(!keys.session.update(game, 1000) && !keys.session.unranked)
+    game.start(55)
+    var beforeEvents = keys.session.recorder.payload(game).events.size
+    keys.keyDown("ArrowDown", "game-details")
+    assert(keys.session.recorder.payload(game).events.size == beforeEvents)
+    keys.keyDown("ArrowRight", "game-keyboard")
+    var afterOneKey = keys.session.recorder.payload(game).events.size
+    keys.keyDown("ArrowRight", "game-keyboard")
+    assert(afterOneKey > beforeEvents && keys.session.recorder.payload(game).events.size == afterOneKey)
+    keys.keyDown("1", "game-keyboard")
+    keys.keyUp("1", "game-keyboard")
+    var afterSpecial = keys.session.recorder.payload(game).events.size
+    assert(afterSpecial > afterOneKey)
+    keys.game.pause()
+    var pausedEvents = keys.session.recorder.payload(game).events.size
+    keys.keyDown("1", "game-keyboard")
+    assert(keys.session.recorder.payload(game).events.size == pausedEvents)
+    keys.keyDown("ArrowLeft", "game-keyboard")
+    assert(keys.session.recorder.payload(game).events.size == afterSpecial)
+    keys.game.resume()
+    var drag = DragPointers(game)
+    drag.recorder = keys.session.recorder
+    drag.pressed("game-keyboard", 100.0, 100.0)
+    drag.moved("game-keyboard", 110.0, 100.0)
+    drag.lifted("game-keyboard")
+    drag.left()
+    keys.blurKeyboard()
+    keys.surfacePointerDown()
+    keys.blurAction()
+    keys.optionBlurred()
+    assert(keys.session.recorder.payload(game).events.size > beforeEvents)
+
+    keys.game.pause()
+    keys.game.pauseSelection = 0
+    keys.confirm()
+    assert(keys.game.screen == Screen.Play)
+    keys.game.pause()
+    keys.game.pauseSelection = 1
+    keys.confirm()
+    assert(keys.game.screen == Screen.Play && !keys.session.unranked)
+    keys.game.pause()
+    keys.game.pauseSelection = 2
+    keys.confirm()
+    assert(keys.game.screen == Screen.Menu)
+    keys.session.afterStep(keys.game)
+    assert(keys.session.activeToken == "")
+    assert(keys.session.pool.size(1000) == 0)
+    keys.session = MatchSession(true)
+    keys.game.screen = Screen.Hangar
+    keys.session.startFromHangar(keys.game, 1000)
+    keys.session.onSeedsFailed(keys.game, keys.session.pool.takeFetchRequest())
+    keys.game.pauseSelection = 0
+    keys.session.confirmConnection(keys.game, 1200)
+    keys.session.onSeedsFailed(keys.game, keys.session.pool.takeFetchRequest())
+    assert(keys.session.failures == 2)
+    keys.game.screen = Screen.Menu
+    keys.session.startFromHangar(keys.game, 1300)
+    var resetFailures = keys.session.failures
+    assert(resetFailures == 0)
+    keys.session.cancelWait()
+    keys.game.start(77)
+    keys.game.pause()
+    keys.session.startFromPause(keys.game, 2000)
+    keys.session.onSeedsFailed(keys.game, keys.session.pool.takeFetchRequest())
+    keys.game.pauseSelection = 1
+    keys.session.confirmConnection(keys.game, 2100)
+    assert(keys.game.screen == Screen.Play && keys.session.unranked)
+    keys.session.cancelWait()
+    assert(!keys.session.onSeedsReceived(keys.game, 999, fiveSeedsJson(1), 2200))
+    assert(keys.session.pool.size(2200) == 0)
+    keys.session.pool.ensureFetching()
+    var silentReq = keys.session.pool.takeFetchRequest()
+    assert(!keys.session.onSeedsReceived(keys.game, silentReq, fiveSeedsJson(1), 2300))
+    assert(keys.session.pool.size(2300) == 5 && keys.game.screen == Screen.Play)
+    keys.game.pause()
+    keys.session.startFromPause(keys.game, 2400)
+    assert(keys.game.screen == Screen.Play && !keys.session.unranked)
+    keys.session.onSeedsFailed(keys.game, 1)
+    assert(!keys.session.waiting)
+    keys.game.screen = Screen.Play
+    keys.session.beforeStep(keys.game)
+    keys.game.screen = Screen.Hangar
+    keys.session.afterStep(keys.game)
+    assert(!keys.session.unranked)
+    keys.session.pendingToken = "stay"
+    keys.session.activeToken = "orig"
+    keys.session.beforeStep(keys.game)
+    keys.session.afterStep(keys.game)
+    assert(keys.session.activeToken == "orig")
+    assert(connectionNoticeId(0) == "connection-notice" && connectionNoticeId(1) == "connection-notice")
+    assert(connectionNoticeId(2) == "connection-notice-0" && connectionNoticeId(3) == "connection-notice-1")
+    assert(connectionMessageText(1) == "Não foi possível conectar ao servidor do ranking.")
+    assert(connectionMessageText(2) == "Ainda não foi possível conectar ao servidor do ranking.")
+    keys.spaceHeld = true
+    assert(keys.confirmHeld())
+    keys.spaceHeld = false
+    keys.enterHeld = true
+    assert(keys.confirmHeld())
+    keys.enterHeld = false
+    assert(!keys.confirmHeld())
+    keys.game.screen = Screen.Menu
+    keys.game.menuSelection = 0
+    assert(keys.optionFocusedTarget(keys.choices[0]) && !keys.optionFocusedTarget(keys.choices[1]))
+    assert(!keys.optionFocusedTarget(keys.choices[2]))
+    assert(!keys.escapeHeld)
+}

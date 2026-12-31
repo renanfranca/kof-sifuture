@@ -18,17 +18,17 @@ class Playback {
         this.game = game
         this.drawing = drawing
         this.controls = controls
-        lastStep = sceneOf(game)
+        lastStep = controls.scene()
     }
 
     tick() {
-        if (stepDrawn) { drawHalfway() } else { drawing.render(game) }
+        if (stepDrawn) { drawHalfway() } else { drawing.show(controls.scene()) }
         stepDrawn = !stepDrawn
     }
 
     private drawHalfway() {
-        game.step()
-        var scene = sceneOf(game)
+        controls.stepGame()
+        var scene = controls.scene()
         drawing.show(halfwayScene(lastStep, scene))
         lastStep = scene
         controls.update()

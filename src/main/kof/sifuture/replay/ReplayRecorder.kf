@@ -1,0 +1,143 @@
+package sifuture.replay
+
+import sifuture.game.*
+import sifuture.replay.ReplayFormat
+
+class ReplayRecorder {
+    private Int lastEventStep
+    private Bool dragHeld
+    private Double fingerX
+    private Double fingerY
+    private Double targetX
+    private Double targetY
+    private Double emittedX
+    private Double emittedY
+    private Int livesBefore
+    private List<Bool> keysHeld = listOf<Bool>()
+    private List<Double> events = listOf<Double>()
+
+    public constructor() {
+        start()
+    }
+
+    start() {
+        lastEventStep = 0
+        dragHeld = false
+        fingerX = 0.0
+        fingerY = 0.0
+        targetX = 0.0
+        targetY = 0.0
+        emittedX = 0.0
+        emittedY = 0.0
+        livesBefore = 0
+        keysHeld = listOf(false, false, false, false)
+        events = listOf<Double>()
+    }
+
+    keyboard(Game game, Direction direction, Bool pressed) {
+        if (game.screen != Screen.Play) { return }
+        var code = directionCode(direction)
+        if (keysHeld[code] == pressed) { return }
+        keysHeld.set(code, pressed)
+        appendStepAndKind(game.steps, ReplayEvent.KEY)
+        events.add(code.toDouble())
+        events.add(if (pressed) 1.0 else 0.0)
+    }
+
+    special(Game game) {
+        if (game.screen != Screen.Play) { return }
+        appendStepAndKind(game.steps, ReplayEvent.SPECIAL)
+    }
+
+    dragStart(Game game, Double x, Double y) {
+        if (game.screen != Screen.Play) { return }
+        dragHeld = true
+        fingerX = x
+        fingerY = y
+        syncTarget(game)
+        appendStepAndKind(game.steps, ReplayEvent.DRAG_START)
+    }
+
+    dragTo(Game game, Double x, Double y) {
+        if (!dragHeld || game.screen != Screen.Play) { return }
+        targetX = within(targetX + (x - fingerX) / Rules.SCREEN_SCALE, 0, Rules.SHIP_RIGHT_BOUND)
+        targetY = within(targetY + (y - fingerY) / Rules.SCREEN_SCALE, Rules.HEADER_HEIGHT, Rules.SHIP_BOTTOM_BOUND)
+        fingerX = x
+        fingerY = y
+    }
+
+    dragEnd(Game game) {
+        if (!dragHeld) { return }
+        dragHeld = false
+        appendStepAndKind(game.steps, ReplayEvent.DRAG_END)
+    }
+
+    pause(Game game) {
+        clearMovement(game)
+    }
+
+    clearMovement(Game game) {
+        if (game.screen != Screen.Play) { return }
+        dragHeld = false
+        appendStepAndKind(game.steps, ReplayEvent.CLEAR_MOVEMENT)
+    }
+
+    clearKeyboard(Game game) {
+        if (game.screen != Screen.Play) { return }
+        appendStepAndKind(game.steps, ReplayEvent.CLEAR_KEYBOARD)
+    }
+
+    rearmKeyboard(Game game) {
+        if (game.screen != Screen.Play) { return }
+        clearKeys()
+        appendStepAndKind(game.steps, ReplayEvent.REARM_KEYBOARD)
+    }
+
+    beforeStep(Game game) {
+        if (game.screen != Screen.Play) { return }
+        livesBefore = game.ship.lives
+        if (!dragHeld) { return }
+        if (targetX == emittedX && targetY == emittedY) { return }
+        appendStepAndKind(game.steps, ReplayEvent.DRAG_TARGET)
+        events.add(targetX)
+        events.add(targetY)
+        emittedX = targetX
+        emittedY = targetY
+    }
+
+    afterStep(Game game) {
+        if (game.screen != Screen.Play || !dragHeld) { return }
+        if (game.ship.lives < livesBefore) { syncTarget(game) }
+    }
+
+    payload(Game game): ReplayPayload {
+        var result = ReplayPayload()
+        result.steps = game.steps
+        var copied = listOf<Double>()
+        for (var value in events) { copied.add(value) }
+        result.events = copied
+        return result
+    }
+
+    encode(Game game): String {
+        return json.encode(payload(game))
+    }
+
+    private appendStepAndKind(Int step, Int kind) {
+        var delta = step - lastEventStep
+        lastEventStep = step
+        events.add(delta.toDouble())
+        events.add(kind.toDouble())
+    }
+
+    private syncTarget(Game game) {
+        targetX = game.ship.exactX()
+        targetY = game.ship.exactY()
+        emittedX = targetX
+        emittedY = targetY
+    }
+
+    private clearKeys() {
+        for (var code = 0; code < 4; code++) { keysHeld.set(code, false) }
+    }
+}

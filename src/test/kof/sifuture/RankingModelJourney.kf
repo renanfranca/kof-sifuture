@@ -497,6 +497,7 @@ test "the place stays while sending and after a failure, and the list of the ser
 
     assert(sending == "1 Você ficaria aqui 700|" && failed == sending)
     assert(rowsOf(model) == "1 ANA 700|")
+    assertUnrankedAndSendErrors()
 }
 
 RankingModel resultWith(Int score, String body) {
@@ -516,4 +517,37 @@ String rowsOf(RankingModel model) {
 
 String fullList() {
     return "[" + strings.repeat("{\"name\":\"ANA\",\"score\":2000},", 9) + "{\"name\":\"BIA\",\"score\":960}]"
+}
+
+assertUnrankedAndSendErrors() {
+    assertUnrankedResult(3300)
+    assertUnrankedResult(0)
+    assertPermanentError("{\"error\":\"outdated_version\"}", "O jogo foi atualizado. Recarregue a página para enviar sua pontuação.")
+    assertPermanentError("{\"error\":\"expired_session\"}", "Esta partida expirou para o ranking. Comece uma nova partida.")
+    assertPermanentError("{\"error\":\"used_session\"}", "Esta partida expirou para o ranking. Comece uma nova partida.")
+    assertTemporaryError("{\"error\":\"too_many_entries\"}")
+    assertTemporaryError("{\"error\":\"invalid_entry\"}")
+    assertTemporaryError("not json")
+}
+
+assertUnrankedResult(Int score) {
+    var model = RankingModel()
+    model.updateScreen(Screen.Result, true, score, true)
+    assert(model.shown && model.unranked && !model.formShown && !model.loadRequested)
+    assert(model.lines.isEmpty() && model.message == "Partida sem ranking: pontuação não enviada.")
+    model.updateScreen(Screen.Menu, false, 0, false)
+    model.updateScreen(Screen.Ranking, false, 0, false)
+    assert(model.shown && !model.unranked && model.loadRequested && model.message == "")
+}
+
+assertPermanentError(String body, String expected) {
+    var model = givenSendingResult()
+    var accepted = model.sendLoaded(model.takeSendRequest(), body)
+    assert(!accepted && !model.sending && !model.formShown && model.message == expected)
+}
+
+assertTemporaryError(String body) {
+    var model = givenSendingResult()
+    var accepted = model.sendLoaded(model.takeSendRequest(), body)
+    assert(!accepted && !model.sending && model.formShown && model.message == "Não foi possível enviar. Tente de novo.")
 }
