@@ -7,7 +7,7 @@ import { sensorArguments } from './sensor-arguments.mjs';
 
 const TEST_ROOT = 'src/test/kof';
 const ENTRY = 'KofTestsEntry';
-const MAX_MODULES_PER_BATCH = 40;
+const MAX_MODULES_PER_BATCH = 20;
 
 function testModules(root) {
   return readdirSync(path.join(root, TEST_ROOT), { recursive: true })
