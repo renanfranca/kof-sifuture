@@ -202,6 +202,44 @@ npm --prefix ranking-worker test
 npm --prefix ranking-worker run mutation
 ```
 
+### Replay verifier and local audit
+
+The local verifier polls `GET /ranking/pending` with `VERIFIER_TOKEN`,
+replays each match using the Kof JS replay module, posts the verdict to
+`POST /ranking/verdict`, and archives compressed `.json.gz` records outside
+Git (by default under `~/.local/state/kof-sifuture-ranking/`, with no IP
+addresses): `rejected/` rotates past 200 files or 50 MB, `verified/` rotates
+past 200 MB, and `audit.jsonl` keeps the compact summary line for every
+verdict.
+
+Run a single verification pass or inspect the audit archive with:
+
+```bash
+npm run ranking:verify -- --ranking-url https://WORKER_HOST --token "$VERIFIER_TOKEN"
+npm run ranking:audit -- list
+npm run ranking:audit -- list --all
+npm run ranking:audit -- show 12
+```
+
+For continuous 60-second verification on an always-on machine, keep a
+dedicated clone separate from your working checkout (for example
+`~/projects/kof-sifuture-verifier`) so automatic `git pull --ff-only origin
+main` on a `rulesVersion` mismatch never touches your work. Store
+`RANKING_URL`, `VERIFIER_TOKEN`, and `RANKING_VERIFIER_REPO` in a `0600` file
+such as `~/.config/sifuture-ranking-verifier.env`, then enable user units:
+
+- `~/.config/systemd/user/sifuture-ranking-verifier.service`: `Type=oneshot`,
+  `EnvironmentFile=%h/.config/sifuture-ranking-verifier.env`,
+  `WorkingDirectory=%h/projects/kof-sifuture-verifier`,
+  `ExecStart=/usr/bin/env npm run ranking:verify`
+- `~/.config/systemd/user/sifuture-ranking-verifier.timer`:
+  `OnBootSec=30s`, `OnUnitActiveSec=60s`, `Unit=sifuture-ranking-verifier.service`
+
+Enable with `systemctl --user enable --now sifuture-ranking-verifier.timer`.
+When `rulesVersion` still differs after auto-update (or the update fails),
+the verifier leaves the entry pending and sends a desktop notification via
+`notify-send`.
+
 <a id="sensores-de-qualidade"></a>
 
 ## Quality sensors

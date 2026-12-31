@@ -192,6 +192,45 @@ npm --prefix ranking-worker test
 npm --prefix ranking-worker run mutation
 ```
 
+### Verificador de replays e auditoria local
+
+O verificador local consulta `GET /ranking/pending` com `VERIFIER_TOKEN`,
+executa o replay de cada partida usando o módulo JS de replay em Kof, envia o
+veredito para `POST /ranking/verdict` e arquiva registros compactados em
+`.json.gz` fora do Git (por padrão em `~/.local/state/kof-sifuture-ranking/`,
+sem endereços IP): `rejected/` faz rotação acima de 200 arquivos ou 50 MB,
+`verified/` acima de 200 MB, e `audit.jsonl` preserva uma linha resumida por
+veredito.
+
+Execute uma rodada manual ou inspecione o arquivo de auditoria com:
+
+```bash
+npm run ranking:verify -- --ranking-url https://WORKER_HOST --token "$VERIFIER_TOKEN"
+npm run ranking:audit -- list
+npm run ranking:audit -- list --all
+npm run ranking:audit -- show 12
+```
+
+Para verificação contínua a cada 60 segundos em uma máquina sempre ligada,
+mantenha um clone dedicado separado do checkout de trabalho (por exemplo
+`~/projects/kof-sifuture-verifier`) para que o `git pull --ff-only origin main`
+automático em caso de diferença de `rulesVersion` nunca mexa no seu trabalho.
+Guarde `RANKING_URL`, `VERIFIER_TOKEN` e `RANKING_VERIFIER_REPO` em um arquivo
+com permissão `0600` (por exemplo `~/.config/sifuture-ranking-verifier.env`) e
+crie as units de usuário:
+
+- `~/.config/systemd/user/sifuture-ranking-verifier.service`: `Type=oneshot`,
+  `EnvironmentFile=%h/.config/sifuture-ranking-verifier.env`,
+  `WorkingDirectory=%h/projects/kof-sifuture-verifier`,
+  `ExecStart=/usr/bin/env npm run ranking:verify`
+- `~/.config/systemd/user/sifuture-ranking-verifier.timer`:
+  `OnBootSec=30s`, `OnUnitActiveSec=60s`, `Unit=sifuture-ranking-verifier.service`
+
+Ative com `systemctl --user enable --now sifuture-ranking-verifier.timer`. Se
+`rulesVersion` continuar diferente após a atualização automática (ou se ela
+falhar), o verificador mantém a entrada pendente e envia uma notificação
+discreta via `notify-send`.
+
 <a id="sensores-de-qualidade"></a>
 
 ## Sensores de qualidade
