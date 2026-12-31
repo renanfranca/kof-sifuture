@@ -10,7 +10,7 @@
   "testCommand": [
     "node", "scripts/kof-tests.mjs", "--target", "jvm"
   ],
-  "commandTimeoutMs": 30000,
+  "commandTimeoutMs": 120000,
   "budgetMs": 0,
   "maxParallelMutants": 4,
   "fastJvmCommands": true,

@@ -45,7 +45,7 @@ appendFileSync(inWorker ? '../calls.log' : 'calls.log', ['worker ${name}', inWor
 process.exitCode = Number(process.env.FAIL_worker_${name} ?? 0);
 `;
 
-const kofMutConfig = { schemaVersion: 1, sourceRoots: ['src/main/kof'], commandTimeoutMs: 30000, budgetMs: 0, maxParallelMutants: 4 };
+const kofMutConfig = { schemaVersion: 1, sourceRoots: ['src/main/kof'], commandTimeoutMs: 120000, budgetMs: 0, maxParallelMutants: 4 };
 
 function aCheckedProject() {
   const root = aProject({
@@ -785,7 +785,7 @@ test('a survivor still decides the failure of check when mutant schemata was off
   assert.equal(report.code, 1);
 });
 
-const timedOut = { id: 'src/main/kof/Game.kf:20:-', status: 'Timeout', phase: 'test', durationMs: 30000, evidence: 'test interrupted at its deadline' };
+const timedOut = { id: 'src/main/kof/Game.kf:20:-', status: 'Timeout', phase: 'test', durationMs: 120000, evidence: 'test interrupted at its deadline' };
 
 test('check since HEAD tells to split the commit when KofMut ran out of its 595 s budget, and only then', () => {
   const pending = { ...timedOut, status: 'Pending', durationMs: 0 };
@@ -793,8 +793,8 @@ test('check since HEAD tells to split the commit when KofMut ran out of its 595 
 
   const outOfBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 595012 });
   const pastTheStopBudget = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut, pending], durationMs: 95000 });
-  const commandTimeout = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 31000 });
-  const againstMain = checkWithKofMutReport({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 95000 });
+  const commandTimeout = sinceHead({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 121000 });
+  const againstMain = checkWithKofMutReport({ status: 'incomplete', limitations: [], mutants: [timedOut], durationMs: 121000 });
 
   assert.match(outOfBudget.out, /\n {2}mutation +FAIL \(scope-too-large: mutation did not finish within 600 s; split this commit\)\n/);
   assert.equal(outOfBudget.code, 1);

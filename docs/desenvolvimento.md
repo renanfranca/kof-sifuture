@@ -236,6 +236,12 @@ such as `~/.config/sifuture-ranking-verifier.env`, then enable user units:
   `OnBootSec=30s`, `OnUnitActiveSec=60s`, `Unit=sifuture-ranking-verifier.service`
 
 Enable with `systemctl --user enable --now sifuture-ranking-verifier.timer`.
+By default, `systemd --user` timers only run while your account is logged in
+(a locked screen keeps them running, a reboot or logout stops them). To keep
+enabled user units running after boot without logging in, run
+`sudo loginctl enable-linger "$USER"` (check what is enabled first with
+`systemctl --user list-unit-files --state=enabled`, and revert with
+`sudo loginctl disable-linger "$USER"`).
 When `rulesVersion` still differs after auto-update (or the update fails),
 the verifier leaves the entry pending and sends a desktop notification via
 `notify-send`.
@@ -444,8 +450,10 @@ node scripts/kof-tests.mjs --target js
 `kof-mut.json` configures KofMut to use the JVM versions: the type check
 through the wrapper and the tests through `scripts/kof-tests.mjs`, with the
 `kof` executable resolved from `PATH`. Each complete check or
-test command has a timeout of 30 seconds; `budgetMs: 0` removes only the
-overall evaluation budget. `maxParallelMutants: 4`, the KofMut maximum,
+test command has a timeout of 120 seconds in `kof-mut.json` (used by `check`
+and pre-commit); the Stop hook lowers `commandTimeoutMs` to 30 seconds in its
+temporary copy so a hanging mutant does not exhaust its 90 s limit; `budgetMs: 0`
+removes only the overall evaluation budget. `maxParallelMutants: 4`, the KofMut maximum,
 evaluates up to four mutants at a time; avoid other heavy work during a run,
 because an overloaded machine can push a command past the timeout.
 `fastJvmCommands: true` makes KofMut add `-XX:TieredStopAtLevel=1` to
@@ -457,7 +465,7 @@ KofMut measurement on a quiet machine found about 62%. On the 27 files of
 `src/main/kof/sifuture/game/` ([measurement note](../.agent/mutation-performance.md)),
 all 630 mutants were `Killed` with and without the key, no mutant hit
 `Timeout` only with the key, and the slowest mutant with the key took 7.1 s
-against the 30 s timeout (17 s without it). Each command
+against the 30 s timeout used then (17 s without it). Each command
 stderr log gains the notice `Picked up JAVA_TOOL_OPTIONS`. The key needs a
 KofMut installed from merge `1234290` (renanfranca/kof-mut#8) or later: an
 older KofMut ignores it without an error.
