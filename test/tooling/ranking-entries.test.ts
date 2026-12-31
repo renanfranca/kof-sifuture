@@ -95,6 +95,22 @@ console.log('[{"results":[{"id":12,"name":"ANA","score":100}]}]');
   assert.equal(sentOnline.includes('--local'), false);
 });
 
+test('remove cascades deletion to pending_replays while keeping used_sessions', (t) => {
+  const storage = aRankingWith(t, [['CHEATER', 900]]);
+  onStorage(storage, [
+    'execute', 'DB', '--command',
+    "INSERT INTO used_sessions (session_id, used_at) VALUES ('sess-1', 1000); INSERT INTO pending_replays (entry_id, session_id, seed, rules_version, declared_score, steps, inputs_json, created_at) VALUES (1, 'sess-1', 7, 'v1', 900, 10, '{\"steps\":10,\"events\":[]}', 1000);",
+  ]);
+
+  const removed = run(['remove', '1'], storage);
+  const pending = JSON.parse(onStorage(storage, ['execute', 'DB', '--json', '--command', 'SELECT COUNT(*) AS count FROM pending_replays'])) as [{ results: [{ count: number }] }];
+  const used = JSON.parse(onStorage(storage, ['execute', 'DB', '--json', '--command', 'SELECT COUNT(*) AS count FROM used_sessions'])) as [{ results: [{ count: number }] }];
+
+  assert.deepEqual(removed, { code: 0, out: ['Ranking: local', 'Removed: 1\t900\tCHEATER'], err: [] });
+  assert.equal(pending[0].results[0].count, 0);
+  assert.equal(used[0].results[0].count, 1);
+});
+
 test('a failing wrangler is reported with its own message and never looks like an empty ranking or a missing id', (t) => {
   const wrangler = writeInto(aSpace(t), 'wrangler.mjs', "console.log('not logged in'); process.exit(1);");
 

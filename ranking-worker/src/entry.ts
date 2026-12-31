@@ -8,12 +8,13 @@ const HIGHEST_SCORE = 999999;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 const PROFILE = /^@[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/;
 
-function fieldsIn(body: string): { name?: unknown; score?: unknown } {
+export function parseObject(body: string): Record<string, unknown> | undefined {
   try {
-    return Object(JSON.parse(body));
-  } catch {
-    return {};
-  }
+    const parsed: unknown = JSON.parse(body);
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : undefined;
+  } catch {}
 }
 
 function acceptedName(name: unknown): string | undefined {
@@ -36,8 +37,7 @@ function acceptedScore(score: unknown): number | undefined {
   return Number.isInteger(score) && Number(score) >= 1 && Number(score) <= HIGHEST_SCORE ? Number(score) : undefined;
 }
 
-export function acceptedEntry(body: string): Entry | undefined {
-  const fields = fieldsIn(body);
+export function acceptedEntry(fields: { name?: unknown; score?: unknown }): Entry | undefined {
   const name = acceptedName(fields.name);
   const score = acceptedScore(fields.score);
   return name !== undefined && score !== undefined ? { name, score } : undefined;

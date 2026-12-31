@@ -214,7 +214,7 @@ jq -e '
     $freshness == ($steps | length) - 3 and
     ($steps[$freshness].run | contains("check-main")) and
     ($steps[$freshness + 1].run == "npx --no-install wrangler d1 migrations apply DB --remote --env production") and
-    ($steps[$freshness + 2].run == "npx --no-install wrangler deploy --env production") and
+    ($steps[$freshness + 2].run | contains("node ../scripts/rules-version.ts") and contains("npx --no-install wrangler deploy --env production --var \"RULES_VERSION:$rules_version\"")) and
     ([$steps[$freshness + 1:][] | .if == "${{ steps.freshness.outputs.fresh == '\''true'\'' }}"] | all) and
     ([$steps[] | has("continue-on-error")] | any | not)
 ' "$work/workflow.json" >/dev/null
@@ -335,7 +335,7 @@ printf 'PASS PR isolation, producer outputs for reruns and freshness immediately
 
 fixture_project="$work/wrapper-project"
 mkdir -p "$fixture_project/scripts"
-cp "$project/scripts/kof-project.ts" "$project/scripts/kof-tests.mjs" "$project/scripts/sensor-arguments.mjs" "$fixture_project/scripts/"
+cp "$project/scripts/kof-project.ts" "$project/scripts/kof-tests.mjs" "$project/scripts/rules-version.ts" "$project/scripts/sensor-arguments.mjs" "$fixture_project/scripts/"
 cp -r "$project/src" "$fixture_project/src"
 cp -r "$project/assets" "$fixture_project/assets"
 mkdir -p "$fixture_project/src/test/kof/nested/deeper"
