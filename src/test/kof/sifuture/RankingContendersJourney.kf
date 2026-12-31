@@ -1,0 +1,32 @@
+package sifuture
+
+import sifuture.RankingContenders
+import sifuture.RankingEntry
+import sifuture.game.Rivalry
+
+RankingEntry entryOf(String name, Int score) {
+    var entry = RankingEntry()
+    entry.name = name
+    entry.score = score
+    return entry
+}
+
+String placesOf(List<Contender> contenders) {
+    var places = ""
+    for (var contender in contenders) { places = places + contender.place() + " " + contender.name() + " " + contender.score() + "; " }
+    return places
+}
+
+test "the contenders come from the last place to the first" {
+    var contenders = contendersOf(listOf(entryOf("Duda", 1650), entryOf("Beto", 700), entryOf("Ana", 400)))
+
+    assert(placesOf(contenders) == "3 Ana 400; 2 Beto 700; 1 Duda 1650; ")
+}
+
+test "equal plain names stay apart and a repeated profile keeps only its best place" {
+    var contenders = contendersOf(listOf(entryOf("@lia", 900), entryOf("Ana", 700), entryOf("@bia", 600), entryOf("@lia", 500), entryOf("Ana", 400)))
+
+    assert(placesOf(contenders) == "5 Ana 400; 3 @bia 600; 2 Ana 700; 1 @lia 900; ")
+}
+
+test "an empty ranking has no contenders" { assert(contendersOf(listOf<RankingEntry>()).isEmpty()) }

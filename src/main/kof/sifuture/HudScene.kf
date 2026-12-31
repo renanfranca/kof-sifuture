@@ -2,6 +2,8 @@ package sifuture
 
 import sifuture.FlightScene
 import sifuture.MenuRows
+import sifuture.RivalFlight
+import sifuture.RivalSparks
 import sifuture.Scene
 import sifuture.ScoreScene
 import sifuture.Sheet
@@ -22,6 +24,8 @@ class Header {
 hudScene(List<Sprite> hud, Game game) {
     stageTrack(hud, game)
     badges(hud, game)
+    rivalSparks(hud, game)
+    rivalSprites(hud, game)
     hud.add(stageMarker(game))
     scoreSprites(hud, game)
     livesSprites(hud, game)

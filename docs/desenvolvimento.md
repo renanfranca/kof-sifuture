@@ -212,7 +212,7 @@ whether it is installed. Run `npm ci --prefix ranking-worker` once too: the gate
 checks the [Ranking Worker](#ranking-worker) and fails without its dependencies. `npm run check` is the local gate: secrets, the TypeScript type
 check, JVM and JS type checks, TypeScript tooling tests, the Worker's type check and tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, the tests of the sensors when a sensor file changed, mutation of the
 production `.kf` files changed against `main`, and mutation of the Worker when any file under `ranking-worker/` changed, tests included. It stops at the first failure,
-so mutation never runs on a red baseline. `npm run check:task` adds the nine
+so mutation never runs on a red baseline. `npm run check:task` adds the ten
 browser journeys, all at the same time. Both list the time of the slow steps.
 
 Each `git commit` runs `npm run check -- --since HEAD`: the same gate, with
@@ -870,6 +870,7 @@ node test/journeys/browser-subchief.ts
 node test/journeys/browser-boss.ts
 node test/journeys/browser-opening.ts
 node test/journeys/browser-ranking.ts
+node test/journeys/browser-rival.ts
 ```
 
 Each script compiles, serves on an available port at `127.0.0.1`, then cleans
@@ -879,7 +880,7 @@ pngjs decodes the captures and assets that sprite checks compare.
 
 `node test/journeys/browser.ts URL` accepts an already served app. The journeys
 that accept `--kof CAMINHO` are `browser.ts`, `browser-controls.ts`,
-`browser-meteor.ts`, and `browser-weapons.ts`.
+`browser-meteor.ts`, `browser-weapons.ts`, and `browser-rival.ts`.
 
 | Journey | Coverage |
 | --- | --- |
@@ -892,6 +893,7 @@ that accept `--kof CAMINHO` are `browser.ts`, `browser-controls.ts`,
 | `browser-boss.ts` | Entry, levels, attacks, contacts, explosion, results, and repeat play. |
 | `browser-opening.ts` | Kof opening, credits and links, a touch anywhere that skips, the pictures ready before the first one. |
 | `browser-ranking.ts` | Ranking screen, form and list on the result, links, and answers of a real local Worker. |
+| `browser-rival.ts` | Points rival: chase, colour, pass, loss, boss, first place, long names, and no ranking. |
 
 Waiting for a spontaneous defeat is not deterministic: life pickups and
 upgrades can extend a run. Three prepared collisions let the scripts check
@@ -909,7 +911,7 @@ earlier can keep its `:hover` look or lose it depending on timing (issue #42).
 
 `scripts/journey-pixels.ts` is a manual diagnostic tool for when you want to look
 for visual differences, for example around a Kof or Playwright update. Record one
-**run** (the nine journeys, one after another) per new destination folder and
+**run** (the ten journeys, one after another) per new destination folder and
 compare the runs:
 
 ```bash

@@ -271,6 +271,28 @@ boss aparecem na trilha só depois de cada um ser vencido, para o encontro
 continuar surpresa. O mundo continua 176 × 220 e a nave conserva o limite
 `y = 30`. A [cena do HUD](../src/main/kof/sifuture/HudScene.kf) consulta o modelo.
 
+### O rival de pontos
+
+Quando o ranking está disponível, o topo mostra um **rival**: a próxima linha da
+lista do ranking acima da pontuação que está na tela, em
+[Rivalry.kf](../src/main/kof/sifuture/game/Rivalry.kf). A disputa é por pontos,
+não por quem chega primeiro. O jogo pede a lista quando a pessoa entra no
+hangar; sem lista, não há rival.
+
+- A nave do rival voa à frente na trilha, mais perto conforme os pontos chegam.
+  O número acima dela é quantos pontos faltam para passar.
+- Empate não passa: com um rival em 400, o lugar vem com 401.
+- O rival fica acinzentado e ganha a própria cor, pulsando, com 50 pontos ou
+  menos.
+- Ao passar, o lugar conquistado aparece por 66 passos (cerca de 2 s) e o
+  próximo rival entra voando. Vários passados de uma vez dão uma mensagem só.
+  Passar o último mostra o primeiro lugar uma vez e deixa a trilha limpa.
+- Perder pontos numa morte pode devolver o lugar: o rival vencido volta.
+- Da posição 128 da fase em diante não há espaço à frente, então a nave vai para
+  o lado do nome, com os pontos que faltam.
+- Nomes comuns iguais podem ser pessoas diferentes, então todos contam. Um
+  perfil com `@` repetido conta só com a melhor pontuação.
+
 ## Resultado
 
 O **resultado** encerra a tentativa quando a fase termina ou a última vida

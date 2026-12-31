@@ -1,0 +1,31 @@
+package sifuture
+
+import sifuture.RivalFlight
+import sifuture.RivalPursuit
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.Rivalry
+
+class RivalSparks {
+    static final Int COUNT = 10
+    static final Int STEPS = 24
+    static final Int DOCKED_X = 55
+    static final Int DOCKED_Y = 17
+}
+
+rivalSparks(List<Sprite> hud, Game game) {
+    var rivalry = game.effects.board.rivalry
+    var won = rivalry.news == RivalNews.Passed || rivalry.news == RivalNews.First
+    if (!won || !rivalShown(game) || rivalry.newsSteps >= RivalSparks.STEPS) { return }
+    var tone = rivalTone(rivalry.won())
+    var x = if (docked(game)) RivalSparks.DOCKED_X else noseOf(game) + 8
+    var y = if (docked(game)) RivalSparks.DOCKED_Y else RivalLane.LINE_TOP
+    var flown = 1.0 - (rivalry.newsSteps as Double) / RivalSparks.STEPS
+    var spread = 1.0 - flown * flown * flown
+    for (var index = 0; index < RivalSparks.COUNT; index++) {
+        var across = math.cos(index * 0.63) * (9 + index % 3 * 4) * spread
+        var down = math.sin(index * 0.63) * (6 + index % 3 * 3) * spread
+        hud.add(Sprite(Art.RIVAL_DOT, tone, x + across, y + down).faded(flown))
+    }
+}

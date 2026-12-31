@@ -1,0 +1,27 @@
+import sifuture.GameControls
+import sifuture.GameView
+import sifuture.game.*
+import kof.ui.*
+
+main() {
+    var game = Game()
+    var drawing = GameView()
+    var controls = GameControls(game, drawing)
+    var tools = Row(listOf(
+        Button("Score 401", () -> { reach(game, 401) }),
+        Button("Score 381", () -> { reach(game, 381) }),
+        Button("Score 1655", () -> { reach(game, 1655) }),
+        Button("Near the boss", () -> { game.stageSteps = 1235 })))
+    tools.setStyle(Style("position: relative; padding: 0"))
+    var window = Window("SiFuture rival")
+    window.bind(Column(listOf<Component>(controls.root, tools)))
+    window.show()
+    time.interval(Rules.STEP_MS, () -> { game.step(); drawing.render(game); controls.update() })
+}
+
+reach(Game game, Int score) {
+    game.score = score
+    game.effects.board.shown = score
+    for (var meteor in game.meteors) { meteor.x = 10000; meteor.y = -100 }
+    for (var item in game.items) { item.x = 10000 }
+}

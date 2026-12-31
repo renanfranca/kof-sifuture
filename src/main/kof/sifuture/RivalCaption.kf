@@ -1,0 +1,30 @@
+package sifuture
+
+import sifuture.RivalPursuit
+import sifuture.RivalWords
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.Rivalry
+import kof.ui.*
+
+class RivalCaption {
+    Row ship = Row(frames("rival-", 6).map((path: String) -> Image(path)))
+    Label lead = Label("")
+    Label name = Label("")
+    Label tail = Label("")
+    Row root = Row(listOf(ship, lead, name, tail))
+
+    public constructor(View surface) {
+        name.setId("rival-name")
+        surface.bind(root)
+    }
+
+    show(Game game) {
+        var words = rivalWords(game)
+        root.setId("rival-" + words.look())
+        ship.setId("rival-ship-" + dockedShip(game))
+        lead.text = words.lead()
+        name.text = words.name()
+        tail.text = words.tail()
+    }
+}

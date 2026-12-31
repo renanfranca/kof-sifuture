@@ -2,6 +2,7 @@ package sifuture
 
 import sifuture.ControlStyles
 import sifuture.ResultTexts
+import sifuture.RivalCaption
 import sifuture.ScreenPresentation
 import sifuture.game.*
 import kof.ui.*
@@ -13,6 +14,7 @@ class ScreenTexts {
     Label pauseHeading = Label("Pausa")
     Link madeInKof = Link("Feito em Kof", "https://github.com/KofLang/Kof4j")
     ResultTexts result
+    RivalCaption rival
     private ControlStyles styles
 
     public constructor(View surface, ControlStyles styles) {
@@ -29,6 +31,7 @@ class ScreenTexts {
         surface.bind(hangarHeading)
         surface.bind(pauseHeading)
         result = ResultTexts(surface, styles)
+        rival = RivalCaption(surface)
         surface.bind(madeInKof)
     }
 
@@ -53,5 +56,6 @@ class ScreenTexts {
         pauseHeading.setStyle(if (pauseLayout(game)) styles.surfaceText else styles.hidden)
         madeInKof.setStyle(if (menuLayout(game)) styles.surfaceLink else styles.hidden)
         result.show(game)
+        rival.show(game)
     }
 }

@@ -1,18 +1,27 @@
 package sifuture.game
 
+import sifuture.game.Rivalry
+
 class ScoreBoard {
     static final Int SLOWEST_COUNT = 5
     static final Int COUNT_SHARE = 8
 
     Int shown = 0
+    Rivalry rivalry = Rivalry()
 
     public constructor() { }
 
-    reset() { shown = 0 }
+    reset() {
+        shown = 0
+        rivalry.start()
+    }
+
+    meet(List<Contender> contenders) { rivalry.meet(contenders, shown) }
 
     countTo(Int arrived) {
         var distance = arrived - shown
         var pace = math.max(math.abs(distance) / ScoreBoard.COUNT_SHARE, ScoreBoard.SLOWEST_COUNT)
         shown = shown + math.clamp(distance, -pace, pace)
+        rivalry.advance(shown)
     }
 }

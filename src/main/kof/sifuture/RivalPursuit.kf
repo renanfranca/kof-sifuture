@@ -1,0 +1,30 @@
+package sifuture
+
+import sifuture.ScreenPresentation
+import sifuture.game.*
+import sifuture.game.Rivalry
+
+class RivalPursuit {
+    static final Int QUIET = 5
+    static final Int NEAR = 50
+    static final Int DOCK = 128
+}
+
+Bool rivalShown(Game game) { return matchLayout(game) || pauseLayout(game) }
+
+Bool docked(Game game) { return game.stagePosition() >= RivalPursuit.DOCK }
+
+Bool near(Contender rival, Int shown) { return missingFor(rival, shown) <= RivalPursuit.NEAR }
+
+Int missingFor(Contender rival, Int shown) { return rival.score() + 1 - shown }
+
+Int rivalTone(Contender contender) { return contender.place() % RivalPursuit.QUIET }
+
+Int rivalLook(Contender rival, Int shown) { return if (near(rival, shown)) rivalTone(rival) else RivalPursuit.QUIET }
+
+String dockedShip(Game game) {
+    var board = game.effects.board
+    var rival = board.rivalry.rival()
+    if (rival == null || !docked(game) || board.rivalry.news != RivalNews.None) { return "none" }
+    return rivalLook(rival, board.shown).toString()
+}

@@ -18,7 +18,7 @@ type Ink = readonly [string, string, string];
 const WHITE: Ink = ['#ffffff', '#cfd0ff', '#9a9ae8'];
 const SCORE_INKS: readonly Ink[] = [['#f0ffe0', '#b4ffa0', '#56ec62'], ['#fffbd8', '#ffe45c', '#ffa81c'], ['#ffb0a0', '#ff5040', '#d01c24']];
 
-function glyph(shape: string, ink = WHITE): Pixels {
+export function glyph(shape: string, ink = WHITE): Pixels {
   const rows = shape.split(' ');
   const filled = (x: number, y: number) => rows[y]?.[x] === '#';
   return Pixels.drawn(rows[0]!.length + 2, rows.length + 2, (column, row) => {

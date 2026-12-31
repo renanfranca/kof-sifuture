@@ -1,0 +1,13 @@
+package sifuture
+
+import sifuture.RivalRequest
+import sifuture.game.*
+
+test "the ranking of the rivals is asked once for each visit to the hangar" {
+    var request = RivalRequest()
+
+    assert(request.due(Screen.Hangar))
+    assert(!request.due(Screen.Hangar))
+    assert(!request.due(Screen.Play) && !request.due(Screen.Menu))
+    assert(request.due(Screen.Hangar))
+}

@@ -118,6 +118,25 @@ body {
 
 @keyframes hand-drags { from { transform: translateX(-12px); } to { transform: translateX(6px); } }
 
+[id^='rival-']:has(> #rival-name) { position: absolute; top: 34px; left: 86px; width: 162px; height: 28px; flex-flow: row nowrap; align-items: center; justify-content: center; gap: 5px; font-size: 20px; line-height: 28px; white-space: nowrap; pointer-events: none; text-shadow: 0 0 4px var(--space), 1px 1px 0 var(--space); }
+[id^='rival-'] > .kof-label { padding: 0; flex-shrink: 0; }
+[id^='rival-'] > .kof-label:empty, #rival-ship-none, #rival-none { display: none; }
+[id^='rival-'] > #rival-name { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#rival-quiet { color: #8b93b8; }
+#rival-passed { color: var(--ink); }
+#rival-first { color: #ffe27a; }
+#rival-near-0, #rival-news-0 { color: #c79bff; } #rival-near-1, #rival-news-1 { color: #ffc44d; } #rival-near-2, #rival-news-2 { color: #7cc4ff; }
+#rival-near-3, #rival-news-3 { color: #62e6a6; } #rival-near-4, #rival-news-4 { color: #ff7ab8; }
+[id^='rival-near-'] { animation: rival-pulses 700ms ease-in-out infinite alternate; }
+[id^='rival-news-'], #rival-passed, #rival-first { animation: rival-news 200ms ease-out both; }
+[id^='rival-ship-'] { flex-shrink: 0; width: 40px; height: 22px; padding: 0; overflow: hidden; animation: rival-lands 300ms ease-out both; }
+[id^='rival-ship-'] > img { display: none; flex: none; width: 48px; height: 30px; margin: -8px; image-rendering: pixelated; }
+#rival-ship-0 > :nth-child(1), #rival-ship-1 > :nth-child(2), #rival-ship-2 > :nth-child(3), #rival-ship-3 > :nth-child(4), #rival-ship-4 > :nth-child(5), #rival-ship-5 > :nth-child(6) { display: block; }
+
+@keyframes rival-pulses { from { opacity: .72; } }
+@keyframes rival-news { from { opacity: 0; transform: translateY(6px); } }
+@keyframes rival-lands { from { opacity: 0; transform: translate(60px, -26px); } }
+
 #credits { position: absolute; inset: 0; overflow: hidden; color: #5fb0ff; font-size: 26px; }
 #credits-author, #credits-contact { position: absolute; left: 28px; gap: 0; }
 #credits-author { top: 106px; --side: -110%; }

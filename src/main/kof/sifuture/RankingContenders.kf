@@ -1,0 +1,17 @@
+package sifuture
+
+import sifuture.RankingEntry
+import sifuture.game.Rivalry
+
+List<Contender> contendersOf(List<RankingEntry> entries) {
+    var contenders = listOf<Contender>()
+    for (var place = entries.size; place > 0; place--) {
+        var entry = entries[place - 1]
+        if (!betterProfileAbove(entries.take(place - 1), entry.name)) { contenders.add(Contender(entry.name, entry.score, place)) }
+    }
+    return contenders
+}
+
+private Bool betterProfileAbove(List<RankingEntry> above, String name) {
+    return linksToProfile(name) && above.any((entry: RankingEntry) -> entry.name == name)
+}

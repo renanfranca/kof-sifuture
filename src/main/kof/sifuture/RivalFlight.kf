@@ -1,0 +1,54 @@
+package sifuture
+
+import sifuture.RivalPursuit
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.game.*
+import sifuture.game.Rivalry
+
+class RivalLane {
+    static final Int SHIP_TOP = 3
+    static final Int LINE_TOP = 8
+    static final Int DIGITS_TOP = 0
+    static final Int DIGIT_WIDTH = 4
+    static final Int SHIP_WIDTH = 20
+    static final Int NOSE = 25
+    static final Int ENTRY_STEPS = 16
+    static final Int CLOSEST_GAP = 3
+    static final Int BEHIND = 40
+    static final Double POINT_WIDTH = 0.35
+    static final Double LONGEST_GAP = 60.0
+}
+
+rivalSprites(List<Sprite> hud, Game game) {
+    var rivalry = game.effects.board.rivalry
+    var rival = rivalry.rival()
+    if (rival == null || !rivalShown(game) || docked(game) || rivalry.flightSteps < 0) { return }
+    var x = shipPlace(game, rival)
+    chaseLine(hud, noseOf(game), x, rivalTone(rival))
+    hud.add(Sprite(Art.RIVAL, rivalLook(rival, game.effects.board.shown), x, RivalLane.SHIP_TOP))
+    missingDigits(hud, missingFor(rival, game.effects.board.shown).toString(), x + RivalLane.SHIP_WIDTH / 2)
+}
+
+Int noseOf(Game game) { return game.stagePosition() + RivalLane.NOSE }
+
+private Double shipPlace(Game game, Contender rival) {
+    var gap = within(missingFor(rival, game.effects.board.shown) * RivalLane.POINT_WIDTH, 0.0, RivalLane.LONGEST_GAP)
+    var goal = within(noseOf(game) + RivalLane.CLOSEST_GAP + gap, 0.0, (Rules.WORLD_WIDTH - RivalLane.SHIP_WIDTH) as Double)
+    var rivalry = game.effects.board.rivalry
+    var origin = if (rivalry.news == RivalNews.Lost) noseOf(game) - RivalLane.BEHIND else Rules.WORLD_WIDTH + 4
+    var left = 1.0 - within((rivalry.flightSteps as Double) / RivalLane.ENTRY_STEPS, 0.0, 1.0)
+    return goal + (origin - goal) * left * left * left
+}
+
+private chaseLine(List<Sprite> hud, Int nose, Double x, Int tone) {
+    for (var dot = nose + 2; dot < x - 2; dot += 4) { hud.add(Sprite(Art.RIVAL_DOT, tone, dot, RivalLane.LINE_TOP)) }
+}
+
+private missingDigits(List<Sprite> hud, String missing, Double middle) {
+    var x = middle - missing.length * RivalLane.DIGIT_WIDTH / 2
+    for (var digit in missing.split("")) {
+        hud.add(Sprite(Art.SMALL_DIGIT, digit.toInt(), x, RivalLane.DIGITS_TOP))
+        x = x + RivalLane.DIGIT_WIDTH
+    }
+}

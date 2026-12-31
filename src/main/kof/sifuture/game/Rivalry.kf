@@ -1,0 +1,57 @@
+package sifuture.game
+
+record Contender(String name, Int score, Int place)
+
+enum RivalNews { None, Chase, Passed, First, Lost }
+
+class Rivalry {
+    static final Int NEWS_STEPS = 66
+
+    RivalNews news = RivalNews.None
+    Int newsSteps = 0
+    Int flightSteps = 0
+    private List<Contender> contenders = listOf<Contender>()
+    private Int beaten = 0
+
+    public constructor() { }
+
+    meet(List<Contender> contenders, Int shown) {
+        var met = !this.contenders.isEmpty()
+        var beatenBefore = beaten
+        var rivalBefore = rival()
+        this.contenders = contenders
+        beaten = beatenBy(shown)
+        if (beaten == beatenBefore && rival() == rivalBefore) { return }
+        announce(if (met || beaten == contenders.size) RivalNews.None else RivalNews.Chase)
+    }
+
+    private beatenBy(Int shown): Int { return contenders.filter((contender: Contender) -> contender.score() < shown).size }
+
+    start() {
+        beaten = 0
+        announce(if (contenders.isEmpty()) RivalNews.None else RivalNews.Chase)
+    }
+
+    advance(Int shown) {
+        newsSteps = newsSteps + 1
+        flightSteps = flightSteps + 1
+        if (newsSteps == Rivalry.NEWS_STEPS) { news = RivalNews.None }
+        var beatenBefore = beaten
+        beaten = beatenBy(shown)
+        if (beaten > beatenBefore) { announce(if (beaten == contenders.size) RivalNews.First else RivalNews.Passed) }
+        if (beaten < beatenBefore) { announce(RivalNews.Lost) }
+    }
+
+    private announce(RivalNews news) {
+        this.news = news
+        newsSteps = 0
+        flightSteps = if (news == RivalNews.Passed) -Rivalry.NEWS_STEPS else 0
+    }
+
+    won(): Contender { return contenders[beaten - 1] }
+
+    rival(): Contender? {
+        if (beaten < contenders.size) { return contenders[beaten] }
+        return null
+    }
+}

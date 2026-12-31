@@ -1,0 +1,86 @@
+package sifuture
+
+import sifuture.RivalPursuit
+import sifuture.RivalWords
+import sifuture.game.*
+import sifuture.game.Rivalry
+
+Game givenChase(Int shown) {
+    var g = Game()
+    g.effects.board.meet(listOf(Contender("Ana", 400, 4), Contender("Duda", 1650, 1)))
+    g.start(9)
+    g.effects.board.shown = shown
+    g.effects.board.rivalry.advance(shown)
+    return g
+}
+
+givenNewsOver(Game g) {
+    for (var step = 0; step < Rivalry.NEWS_STEPS; step++) { g.effects.board.rivalry.advance(g.effects.board.shown) }
+}
+
+String wordsOf(Game g) {
+    var words = rivalWords(g)
+    return words.look() + "|" + words.lead() + "|" + words.name() + "|" + words.tail()
+}
+
+test "a match starts by naming the place and the rival to reach" {
+    assert(wordsOf(givenChase(0)) == "news-4|Alcance o 4°:|Ana|")
+}
+
+test "a distant rival is quiet and lights up at fifty points" {
+    var far = givenChase(350)
+    givenNewsOver(far)
+    var close = givenChase(351)
+    givenNewsOver(close)
+
+    assert(wordsOf(far) == "quiet|4°|Ana|")
+    assert(wordsOf(close) == "near-4|4°|Ana|")
+}
+
+test "winning a place, the first place and losing it have their own words" {
+    var g = givenChase(401)
+    assert(wordsOf(g) == "passed|Você é o 4°!||")
+    g.effects.board.rivalry.advance(1651)
+    assert(wordsOf(g) == "first|Você é o 1°!||")
+    g.effects.board.rivalry.advance(1601)
+    assert(wordsOf(g) == "news-1||Duda|passou você!")
+}
+
+test "close to the end of the stage the words also carry the missing points" {
+    var g = givenChase(1000)
+    givenNewsOver(g)
+    g.stageSteps = 1229
+    assert(wordsOf(g) == "quiet|1°|Duda|")
+    g.stageSteps = 1230
+    assert(wordsOf(g) == "quiet|1°|Duda|651")
+}
+
+test "the first place has no words after the news" {
+    var g = givenChase(1651)
+    givenNewsOver(g)
+
+    assert(wordsOf(g) == "none|||")
+}
+
+test "the rival has words only in the match and its pause" {
+    assert(lookOn(Screen.Pause) == "news-4" && lookOn(Screen.Play) == "news-4")
+    assert(lookOn(Screen.Result) == "none" && lookOn(Screen.Menu) == "none")
+}
+
+String lookOn(Screen screen) {
+    var g = givenChase(0)
+    g.screen = screen
+    return rivalWords(g).look()
+}
+
+test "the ship stands beside the name only near the end of the stage and without news" {
+    var g = givenChase(0)
+    g.stageSteps = 1230
+    assert(dockedShip(g) == "none")
+    givenNewsOver(g)
+    assert(dockedShip(g) == "5")
+    g.effects.board.shown = 381
+    assert(dockedShip(g) == "4")
+    g.stageSteps = 1229
+    assert(dockedShip(g) == "none")
+}
