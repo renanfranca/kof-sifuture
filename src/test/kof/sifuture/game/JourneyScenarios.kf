@@ -210,6 +210,12 @@ Game givenMenu() {
     return g
 }
 
+Game givenHangar() {
+    var g = givenMenu()
+    g.confirm(1)
+    return g
+}
+
 launchFromMenu(Game g, Int seed) {
     g.confirm(seed)
     g.confirm(seed)

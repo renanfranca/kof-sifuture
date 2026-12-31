@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { gameVersion, isSemver } from './game-version.ts';
 import { PACK_NAME, picturePack } from './picture-pack.ts';
 import { rulesVersion } from './rules-version.ts';
 
@@ -86,32 +87,43 @@ const MODEL = 'sifuture/game';
 const REPLAY = 'sifuture/replay';
 const LOCAL_RANKING_ADDRESS = 'http://127.0.0.1:8787/ranking';
 const DEFAULT_RULES_VERSION = 'static final String RULES_VERSION = "dev"';
+const DEFAULT_GAME_VERSION = 'static final String NUMBER = "1.0.0"';
 
 type RankingOptions = { ranking?: boolean; rankingAddress?: string };
 
-function replacedOnce(contents: string, from: string, to: string): string {
-  if (contents.split(from).length !== 2) throw new PreparationError(`expected exactly one '${from}' in RankingSetting.kf`);
-  return contents.replace(from, to);
+type Replace = (contents: string, from: string, to: string) => string;
+
+function rewriteSource(file: string, edit: (contents: string, replaceOnce: Replace) => string): void {
+  const name = path.basename(file);
+  let contents: string;
+  try {
+    contents = readFileSync(file, 'utf8');
+  } catch (error) {
+    throw new PreparationError(`cannot read ${name}: ${(error as Error).message}`);
+  }
+  writeFileSync(file, edit(contents, (current, from, to) => {
+    if (current.split(from).length !== 2) throw new PreparationError(`expected exactly one '${from}' in ${name}`);
+    return current.replace(from, to);
+  }));
+}
+
+function setGameVersion(versionFile: string, version: string): void {
+  rewriteSource(versionFile, (contents, replaceOnce) => replaceOnce(contents, DEFAULT_GAME_VERSION, `static final String NUMBER = "${version}"`));
 }
 
 function turnRankingOn(setting: string, address: string | undefined, root: string): void {
-  let contents: string;
-  try {
-    contents = readFileSync(setting, 'utf8');
-  } catch (error) {
-    throw new PreparationError(`cannot read RankingSetting.kf: ${(error as Error).message}`);
-  }
-  const enabled = replacedOnce(contents, 'static final Bool ON = false', 'static final Bool ON = true');
-  const addressed = address === undefined ? enabled : replacedOnce(enabled, LOCAL_RANKING_ADDRESS, address);
-  const versioned = addressed.includes(DEFAULT_RULES_VERSION)
-    ? replacedOnce(addressed, DEFAULT_RULES_VERSION, `static final String RULES_VERSION = "${rulesVersion(root)}"`)
-    : addressed;
-  writeFileSync(setting, versioned);
+  rewriteSource(setting, (contents, replaceOnce) => {
+    const enabled = replaceOnce(contents, 'static final Bool ON = false', 'static final Bool ON = true');
+    const addressed = address === undefined ? enabled : replaceOnce(enabled, LOCAL_RANKING_ADDRESS, address);
+    return addressed.includes(DEFAULT_RULES_VERSION)
+      ? replaceOnce(addressed, DEFAULT_RULES_VERSION, `static final String RULES_VERSION = "${rulesVersion(root)}"`)
+      : addressed;
+  });
 }
 
-type Preparation = RankingOptions & { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean; replayOnly?: boolean };
+type Preparation = RankingOptions & { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean; replayOnly?: boolean; version?: string };
 
-function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, replayOnly = false, ranking = false, rankingAddress }: Preparation, use: (source: string) => T): T {
+function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, replayOnly = false, ranking = false, rankingAddress, version }: Preparation, use: (source: string) => T): T {
   return withTemporaryDirectory('sifuture-kof-', (temporary) => {
     const source = path.join(temporary, 'source');
     mkdirSync(source);
@@ -130,6 +142,11 @@ function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, repla
       copySources(copied, files, modelOnly ? path.join(source, MODEL) : source);
     }
     if (ranking) turnRankingOn(path.join(source, 'sifuture/RankingSetting.kf'), rankingAddress, root);
+    if (!modelOnly && !replayOnly) {
+      const versionFile = path.join(source, 'sifuture/GameVersion.kf');
+      if (version !== undefined) setGameVersion(versionFile, version);
+      else if (existsSync(versionFile)) setGameVersion(versionFile, gameVersion(root));
+    }
     if (fixture === undefined) writeFileSync(path.join(source, 'Main.kf'), entry(main, files));
     else copyFileSync(fixture, path.join(source, 'Main.kf'));
     return use(source);
@@ -259,10 +276,10 @@ export function buildReplayModule({ output, kof, root = ROOT }: { output: string
     }));
 }
 
-type BuildOptions = RankingOptions & { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[] };
+type BuildOptions = RankingOptions & { output: string; kof?: string; root?: string; fixture?: string; modelOnly?: boolean; assets?: string[]; version?: string };
 
-export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ranking, rankingAddress }: BuildOptions): number {
-  return withPreparedSources({ root, entry: sifutureEntry, fixture, modelOnly, ranking, rankingAddress }, (source) =>
+export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ranking, rankingAddress, version }: BuildOptions): number {
+  return withPreparedSources({ root, entry: sifutureEntry, fixture, modelOnly, ranking, rankingAddress, version }, (source) =>
     withTemporaryDirectory('sifuture-output-', (temporary) => {
       const web = path.join(temporary, 'web');
       const result = spawnSync(kofExecutable(kof), ['build', source, '--target', 'js', '--output', web], { stdio: 'inherit' });
@@ -280,7 +297,7 @@ export function build({ output, kof, root = ROOT, fixture, modelOnly, assets, ra
 }
 
 const USAGE = `usage: kof-project.ts [-h] [--kof KOF] {build,check} ...
-       kof-project.ts [--kof KOF] build --output OUTPUT [--ranking [--ranking-address URL]] [--kof KOF]
+       kof-project.ts [--kof KOF] build --output OUTPUT [--ranking [--ranking-address URL]] [--version X.Y.Z] [--kof KOF]
        kof-project.ts [--kof KOF] check [--target {jvm,js}] [--json] [--fixture FIXTURE] [--kof KOF]
 `;
 
@@ -288,7 +305,7 @@ class UsageError extends Error {}
 
 const RANKING_ADDRESS = /^https:\/\/[a-z0-9.-]+\/ranking$/;
 
-const SUBCOMMAND_OPTIONS: Record<string, string[]> = { build: ['kof', 'output', 'ranking', 'ranking-address'], check: ['kof', 'target', 'json', 'fixture'] };
+const SUBCOMMAND_OPTIONS: Record<string, string[]> = { build: ['kof', 'output', 'ranking', 'ranking-address', 'version'], check: ['kof', 'target', 'json', 'fixture'] };
 
 function parsedCommandLine(argv: string[]) {
   let parsed;
@@ -306,6 +323,7 @@ function parsedCommandLine(argv: string[]) {
         fixture: { type: 'string' },
         ranking: { type: 'boolean' },
         'ranking-address': { type: 'string' },
+        version: { type: 'string' },
       },
     });
   } catch (error) {
@@ -330,6 +348,9 @@ function parsedCommandLine(argv: string[]) {
   if (address !== undefined && !RANKING_ADDRESS.test(address)) {
     throw new UsageError(`argument --ranking-address: invalid address: '${address}' (expected https://HOST/ranking)`);
   }
+  if (values.version !== undefined && !isSemver(values.version)) {
+    throw new UsageError(`argument --version: invalid version: '${values.version}' (expected MAJOR.MINOR.PATCH)`);
+  }
   if (values.target !== undefined && values.target !== 'jvm' && values.target !== 'js') {
     throw new UsageError(`argument --target: invalid choice: '${values.target}' (choose from jvm, js)`);
   }
@@ -350,7 +371,7 @@ function main(argv: string[]): number {
     return 0;
   }
   const { subcommand, values } = commandLine;
-  if (subcommand === 'build') return build({ output: values.output ?? '', kof: values.kof, ranking: values.ranking, rankingAddress: values['ranking-address'] });
+  if (subcommand === 'build') return build({ output: values.output ?? '', kof: values.kof, ranking: values.ranking, rankingAddress: values['ranking-address'], version: values.version });
   return check({ target: values.target, json: values.json, kof: values.kof, fixture: values.fixture });
 }
 

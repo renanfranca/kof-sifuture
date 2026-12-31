@@ -160,7 +160,7 @@ test "the ready menu selector stays beside the selected option" {
     g.menuEntrance.finish()
     g.menuSelection = 1
 
-    assert(assetsOf(sceneOf(g).top) == "assets/selector-flame-0.png@3,148 assets/2lives.png@18,142 ")
+    assert(assetsOf(sceneOf(g).top) == "assets/selector-flame-0.png@18,148 assets/2lives.png@33,142 ")
 }
 
 test "the menu flies the fighter chosen in the hangar" {
@@ -181,7 +181,7 @@ test "the enabled ranking option appears below controls and accepts the selector
     g.navigate(Direction.Down)
     g.menuEntrance.finish()
 
-    assert(onlyAt(sceneOf(g).top, "assets/2lives.png") == "assets/2lives.png@18,164 ")
+    assert(onlyAt(sceneOf(g).top, "assets/2lives.png") == "assets/2lives.png@38,164 ")
 }
 
 test "the ranking screen keeps only the resting logo on the game canvas" {

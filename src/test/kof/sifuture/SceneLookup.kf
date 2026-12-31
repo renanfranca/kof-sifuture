@@ -1,6 +1,7 @@
 package sifuture
 import sifuture.Scene
 import sifuture.Sheet
+import sifuture.game.*
 
 String assetOf(Sprite sprite) {
     var frames = sheetPaths()[sprite.art]
@@ -41,6 +42,11 @@ String tracesOf(List<Sprite> sprites) {
         traces = traces + sprite.frame + "@" + (sprite.x as Int) + "," + (sprite.y as Int) + fadeOf(sprite) + " "
     }
     return traces
+}
+
+showing(Game g, Effect effect, Int steps) {
+    effect.steps = steps
+    g.effects.add(effect)
 }
 
 private String fadeOf(Sprite sprite) { return if (sprite.alpha == 1.0) "" else "*" + (math.floor(sprite.alpha * 100.0 + 0.5) as Int) }

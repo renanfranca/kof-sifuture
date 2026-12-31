@@ -169,11 +169,6 @@ Game givenMatch() {
     return g
 }
 
-showing(Game g, Effect effect, Int steps) {
-    effect.steps = steps
-    g.effects.add(effect)
-}
-
 String filmedAt(Effect effect, Int steps) {
     var g = givenMatch()
     showing(g, effect, steps)

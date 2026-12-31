@@ -1,0 +1,8 @@
+package sifuture
+
+import sifuture.GameVersion
+
+test "game version defaults to 1.0.0 and formats with v prefix" {
+    assert(GameVersion.NUMBER == "1.0.0")
+    assert(gameVersionLabel() == "v1.0.0")
+}

@@ -101,12 +101,6 @@ test "a fresh game selects the heavy fighter" {
     assert(Game().hangar.selection == 0)
 }
 
-Game givenHangar() {
-    var g = givenMenu()
-    g.confirm(1)
-    return g
-}
-
 Game givenStealthTakingOff(Int seed) {
     var g = givenHangar()
     g.navigate(Direction.Down)

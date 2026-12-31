@@ -1,6 +1,7 @@
 package sifuture
 
 import sifuture.ControlStyles
+import sifuture.GameVersion
 import sifuture.ResultTexts
 import sifuture.RivalCaption
 import sifuture.ScreenPresentation
@@ -16,6 +17,7 @@ class ScreenTexts {
     Label connectionMessage = Label("")
     Column connectionNotice
     Link madeInKof = Link("Feito em Kof", "https://github.com/KofLang/Kof4j")
+    Label gameVersion = Label(gameVersionLabel())
     ResultTexts result
     RivalCaption rival
     private ControlStyles styles
@@ -37,6 +39,12 @@ class ScreenTexts {
         result = ResultTexts(surface, styles)
         rival = RivalCaption(surface)
         surface.bind(madeInKof)
+        bindGameVersion(surface)
+    }
+
+    private bindGameVersion(View surface) {
+        gameVersion.setId("game-version")
+        surface.bind(gameVersion)
     }
 
     private Column bindConnectionTexts(View surface, Label heading, Label message) {
@@ -71,6 +79,7 @@ class ScreenTexts {
         connectionNotice.setId(connectionNoticeId(connectionFailures))
         connectionMessage.text = connectionMessageText(connectionFailures)
         madeInKof.setStyle(if (menuLayout(game)) styles.surfaceLink else styles.hidden)
+        gameVersion.setStyle(styles.versionLook(game.screen))
         result.show(game)
         rival.show(game, showRival)
     }

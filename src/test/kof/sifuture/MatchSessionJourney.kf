@@ -231,20 +231,23 @@ assertConnectionScenesAndRivalSuppression() {
     game.pauseSelection = 2
     assert(navigating(game))
     assert(pageSky(game, true) == "sky-paused" && pageSky(game, false) == "sky-drift")
-    var fromHangar = sceneOf(game, false, true)
+    var session = MatchSession(true)
+    var fromHangar = sceneOf(game, session)
     var defaultConn = sceneOf(game)
     assert(!fromHangar.headed && fromHangar.top.size == 1 && fromHangar.world.size > 0)
     assert(fromHangar.top[0].y == 180.0 && defaultConn.top[0].y == 180.0)
 
     game.start(44)
     game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
-    var withoutRival = sceneOf(game, false, false)
-    var withRival = sceneOf(game, false, true)
+    var withRival = sceneOf(game, session)
+    session.unranked = true
+    var withoutRival = sceneOf(game, session)
     var defaultScene = Scene(Screen.Play)
     matchScene(defaultScene, game)
     assert(withoutRival.hud.size < withRival.hud.size && defaultScene.hud.size == withRival.hud.size)
     game.screen = Screen.Connection
-    var fromPause = sceneOf(game, true, false)
+    session.origin = ConnectionOrigin.Pause
+    var fromPause = sceneOf(game, session)
     assert(fromPause.headed && fromPause.top.size == 2)
     game.start(44)
     game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
@@ -253,6 +256,25 @@ assertConnectionScenesAndRivalSuppression() {
     var noRivalHud = listOf<Sprite>()
     hudScene(noRivalHud, game, false)
     assert(directHud.size > noRivalHud.size)
+}
+
+test "the selector ship makes room for the connecting label only beside the option that waits" {
+    assert(selectorWhile(false, Screen.Pause, 1) == "assets/2lives.png@35,112 ")
+    assert(selectorWhile(true, Screen.Pause, 1) == "assets/2lives.png@23,112 ")
+    assert(selectorWhile(true, Screen.Pause, 0) == "assets/2lives.png@32,90 ")
+    assert(selectorWhile(false, Screen.Connection, 0) == "assets/2lives.png@18,136 ")
+    assert(selectorWhile(true, Screen.Connection, 0) == "assets/2lives.png@23,136 ")
+    assert(selectorWhile(true, Screen.Connection, 1) == "assets/2lives.png@9,158 ")
+    assert(selectorWhile(false, Screen.Connection, 2) == "assets/2lives.png@42,180 ")
+}
+
+String selectorWhile(Bool waiting, Screen screen, Int selection) {
+    var game = Game()
+    game.screen = screen
+    game.pauseSelection = selection
+    var session = MatchSession(true)
+    session.waiting = waiting
+    return onlyAt(sceneOf(game, session).top, "assets/2lives.png")
 }
 
 assertControlsAndDragRecording() {

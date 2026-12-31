@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Page, Route } from 'playwright';
 
 import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
+import { recordMenu, shipTouches } from './browser.ts';
 import { advance, exactButton, openLoaded, pausedClock, skipToMenu, startMatch } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch } from './journey-browser.ts';
@@ -307,6 +308,58 @@ async function hangartTimeoutLateArrivalAndUnranked(url: string): Promise<void> 
   await unranked.close();
 }
 
+async function centeredInTheList(page: Page, message: string): Promise<void> {
+  const { text, list } = await page.getByText(message, { exact: true }).evaluate((label) => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const middle = (box: DOMRect) => box.left + box.width / 2;
+    return { text: middle(range.getBoundingClientRect()), list: middle(document.getElementById('ranking-list')!.getBoundingClientRect()) };
+  });
+  assert.ok(Math.abs(text - list) < 1, JSON.stringify([message, text, list]));
+}
+
+async function selectorShipFollowsTheConnectionOptions(url: string): Promise<void> {
+  let serverAnswers = true;
+  const page = await opened(url, 360, false, async (target) => {
+    await recordMenu(target);
+    await intercept(target, (route) => json(route, 200, '[]'));
+    await mockSeeds(target, async (route) => { if (serverAnswers) await route.abort(); });
+  });
+  await skipToMenu(page);
+  await exactButton(page, 'Novo Jogo').click();
+  await exactButton(page, 'Pesado').click();
+  await page.locator('#connection-heading').waitFor({ state: 'visible' });
+  for (const option of ['Jogar sem ranking', 'Voltar', 'Tentar de novo']) {
+    await exactButton(page, option).focus();
+    await shipTouches(page, option);
+  }
+  serverAnswers = false;
+  await exactButton(page, 'Tentar de novo').click();
+  await exactButton(page, 'Conectando...').waitFor({ state: 'visible' });
+  await shipTouches(page, 'Conectando...');
+  await page.close();
+}
+
+async function versionStaysWithTheLogo(url: string): Promise<void> {
+  const page = await opened(url, 360);
+  await intercept(page, (route) => json(route, 200, '[]'));
+  const version = page.locator('#game-version');
+  const animations = () => version.evaluate((label) => label.getAnimations().length);
+  await skipToMenu(page);
+  await exactButton(page, 'Novo Jogo').waitFor();
+  const onTheMenu = await version.boundingBox();
+  assert.equal(await animations(), 1);
+  await page.locator('#game-ranking').click();
+  await waitFor(page, '#ranking-list', 'Nenhuma pontuação ainda.');
+  assert.equal(await version.isVisible(), true);
+  assert.equal(await animations(), 0);
+  assert.equal((await version.boundingBox())!.x, onTheMenu!.x);
+  await exactButton(page, 'Voltar').click();
+  await page.locator('#game-ranking').waitFor({ state: 'visible' });
+  assert.equal(await animations(), 1);
+  await page.close();
+}
+
 async function permanentErrorsHideForm(url: string): Promise<void> {
   for (const [code, expected] of [
     ['outdated_version', 'O jogo foi atualizado. Recarregue a página para enviar sua pontuação.'],
@@ -337,6 +390,8 @@ async function run(): Promise<void> {
       await seedPoolPreloadAndRefill(url);
       await connectionFailureRetryAndEscape(url);
       await hangartTimeoutLateArrivalAndUnranked(url);
+      await selectorShipFollowsTheConnectionOptions(url);
+      await versionStaysWithTheLogo(url);
 
       const menu = await opened(url);
       const menuLoads = await intercept(menu, (route) => json(route, 200, '[{"name":"ANA","score":3800}]'));
@@ -382,6 +437,7 @@ async function run(): Promise<void> {
       await skipToMenu(tapped);
       await tapped.locator('#game-ranking').tap();
       await waitFor(tapped, '#ranking-list', 'Nenhuma pontuação ainda.');
+      await centeredInTheList(tapped, 'Nenhuma pontuação ainda.');
       await tapped.close();
 
       const failedRanking = await opened(url);
@@ -389,6 +445,7 @@ async function run(): Promise<void> {
       await skipToMenu(failedRanking);
       await failedRanking.locator('#game-ranking').click();
       await waitFor(failedRanking, '#ranking-list', FAILURE);
+      await centeredInTheList(failedRanking, FAILURE);
       assert.deepEqual(await cutTexts(failedRanking), []);
       await exactButton(failedRanking, 'Voltar').click();
       await failedRanking.locator('#game-ranking').waitFor({ state: 'visible' });
@@ -413,6 +470,7 @@ async function run(): Promise<void> {
       await skipToMenu(delayedRanking);
       await delayedRanking.locator('#game-ranking').click();
       await waitFor(delayedRanking, '#ranking-list', 'Carregando...');
+      await centeredInTheList(delayedRanking, 'Carregando...');
       await exactButton(delayedRanking, 'Voltar').click();
       await delayedRanking.locator('#game-ranking').click();
       await waitForEntry(delayedRanking, '1. NEW', '3');

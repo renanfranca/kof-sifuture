@@ -5,3 +5,9 @@ class MenuRows {
     static final Int MENU_TOP = 120
     static final Int PAUSE_TOP = 90
 }
+
+Int menuSelectorColumn(Int selection) { return listOf(31, 33, 38)[selection] }
+
+Int pauseSelectorColumn(Int selection, Bool connecting) { return listOf(32, if (connecting) 23 else 35, 20)[selection] }
+
+Int connectionSelectorColumn(Int selection, Bool connecting) { return listOf(if (connecting) 23 else 18, 9, 42)[selection] }

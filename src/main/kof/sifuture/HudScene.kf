@@ -67,9 +67,9 @@ resultScene(List<Sprite> hud, Game game) {
     Numbers(game.displayedScore, ScoreGlow.PLAIN).draw(hud, (Rules.WORLD_WIDTH - numberWidth(game.displayedScore)) / 2, Header.RESULT_TOP)
 }
 
-pauseScene(Scene scene, Game game) {
+pauseScene(Scene scene, Game game, Bool connecting) {
     scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
-    scene.top.add(lifeShip(1, game.hangar.selection, 18, MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
+    scene.top.add(lifeShip(1, game.hangar.selection, pauseSelectorColumn(game.pauseSelection, connecting), MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
 }
 
 Sprite lifeShip(Int frame, Int fighter, Int x, Int y) { return Sprite(Art.LIFE_SHIP, fighter * 3 + frame, x, y) }

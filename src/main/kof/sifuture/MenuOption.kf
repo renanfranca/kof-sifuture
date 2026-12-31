@@ -19,7 +19,7 @@ class MenuOption {
         var slot = View(controls.styles.optionSlot(choice.id))
         button.on("pointerdown", (e: Event) -> { keys.optionPointerDown(choice) })
         button.on("focus", (e: Event) -> {
-            if (keys.optionFocused(choice)) { controls.drawing.render(controls.game) }
+            if (keys.optionFocused(choice)) { controls.drawing.show(controls.scene()) }
             controls.update()
         })
         button.on("blur", (e: Event) -> { keys.optionBlurred(); controls.update() })
