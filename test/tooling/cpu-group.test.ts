@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const HEAVY = ['scripts/check.mjs', 'scripts/check-task.mjs', 'scripts/stop-sensor.mjs'];
+const HEAVY = ['scripts/check.mjs', 'scripts/check-task.mjs', 'scripts/stop-sensor.mjs', '.agents/hooks/stop-sensor.mjs'];
 const JOURNEYS = readdirSync(path.join(ROOT, 'test/journeys')).filter((name) => /^browser.*\.ts$/.test(name)).map((name) => `test/journeys/${name}`);
 const USAGE_ERROR = 2;
 

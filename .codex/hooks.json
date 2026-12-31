@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/scripts/worktree-baseline.mjs\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/worktree-baseline.mjs\" --agent codex",
             "timeout": 10
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/post-edit-sensor.mjs\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/post-edit-sensor.mjs\" --agent codex",
             "timeout": 60,
             "statusMessage": "Running the cheap sensors on what just changed"
           }
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/scripts/stop-sensor.mjs\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/stop-sensor.mjs\" --agent codex",
             "timeout": 300,
             "statusMessage": "Running the cheap sensors, the type checks, the Kof tests, mutation and the design gate"
           }

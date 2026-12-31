@@ -99,7 +99,7 @@ test('check runs the cheap and expensive steps in order and skips mutation when 
   assert.match(report.out, /\nCHECK: PASS\n$/);
 });
 
-const SENSOR_FILES = ['scripts/new-sensor.mjs', 'test/sensors/project.mjs', '.codex/hooks/new.mjs', '.claude/settings.json', '.husky/pre-commit', 'package.json', 'kof-mut.json'];
+const SENSOR_FILES = ['scripts/new-sensor.mjs', 'test/sensors/project.mjs', '.codex/hooks/new.mjs', '.claude/settings.json', '.agents/hooks.json', '.agents/hooks/stop-sensor.mjs', '.husky/pre-commit', 'package.json', 'kof-mut.json'];
 
 for (const file of SENSOR_FILES) {
   test(`check runs the sensor tests when ${file} changed`, () => {

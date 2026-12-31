@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 import { sensorArguments } from './sensor-arguments.mjs';
-import { HOOK_EVENTS, lastSeen } from './sensor-liveness.mjs';
+import { HOOK_EVENTS, lastSeen, lastSeenAgent } from './sensor-liveness.mjs';
 
 function executable(file) {
   try {
@@ -62,7 +62,10 @@ function examineCommands(root) {
 
 const CODEX_MANIFEST = '.codex/hooks.json';
 const CLAUDE_CODE_MANIFEST = '.claude/settings.json';
+const ANTIGRAVITY_MANIFEST = '.agents/hooks.json';
+const ANTIGRAVITY_EVENTS = ['SessionStart', 'PreToolUse', 'PostToolUse', 'PreInvocation', 'PostInvocation', 'Stop'];
 const ROOTED = /(?:\$\(git rev-parse --show-toplevel\)|\$\{CLAUDE_PROJECT_DIR\})\/([^"'\s]+)/;
+const RELATIVE = /(?:^|\s)["']?(\.\.?\/[^"'\s]+)["']?/;
 
 function readManifest(root, file) {
   try {
@@ -76,10 +79,17 @@ function scriptsOf(groups = []) {
   return groups.flatMap((group) => group.hooks ?? []).map((hook) => hook.command?.match(ROOTED)?.[1]).filter(Boolean);
 }
 
+function lastFiredEntry(label, at) {
+  if (at === null) return { label, detail: 'never fired', ok: true, state: 'UNAVAILABLE' };
+  return { label, detail: new Date(at).toISOString(), ok: true };
+}
+
 function lastFired(root, event) {
-  const at = lastSeen(root, event);
-  if (at === null) return { label: `last ${event}`, detail: 'never fired', ok: true, state: 'UNAVAILABLE' };
-  return { label: `last ${event}`, detail: new Date(at).toISOString(), ok: true };
+  return lastFiredEntry(`last ${event}`, lastSeen(root, event));
+}
+
+function lastFiredAgent(root, agent) {
+  return lastFiredEntry('last fired', lastSeenAgent(root, agent));
 }
 
 function hookNode() {
@@ -94,6 +104,33 @@ function examineHooks(root, file) {
 
   const scripts = Object.entries(manifest.hooks ?? {}).flatMap(([event, groups]) =>
     scriptsOf(groups).map((script) => ({ label: event, detail: script, ok: existsSync(path.join(root, script)) })),
+  );
+  return [{ label: 'manifest', detail: file, ok: true }, ...scripts];
+}
+
+function relativeScript(root, manifestFile, command) {
+  const match = command?.match(RELATIVE)?.[1];
+  if (!match) return null;
+  const resolved = path.resolve(path.dirname(path.join(root, manifestFile)), match);
+  return path.relative(root, resolved).split(path.sep).join('/');
+}
+
+function handlersOf(entries = []) {
+  return entries.flatMap((entry) => (Array.isArray(entry?.hooks) ? entry.hooks : [entry]));
+}
+
+function examineAntigravityHooks(root, file) {
+  const manifest = readManifest(root, file);
+  if (manifest === null) return [{ label: 'manifest', detail: file, ok: false }];
+
+  const specs = Object.values(manifest).filter((value) => value !== null && typeof value === 'object');
+  const scripts = specs.flatMap((spec) =>
+    ANTIGRAVITY_EVENTS.flatMap((event) =>
+      handlersOf(spec[event] ?? [])
+        .map((handler) => relativeScript(root, file, handler?.command))
+        .filter(Boolean)
+        .map((script) => ({ label: event, detail: script, ok: existsSync(path.join(root, script)) })),
+    ),
   );
   return [{ label: 'manifest', detail: file, ok: true }, ...scripts];
 }
@@ -120,11 +157,12 @@ function section(title, entries) {
 const { root } = sensorArguments();
 const toolStates = tools.map(examineTool);
 const commandStates = examineCommands(root);
-const codexStates = [...examineHooks(root, CODEX_MANIFEST), hookNode()];
-const claudeCodeStates = examineHooks(root, CLAUDE_CODE_MANIFEST);
+const codexStates = [...examineHooks(root, CODEX_MANIFEST), hookNode(), lastFiredAgent(root, 'codex')];
+const claudeCodeStates = [...examineHooks(root, CLAUDE_CODE_MANIFEST), lastFiredAgent(root, 'claude')];
+const antigravityStates = [...examineAntigravityHooks(root, ANTIGRAVITY_MANIFEST), lastFiredAgent(root, 'antigravity')];
 const firedStates = HOOK_EVENTS.map((event) => lastFired(root, event));
 const gitHookStates = examineGitHooks(root);
-const broken = [...toolStates, ...commandStates, ...codexStates, ...claudeCodeStates, ...gitHookStates].filter((entry) => !entry.ok);
+const broken = [...toolStates, ...commandStates, ...codexStates, ...claudeCodeStates, ...antigravityStates, ...gitHookStates].filter((entry) => !entry.ok);
 
 process.stdout.write(
   [
@@ -137,6 +175,8 @@ process.stdout.write(
     section('Codex hooks', codexStates),
     '',
     section('Claude Code hooks', claudeCodeStates),
+    '',
+    section('Antigravity hooks', antigravityStates),
     '',
     section('Last fired, by any agent', firedStates),
     '',

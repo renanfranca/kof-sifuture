@@ -219,8 +219,9 @@ without conflicts. `npm run check` against `main` before the pull request
 covers what passed that way.
 
 The agent hooks run the same sensors during a session of the Codex CLI
-([.codex/hooks.json](.codex/hooks.json)) or of Claude Code
-([.claude/settings.json](.claude/settings.json)). After each shell command or
+([.codex/hooks.json](.codex/hooks.json)), Claude Code
+([.claude/settings.json](.claude/settings.json)) or Antigravity
+([.agents/hooks.json](.agents/hooks.json)). After each shell command or
 file edit, they run `lint`, `dup` and Gitleaks on the files that changed. At the
 end of a turn, they run the cheap sensors, then the JVM and JS type checks, then
 the Kof tests, then mutation of the production Kof files that the session

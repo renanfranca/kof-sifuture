@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { inspect } from '../../scripts/edit-sensors.mjs';
-import { answer, readHookPayload } from '../../scripts/hook-io.mjs';
+import { answer, readHookPayload, sessionId } from '../../scripts/hook-io.mjs';
 import { sensorArguments } from '../../scripts/sensor-arguments.mjs';
-import { stamp } from '../../scripts/sensor-liveness.mjs';
+import { stamp, stampAgent } from '../../scripts/sensor-liveness.mjs';
 import { agentTierFires } from '../../scripts/sensor-tier.mjs';
 import { record } from '../../scripts/session-ledger.mjs';
 import { changedSinceLastLook } from '../../scripts/worktree-watch.mjs';
@@ -20,12 +20,14 @@ function findingsAnswer(event, report) {
 }
 
 if (agentTierFires()) {
-  const { root } = sensorArguments();
+  const { root, agent } = sensorArguments();
   const payload = await readHookPayload();
+  const session = sessionId(payload);
   stamp(root, 'PostToolUse');
+  stampAgent(root, agent);
 
-  const changed = changedSinceLastLook(root, payload.session_id);
-  record(root, payload.session_id, changed);
+  const changed = changedSinceLastLook(root, session);
+  record(root, session, changed);
 
   const verdict = inspect(root, changed);
   if (verdict && !verdict.passed) answer(findingsAnswer(payload.hook_event_name, verdict.report));

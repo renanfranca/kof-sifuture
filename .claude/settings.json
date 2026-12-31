@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/worktree-baseline.mjs\"",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/worktree-baseline.mjs\" --agent claude",
             "timeout": 10
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.codex/hooks/post-edit-sensor.mjs\"",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.codex/hooks/post-edit-sensor.mjs\" --agent claude",
             "timeout": 60,
             "statusMessage": "Running the cheap sensors on what just changed"
           }
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.codex/hooks/post-edit-sensor.mjs\"",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.codex/hooks/post-edit-sensor.mjs\" --agent claude",
             "timeout": 60,
             "statusMessage": "Running the cheap sensors on what just changed"
           }
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/stop-sensor.mjs\"",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/stop-sensor.mjs\" --agent claude",
             "timeout": 300,
             "statusMessage": "Running the cheap sensors, the type checks, the Kof tests, mutation and the design gate"
           }
