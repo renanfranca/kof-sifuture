@@ -180,6 +180,8 @@ body {
 #result-seal::before { content: ''; width: 28px; height: 25px; background: url('assets/kof-symbol.png') center / 32px 28px no-repeat; }
 #made-in-kof:hover { background: #1c1f52; }
 #made-in-kof:focus-visible, #result-seal:focus-visible, #credits-github:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+#game-version { position: absolute; top: 158px; left: 292px; padding: 0; color: var(--dim); font-size: 20px; line-height: 20px; white-space: nowrap; text-shadow: 0 0 4px var(--space), 1px 1px 0 var(--space); }
+@keyframes version-lands { from { opacity: 0; transform: translateY(-6px); } }
 
 #game-help, #ranking-list, #ranking-form { background: var(--panel); box-shadow: 0 -2px 0 var(--edge-top), 0 2px 0 var(--edge-bottom), -2px 0 0 var(--edge-left), 2px 0 0 var(--edge-right); }
 

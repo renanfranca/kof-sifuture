@@ -7,12 +7,21 @@ import { sensorArguments } from './sensor-arguments.mjs';
 
 const TEST_ROOT = 'src/test/kof';
 const ENTRY = 'KofTestsEntry';
+const MAX_MODULES_PER_BATCH = 40;
 
 function testModules(root) {
   return readdirSync(path.join(root, TEST_ROOT), { recursive: true })
     .filter((file) => file.endsWith('.kf') && !file.startsWith(ENTRY))
     .map((file) => file.slice(0, -'.kf'.length).split(path.sep).join('.'))
     .sort();
+}
+
+function batchesOf(modules, limit = MAX_MODULES_PER_BATCH) {
+  const batches = [];
+  for (let i = 0; i < modules.length; i += limit) {
+    batches.push(modules.slice(i, i + limit));
+  }
+  return batches;
 }
 
 function entryPath(root) {
@@ -50,9 +59,16 @@ function runKofTests(root, target) {
   const modules = testModules(root);
   if (modules.length === 0) return noTests();
 
-  const { status, executed } = runEntry(root, modules, target);
-  if (executed === 0) return noTests();
-  return status;
+  let totalExecuted = 0;
+  let failedStatus = 0;
+  for (const batch of batchesOf(modules)) {
+    const { status, executed } = runEntry(root, batch, target);
+    totalExecuted += executed;
+    if (status !== 0 && failedStatus === 0) failedStatus = status;
+  }
+  if (totalExecuted === 0) return noTests();
+  if (failedStatus !== 0) return failedStatus;
+  return 0;
 }
 
 function targetOf(args) {

@@ -29,6 +29,11 @@ class RankingRow {
 
     private rowLook(RankingLine line): Style = if (line.here) styles.rankingPlaceRow else styles.rankingRow
 
+    private textLook(RankingLine line): Style {
+        if (line.here) { return styles.rankingPlace }
+        return if (line.scored()) styles.rankingText else styles.rankingNotice
+    }
+
     private showNumbers(RankingLine line) {
         position.text = if (line.scored()) line.position.toString() else ""
         position.setStyle(if (line.scored()) styles.medal(line.position) else styles.hidden)
@@ -46,7 +51,7 @@ class RankingRow {
 
     private showText(RankingLine line) {
         text.text = line.text
-        text.setStyle(if (line.here) styles.rankingPlace else styles.rankingText)
+        text.setStyle(textLook(line))
         profile.setText("")
         profile.setStyle(styles.hidden)
     }

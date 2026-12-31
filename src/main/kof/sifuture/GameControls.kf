@@ -114,7 +114,7 @@ class GameControls {
         if (outcome.updateSpecial) { drawing.renderReactor(game) }
     }
 
-    Scene scene() { return sceneOf(game, session.connectionFromPause(game), session.showRival()) }
+    Scene scene() { return sceneOf(game, session) }
 
     stepGame() { session.beforeStep(game); game.step(); session.afterStep(game) }
 

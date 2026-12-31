@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 
 import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
+import { gameVersion } from '../../scripts/game-version.ts';
 import { sprite } from './browser-stage.ts';
 import { advance, button, drift, exactButton, noMatchButtons, openLoaded, pausedClock, skipToMenu, startMatch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
@@ -248,6 +249,25 @@ async function fighterChoice(browser: JourneyBrowser, url: string): Promise<void
   console.log('PASS the first tap selects a fighter, the second takes off, the match and its restart fly Furtivo, and a reload selects Pesado');
 }
 
+async function menuShowsGameVersion(browser: JourneyBrowser, url: string): Promise<void> {
+  const page = await openedGame(browser, url);
+  const version = page.locator('#game-version');
+
+  assert.equal(await version.isVisible(), false);
+  await button(page, 'Pular abertura');
+  assert.equal(await version.isVisible(), false);
+  await button(page, 'Pular créditos');
+  await exactButton(page, 'Novo Jogo').waitFor();
+  assert.equal(await version.isVisible(), true);
+  assert.equal(await version.innerText(), `v${gameVersion()}`);
+
+  await exactButton(page, 'Novo Jogo').tap();
+  await advance(page);
+  assert.equal(await version.isVisible(), false);
+  await page.close();
+  console.log('PASS the menu displays the version of the build, and the opening, the credits and the hangar hide it');
+}
+
 async function main(): Promise<void> {
   const args = journeyArguments(import.meta.filename, { url: true, kof: true });
   const journeys = async (url: string) => {
@@ -263,6 +283,7 @@ async function main(): Promise<void> {
       await twoPicturesPerStep(browser, url);
       await linksOpenInAnotherTab(browser, url);
       await fighterChoice(browser, url);
+      await menuShowsGameVersion(browser, url);
     } finally {
       await browser.close();
     }

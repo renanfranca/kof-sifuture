@@ -175,9 +175,12 @@ jq -e '
     (.jobs["deploy-ranking"] | has("permissions") | not) and
     .jobs["deploy-pages"].concurrency == {group:"kof-sifuture-pages", "cancel-in-progress":false,queue:"max"} and
     .jobs["deploy-pages"].permissions == {contents:"read",pages:"write","id-token":"write"} and
+    .jobs["tag-release"].needs == ["build-pages","deploy-pages"] and
+    .jobs["tag-release"].permissions == {contents:"write"} and
+    .jobs["tag-release"].concurrency == {group:"kof-sifuture-release", "cancel-in-progress":false,queue:"max"} and
     ([.jobs[] | .steps[] | select(has("uses")) | .uses | test("^actions/[a-z-]+@[0-9a-f]{40}$")] | all) and
     ([.jobs[] | .steps[] | select(.uses // "" | startswith("actions/checkout@")) | .with.ref == "${{ github.sha }}"] | all) and
-    ([.jobs | to_entries[] | select(.key != "deploy-pages" and .key != "deploy-ranking") | .value | has("environment") or has("permissions")] | any | not) and
+    ([.jobs | to_entries[] | select(.key != "deploy-pages" and .key != "deploy-ranking" and .key != "tag-release") | .value | has("environment") or has("permissions")] | any | not) and
     ([.jobs[] | .steps[] | .run // "" | test("--suite|playwright|Playwright|test/journeys|test/tooling")] | any | not)
 ' "$work/workflow.json" >/dev/null
 printf 'PASS documentation PR triggers, independent checks, gating, pins and permissions\n'
@@ -199,12 +202,14 @@ jq -e '
 printf 'PASS Pages build runs on a pinned Node.js 24\n'
 
 jq -e '
-    .jobs["build-pages"].steps[] |
+    .jobs["build-pages"].outputs.version == "${{ steps.build.outputs.version }}" and
+    (.jobs["build-pages"].steps[] | select(.uses // "" | startswith("actions/checkout@")) | .with["fetch-depth"] == 0) and
+    (.jobs["build-pages"].steps[] |
     select(.id == "build") |
-    (.run | contains("node scripts/kof-project.ts build") and contains("--ranking --ranking-address \"$RANKING_ADDRESS\"")) and
-    (.env.RANKING_ADDRESS | test("^https://kof-sifuture-ranking\\.[a-z0-9-]+\\.workers\\.dev/ranking$"))
+    (.run | contains("game_version=$(node scripts/game-version.ts)") and contains("node scripts/kof-project.ts build") and contains("--ranking --ranking-address \"$RANKING_ADDRESS\" --version \"$game_version\"")) and
+    (.env.RANKING_ADDRESS | test("^https://kof-sifuture-ranking\\.[a-z0-9-]+\\.workers\\.dev/ranking$")))
 ' "$work/workflow.json" >/dev/null
-printf 'PASS Pages build turns the ranking on with the online address\n'
+printf 'PASS Pages build computes the game version and turns the ranking on with the online address\n'
 
 jq -e '
     .jobs["deploy-ranking"] as $deploy |
@@ -321,6 +326,9 @@ printf 'PASS VERSION, launcher version and actual embedded JVM are checked\n'
 jq -e '
     .jobs["build-pages"].if == "${{ github.event_name == '\''push'\'' && github.ref == '\''refs/heads/main'\'' }}" and
     .jobs["deploy-pages"].if == .jobs["build-pages"].if and
+    .jobs["tag-release"].if == .jobs["build-pages"].if and
+    (.jobs["tag-release"].steps[-2] | .id == "freshness" and (.run | contains("check-main"))) and
+    (.jobs["tag-release"].steps[-1] | .if == "${{ steps.freshness.outputs.fresh == '\''true'\'' }}" and (.run | contains("gh release create"))) and
     (.jobs["deploy-pages"].steps[-2] | .id == "freshness" and (.run | contains("check-main"))) and
     (.jobs["deploy-pages"].steps[-1] | .if == "${{ steps.freshness.outputs.fresh == '\''true'\'' }}" and
         .with.artifact_name == "${{ needs.build-pages.outputs.artifact-name }}") and
@@ -335,7 +343,8 @@ printf 'PASS PR isolation, producer outputs for reruns and freshness immediately
 
 fixture_project="$work/wrapper-project"
 mkdir -p "$fixture_project/scripts"
-cp "$project/scripts/kof-project.ts" "$project/scripts/kof-tests.mjs" "$project/scripts/rules-version.ts" "$project/scripts/sensor-arguments.mjs" "$fixture_project/scripts/"
+cp "$project/package.json" "$fixture_project/package.json"
+cp "$project/scripts/kof-project.ts" "$project/scripts/game-version.ts" "$project/scripts/picture-pack.ts" "$project/scripts/kof-tests.mjs" "$project/scripts/rules-version.ts" "$project/scripts/sensor-arguments.mjs" "$fixture_project/scripts/"
 cp -r "$project/src" "$fixture_project/src"
 cp -r "$project/assets" "$fixture_project/assets"
 mkdir -p "$fixture_project/src/test/kof/nested/deeper"
