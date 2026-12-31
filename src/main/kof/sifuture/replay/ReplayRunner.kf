@@ -1,0 +1,156 @@
+package sifuture.replay
+
+import sifuture.game.*
+import sifuture.replay.ReplayFormat
+
+class ReplayCursor {
+    private List<Double> events
+    private Int maxSteps
+    private Int index = 0
+    private Int scheduledStep = 0
+    private Bool scheduled = false
+
+    public constructor(List<Double> events, Int maxSteps) {
+        this.events = events
+        this.maxSteps = maxSteps
+    }
+
+    Bool applyDue(Game game) {
+        while (index < events.size) {
+            if (!ensureScheduled()) { return false }
+            if (scheduledStep > game.steps) { return true }
+            index = index + 1
+            if (!applyCurrent(game)) { return false }
+            scheduled = false
+        }
+        return true
+    }
+
+    Bool finished() {
+        return index >= events.size
+    }
+
+    private Bool ensureScheduled() {
+        if (scheduled) { return true }
+        var delta = events[index]
+        if (!isWholeIn(delta, 0, maxSteps)) { return false }
+        var nextStep = scheduledStep + (delta as Int)
+        if (nextStep > maxSteps) { return false }
+        scheduledStep = nextStep
+        scheduled = true
+        return true
+    }
+
+    private Bool applyCurrent(Game game) {
+        if (index >= events.size || !isWholeIn(events[index], 1, 8)) { return false }
+        var kind = events[index] as Int
+        index = index + 1
+        if (kind >= 6) { return applyResetEvent(game, kind) }
+        return applyInputEvent(game, kind)
+    }
+
+    private Bool applyInputEvent(Game game, Int kind) {
+        if (kind == 1) { return applyDragTarget(game) }
+        if (kind == 2) { return applyKey(game) }
+        if (kind == 3) { game.trySpecial() }
+        else if (kind == 4) { game.dragStart(0.0, 0.0) }
+        else { game.dragEnd() }
+        return true
+    }
+
+    private Bool applyResetEvent(Game game, Int kind) {
+        if (kind == 6) { game.clearMovement() }
+        else if (kind == 7) { game.clearKeyboard() }
+        else { game.rearmKeyboard() }
+        return true
+    }
+
+    private Double readValue() {
+        var value = events[index]
+        index = index + 1
+        return value
+    }
+
+    private Bool applyDragTarget(Game game) {
+        if (index + 1 >= events.size) { return false }
+        var tx = readValue()
+        var ty = readValue()
+        if (!inDoubleRange(tx, 0.0, Rules.SHIP_RIGHT_BOUND.toDouble())) { return false }
+        if (!inDoubleRange(ty, Rules.HEADER_HEIGHT.toDouble(), Rules.SHIP_BOTTOM_BOUND.toDouble())) { return false }
+        game.dragTo(1000.0, 1000.0)
+        game.dragTo(0.0, 0.0)
+        game.dragTo(tx * Rules.SCREEN_SCALE, (ty - Rules.HEADER_HEIGHT) * Rules.SCREEN_SCALE)
+        return true
+    }
+
+    private Bool applyKey(Game game) {
+        if (index + 1 >= events.size) { return false }
+        var dirVal = readValue()
+        var pressedVal = readValue()
+        if (!isWholeIn(dirVal, 0, 3) || !isWholeIn(pressedVal, 0, 1)) { return false }
+        var direction = directionFromCode(dirVal as Int)
+        if (direction != null) { game.keyboard(direction, (pressedVal as Int) == 1) }
+        return true
+    }
+}
+
+ReplayResult verifyReplay(Int seed, Int declaredScore, String payloadJson) {
+    try {
+        var payload = json.decode<ReplayPayload>(payloadJson)
+        return verifyPayload(seed, declaredScore, payload)
+    } catch (String error) {
+        return ReplayResult()
+    }
+}
+
+ReplayResult verifyPayload(Int seed, Int declaredScore, ReplayPayload payload) {
+    if (payload.steps < 1 || payload.steps > ReplayEvent.MAX_STEPS) {
+        return ReplayResult()
+    }
+    var game = Game()
+    game.start(seed)
+    var cursor = ReplayCursor(payload.events, payload.steps)
+    for (var tick = 0; tick < payload.steps; tick++) {
+        if (game.screen != Screen.Play) { break }
+        if (!cursor.applyDue(game)) { return malformedOf(game) }
+        game.step()
+    }
+    return classifyResult(game, payload.steps, declaredScore, cursor)
+}
+
+private ReplayResult classifyResult(Game game, Int declaredSteps, Int declaredScore, ReplayCursor cursor) {
+    if (game.screen != Screen.Result) {
+        return resultOf(ReplayVerdict.DidNotFinish, game)
+    }
+    if (game.steps != declaredSteps || !cursor.finished()) {
+        return malformedOf(game)
+    }
+    var verdict = if (game.score == declaredScore) ReplayVerdict.Valid else ReplayVerdict.ScoreMismatch
+    return resultOf(verdict, game)
+}
+
+private Bool isWholeIn(Double value, Int low, Int high) {
+    return value >= low && value <= high && (value as Int).toDouble() == value
+}
+
+private Bool inDoubleRange(Double value, Double low, Double high) {
+    return value >= low && value <= high
+}
+
+private ReplayResult resultOf(ReplayVerdict verdict, Game game) {
+    var result = ReplayResult()
+    result.verdict = verdict
+    result.computedScore = game.score
+    result.simulatedSteps = game.steps
+    result.finalScreen = game.screen
+    result.finalLives = game.ship.lives
+    return result
+}
+
+private ReplayResult malformedOf(Game game) {
+    var result = ReplayResult()
+    result.simulatedSteps = game.steps
+    result.finalScreen = game.screen
+    result.finalLives = game.ship.lives
+    return result
+}

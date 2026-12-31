@@ -1,0 +1,49 @@
+package sifuture.replay
+
+import sifuture.game.*
+
+enum ReplayVerdict { Valid, ScoreMismatch, DidNotFinish, MalformedReplay }
+
+class ReplayResult {
+    ReplayVerdict verdict = ReplayVerdict.MalformedReplay
+    Int computedScore = 0
+    Int simulatedSteps = 0
+    Screen finalScreen = Screen.Opening
+    Int finalLives = 0
+
+    public constructor() { }
+}
+
+class ReplayPayload {
+    Int steps = 0
+    List<Double> events = listOf<Double>()
+
+    public constructor() { }
+}
+
+class ReplayEvent {
+    static final Int DRAG_TARGET = 1
+    static final Int KEY = 2
+    static final Int SPECIAL = 3
+    static final Int DRAG_START = 4
+    static final Int DRAG_END = 5
+    static final Int CLEAR_MOVEMENT = 6
+    static final Int CLEAR_KEYBOARD = 7
+    static final Int REARM_KEYBOARD = 8
+    static final Int MAX_STEPS = 30000
+}
+
+Int directionCode(Direction direction) = switch (direction) {
+    case Direction.Left -> 0
+    case Direction.Right -> 1
+    case Direction.Up -> 2
+    case Direction.Down -> 3
+}
+
+Direction? directionFromCode(Int code) = switch (code) {
+    case 0 -> Direction.Left
+    case 1 -> Direction.Right
+    case 2 -> Direction.Up
+    case 3 -> Direction.Down
+    default -> null
+}

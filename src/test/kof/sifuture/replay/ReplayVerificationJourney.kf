@@ -1,0 +1,505 @@
+package sifuture.replay
+
+import sifuture.game.*
+import sifuture.replay.ReplayFormat
+import sifuture.replay.ReplayRecorder
+import sifuture.replay.ReplayRunner
+
+test "recorded boss victory with pauses and specials replays identically and stays isolated" {
+    assertBossVictoryAndIsolation()
+}
+
+test "high frequency raw double drag with clamping and death while dragging replays identically" {
+    assertRawDragReplayWithDeath()
+}
+
+test "forged score and mutated input are rejected as score mismatch" {
+    assertForgedAndMutatedRejected()
+}
+
+test "truncated replay before result is classified as did not finish" {
+    assertTruncatedDidNotFinish()
+}
+
+test "malformed json step bounds invalid events and trailing data are rejected as malformed replay" {
+    verifyInvalidStepBounds()
+    verifyInvalidEventStreams()
+    verifyTrailingDataRejected()
+}
+
+test "runner accepts exact step and drag coordinate boundaries" {
+    verifyRunnerBoundaries()
+}
+
+test "recorder ignores inputs outside play resets on reuse and enforces drag clear and rearm rules" {
+    verifyRecorderGuardsAndReuse()
+    verifyRecorderDragRules()
+    verifyRearmAndClearMovement()
+}
+
+record RecordedMatch(Int score, Int steps, Screen screen, Int lives, Int stagePosition, Int pauses, Int specials, Bool lostLifeWhileDragging, String encoded)
+
+record PilotPoint(Int x, Int y)
+
+record ClearedDragMatch(Int shipX, List<Double> events)
+
+assertBossVictoryAndIsolation() {
+    var match = givenBossVictoryMatch(7)
+    var other = givenOtherMatch(777)
+    var first = verifyReplay(7, match.score, match.encoded)
+    var otherResult = verifyReplay(777, other.score, other.encoded)
+    var repeated = verifyReplay(7, match.score, match.encoded)
+    assert(match.pauses == 2 && match.specials > 0 && match.lives > 0, "expected surviving boss victory with pauses and specials")
+    assert(match.stagePosition == Rules.WORLD_WIDTH && match.screen == Screen.Result && match.score > 0, "expected positive victory result")
+    assert(first.verdict == ReplayVerdict.Valid && first.computedScore == match.score && first.simulatedSteps == match.steps, "expected exact boss victory replay")
+    assert(first.finalScreen == Screen.Result && first.finalLives == match.lives, "expected matching screen and lives")
+    assert(otherResult.verdict == ReplayVerdict.Valid && repeated.verdict == ReplayVerdict.Valid, "expected valid isolated replays")
+    assert(repeated.computedScore == first.computedScore && repeated.simulatedSteps == first.simulatedSteps, "expected identical repeated replay")
+}
+
+assertRawDragReplayWithDeath() {
+    var match = givenDragMatchWithDeath(404)
+    var verified = verifyReplay(404, match.score, match.encoded)
+    var payload = json.decode<ReplayPayload>(match.encoded)
+    assert(match.screen == Screen.Result && match.lostLifeWhileDragging, "expected result after death while dragging")
+    assert(verified.verdict == ReplayVerdict.Valid && verified.computedScore == match.score && verified.simulatedSteps == match.steps && verified.finalLives == match.lives, "expected exact drag replay")
+    assert(dragTargetCount(payload.events) <= match.steps, "expected at most one drag target per step")
+}
+
+assertForgedAndMutatedRejected() {
+    var match = givenOtherMatch(42)
+    var forged = verifyReplay(42, match.score + 5, match.encoded)
+    var mutated = verifyPayload(42, match.score, payloadWithMutatedKey(match.encoded))
+    assert(forged.verdict == ReplayVerdict.ScoreMismatch && forged.computedScore == match.score, "expected score mismatch for forged score")
+    assert(mutated.verdict != ReplayVerdict.Valid, "expected mutated replay to fail")
+}
+
+assertTruncatedDidNotFinish() {
+    var match = givenOtherMatch(42)
+    var result = verifyPayload(42, match.score, payloadWith(10, listOf<Double>()))
+    assert(result.verdict == ReplayVerdict.DidNotFinish && result.finalScreen == Screen.Play && result.simulatedSteps == 10, "expected did not finish at step 10")
+}
+
+verifyInvalidStepBounds() {
+    assert(verifyReplay(42, 0, "{").verdict == ReplayVerdict.MalformedReplay, "expected malformed json")
+    var zeroSteps = verifyPayload(42, 0, payloadWith(0, listOf<Double>()))
+    var tooMany = verifyPayload(42, 0, payloadWith(ReplayEvent.MAX_STEPS + 1, listOf<Double>()))
+    assert(zeroSteps.verdict == ReplayVerdict.MalformedReplay && zeroSteps.simulatedSteps == 0, "expected zero steps malformed")
+    assert(tooMany.verdict == ReplayVerdict.MalformedReplay && tooMany.simulatedSteps == 0 && tooMany.finalScreen == Screen.Opening, "expected over max steps malformed")
+}
+
+verifyInvalidEventStreams() {
+    assertMalformed(listOf(0.0))
+    assertMalformed(listOf(-1.0, 3.0))
+    assertMalformed(listOf(1.5, 3.0))
+    assertMalformed(listOf(0.0, 0.0))
+    assertMalformed(listOf(0.0, 9.0))
+    assertMalformed(listOf(0.0, 1.0, 10.0))
+    assertMalformed(listOf(0.0, 2.0, 10.0))
+    assertMalformed(listOf(0.0, 2.0, 4.0, 1.0))
+    assertMalformed(listOf(0.0, 2.0, 0.0, 2.0))
+    assertMalformed(listOf(0.0, 1.0, -0.1, 50.0))
+    assertMalformed(listOf(0.0, 1.0, 138.1, 50.0))
+    assertMalformed(listOf(0.0, 1.0, 50.0, 29.9))
+    assertMalformed(listOf(0.0, 1.0, 50.0, 204.1))
+    assertMalformedWithSteps(5, listOf(6.0, 3.0))
+}
+
+verifyTrailingDataRejected() {
+    var match = givenOtherMatch(42)
+    var extraSteps = json.decode<ReplayPayload>(match.encoded)
+    extraSteps.steps = match.steps + 1
+    var trailingEvent = json.decode<ReplayPayload>(match.encoded)
+    trailingEvent.events.add(match.steps.toDouble())
+    trailingEvent.events.add(3.0)
+    assert(verifyPayload(42, match.score, extraSteps).verdict == ReplayVerdict.MalformedReplay, "expected extra steps malformed")
+    assert(verifyPayload(42, match.score, trailingEvent).verdict == ReplayVerdict.MalformedReplay, "expected trailing event malformed")
+}
+
+verifyRunnerBoundaries() {
+    var oneStep = verifyPayload(42, 0, payloadWith(1, listOf<Double>()))
+    var maxSteps = verifyPayload(42, 0, payloadWith(ReplayEvent.MAX_STEPS, listOf<Double>()))
+    var minBounds = verifyPayload(42, 0, payloadWith(5, listOf(0.0, 4.0, 0.0, 1.0, 0.0, 30.0)))
+    var maxBounds = verifyPayload(42, 0, payloadWith(5, listOf(0.0, 4.0, 0.0, 1.0, 138.0, 204.0)))
+    var exactDeadline = verifyPayload(42, 0, payloadWith(5, listOf(5.0, 3.0)))
+    assert(oneStep.verdict == ReplayVerdict.DidNotFinish && maxSteps.simulatedSteps > 0, "expected step bounds accepted")
+    assert(minBounds.verdict == ReplayVerdict.DidNotFinish && maxBounds.verdict == ReplayVerdict.DidNotFinish, "expected drag bounds accepted")
+    assert(exactDeadline.verdict == ReplayVerdict.DidNotFinish, "expected event at exact max steps accepted")
+}
+
+verifyRecorderGuardsAndReuse() {
+    var game = Game()
+    game.start(42)
+    game.pause()
+    var recorder = ReplayRecorder()
+    exerciseAllRecorderCalls(game, recorder)
+    assert(recorder.payload(game).events.isEmpty(), "expected no events recorded outside play")
+    assert(givenReusedRecorderPayload().size == 16, "expected fresh recording of all four keys after start")
+}
+
+verifyRecorderDragRules() {
+    assert(dragTargetCount(givenSingleAxisDragEvents()) == 2, "expected one target for X change and one for Y change")
+    var cleared = givenClearedDragMatch()
+    assert(dragTargetCount(cleared.events) == 2 && cleared.shipX > 0, "expected two targets while ship moved")
+    assert(cleared.events[cleared.events.size - 4] == 41.0, "expected target not resynced while alive")
+    var paused = givenPausedDragToEvents()
+    assert(dragTargetCount(paused) == 1 && paused[paused.size - 2] == 1.0, "expected dragTo and afterStep ignored while paused")
+}
+
+verifyRearmAndClearMovement() {
+    assert(givenRearmedKeyboardEvents().size == 34, "expected 8 key events and 1 rearm event")
+    var keyOnly = verifyPayload(7, 0, payloadWith(2000, listOf(0.0, 2.0, 1.0, 1.0, 10.0, 7.0, 5.0, 2.0, 1.0, 1.0)))
+    var rearmKey = verifyPayload(7, 0, payloadWith(2000, listOf(0.0, 2.0, 1.0, 1.0, 10.0, 8.0, 5.0, 2.0, 1.0, 1.0)))
+    var moveOnKey = verifyPayload(7, 0, payloadWith(2000, listOf(0.0, 2.0, 1.0, 1.0, 10.0, 6.0)))
+    var dragEndOnKey = verifyPayload(7, 0, payloadWith(2000, listOf(0.0, 2.0, 1.0, 1.0, 10.0, 5.0)))
+    var noReset = verifyPayload(7, 0, payloadWith(2000, listOf(0.0, 2.0, 1.0, 1.0)))
+    assert(rearmKey.simulatedSteps == noReset.simulatedSteps, "expected rearmKeyboard to match un-cleared keyboard")
+    assert(keyOnly.simulatedSteps != noReset.simulatedSteps, "expected clearKeyboard to stop keyboard")
+    assert(moveOnKey.simulatedSteps == keyOnly.simulatedSteps, "expected clearMovement to stop keyboard")
+    assert(dragEndOnKey.simulatedSteps == noReset.simulatedSteps, "expected dragEnd to keep keyboard")
+}
+
+assertMalformed(List<Double> events) {
+    assertMalformedWithSteps(50, events)
+}
+
+assertMalformedWithSteps(Int steps, List<Double> events) {
+    var result = verifyPayload(42, 0, payloadWith(steps, events))
+    assert(result.verdict == ReplayVerdict.MalformedReplay && result.simulatedSteps == 0, "expected malformed replay at step zero")
+}
+
+ReplayPayload payloadWith(Int steps, List<Double> events) {
+    var payload = ReplayPayload()
+    payload.steps = steps
+    payload.events = events
+    return payload
+}
+
+ReplayPayload payloadWithMutatedKey(String encoded) {
+    var payload = json.decode<ReplayPayload>(encoded)
+    payload.events.set(3, 0.0)
+    return payload
+}
+
+Int dragTargetCount(List<Double> events) {
+    var count = 0
+    var index = 0
+    while (index + 1 < events.size) {
+        var kind = events[index + 1] as Int
+        if (kind == ReplayEvent.DRAG_TARGET) { count = count + 1; index = index + 4 }
+        else if (kind == ReplayEvent.KEY) { index = index + 4 }
+        else { index = index + 2 }
+    }
+    return count
+}
+
+List<Double> givenSingleAxisDragEvents() {
+    var game = Game()
+    game.start(42)
+    var recorder = ReplayRecorder()
+    recorder.dragTo(game, 100.0, 100.0)
+    recorder.beforeStep(game)
+    recorder.dragStart(game, 100.0, 100.0)
+    recorder.beforeStep(game)
+    recorder.dragTo(game, 102.0, 100.0)
+    recorder.beforeStep(game)
+    recorder.dragTo(game, 102.0, 104.0)
+    recorder.beforeStep(game)
+    recorder.dragEnd(game)
+    recorder.dragTo(game, 150.0, 150.0)
+    recorder.beforeStep(game)
+    return recorder.payload(game).events
+}
+
+ClearedDragMatch givenClearedDragMatch() {
+    var game = Game()
+    game.start(42)
+    var recorder = ReplayRecorder()
+    recorder.dragStart(game, 100.0, 100.0)
+    recorder.dragTo(game, 180.0, 100.0)
+    game.dragStart(100.0, 100.0)
+    game.dragTo(180.0, 100.0)
+    recorder.beforeStep(game)
+    game.step()
+    recorder.afterStep(game)
+    recorder.dragTo(game, 182.0, 100.0)
+    recorder.beforeStep(game)
+    recorder.clearMovement(game)
+    recorder.dragTo(game, 220.0, 140.0)
+    recorder.beforeStep(game)
+    return ClearedDragMatch(game.ship.x, recorder.payload(game).events)
+}
+
+List<Double> givenRearmedKeyboardEvents() {
+    var game = Game()
+    game.start(42)
+    var recorder = ReplayRecorder()
+    pressAllDirections(game, recorder)
+    recorder.rearmKeyboard(game)
+    game.rearmKeyboard()
+    pressAllDirections(game, recorder)
+    return recorder.payload(game).events
+}
+
+pressAllDirections(Game game, ReplayRecorder recorder) {
+    setKey(game, recorder, Direction.Left, true)
+    setKey(game, recorder, Direction.Right, true)
+    setKey(game, recorder, Direction.Up, true)
+    setKey(game, recorder, Direction.Down, true)
+}
+
+exerciseAllRecorderCalls(Game game, ReplayRecorder recorder) {
+    recorder.keyboard(game, Direction.Left, true)
+    recorder.special(game)
+    recorder.dragStart(game, 10.0, 10.0)
+    recorder.dragTo(game, 20.0, 20.0)
+    recorder.dragEnd(game)
+    recorder.clearMovement(game)
+    recorder.clearKeyboard(game)
+    recorder.rearmKeyboard(game)
+    recorder.beforeStep(game)
+    recorder.afterStep(game)
+}
+
+List<Double> givenReusedRecorderPayload() {
+    var game = Game()
+    game.start(42)
+    var recorder = ReplayRecorder()
+    pressAllDirections(game, recorder)
+    recorder.dragStart(game, 10.0, 10.0)
+    recorder.dragTo(game, 30.0, 30.0)
+    recorder.start()
+    pressAllDirections(game, recorder)
+    recorder.beforeStep(game)
+    return recorder.payload(game).events
+}
+
+List<Double> givenPausedDragToEvents() {
+    var game = Game()
+    game.start(42)
+    var recorder = ReplayRecorder()
+    recorder.dragStart(game, 100.0, 100.0)
+    recorder.beforeStep(game)
+    game.pause()
+    game.ship.lives = game.ship.lives - 1
+    game.ship.x = 50
+    recorder.dragTo(game, 600.0, 600.0)
+    recorder.afterStep(game)
+    game.resume()
+    recorder.dragTo(game, 102.0, 100.0)
+    recorder.beforeStep(game)
+    return recorder.payload(game).events
+}
+
+RecordedMatch givenBossVictoryMatch(Int seed) {
+    var recorder = ReplayRecorder()
+    var game = Game()
+    game.start(seed)
+    recorder.start()
+    var pauses = 0
+    var specials = 0
+    while (game.screen == Screen.Play && game.steps < 8000) {
+        if (game.steps == 120 || game.steps == 260) {
+            recorder.pause(game)
+            game.pause()
+            game.step()
+            game.resume()
+            pauses = pauses + 1
+        }
+        if (game.steps == 180) {
+            recorder.clearKeyboard(game)
+            game.clearKeyboard()
+            recorder.rearmKeyboard(game)
+            game.rearmKeyboard()
+        }
+        if (game.canSpecial()) {
+            recorder.special(game)
+            game.trySpecial()
+            specials = specials + 1
+        }
+        steerPilot(game, recorder)
+        recorder.beforeStep(game)
+        game.step()
+        recorder.afterStep(game)
+    }
+    return RecordedMatch(game.score, game.steps, game.screen, game.ship.lives, game.stagePosition(), pauses, specials, false, recorder.encode(game))
+}
+
+RecordedMatch givenDragMatchWithDeath(Int seed) {
+    var recorder = ReplayRecorder()
+    var game = Game()
+    game.start(seed)
+    recorder.start()
+    var lostWhileDragging = false
+    recorder.dragStart(game, 200.25, 300.25)
+    game.dragStart(200.25, 300.25)
+    while (game.screen == Screen.Play && game.steps < 5000) {
+        var livesBefore = game.ship.lives
+        if (game.steps == 120) {
+            recorder.dragEnd(game)
+            game.dragEnd()
+            recorder.dragStart(game, 210.5, 305.75)
+            game.dragStart(210.5, 305.75)
+        }
+        driveFractionalDrag(game, recorder)
+        recorder.beforeStep(game)
+        game.step()
+        recorder.afterStep(game)
+        if (game.ship.lives < livesBefore && game.ship.drag.held) { lostWhileDragging = true }
+    }
+    return RecordedMatch(game.score, game.steps, game.screen, game.ship.lives, game.stagePosition(), 0, 0, lostWhileDragging, recorder.encode(game))
+}
+
+driveFractionalDrag(Game game, ReplayRecorder recorder) {
+    var step = game.steps
+    var edgeX = 200.25 + (step % 7) * 0.375
+    var edgeY = 300.25 + ((step % 5) - 2) * 0.625
+    if (step % 15 == 0) {
+        recorder.dragTo(game, 600.0, 900.0)
+        game.dragTo(600.0, 900.0)
+        recorder.dragTo(game, 100.0, 150.0)
+        game.dragTo(100.0, 150.0)
+    }
+    recorder.dragTo(game, edgeX, edgeY)
+    game.dragTo(edgeX, edgeY)
+    recorder.dragTo(game, edgeX + 1.25, edgeY - 0.875)
+    game.dragTo(edgeX + 1.25, edgeY - 0.875)
+}
+
+RecordedMatch givenOtherMatch(Int seed) {
+    var recorder = ReplayRecorder()
+    var game = Game()
+    game.start(seed)
+    recorder.start()
+    while (game.screen == Screen.Play && game.steps < 15000) {
+        if (game.steps % 40 == 0) { setKey(game, recorder, Direction.Right, true) }
+        if (game.steps % 40 == 20) { setKey(game, recorder, Direction.Right, false) }
+        recorder.beforeStep(game)
+        game.step()
+        recorder.afterStep(game)
+    }
+    return RecordedMatch(game.score, game.steps, game.screen, game.ship.lives, game.stagePosition(), 0, 0, false, recorder.encode(game))
+}
+
+steerPilot(Game game, ReplayRecorder recorder) {
+    var target = pilotTarget(game)
+    var best = bestPilotSpot(game, target)
+    setKey(game, recorder, Direction.Left, game.ship.x > best.x() + 2)
+    setKey(game, recorder, Direction.Right, game.ship.x < best.x() - 2)
+    setKey(game, recorder, Direction.Up, game.ship.y > best.y() + 2)
+    setKey(game, recorder, Direction.Down, game.ship.y < best.y() - 2)
+}
+
+PilotPoint pilotTarget(Game game) {
+    for (var item in game.items) {
+        if (!item.collected && item.x >= 0 && item.x < 165 && item.y >= 30 && item.y <= 200) {
+            return PilotPoint(math.min(item.x, 80), item.y)
+        }
+    }
+    if (bossEngaged(game)) { return PilotPoint(4, game.boss.y + 24) }
+    if (game.subchief.phase == SubchiefPhase.Normal) { return PilotPoint(4, game.subchief.y + 8) }
+    return PilotPoint(6, 100)
+}
+
+PilotPoint bestPilotSpot(Game game, PilotPoint target) {
+    var best = PilotPoint(target.x(), target.y())
+    var bestCost = 1000000000.0
+    var xs = listOf(0, 20, 45)
+    for (var x in xs) {
+        var candidate = bestSpotInColumn(game, x, target)
+        var cost = spotCost(game, candidate.x(), candidate.y(), target)
+        if (cost < bestCost) {
+            bestCost = cost
+            best = candidate
+        }
+    }
+    return best
+}
+
+PilotPoint bestSpotInColumn(Game game, Int x, PilotPoint target) {
+    var bestY = target.y()
+    var bestCost = 1000000000.0
+    for (var y = 30; y <= 202; y = y + 6) {
+        var cost = spotCost(game, x, y, target)
+        if (cost < bestCost) {
+            bestCost = cost
+            bestY = y
+        }
+    }
+    return PilotPoint(x, bestY)
+}
+
+Double spotCost(Game game, Int x, Int y, PilotPoint target) {
+    var danger = meteorDanger(game, x, y) + subchiefDanger(game, x, y) + bossDanger(game, x, y)
+    return danger + math.abs(y - target.y()) * 0.5 + math.abs(x - target.x()) * 0.4 + math.abs(y - game.ship.y) * 0.05
+}
+
+Double meteorDanger(Game game, Int x, Int y) {
+    var score = 0.0
+    for (var m in game.meteors) { score = score + oneMeteorDanger(m, x, y) }
+    for (var m in game.fallen.meteors) { score = score + oneMeteorDanger(m, x, y) }
+    return score
+}
+
+Double oneMeteorDanger(Meteor m, Int x, Int y) {
+    if (!m.active || m.collided) { return 0.0 }
+    if (meteorAhead(m, x, y)) { return 1000.0 }
+    if (meteorAbove(m, x, y)) { return 400.0 }
+    return 0.0
+}
+
+Bool meteorAhead(Meteor m, Int x, Int y) {
+    return m.x > x - 20 && m.x < x + 65 && m.y > y - 24 && m.y < y + 22
+}
+
+Bool meteorAbove(Meteor m, Int x, Int y) {
+    return m.x > x - 18 && m.x < x + 48 && m.y < y && m.y > y - 50
+}
+
+Double subchiefDanger(Game game, Int x, Int y) {
+    if (game.subchief.phase != SubchiefPhase.Normal) { return 0.0 }
+    var danger = if (subchiefBodyNear(game.subchief, x, y)) 1000.0 else 0.0
+    for (var shot in game.subchief.shots) {
+        if (subchiefShotNear(shot, x, y)) { danger = danger + 1000.0 }
+    }
+    return danger
+}
+
+Bool subchiefBodyNear(Subchief subchief, Int x, Int y) {
+    return subchief.x < x + 68 && subchief.y < y + 22 && subchief.y + 34 > y - 6
+}
+
+Bool subchiefShotNear(SubchiefShot shot, Int x, Int y) {
+    return shot.active && shot.x > x - 24 && shot.x < x + 150 && shot.y > y - 22 && shot.y < y + 22
+}
+
+Double bossDanger(Game game, Int x, Int y) {
+    if (!bossEngaged(game)) { return 0.0 }
+    var danger = if (bossBodyNear(game.boss, x, y)) 1000.0 else 0.0
+    for (var shot in game.boss.weapons.shots) {
+        if (bossShotNear(shot, x, y)) { danger = danger + 1000.0 }
+    }
+    if (bossSpecialNear(game.boss.weapons.special, y)) { danger = danger + 1000.0 }
+    return danger
+}
+
+Bool bossBodyNear(Boss boss, Int x, Int y) {
+    return boss.x < x + 75 && boss.y < y + 22 && boss.y + 70 > y - 6
+}
+
+Bool bossShotNear(BossShot shot, Int x, Int y) {
+    return shot.active && shot.x > x - 24 && shot.x < x + 160 && shot.y > y - 24 && shot.y < y + 24
+}
+
+Bool bossSpecialNear(BossSpecial special, Int y) {
+    return special.active && special.y > y - 48 && special.y < y + 48
+}
+
+Bool bossEngaged(Game game) {
+    return game.boss.phase == BossPhase.Normal || game.boss.phase == BossPhase.Fury || game.boss.phase == BossPhase.Frenzy
+}
+
+setKey(Game game, ReplayRecorder recorder, Direction direction, Bool pressed) {
+    recorder.keyboard(game, direction, pressed)
+    game.keyboard(direction, pressed)
+}

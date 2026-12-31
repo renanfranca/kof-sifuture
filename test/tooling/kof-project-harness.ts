@@ -34,6 +34,7 @@ export function aKofProject(space: string, files: Record<string, string | Uint8A
   mkdirSync(path.join(root, 'scripts'), { recursive: true });
   copyFileSync(path.join(repositoryRoot, 'scripts', 'kof-project.ts'), path.join(root, 'scripts', 'kof-project.ts'));
   copyFileSync(path.join(repositoryRoot, 'scripts', 'picture-pack.ts'), path.join(root, 'scripts', 'picture-pack.ts'));
+  copyFileSync(path.join(repositoryRoot, 'scripts', 'rules-version.ts'), path.join(root, 'scripts', 'rules-version.ts'));
   return root;
 }
 
