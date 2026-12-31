@@ -1,0 +1,95 @@
+package sifuture
+
+import sifuture.SeedPool
+import sifuture.game.*
+
+test "seed pool requests once on opening, serves fifo, refills at two or two hours, expires at four and rejects invalid payloads" {
+    assertOpeningFetchWithoutSpam()
+    assertFifoAndThresholdRefill()
+    assertAgeRefillAndExpiry()
+    assertInvalidPayloadsRejected()
+}
+
+assertOpeningFetchWithoutSpam() {
+    var pool = SeedPool()
+    pool.onScreen(Screen.Menu, 1000)
+    assert(!pool.fetching && !pool.fetchRequested && pool.takeFetchRequest() == 0)
+    pool.onScreen(Screen.Opening, 1000)
+    var first = pool.takeFetchRequest()
+    pool.onScreen(Screen.Opening, 1030)
+    var second = pool.takeFetchRequest()
+    var failedOk = pool.failed(first)
+    pool.onScreen(Screen.Opening, 1500)
+    var afterFailure = pool.takeFetchRequest()
+    pool.onScreen(Screen.Hangar, 2000)
+    assert(first == 1 && second == 0 && afterFailure == 0 && failedOk && !pool.fetching && !pool.fetchRequested)
+    pool.ensureFetching()
+    var third = pool.takeFetchRequest()
+    assert(pool.fetching)
+    pool.ensureFetching()
+    assert(pool.takeFetchRequest() == 0 && third == 2)
+}
+
+assertFifoAndThresholdRefill() {
+    var pool = SeedPool()
+    pool.onScreen(Screen.Opening, 1000)
+    var ok = pool.received(pool.takeFetchRequest(), validBatch(1), 1000)
+    var s1 = pool.take(1000)
+    var s2 = pool.take(1000)
+    var beforeThreshold = pool.takeFetchRequest()
+    var s3 = pool.take(1000)
+    var atThreshold = pool.takeFetchRequest()
+    assert(ok && seedOf(s1) == 1 && seedOf(s2) == 2 && seedOf(s3) == 3)
+    assert(beforeThreshold == 0 && atThreshold > 0 && pool.size(1000) == 2)
+}
+
+Int seedOf(CachedSeed? entry) {
+    if (entry != null) { return entry.seed }
+    return -1
+}
+
+assertAgeRefillAndExpiry() {
+    var pool = SeedPool()
+    pool.onScreen(Screen.Opening, 1000)
+    pool.received(pool.takeFetchRequest(), validBatch(0), 1000)
+    assert(pool.size(1000) == 5)
+    pool.onScreen(Screen.Menu, 7200999)
+    var beforeTwoHours = pool.takeFetchRequest()
+    pool.onScreen(Screen.Menu, 7201000)
+    var atTwoHours = pool.takeFetchRequest()
+    pool.failed(atTwoHours)
+    pool.onScreen(Screen.Menu, 7202000)
+    var noSpam = pool.takeFetchRequest()
+    var expired = pool.take(14401000)
+    assert(beforeTwoHours == 0 && atTwoHours > 0 && noSpam == 0)
+    assert(expired == null && pool.size(14401000) == 0)
+}
+
+assertInvalidPayloadsRejected() {
+    var pool = SeedPool()
+    pool.ensureFetching()
+    var first = pool.takeFetchRequest()
+    assert(!pool.received(first + 1, validBatch(1), 1000))
+    assert(!pool.failed(first + 1))
+    assert(!pool.received(first, "{\"error\":\"too_many_requests\"}", 1000))
+    assert(!pool.received(first, "not json", 1000))
+    assert(!pool.received(first, "[]", 1000))
+    assert(!pool.received(first, "[{\"seed\":-1,\"token\":\"a.b.c.d.e\"}]", 1000))
+    assert(!pool.received(first, "[{\"seed\":2147483647,\"token\":\"a.b.c.d.e\"}]", 1000))
+    assert(!pool.received(first, "[{\"seed\":1,\"token\":\"a.b.c.d\"}]", 1000))
+    assert(!pool.received(first, "[{\"seed\":1,\"token\":\"a..c.d.e\"}]", 1000))
+    assert(pool.size(1000) == 0 && !pool.fetching)
+    pool.ensureFetching()
+    var req = pool.takeFetchRequest()
+    assert(pool.received(req, "[{\"seed\":0,\"token\":\"a.b.c.d.e\"}]", 10000000))
+    assert(pool.size(10000000) == 1)
+    assert(pool.size(10000001) == 1)
+}
+
+String validBatch(Int start) {
+    return "[" + offerJson(start) + "," + offerJson(start + 1) + "," + offerJson(start + 2) + "," + offerJson(start + 3) + "," + offerJson(start + 4) + "]"
+}
+
+String offerJson(Int seed) {
+    return "{\"seed\":" + seed + ",\"token\":\"s" + seed + "." + seed + ".1000.v1.sig\"}"
+}

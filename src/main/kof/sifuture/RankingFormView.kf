@@ -58,12 +58,13 @@ class RankingFormView {
     }
 
     private send(Int request) {
-        var body = json.encode(model.submitted)
+        var body = json.encode(controls.session.submissionFor(model.submitted, controls.game))
         spawn {
             try {
                 var handle = spawn http.post(RankingSetting.ADDRESS, body)
-                var response = await handle
-                if (model.sendLoaded(request, response)) { controls.action.focus() }
+                String response = await handle
+                var accepted = model.sendLoaded(request, response)
+                if (accepted || !model.formShown) { controls.action.focus() }
                 controls.update()
             } catch (String error) {
                 model.sendFailed(request)

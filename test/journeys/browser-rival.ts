@@ -17,11 +17,16 @@ const NEWS_STEPS = 66;
 type Answer = { status: number; body: string } | 'offline';
 type Caption = { look: string; text: string; ship: string };
 
+const SEEDS_RESPONSE = JSON.stringify([101, 102, 103, 104, 105].map((seed) => ({ seed, token: `s${seed}.${seed}.1000.v1.sig` })));
+
 async function matchWith(browser: JourneyBrowser, url: string, answer: Answer): Promise<{ page: Page; pictures: string[]; requests: () => number }> {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   const pictures: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/assets/rival-')) pictures.push(request.url()); });
   let requests = 0;
+  await page.route('http://127.0.0.1:8787/ranking/seeds', async (route) => {
+    await route.fulfill({ status: 200, body: SEEDS_RESPONSE, contentType: 'application/json' });
+  });
   await page.route('http://127.0.0.1:8787/ranking', async (route) => {
     requests++;
     await (answer === 'offline' ? route.abort() : route.fulfill({ ...answer, contentType: 'application/json' }));

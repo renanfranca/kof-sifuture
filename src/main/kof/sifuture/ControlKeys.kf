@@ -1,6 +1,7 @@
 package sifuture
 
 import sifuture.ControlsGuide
+import sifuture.MatchSession
 import sifuture.MenuChoice
 import sifuture.KeyRouting
 import sifuture.game.*
@@ -8,6 +9,7 @@ import sifuture.game.*
 class ControlKeys {
     Game game
     ControlsGuide guide
+    MatchSession session = MatchSession()
     List<MenuChoice> choices = menuChoices()
     Bool keyboardFocused = false
     Bool actionFocused = false
@@ -21,6 +23,7 @@ class ControlKeys {
     Bool oneHeld = false
     Bool enterHeld = false
     Bool spaceHeld = false
+    Bool escapeHeld = false
     Bool specialPointerHeld = false
 
     public constructor(Game game, ControlsGuide guide) {
@@ -28,19 +31,26 @@ class ControlKeys {
         this.guide = guide
     }
 
+    Bool connecting() { return session.waiting }
+
+    Bool confirmHeld() { return spaceHeld || enterHeld }
+
+    Bool optionFocusedTarget(MenuChoice choice) { return optionShown(choice) && optionSelected(choice) }
+
+    confirm() { confirmThrough(this) }
+
+    triggerSpecial() { specialThrough(this) }
+
     keyDown(String key, String target): KeyOutcome { return this.key(key, target, true) }
 
     keyUp(String key, String target): KeyOutcome { return this.key(key, target, false) }
 
     private key(String key, String target, Bool pressed): KeyOutcome {
+        if (key == "Escape") { return routeEscape(this, pressed) }
         if (key == "1") { return routeOne(this, target, pressed) }
         if (key == " ") { return routeConfirming(this, true, target, pressed) }
         if (key == "Enter") { return routeConfirming(this, false, target, pressed) }
-        var allowed = keyboardReceiver(target)
-        if (key == "ArrowLeft") { game.keyboard(Direction.Left, pressed, allowed) }
-        if (key == "ArrowRight") { game.keyboard(Direction.Right, pressed, allowed) }
-        if (key == "ArrowUp") { game.keyboard(Direction.Up, pressed, allowed) }
-        if (key == "ArrowDown") { game.keyboard(Direction.Down, pressed, allowed) }
+        routeArrow(this, key, pressed, keyboardReceiver(target))
         return KeyOutcome().refresh()
     }
 
@@ -65,6 +75,7 @@ class ControlKeys {
     focusKeyboard() { keyboardFocused = true }
 
     blurKeyboard() {
+        session.recorder.clearKeyboard(game)
         game.clearKeyboard()
         keyboardFocused = false
     }
@@ -72,6 +83,7 @@ class ControlKeys {
     focusAction() { actionFocused = true }
 
     blurAction() {
+        session.recorder.clearKeyboard(game)
         game.clearKeyboard()
         actionFocused = false
     }
@@ -83,13 +95,14 @@ class ControlKeys {
             discardEnterClick = false
             return false
         }
-        game.confirm()
+        confirm()
         return true
     }
 
     surfacePointerDown() {
         discardSurfaceClick = false
         pressedWhileCounting = counting(game)
+        session.recorder.rearmKeyboard(game)
         game.rearmKeyboard()
     }
 
@@ -98,7 +111,7 @@ class ControlKeys {
             discardSurfaceClick = false
             return false
         }
-        game.confirm()
+        confirm()
         return true
     }
 
@@ -111,7 +124,7 @@ class ControlKeys {
     specialPointerDown(): Bool {
         if (specialPointerHeld) { return false }
         specialPointerHeld = true
-        game.trySpecial()
+        triggerSpecial()
         return true
     }
 
@@ -125,6 +138,7 @@ class ControlKeys {
     }
 
     optionBlurred() {
+        session.recorder.clearKeyboard(game)
         game.clearKeyboard()
         focusedOption = ""
         discardOptionClick = ""
@@ -142,7 +156,7 @@ class ControlKeys {
         }
         if (!optionShown(choice)) { return false }
         select(choice)
-        if (!onlySelecting) { game.confirm() }
+        if (!onlySelecting) { confirm() }
         onlySelecting = false
         return true
     }

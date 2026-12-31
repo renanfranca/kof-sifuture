@@ -16,7 +16,7 @@ main() {
     var window = Window("SiFuture rival")
     window.bind(Column(listOf<Component>(controls.root, tools)))
     window.show()
-    time.interval(Rules.STEP_MS, () -> { game.step(); drawing.render(game); controls.update() })
+    time.interval(Rules.STEP_MS, () -> { controls.stepGame(); drawing.show(controls.scene()); controls.update() })
 }
 
 reach(Game game, Int score) {

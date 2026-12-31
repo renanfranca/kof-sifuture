@@ -15,9 +15,34 @@ const LONG_NAMES = ['🚀'.repeat(20), 'W'.repeat(17), 'M'.repeat(80)];
 const GUIDANCE = 'Comece com @ para virar link do seu perfil no Énóis.';
 const FAILURE = 'Não foi possível carregar o ranking.';
 
-async function opened(url: string, width = 800, hasTouch = false): Promise<Page> {
+const SEEDS_URL = 'http://127.0.0.1:8787/ranking/seeds';
+const seedBatch = (start: number) => JSON.stringify(Array.from({ length: 5 }, (_, index) => {
+  const seed = start + index;
+  return { seed, token: `s${seed}.${seed}.1000.v1.sig` };
+}));
+
+async function mockSeeds(page: Page, reply: (route: Route) => Promise<void>): Promise<{ count: () => number }> {
+  let requests = 0;
+  await page.route(SEEDS_URL, async (route) => {
+    requests++;
+    await reply(route);
+  });
+  return { count: () => requests };
+}
+
+function assertSubmissionShape(raw: string, name: string, score: number, token = ''): void {
+  const parsed = JSON.parse(raw) as { name: string; score: number; token: string; replay: { steps: number; events: number[] } };
+  assert.equal(parsed.name, name);
+  assert.equal(parsed.score, score);
+  assert.equal(parsed.token, token);
+  assert.equal(typeof parsed.replay?.steps, 'number');
+  assert.ok(Array.isArray(parsed.replay?.events));
+}
+
+async function opened(url: string, width = 800, hasTouch = false, setup?: (page: Page) => Promise<void>): Promise<Page> {
   const page = await browser!.newPage({ viewport: { width, height: 1000 }, hasTouch });
   await pausedClock(page);
+  if (setup) await setup(page);
   await openLoaded(page, url);
   return page;
 }
@@ -136,7 +161,7 @@ async function typedProfileIsSentAsALink(url: string): Promise<void> {
   assert.equal(await field.evaluate((input) => document.activeElement === input), true);
   await exactButton(page, 'Enviar pontuação').click();
   await waitForEntry(page, '1. @renan1', '3800');
-  assert.equal(posted, '{"name":"@renan1","score":3800}');
+  assertSubmissionShape(posted, '@renan1', 3800);
   assert.deepEqual(await page.locator('#ranking-list a:visible').allInnerTexts(), ['@renan1']);
   await page.close();
 }
@@ -166,12 +191,152 @@ async function finishResult(page: Page, score = 3800): Promise<void> {
 
 let browser: Awaited<ReturnType<typeof launch>> | undefined;
 
+async function seedPoolPreloadAndRefill(url: string): Promise<void> {
+  let seedCalls = 0;
+  const page = await opened(url, 360, false, async (target) => {
+    await mockSeeds(target, (route) => {
+      seedCalls++;
+      return json(route, 200, seedBatch(seedCalls * 10 + 1));
+    });
+    await intercept(target, (route) => json(route, 200, '[{"name":"ANA","score":500}]'));
+  });
+  await skipToMenu(page);
+  assert.equal(seedCalls, 1);
+  await startMatch(page);
+  assert.equal(seedCalls, 1);
+  await exactButton(page, 'Pausar').click();
+  await exactButton(page, 'Continuar').click();
+  assert.equal(seedCalls, 1);
+  for (let restart = 0; restart < 2; restart++) {
+    await exactButton(page, 'Pausar').click();
+    await exactButton(page, 'Reiniciar').click();
+  }
+  await advance(page, 2);
+  assert.equal(seedCalls, 2);
+  await page.close();
+}
+
+async function connectionFailureRetryAndEscape(url: string): Promise<void> {
+  let seedCalls = 0;
+  const page = await opened(url, 360, false, async (target) => {
+    await target.route(SEEDS_URL, async (route) => {
+      seedCalls++;
+      if (seedCalls === 1) await route.abort();
+      else if (seedCalls === 2) await json(route, 429, '{"error":"too_many_requests"}');
+      else await route.abort();
+    });
+    await intercept(target, (route) => json(route, 200, '[{"name":"ANA","score":500}]'));
+  });
+  await skipToMenu(page);
+  await advance(page, 2);
+  assert.equal(seedCalls, 1);
+  await exactButton(page, 'Novo Jogo').click();
+  assert.equal(await page.locator('#connection-heading:visible').count(), 0);
+  await exactButton(page, 'Pesado').click();
+  await page.locator('#connection-heading').waitFor({ state: 'visible' });
+  assert.equal(seedCalls, 2);
+  assert.equal(await page.locator('#connection-heading').innerText(), 'Sem conexão');
+  assert.ok((await page.locator('[id^="connection-notice"]').innerText()).includes('Não foi possível conectar ao servidor do ranking.'));
+  assert.deepEqual(await page.locator('#connection-retry, #connection-unranked, #connection-back').allInnerTexts(), ['Tentar de novo', 'Jogar sem ranking', 'Voltar']);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'connection-retry');
+  await page.keyboard.press('Space');
+  await page.locator('#connection-notice-0').waitFor({ state: 'visible' });
+  assert.ok((await page.locator('#connection-notice-0').innerText()).includes('Ainda não foi possível conectar ao servidor do ranking.'));
+  await page.locator('#connection-back').focus();
+  await page.keyboard.press('Space');
+  await exactButton(page, 'Pesado').waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'hangar-heavy');
+  await page.close();
+}
+
+async function hangartTimeoutLateArrivalAndUnranked(url: string): Promise<void> {
+  let releaseLate: (() => Promise<void>) | undefined;
+  let calls = 0;
+  const page = await opened(url, 360, false, async (target) => {
+    await target.route(SEEDS_URL, async (route) => {
+      calls++;
+      if (calls === 1) await route.abort();
+      else if (calls === 2) {
+        await new Promise<void>((resolve) => {
+          releaseLate = async () => {
+            await json(route, 200, seedBatch(90));
+            resolve();
+          };
+        });
+      } else await json(route, 200, seedBatch(100));
+    });
+    await intercept(target, (route) => json(route, 200, '[{"name":"ANA","score":500}]'));
+  });
+  await skipToMenu(page);
+  await advance(page, 2);
+  await exactButton(page, 'Novo Jogo').click();
+  await exactButton(page, 'Pesado').click();
+  await page.getByRole('button', { name: /Conectando ao ranking/ }).waitFor({ state: 'visible' });
+  await page.clock.runFor(5100);
+  await page.locator('#connection-heading').waitFor({ state: 'visible' });
+  await releaseLate!();
+  await advance(page, 2);
+  assert.equal(await page.locator('#connection-heading:visible').count(), 1);
+  await exactButton(page, 'Tentar de novo').click();
+  await advance(page, 26);
+  assert.ok(await exactButton(page, 'Pausar').isVisible());
+  await page.close();
+
+  let rankingCallsCount = 0;
+  const unranked = await opened(url, 360, false, async (target) => {
+    await mockSeeds(target, (route) => route.abort());
+    await intercept(target, (route) => {
+      rankingCallsCount++;
+      return json(route, 200, '[{"name":"ANA","score":500}]');
+    });
+  });
+  await skipToMenu(unranked);
+  await exactButton(unranked, 'Novo Jogo').click();
+  await exactButton(unranked, 'Pesado').click();
+  await unranked.locator('#connection-heading').waitFor({ state: 'visible' });
+  await exactButton(unranked, 'Jogar sem ranking').click();
+  await advance(unranked, 26);
+  assert.equal(await unranked.locator('#rival-name:visible').count(), 0);
+  assert.ok(rankingCallsCount >= 1);
+  await exactButton(unranked, 'Pausar').click();
+  await exactButton(unranked, 'Reiniciar').click();
+  await unranked.locator('#connection-heading').waitFor({ state: 'visible' });
+  await unranked.locator('body').evaluate((body) => body.focus());
+  await unranked.keyboard.press('Escape');
+  await exactButton(unranked, 'Continuar').waitFor({ state: 'visible' });
+  await unranked.close();
+}
+
+async function permanentErrorsHideForm(url: string): Promise<void> {
+  for (const [code, expected] of [
+    ['outdated_version', 'O jogo foi atualizado. Recarregue a página para enviar sua pontuação.'],
+    ['expired_session', 'Esta partida expirou para o ranking. Comece uma nova partida.'],
+    ['used_session', 'Esta partida expirou para o ranking. Comece uma nova partida.'],
+  ] as const) {
+    const page = await opened(url, 360);
+    await page.route('http://127.0.0.1:8787/ranking', async (route) => {
+      if (route.request().method() === 'POST') await json(route, 400, JSON.stringify({ error: code }));
+      else await json(route, 200, '[]');
+    });
+    await finishResult(page);
+    await page.locator('#ranking-name').fill('ANA');
+    await exactButton(page, 'Enviar pontuação').click();
+    await waitFor(page, '#ranking-message', expected);
+    assert.equal(await page.locator('#ranking-name:visible, #ranking-send:visible').count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'game-action');
+    await page.close();
+  }
+}
+
 async function run(): Promise<void> {
   const launchBrowser = await launch();
   browser = launchBrowser;
   try {
     await servedBuild({ ranking: true }, async (url) => {
       await profileLinksOpenTheProfile(url);
+      await seedPoolPreloadAndRefill(url);
+      await connectionFailureRetryAndEscape(url);
+      await hangartTimeoutLateArrivalAndUnranked(url);
 
       const menu = await opened(url);
       const menuLoads = await intercept(menu, (route) => json(route, 200, '[{"name":"ANA","score":3800}]'));
@@ -282,6 +447,7 @@ async function run(): Promise<void> {
     await servedBuild({ fixture: FIXTURE, ranking: true }, async (url) => {
       await typedProfileIsSentAsALink(url);
       await sealOpensKofAndKeepsTheName(url);
+      await permanentErrorsHideForm(url);
 
       const counting = await opened(url);
       const pending = await intercept(counting, (route) => json(route, 200, '[]'));
@@ -322,7 +488,7 @@ async function run(): Promise<void> {
       await exactButton(sent, 'Enviar pontuação').click();
       await waitForEntry(sent, '1. ANA', '3800');
       await waitFor(sent, '#ranking-message', 'Pontuação enviada.');
-      assert.equal(posted, '{"name":"ANA","score":3800}');
+      assertSubmissionShape(posted, 'ANA', 3800);
       assert.equal(requests, 2);
       assert.equal(await sent.locator('#ranking-name:visible, #ranking-send:visible').count(), 0);
       assert.equal(await sent.evaluate(() => document.activeElement?.id), 'game-action');
@@ -342,6 +508,7 @@ async function run(): Promise<void> {
       await leftAfterSend.close();
 
       const leftWhileSending = await opened(url);
+      await mockSeeds(leftWhileSending, (route) => json(route, 200, seedBatch(10)));
       await leftWhileSending.route('http://127.0.0.1:8787/ranking', async (route) => {
         if (route.request().method() === 'GET') await json(route, 200, '[]');
       });
@@ -410,8 +577,8 @@ async function run(): Promise<void> {
 
       for (const failure of [
         async (route: Route) => json(route, 500, '{"error":"failed"}'),
-        async (route: Route) => json(route, 400, '{"error":"invalid entry"}'),
-        async (route: Route) => json(route, 429, '{"error":"too many entries"}'),
+        async (route: Route) => json(route, 400, '{"error":"invalid_entry"}'),
+        async (route: Route) => json(route, 429, '{"error":"too_many_entries"}'),
         async (route: Route) => route.abort(),
       ]) {
         const retry = await opened(url);
@@ -739,6 +906,7 @@ async function run(): Promise<void> {
 
     await servedBuild({}, async (url) => {
       const off = await opened(url);
+      const offSeeds = await mockSeeds(off, (route) => json(route, 200, seedBatch(1)));
       const requests = await intercept(off, (route) => json(route, 200, '[]'));
       await skipToMenu(off);
       await off.locator('#game-keyboard').focus();
@@ -751,6 +919,7 @@ async function run(): Promise<void> {
       assert.equal(await off.getByText('Ranking', { exact: true }).count(), 0);
       assert.equal(await off.locator('#ranking-form, #ranking-name, #ranking-send, #ranking-message').count(), 0);
       assert.equal(requests.count(), 0);
+      assert.equal(offSeeds.count(), 0);
       await off.close();
     });
 

@@ -12,6 +12,9 @@ class ScreenTexts {
     Column credits
     Label hangarHeading = Label("Escolha seu caça")
     Label pauseHeading = Label("Pausa")
+    Label connectionHeading = Label("Sem conexão")
+    Label connectionMessage = Label("")
+    Column connectionNotice
     Link madeInKof = Link("Feito em Kof", "https://github.com/KofLang/Kof4j")
     ResultTexts result
     RivalCaption rival
@@ -30,9 +33,18 @@ class ScreenTexts {
         surface.bind(credits)
         surface.bind(hangarHeading)
         surface.bind(pauseHeading)
+        connectionNotice = bindConnectionTexts(surface, connectionHeading, connectionMessage)
         result = ResultTexts(surface, styles)
         rival = RivalCaption(surface)
         surface.bind(madeInKof)
+    }
+
+    private Column bindConnectionTexts(View surface, Label heading, Label message) {
+        heading.setId("connection-heading")
+        var notice = Column(listOf(message, Label("Sem ele, sua pontuação não entra na lista.")))
+        surface.bind(heading)
+        surface.bind(notice)
+        return notice
     }
 
     private authorCredits(): Column {
@@ -49,13 +61,21 @@ class ScreenTexts {
         return contact
     }
 
-    show(Game game) {
+    show(Game game, Int connectionFailures, Bool showRival) {
         opening.setStyle(if (openingLayout(game)) styles.surfaceText else styles.hidden)
         credits.setStyle(if (creditsLayout(game)) styles.surfaceText else styles.hidden)
         hangarHeading.setStyle(if (hangarLayout(game)) styles.surfaceText else styles.hidden)
         pauseHeading.setStyle(if (pauseLayout(game)) styles.surfaceText else styles.hidden)
+        connectionHeading.setStyle(if (connectionLayout(game)) styles.surfaceText else styles.hidden)
+        connectionNotice.setStyle(if (connectionLayout(game)) styles.surfaceText else styles.hidden)
+        connectionNotice.setId(connectionNoticeId(connectionFailures))
+        connectionMessage.text = connectionMessageText(connectionFailures)
         madeInKof.setStyle(if (menuLayout(game)) styles.surfaceLink else styles.hidden)
         result.show(game)
-        rival.show(game)
+        rival.show(game, showRival)
     }
 }
+
+String connectionNoticeId(Int failures) = if (failures > 1) "connection-notice-" + (failures % 2) else "connection-notice"
+
+String connectionMessageText(Int failures) = (if (failures > 1) "Ainda não" else "Não") + " foi possível conectar ao servidor do ranking."

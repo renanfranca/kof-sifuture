@@ -72,6 +72,13 @@ class ControlStyles {
         case "hangar-stealth" -> Style("position: absolute; left: 16; top: 252; padding: 0; pointer-events: none")
         case "game-continue" -> Style("position: absolute; left: 96; top: 180; padding: 0; pointer-events: none")
         case "game-restart" -> Style("position: absolute; left: 96; top: 224; padding: 0; pointer-events: none")
+        default -> connectionSlot(id)
+    }
+
+    private connectionSlot(String id): Style = switch (id) {
+        case "connection-retry" -> Style("position: absolute; left: 96; top: 272; padding: 0; pointer-events: none")
+        case "connection-unranked" -> Style("position: absolute; left: 96; top: 316; padding: 0; pointer-events: none")
+        case "connection-back" -> Style("position: absolute; left: 96; top: 360; padding: 0; pointer-events: none")
         default -> Style("position: absolute; left: 96; top: 268; padding: 0; pointer-events: none")
     }
 }

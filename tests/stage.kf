@@ -14,7 +14,7 @@ main() {
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)
-    time.interval(Rules.STEP_MS, () -> { game.step(); refresh(game, drawing, controls, status) })
+    time.interval(Rules.STEP_MS, () -> { controls.stepGame(); refresh(game, drawing, controls, status) })
 }
 
 prepareOpening(Game game) {
@@ -168,7 +168,7 @@ prepareFullJourney(Game game) {
 }
 
 refresh(Game game, GameView drawing, GameControls controls, Label status) {
-    drawing.render(game)
+    drawing.show(controls.scene())
     controls.update()
     var lasers = 0
     for (var shot in game.weapons.lasers.shots) { if (shot.active) { lasers = lasers + 1 } }

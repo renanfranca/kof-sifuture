@@ -4,7 +4,9 @@ import sifuture.game.*
 
 class MenuFocusState {
     Screen lastScreen = Screen.Credits
+    Screen lastConnectionScreen = Screen.Credits
     Bool selectionPending = false
+    Bool pendingReturnFocus = false
 
     public constructor() { }
 
@@ -15,5 +17,31 @@ class MenuFocusState {
         selectionPending = returnedFromRanking
         if (focusSelection) { selectionPending = false }
         return focusSelection
+    }
+
+    connectionFocus(Screen screen, Bool takingOff, Bool confirmHeld): Bool {
+        var prev = lastConnectionScreen
+        lastConnectionScreen = screen
+        if (prev != Screen.Connection && screen == Screen.Connection) {
+            return true
+        }
+        var leftConnection = prev == Screen.Connection && (screen == Screen.Hangar || screen == Screen.Pause)
+        if (leftConnection && !takingOff) {
+            if (!confirmHeld) { return true }
+            pendingReturnFocus = true
+            return false
+        }
+        return releasePendingReturn(screen, takingOff, confirmHeld)
+    }
+
+    private Bool releasePendingReturn(Screen screen, Bool takingOff, Bool confirmHeld) {
+        if (!pendingReturnFocus) { return false }
+        if (takingOff || (screen != Screen.Hangar && screen != Screen.Pause)) {
+            pendingReturnFocus = false
+            return false
+        }
+        if (confirmHeld) { return false }
+        pendingReturnFocus = false
+        return true
     }
 }

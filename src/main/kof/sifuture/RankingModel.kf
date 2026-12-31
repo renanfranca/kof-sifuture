@@ -6,10 +6,16 @@ import sifuture.RankingLine
 import sifuture.RankingLines
 import sifuture.game.*
 
+class RankingError {
+    String error = ""
+    public constructor() { }
+}
+
 class RankingModel {
     static final String GUIDANCE = "Comece com @ para virar link do seu perfil no Énóis."
 
     Bool shown
+    Bool unranked
     Bool formShown
     Bool sending
     Bool sendRequested
@@ -25,29 +31,30 @@ class RankingModel {
     public constructor() { }
 
     updateScreen(Screen screen, Bool countComplete, Int score) {
+        this.updateScreen(screen, countComplete, score, false)
+    }
+
+    updateScreen(Screen screen, Bool countComplete, Int score, Bool isUnranked) {
         var resultShown = screen == Screen.Result && countComplete
         var shouldShow = resultShown || screen == Screen.Ranking
-        if (shouldShow && !shown) {
-            enterScreen(score, resultShown)
-        }
-        if (!resultShown) {
-            formShown = false
-            message = ""
-        }
+        if (shouldShow && !shown) { enterScreen(score, resultShown, isUnranked) }
+        if (!resultShown) { unranked = false; formShown = false; message = "" }
         shown = shouldShow
     }
 
-    private enterScreen(Int score, Bool resultShown) {
+    private enterScreen(Int score, Bool resultShown, Bool isUnranked) {
         requestNumber = requestNumber + 1
-        loadRequested = true
-        showOnly("Carregando...")
-        formShown = resultShown && RankingEntryRule().checkScore(score)
+        unranked = resultShown && isUnranked
         sending = false
         sendRequested = false
         name = ""
-        message = if (formShown) GUIDANCE else ""
         submitted = RankingEntry()
         resultScore = if (resultShown) score else 0
+        if (unranked) { loadRequested = false; formShown = false; lines.clear(); message = "Partida sem ranking: pontuação não enviada."; return }
+        loadRequested = true
+        showOnly("Carregando...")
+        formShown = resultShown && RankingEntryRule().checkScore(score)
+        message = if (formShown) GUIDANCE else ""
     }
 
     submit(String typed) {
@@ -114,9 +121,28 @@ class RankingModel {
             showEntries(entries)
             return true
         } catch (String error) {
-            sendFailed(request)
+            handleSendError(request, body)
         }
         return false
+    }
+
+    private handleSendError(Int request, String body) {
+        var permanent = permanentSendMessage(body)
+        if (permanent == "") { sendFailed(request); return }
+        sending = false
+        formShown = false
+        message = permanent
+    }
+
+    private String permanentSendMessage(String body) {
+        try {
+            var decoded = json.decode<RankingError>(body)
+            if (decoded.error == "outdated_version") { return "O jogo foi atualizado. Recarregue a página para enviar sua pontuação." }
+            if (decoded.error == "expired_session" || decoded.error == "used_session") { return "Esta partida expirou para o ranking. Comece uma nova partida." }
+        } catch (String error) {
+            return ""
+        }
+        return ""
     }
 
     private showEntries(List<RankingEntry> entries) {

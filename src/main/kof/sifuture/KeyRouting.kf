@@ -1,6 +1,7 @@
 package sifuture
 
 import sifuture.ControlKeys
+import sifuture.MatchSession
 import sifuture.MenuChoice
 import sifuture.game.*
 
@@ -9,10 +10,26 @@ KeyOutcome routeOne(ControlKeys keys, String target, Bool pressed) {
     var fresh = pressed && !keys.oneHeld
     keys.oneHeld = pressed
     if (fresh && (keys.keyboardReceiver(target) || target == "game-special")) {
-        keys.game.trySpecial()
+        keys.triggerSpecial()
         outcome.refresh()
     }
     outcome.updateSpecial = !pressed
+    return outcome
+}
+
+KeyOutcome routeEscape(ControlKeys keys, Bool pressed) {
+    var outcome = KeyOutcome()
+    var fresh = pressed && !keys.escapeHeld
+    keys.escapeHeld = pressed
+    if (!fresh) { return outcome }
+    if (keys.game.screen == Screen.Connection) {
+        keys.session.back(keys.game)
+        return outcome.refresh()
+    }
+    if (keys.session.waiting) {
+        keys.session.cancelWait()
+        return outcome.refresh()
+    }
     return outcome
 }
 
@@ -45,9 +62,9 @@ Bool confirmHeld(ControlKeys keys, Bool space) {
 confirmFresh(ControlKeys keys, Bool space, String target, KeyOutcome outcome) {
     var game = keys.game
     if (target == "game-details" && game.screen == Screen.Controls) { keys.guide.toggle(); return }
-    if (target == "game-special" && matchLayout(game)) { game.trySpecial(); outcome.refresh(); return }
+    if (target == "game-special" && matchLayout(game)) { keys.triggerSpecial(); outcome.refresh(); return }
     if (target == "game-action" || (!space && keys.keyboardReceiver(target)) || keys.optionAvailable(target)) {
-        game.confirm()
+        keys.confirm()
         outcome.refresh()
     }
 }
@@ -58,4 +75,41 @@ releaseConfirm(ControlKeys keys, Bool space, KeyOutcome outcome) {
         keys.guide.discardClick = false
     }
     outcome.update = true
+}
+
+routeArrow(ControlKeys keys, String key, Bool pressed, Bool allowed) {
+    if (key == "ArrowLeft") { steerThrough(keys, Direction.Left, pressed, allowed) }
+    if (key == "ArrowRight") { steerThrough(keys, Direction.Right, pressed, allowed) }
+    if (key == "ArrowUp") { steerThrough(keys, Direction.Up, pressed, allowed) }
+    if (key == "ArrowDown") { steerThrough(keys, Direction.Down, pressed, allowed) }
+}
+
+confirmThrough(ControlKeys keys) {
+    var game = keys.game
+    var session = keys.session
+    switch (game.screen) {
+        case Screen.Connection: session.confirmConnection(game, time.now())
+        case Screen.Hangar: session.startFromHangar(game, time.now())
+        case Screen.Pause: confirmPauseThrough(game, session)
+        case Screen.Play: session.pauseMatch(game)
+        default: game.confirm()
+    }
+}
+
+confirmPauseThrough(Game game, MatchSession session) {
+    if (game.pauseSelection == 1) { session.startFromPause(game, time.now()); return }
+    session.cancelWait()
+    game.confirm()
+}
+
+specialThrough(ControlKeys keys) {
+    if (keys.game.screen == Screen.Play) { keys.session.recorder.special(keys.game) }
+    keys.game.trySpecial()
+}
+
+steerThrough(ControlKeys keys, Direction direction, Bool pressed, Bool allowed) {
+    var game = keys.game
+    var changed = game.input.keys.held(direction) != pressed
+    game.keyboard(direction, pressed, allowed)
+    if (changed && allowed && game.screen == Screen.Play) { keys.session.recorder.keyboard(game, direction, pressed) }
 }

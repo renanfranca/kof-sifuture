@@ -18,8 +18,8 @@ class PageSky {
         across.bind(down)
     }
 
-    show(Game game) {
-        stars.setId(pageSky(game))
+    show(Game game, Bool connectionFromPause) {
+        stars.setId(pageSky(game, connectionFromPause))
         streaks.setId(pageRush(game))
         across.setId(pageShakeAcross(game))
         down.setId(pageShakeDown(game))

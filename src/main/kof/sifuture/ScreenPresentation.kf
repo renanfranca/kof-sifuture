@@ -20,6 +20,8 @@ Bool hangarLayout(Game game) { return game.screen == Screen.Hangar }
 
 Bool pauseLayout(Game game) { return game.screen == Screen.Pause }
 
+Bool connectionLayout(Game game) { return game.screen == Screen.Connection }
+
 Bool resultLayout(Game game) { return game.screen == Screen.Result }
 
 Bool inTheMatch(Game game) { return matchLayout(game) || pauseLayout(game) || resultLayout(game) }
@@ -36,7 +38,12 @@ Bool skippable(Game game) { return openingLayout(game) || creditsLayout(game) }
 
 Bool touchedAnywhere(Game game) { return skippable(game) || counting(game) }
 
-Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || pauseLayout(game) }
+Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || pauseLayout(game) || connectionLayout(game) }
+
+String pageSky(Game game, Bool connectionFromPause) {
+    if (connectionLayout(game) && connectionFromPause) { return "sky-paused" }
+    return pageSky(game)
+}
 
 pageSky(Game game): String = switch (game.screen) {
     case Screen.Play -> "sky-match"

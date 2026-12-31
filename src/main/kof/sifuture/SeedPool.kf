@@ -1,0 +1,135 @@
+package sifuture
+
+import sifuture.game.*
+
+class SeedOffer {
+    Int seed = 0
+    String token = ""
+
+    public constructor() { }
+}
+
+class CachedSeed {
+    Int seed
+    String token
+    Long fetchedAt
+
+    public constructor(Int seed, String token, Long fetchedAt) {
+        this.seed = seed
+        this.token = token
+        this.fetchedAt = fetchedAt
+    }
+}
+
+class SeedPool {
+    static final Long REFILL_AGE_MS = 7200000
+    static final Long TTL_MS = 14400000
+    static final Int REFILL_THRESHOLD = 2
+
+    Bool fetching = false
+    Bool fetchRequested = false
+    Int fetchNumber = 0
+    private List<CachedSeed> cached = listOf<CachedSeed>()
+    private Bool openingStarted = false
+    private Bool ageRefillTried
+
+    public constructor() { }
+
+    onScreen(Screen screen, Long now) {
+        if (screen == Screen.Opening && !openingStarted) {
+            openingStarted = true
+            requestFetch()
+        }
+        prune(now)
+        if (needsAgeRefill(now) && !ageRefillTried) {
+            ageRefillTried = true
+            requestFetch()
+        }
+    }
+
+    ensureFetching() {
+        requestFetch()
+    }
+
+    CachedSeed? take(Long now) {
+        prune(now)
+        if (cached.isEmpty()) { return null }
+        var next = cached[0]
+        cached.remove(0)
+        if (cached.size <= REFILL_THRESHOLD || needsAgeRefill(now)) { requestFetch() }
+        return next
+    }
+
+    Int takeFetchRequest() {
+        if (!fetchRequested) { return 0 }
+        fetchRequested = false
+        return fetchNumber
+    }
+
+    Bool received(Int request, String body, Long now) {
+        if (request != fetchNumber) { return false }
+        fetching = false
+        var decoded = decodeOffers(body)
+        if (decoded.isEmpty()) { return false }
+        prune(now)
+        for (var offer in decoded) { cached.add(CachedSeed(offer.seed, offer.token, now)) }
+        ageRefillTried = false
+        return true
+    }
+
+    Bool failed(Int request) {
+        if (request != fetchNumber) { return false }
+        fetching = false
+        return true
+    }
+
+    Int size(Long now) {
+        prune(now)
+        return cached.size
+    }
+
+    private requestFetch() {
+        if (fetching) { return }
+        fetchNumber = fetchNumber + 1
+        fetching = true
+        fetchRequested = true
+    }
+
+    private Bool needsAgeRefill(Long now) {
+        return !cached.isEmpty() && now - cached[0].fetchedAt >= REFILL_AGE_MS
+    }
+
+    private prune(Long now) {
+        while (!cached.isEmpty() && now - cached[0].fetchedAt >= TTL_MS) { cached.remove(0) }
+    }
+
+    private List<SeedOffer> decodeOffers(String body) {
+        try {
+            var offers = json.decode<List<SeedOffer>>(body)
+            if (!allValid(offers)) { return listOf<SeedOffer>() }
+            return offers
+        } catch (String error) {
+            return listOf<SeedOffer>()
+        }
+    }
+
+    private Bool allValid(List<SeedOffer> offers) {
+        for (var offer in offers) {
+            if (!validOffer(offer)) { return false }
+        }
+        return true
+    }
+
+    private Bool validOffer(SeedOffer offer) {
+        return offer.seed >= 0 && offer.seed < Rules.RANDOM_SEED_BOUND && validToken(offer.token)
+    }
+
+    private Bool validToken(String token) {
+        var parts = token.split(".")
+        if (parts.size != 5) { return false }
+        for (var part in parts) {
+            if (part == "") { return false }
+        }
+        return true
+    }
+}

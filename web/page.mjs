@@ -78,7 +78,7 @@ async function unpack(openingReady) {
   openingReady();
 }
 
-const GAME_KEYS = new Set(['Enter', ' ', '1', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+const GAME_KEYS = new Set(['Enter', ' ', '1', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape']);
 
 function handLooseKeysToTheGame() {
   document.addEventListener('keydown', (event) => {

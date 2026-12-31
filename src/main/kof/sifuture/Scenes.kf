@@ -16,6 +16,10 @@ import sifuture.game.*
 import sifuture.game.Verdict
 
 Scene sceneOf(Game game) {
+    return sceneOf(game, false, true)
+}
+
+Scene sceneOf(Game game, Bool connectionFromPause, Bool showRival) {
     var scene = Scene(game.screen)
     switch (game.screen) {
         case Screen.Controls: return scene
@@ -24,21 +28,36 @@ Scene sceneOf(Game game) {
         case Screen.Credits: skyScene(scene, game)
         case Screen.Menu: skyScene(scene, game); menuScene(scene, game)
         case Screen.Hangar: skyScene(scene, game); hangarScene(scene, game.hangar)
-        default: matchScene(scene, game)
+        case Screen.Connection: connectionScene(scene, game, connectionFromPause, showRival)
+        default: matchScene(scene, game, showRival)
     }
     return scene
+}
+
+connectionScene(Scene scene, Game game, Bool fromPause, Bool showRival) {
+    if (fromPause) {
+        matchScene(scene, game, showRival)
+        scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
+    } else {
+        skyScene(scene, game)
+    }
+    scene.top.add(lifeShip(1, game.hangar.selection, 18, 136 + game.pauseSelection * MenuRows.HEIGHT))
 }
 
 skyScene(Scene scene, Game game) { skySprites(scene.world, game.skySteps, game.hangar.takingOff() && game.screen == Screen.Hangar) }
 
 matchScene(Scene scene, Game game) {
+    matchScene(scene, game, true)
+}
+
+matchScene(Scene scene, Game game, Bool showRival) {
     scene.headed = true
     worldScene(scene.world, game)
     if (settled(game)) { scene.world.add(Sprite(Art.SHADE, 0, 0, 0).faded(math.min(game.settledSteps, Verdict.LANDING_STEPS) / 10.0)) }
     effectSprites(scene, game)
     scene.shakeX = shakeAcross(game)
     scene.shakeY = shakeDown(game)
-    hudScene(scene.hud, game)
+    hudScene(scene.hud, game, showRival)
     if (game.screen == Screen.Result) { resultScene(scene.hud, game) }
     if (game.screen == Screen.Pause) { pauseScene(scene, game) }
 }

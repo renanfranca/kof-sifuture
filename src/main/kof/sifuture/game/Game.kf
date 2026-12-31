@@ -99,13 +99,11 @@ class Game {
             case Screen.Hangar: hangar.choose(seed)
             case Screen.Controls: enterMenu(menuSelection)
             case Screen.Ranking: enterMenu(menuSelection)
-            case Screen.Play: pause()
-            case Screen.Pause: confirmPause(this, seed)
-            case Screen.Result: confirmResult()
+            default: confirmMatchScreen(this, seed)
         }
     }
 
-    private confirmResult() {
+    confirmResult() {
         if (!countComplete()) { displayedScore = score }
         else { enterMenu(0) }
     }
