@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { sensorArguments } from './sensor-arguments.mjs';
@@ -9,11 +10,18 @@ const TEST_ROOT = 'src/test/kof';
 const ENTRY = 'KofTestsEntry';
 const MAX_MODULES_PER_BATCH = 20;
 
-function testModules(root) {
+function testFiles(root) {
   return readdirSync(path.join(root, TEST_ROOT), { recursive: true })
     .filter((file) => file.endsWith('.kf') && !file.startsWith(ENTRY))
-    .map((file) => file.slice(0, -'.kf'.length).split(path.sep).join('.'))
     .sort();
+}
+
+function moduleName(file) {
+  return file.slice(0, -'.kf'.length).split(path.sep).join('.');
+}
+
+function isHelperFile(root, file) {
+  return !/^\s*test\s+"/m.test(readFileSync(path.join(root, TEST_ROOT, file), 'utf8'));
 }
 
 function batchesOf(modules, limit = MAX_MODULES_PER_BATCH) {
@@ -55,14 +63,46 @@ function runEntry(root, modules, target) {
   }
 }
 
+function runIsolatedBatch(root, files, target) {
+  const tempRoot = mkdtempSync(path.join(tmpdir(), 'sifuture-kof-tests-'));
+  try {
+    const manifest = path.join(root, 'kof.toml');
+    if (existsSync(manifest)) copyFileSync(manifest, path.join(tempRoot, 'kof.toml'));
+    const validationCases = path.join(root, 'ranking-worker', 'validation-cases.json');
+    if (existsSync(validationCases)) {
+      const targetCases = path.join(tempRoot, 'ranking-worker', 'validation-cases.json');
+      mkdirSync(path.dirname(targetCases), { recursive: true });
+      copyFileSync(validationCases, targetCases);
+    }
+    const mainSources = path.join(root, 'src/main/kof');
+    if (existsSync(mainSources)) cpSync(mainSources, path.join(tempRoot, 'src/main/kof'), { recursive: true });
+    for (const file of files) {
+      const targetFile = path.join(tempRoot, TEST_ROOT, file);
+      mkdirSync(path.dirname(targetFile), { recursive: true });
+      copyFileSync(path.join(root, TEST_ROOT, file), targetFile);
+    }
+    return runEntry(tempRoot, files.map(moduleName), target);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+}
+
 function runKofTests(root, target) {
-  const modules = testModules(root);
-  if (modules.length === 0) return noTests();
+  const files = testFiles(root);
+  if (files.length === 0) return noTests();
+
+  const helpers = files.filter((file) => isHelperFile(root, file));
+  const suites = files.filter((file) => !isHelperFile(root, file));
+  if (suites.length === 0 || files.length <= MAX_MODULES_PER_BATCH) {
+    const { status, executed } = runEntry(root, files.map(moduleName), target);
+    if (executed === 0) return noTests();
+    return status;
+  }
 
   let totalExecuted = 0;
   let failedStatus = 0;
-  for (const batch of batchesOf(modules)) {
-    const { status, executed } = runEntry(root, batch, target);
+  for (const batch of batchesOf(suites)) {
+    const { status, executed } = runIsolatedBatch(root, [...helpers, ...batch], target);
     totalExecuted += executed;
     if (status !== 0 && failedStatus === 0) failedStatus = status;
   }
