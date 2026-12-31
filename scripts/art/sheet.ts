@@ -18,6 +18,7 @@ import { chunks, dots } from './particles.ts';
 import { mixed, Pixels, sprite, type Sprite } from './pixels.ts';
 import { spine } from './projectiles.ts';
 import { chargeDashes, DASHES, fillingTubes, glassBurst, liveTubes, reactorBodies, reactorHalo, readyGlint, refusal } from './reactor.ts';
+import { rivalDots, rivalShips, smallDigits } from './rivals.ts';
 import { medals, nightShade, pauseBars, pointingHand } from './signs.ts';
 import { explosion, meteor, skyStars, starLayer, starTile } from './space.ts';
 import { starHeart } from './star-heart.ts';
@@ -141,6 +142,9 @@ function hudSheet(): Sheet {
     'shade.png': sprite(nightShade()),
     ...numbered((index) => `digit-${index}`, scoreDigits()),
     ...numbered((tone) => `score-shine-${tone}`, scoreShines()),
+    ...numbered((look) => `rival-${look}`, rivalShips()),
+    ...numbered((look) => `rival-dot-${look}`, rivalDots()),
+    ...numbered((digit) => `small-digit-${digit}`, smallDigits()),
   };
 }
 

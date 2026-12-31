@@ -289,6 +289,27 @@ after each one is defeated, so the encounter stays a surprise. The world remains
 176 × 220 and the ship keeps the `y = 30` limit. The
 [scene of the HUD](../src/main/kof/sifuture/HudScene.kf) reads the model.
 
+### The points rival
+
+When the ranking is available, the header shows one **rival**: the next entry
+of the ranking list above the score on the screen, in
+[Rivalry.kf](../src/main/kof/sifuture/game/Rivalry.kf). The race is about
+points, not about arriving first. The game asks for the list when the player
+enters the hangar; with no list there is no rival.
+
+- The rival's ship flies ahead on the track, closer as the points arrive. The
+  number above it is how many points are missing to pass it.
+- A tie is not a pass: with a rival at 400, the place comes at 401.
+- The rival is greyish and takes its own colour, pulsing, at 50 points or fewer.
+- Passing it shows the place won for 66 steps (about 2 s) and the next rival
+  flies in. Several passed at once give one message. Passing the last one shows
+  the first place once and leaves the track clean.
+- Losing points on a death can give the place back: the beaten rival returns.
+- From stage position 128 there is no room ahead, so the ship moves beside the
+  name, with the missing points.
+- Equal plain names may be different people, so all of them count. A repeated
+  `@` profile counts only with its best score.
+
 <a id="resultado"></a>
 
 ## Result

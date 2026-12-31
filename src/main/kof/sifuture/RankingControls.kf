@@ -8,6 +8,8 @@ import sifuture.ControlStyles
 import sifuture.GameControls
 import sifuture.ScreenPresentation
 import sifuture.RankingSetting
+import sifuture.RankingContenders
+import sifuture.RivalRequest
 import kof.ui.*
 
 class RankingControls {
@@ -16,6 +18,7 @@ class RankingControls {
     RankingFormView form
     Column panel
     ControlStyles styles
+    private RivalRequest rivals = RivalRequest()
 
     public constructor(GameControls controls) {
         styles = controls.styles
@@ -40,6 +43,19 @@ class RankingControls {
         panel.setStyle(panelPlace(game))
         form.update()
         if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
+        if (rivals.due(game.screen)) { meetRivals(game) }
+    }
+
+    private meetRivals(Game game) {
+        spawn {
+            try {
+                var handle = spawn http.get(RankingSetting.ADDRESS)
+                var body = await handle
+                game.effects.board.meet(contendersOf(json.decode<List<RankingEntry>>(body)))
+            } catch (String error) {
+                println("rivals: " + error)
+            }
+        }
     }
 
     private panelPlace(Game game): Style {

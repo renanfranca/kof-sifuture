@@ -205,7 +205,7 @@ verificação local: segredos, check de tipos do TypeScript, check de tipos JVM 
 testes das ferramentas em TypeScript, check de tipos e testes do Worker, testes Kof em JVM e JS, os sensores baratos de Kof, links da documentação, os testes dos sensores quando um arquivo deles mudou, mutação
 dos arquivos `.kf` de produção alterados em relação à `main` e mutação do Worker quando qualquer arquivo em `ranking-worker/` mudou, inclusive os testes. Ele para na
 primeira falha, então a mutação nunca roda com testes vermelhos.
-`npm run check:task` acrescenta as nove jornadas de navegador, todas ao mesmo tempo.
+`npm run check:task` acrescenta as dez jornadas de navegador, todas ao mesmo tempo.
 Os dois mostram o tempo das etapas demoradas.
 
 Cada `git commit` roda `npm run check -- --since HEAD`: a mesma verificação,
@@ -852,6 +852,7 @@ node test/journeys/browser-subchief.ts
 node test/journeys/browser-boss.ts
 node test/journeys/browser-opening.ts
 node test/journeys/browser-ranking.ts
+node test/journeys/browser-rival.ts
 ```
 
 Cada script compila, serve em `127.0.0.1` numa porta livre e limpa navegador,
@@ -861,7 +862,7 @@ conferências de sprites comparam.
 
 `node test/journeys/browser.ts URL` aceita uma aplicação já servida. As jornadas
 que aceitam `--kof CAMINHO` são `browser.ts`, `browser-controls.ts`,
-`browser-meteor.ts` e `browser-weapons.ts`.
+`browser-meteor.ts`, `browser-weapons.ts` e `browser-rival.ts`.
 
 | Percurso | Observações |
 | --- | --- |
@@ -874,6 +875,7 @@ que aceitam `--kof CAMINHO` são `browser.ts`, `browser-controls.ts`,
 | `browser-boss.ts` | Entrada, níveis, tiros, contatos, explosão, resultado e repetição. |
 | `browser-opening.ts` | Abertura do Kof, créditos e links, toque em qualquer lugar que pula, imagens prontas antes da primeira. |
 | `browser-ranking.ts` | Tela Ranking, formulário e lista no resultado, links e respostas de um Worker local real. |
+| `browser-rival.ts` | Rival de pontos: perseguição, cor, ultrapassagem, perda, chefe, primeiro lugar, nome longo e sem ranking. |
 
 Esperar uma derrota espontânea não é um critério determinístico: coleta de
 vida e evolução podem prolongar a tentativa. As três colisões preparadas
@@ -892,7 +894,7 @@ tempo (issue #42).
 
 `scripts/journey-pixels.ts` é uma ferramenta manual de diagnóstico, para quando
 você quiser procurar diferenças visuais, por exemplo ao atualizar o Kof ou o
-Playwright. Rode uma **rodada** (as nove jornadas, uma depois da outra) por
+Playwright. Rode uma **rodada** (as dez jornadas, uma depois da outra) por
 pasta de destino nova e compare as rodadas:
 
 ```bash

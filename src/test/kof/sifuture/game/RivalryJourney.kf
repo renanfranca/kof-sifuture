@@ -1,0 +1,181 @@
+package sifuture.game
+import sifuture.game.Game
+import sifuture.game.JourneyScenarios
+import sifuture.game.Rivalry
+import sifuture.game.State
+
+Rivalry givenRivalry(Int shown) {
+    var rivalry = Rivalry()
+    rivalry.meet(listOf(Contender("Ana", 400, 3), Contender("Beto", 700, 2), Contender("Duda", 1650, 1)), shown)
+    return rivalry
+}
+
+String rivalOf(Rivalry rivalry) {
+    var rival = rivalry.rival()
+    if (rival == null) { return "nobody" }
+    return rival.place() + " " + rival.name()
+}
+
+test "the rival is the next contender above the score and a tie does not pass" {
+    assert(rivalOf(givenRivalry(0)) == "3 Ana")
+    assert(rivalOf(givenRivalry(400)) == "3 Ana")
+    assert(rivalOf(givenRivalry(401)) == "2 Beto")
+    assert(rivalOf(givenRivalry(1650)) == "1 Duda")
+    assert(rivalOf(givenRivalry(1651)) == "nobody")
+    assert(rivalOf(Rivalry()) == "nobody")
+}
+
+test "passing a rival gives the news of the place won and brings the next one" {
+    var rivalry = givenRivalry(390)
+
+    rivalry.advance(400)
+    assert(newsOf(rivalry) == "Chase 3 Ana")
+    rivalry.advance(405)
+
+    assert(newsOf(rivalry) == "Passed 2 Beto" && rivalry.won().place() == 3)
+}
+
+String newsOf(Rivalry rivalry) { return rivalry.news + " " + rivalOf(rivalry) }
+
+test "passing the last contender gives the first place and leaves nobody ahead" {
+    var rivalry = givenRivalry(1600)
+
+    rivalry.advance(1660)
+
+    assert(newsOf(rivalry) == "First nobody")
+}
+
+test "losing points below a beaten contender brings that rival back" {
+    var rivalry = givenRivalry(1660)
+
+    rivalry.advance(1610)
+    assert(newsOf(rivalry) == "Lost 1 Duda")
+    rivalry.advance(1660)
+    assert(newsOf(rivalry) == "First nobody")
+}
+
+test "news last two seconds and a newer one starts the time again" {
+    var rivalry = givenRivalry(390)
+    rivalry.advance(405)
+    givenStepsAt(rivalry, 405, 60)
+
+    rivalry.advance(705)
+    givenStepsAt(rivalry, 705, 65)
+    assert(newsOf(rivalry) == "Passed 1 Duda" && rivalry.newsSteps == 65)
+    rivalry.advance(705)
+
+    assert(newsOf(rivalry) == "None 1 Duda")
+}
+
+givenStepsAt(Rivalry rivalry, Int shown, Int steps) {
+    for (var step = 0; step < steps; step++) { rivalry.advance(shown) }
+}
+
+test "a new match calls for the chase of the last contender" {
+    var rivalry = givenRivalry(1660)
+
+    rivalry.start()
+
+    assert(newsOf(rivalry) == "Chase 3 Ana" && rivalry.newsSteps == 0)
+}
+
+test "a match without contenders has no news" {
+    var rivalry = Rivalry()
+
+    rivalry.start()
+    rivalry.advance(500)
+
+    assert(newsOf(rivalry) == "None nobody")
+}
+
+test "contenders that arrive during the match call for the chase of the next one" {
+    var rivalry = Rivalry()
+    rivalry.start()
+
+    rivalry.meet(listOf(Contender("Ana", 400, 2), Contender("Beto", 700, 1)), 500)
+
+    assert(newsOf(rivalry) == "Chase 1 Beto")
+}
+
+test "a fresh ranking replaces the contenders without repeating the chase" {
+    var rivalry = givenRivalry(390)
+    rivalry.advance(405)
+
+    rivalry.meet(listOf(Contender("Lia", 900, 1)), 405)
+
+    assert(newsOf(rivalry) == "None 1 Lia")
+}
+
+test "the match compares the rival with the score on the screen" {
+    var g = Game()
+    g.effects.board.meet(listOf(Contender("Ana", 40, 2), Contender("Beto", 700, 1)))
+    prepareSubchief(g)
+    assert(newsOf(g.effects.board.rivalry) == "Chase 2 Ana")
+
+    g.score = 45
+    g.effects.board.shown = 40
+    g.step()
+
+    assert(g.effects.board.shown == 45 && newsOf(g.effects.board.rivalry) == "Passed 1 Beto")
+}
+
+test "a paused match keeps the news of the rival still" {
+    var g = Game()
+    g.effects.board.meet(listOf(Contender("Ana", 40, 1)))
+    prepareSubchief(g)
+    g.step()
+    g.pause()
+
+    g.step()
+
+    assert(g.effects.board.rivalry.newsSteps == 1)
+}
+
+test "several rivals passed at once give one news with the best place won" {
+    var rivalry = givenRivalry(0)
+
+    rivalry.advance(705)
+    assert(newsOf(rivalry) == "Passed 1 Duda" && rivalry.won().place() == 2)
+    givenStepsAt(rivalry, 705, Rivalry.NEWS_STEPS)
+
+    assert(newsOf(rivalry) == "None 1 Duda")
+}
+
+test "a death that takes the place back brings the news of the loss" {
+    var g = givenPassedRival()
+
+    advanceThroughExplosion(g)
+    assert(g.score == 351 && newsOf(g.effects.board.rivalry) == "Passed 1 Duda")
+    g.step()
+
+    assert(newsOf(g.effects.board.rivalry) == "Lost 2 Ana")
+}
+
+Game givenPassedRival() {
+    var g = givenNormalShip(5)
+    givenMeteorsAway(g)
+    givenItemsAway(g)
+    g.effects.board.meet(listOf(Contender("Ana", 400, 2), Contender("Duda", 1650, 1)))
+    g.score = 401
+    g.effects.board.shown = 401
+    g.effects.board.rivalry.advance(401)
+    return g
+}
+
+test "the same ranking arriving during a match does not interrupt its news" {
+    var rivalry = givenRivalry(0)
+    rivalry.start()
+    givenStepsAt(rivalry, 0, 20)
+
+    rivalry.meet(listOf(Contender("Ana", 400, 3), Contender("Beto", 700, 2), Contender("Duda", 1650, 1)), 0)
+
+    assert(newsOf(rivalry) == "Chase 3 Ana" && rivalry.newsSteps == 20 && rivalry.flightSteps == 20)
+}
+
+test "a new rival arriving during a match ends the news of the old one" {
+    var rivalry = givenRivalry(0)
+
+    rivalry.meet(listOf(Contender("Lia", 300, 2), Contender("Duda", 1650, 1)), 0)
+
+    assert(newsOf(rivalry) == "None 2 Lia")
+}

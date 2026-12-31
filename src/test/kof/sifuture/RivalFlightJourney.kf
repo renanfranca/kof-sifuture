@@ -1,0 +1,122 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.SceneLookup
+import sifuture.Scenes
+import sifuture.game.*
+import sifuture.game.Rivalry
+
+Game givenFlight(Int shown, Int flownSteps) {
+    var g = Game()
+    g.effects.board.meet(listOf(Contender("Ana", 400, 4), Contender("Duda", 1650, 1)))
+    g.start(9)
+    g.effects.board.shown = shown
+    givenFlown(g, flownSteps)
+    return g
+}
+
+givenFlown(Game g, Int steps) {
+    for (var step = 0; step < steps; step++) { g.effects.board.rivalry.advance(g.effects.board.shown) }
+}
+
+String rivalIn(Game g) { return assetsOf(sceneOf(g).hud.filter((sprite: Sprite) -> isRival(sprite))) }
+
+Bool isRival(Sprite sprite) { return sprite.art == Art.RIVAL || sprite.art == Art.SMALL_DIGIT }
+
+test "a distant rival flies far ahead, quiet, with the missing points above it" {
+    assert(rivalIn(givenFlight(300, 40)) == "assets/rival-5.png@68,3 assets/small-digit-1.png@72,0 assets/small-digit-0.png@76,0 assets/small-digit-1.png@80,0 ")
+}
+
+test "the rival comes closer and takes its colour as the points arrive" {
+    assert(rivalIn(givenFlight(381, 40)) == "assets/rival-4.png@40,3 assets/small-digit-2.png@46,0 assets/small-digit-0.png@50,0 ")
+}
+
+test "a very distant rival stays inside the track" {
+    var g = givenFlight(500, 110)
+    g.stageSteps = 1000
+
+    assert(rivalIn(g).startsWith("assets/rival-5.png@156,3 "))
+}
+
+test "a new rival enters from the right edge" {
+    assert(rivalIn(givenFlight(300, 1)).startsWith("assets/rival-5.png@160,3 "))
+}
+
+test "a rival that takes the place back comes from behind the ship" {
+    var g = givenFlight(401, 80)
+    g.effects.board.shown = 381
+    g.effects.board.rivalry.advance(381)
+
+    assert(rivalIn(g).startsWith("assets/rival-4.png@-10,3 "))
+}
+
+test "the beaten rival is gone while its news last and the next one enters after them" {
+    assert(rivalIn(givenFlight(401, 66)) == "")
+    assert(rivalIn(givenFlight(401, 90)).startsWith("assets/rival-5.png@93,3 "))
+}
+
+test "a dotted line of the colour of the rival joins the two ships" {
+    var near = givenFlight(381, 40)
+
+    assert(namedLike(sceneOf(near).hud, "assets/rival-dot-") == "assets/rival-dot-4.png@32,8 assets/rival-dot-4.png@36,8 ")
+}
+
+test "close to the end of the stage the rival leaves the track" {
+    var g = givenFlight(381, 40)
+    g.stageSteps = 1230
+
+    assert(rivalIn(g) == "" && namedLike(sceneOf(g).hud, "assets/rival-dot-") == "")
+}
+
+test "a beaten rival breaks into sparks of its colour that fade" {
+    var g = givenFlight(395, 40)
+    g.effects.board.shown = 401
+    givenFlown(g, 1)
+    var born = spritesOf(sceneOf(g).hud, "assets/rival-dot-4.png")
+    givenFlown(g, 12)
+    var fading = spritesOf(sceneOf(g).hud, "assets/rival-dot-4.png")
+    givenFlown(g, 12)
+
+    assert(born.size == 10 && born[0].alpha == 1.0)
+    assert(fading.size == 10 && fading[0].alpha == 0.5)
+    assert(spritesOf(sceneOf(g).hud, "assets/rival-dot-4.png").isEmpty())
+}
+
+test "the result and a match without a ranking have no rival" {
+    var finished = givenFlight(381, 40)
+    finished.screen = Screen.Result
+    var alone = Game()
+    alone.start(9)
+
+    assert(rivalIn(finished) == "" && rivalIn(alone) == "")
+}
+
+test "the sparks of a rival beaten close to the boss stay inside the header" {
+    var g = givenFlight(395, 40)
+    g.stageSteps = 1230
+    g.effects.board.shown = 401
+    givenFlown(g, 1)
+
+    assert(lowestSparkIn(g) <= Rules.HEADER_HEIGHT - 1)
+}
+
+Double lowestSparkIn(Game g) {
+    var heights = listOf(0.0)
+    for (var step = 0; step < 24; step++) {
+        heights.addAll(spritesOf(sceneOf(g).hud, "assets/rival-dot-4.png").map((spark: Sprite) -> spark.y))
+        givenFlown(g, 1)
+    }
+    return heights.sorted()[heights.size - 1]
+}
+
+test "the sparks open in a ring around the place of the beaten rival" {
+    var g = givenFlight(395, 40)
+    g.effects.board.shown = 401
+    givenFlown(g, 13)
+
+    assert(namedLike(sceneOf(g).hud, "assets/rival-dot-4.png") == "assets/rival-dot-4.png@45,8 assets/rival-dot-4.png@47,12 assets/rival-dot-4.png@42,17 assets/rival-dot-4.png@35,12 assets/rival-dot-4.png@28,12 assets/rival-dot-4.png@23,7 assets/rival-dot-4.png@31,4 assets/rival-dot-4.png@34,0 assets/rival-dot-4.png@42,-1 assets/rival-dot-4.png@44,4 ")
+}
+
+test "the line stops before the ship of the rival" {
+    assert(namedLike(sceneOf(givenFlight(341, 40)).hud, "assets/rival-dot-") == "assets/rival-dot-4.png@32,8 assets/rival-dot-4.png@36,8 assets/rival-dot-4.png@40,8 assets/rival-dot-4.png@44,8 assets/rival-dot-4.png@48,8 ")
+}

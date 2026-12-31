@@ -1,0 +1,15 @@
+package sifuture
+
+import sifuture.game.*
+
+class RivalRequest {
+    private Bool inHangar = false
+
+    public constructor() { }
+
+    due(Screen screen): Bool {
+        var entered = screen == Screen.Hangar && !inHangar
+        inHangar = screen == Screen.Hangar
+        return entered
+    }
+}

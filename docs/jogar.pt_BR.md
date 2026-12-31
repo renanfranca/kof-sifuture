@@ -29,6 +29,10 @@
    ranking está disponível, o formulário e a lista abrem na mesma tela, com a
    linha **Você ficaria aqui**. Enviar é opcional. **Voltar ao menu** retorna.
 
+Quando o ranking está disponível, a navezinha à frente da sua na trilha do topo é
+o seu rival: o próximo jogador acima da sua pontuação. O número acima dela é
+quantos pontos faltam para passar.
+
 Os tiros normais são automáticos. Para conhecer todos os comandos antes de
 jogar, abra **Controles** no menu: duas animações mostram a nave seguindo o
 dedo e o disparo do especial. **Voltar** retorna com Controles selecionado;
