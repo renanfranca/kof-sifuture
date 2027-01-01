@@ -163,7 +163,7 @@ Execute esses comandos num checkout desse mesmo SHA. Alternativamente, passe `--
 
 ### Verificações locais de infraestrutura
 
-As verificações locais de infraestrutura ficam em [`tests/ci-contract.sh`](../tests/ci-contract.sh), com fixtures JSON e executáveis Bash para as APIs e downloads. Execute `bash tests/ci-contract.sh` com `yq` v4 e ripgrep (`rg`) disponíveis. Elas não fazem parte do workflow. O [registro de validação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md) distingue simulações locais, execução real do compilador e pendências de produção.
+As verificações locais de infraestrutura ficam em [`tests/ci-contract.sh`](../tests/ci-contract.sh), com fixtures JSON e executáveis Bash para as APIs e downloads. O `npm run check` as executa quando muda o workflow, um script ou um arquivo delas; `bash tests/ci-contract.sh` as executa a qualquer momento e precisa de `npm install` e `jq`. Elas não fazem parte do workflow. O [registro de validação](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md) distingue simulações locais, execução real do compilador e pendências de produção.
 
 O aceite de uma revisão publicada precisa identificar a execução, o SHA e o navegador, e verificar carregamento, módulos/runtimes, sprites, início, movimento, pausa/continuação e retorno. Registre automação e aceite manual separadamente, na descrição do pull request. Os resultados anteriores listados abaixo pertencem às revisões indicadas e não validam automaticamente uma publicação posterior.
 

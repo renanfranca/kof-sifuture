@@ -265,7 +265,7 @@ Run `npm install` once after cloning. It installs the development
 dependencies, including husky, which sets up the pre-commit hook; `npm run sensors:doctor` shows
 whether it is installed. Run `npm ci --prefix ranking-worker` once too: the gate
 checks the [Ranking Worker](#ranking-worker) and fails without its dependencies. `npm run check` is the local gate: secrets, the TypeScript type
-check, JVM and JS type checks, TypeScript tooling tests, the Worker's type check and tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, the tests of the sensors when a sensor file changed, mutation of the
+check, JVM and JS type checks, TypeScript tooling tests, the Worker's type check and tests, Kof tests on JVM and JS, the cheap Kof sensors, documentation links, the [simulated CI run](ci-e-publicacao.md#verificações-locais-de-infraestrutura) when a file it depends on changed, the tests of the sensors when a sensor file changed, mutation of the
 production `.kf` files changed against `main`, and mutation of the Worker when any file under `ranking-worker/` changed, tests included. It stops at the first failure,
 so mutation never runs on a red baseline. `npm run check:task` adds the ten
 browser journeys, all at the same time. Both list the time of the slow steps.

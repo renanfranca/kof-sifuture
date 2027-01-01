@@ -39,6 +39,12 @@ appendFileSync('calls.log', ['${name}', ...fromTheCommit].join(' ') + '\\n');
 process.exitCode = Number(process.env['FAIL_${name.replace(/\W/g, '_')}'] ?? 0);
 `;
 
+const ciContractStub = `printf 'ci contract' >> calls.log
+env | sed -n 's/^\\(GIT_[A-Z_]*\\)=.*/ \\1/p' | tr -d '\\n' >> calls.log
+printf '\\n' >> calls.log
+exit "\${FAIL_ci_contract:-0}"
+`;
+
 const workerToolStub = (name) => `import { appendFileSync } from 'node:fs';
 import path from 'node:path';
 const inWorker = path.basename(process.cwd()) === 'ranking-worker';
@@ -59,6 +65,7 @@ function aCheckedProject() {
     'node_modules/typescript/bin/tsc': tscStub,
     'test/tooling/stub.test.ts': testRunStub('tooling tests'),
     'test/sensors/stub.test.mjs': testRunStub('sensor tests'),
+    'tests/ci-contract.sh': ciContractStub,
     'ranking-worker/package.json': '{"type":"module"}',
     'ranking-worker/src/index.ts': 'export default {};\n',
     'ranking-worker/node_modules/typescript/bin/tsc': workerToolStub('tsc'),
@@ -156,6 +163,43 @@ for (const file of ['scripts/art/ship.ts', 'src/main/kof/notes.txt', 'web/page.c
   });
 }
 
+const CI_FILES = ['.github/workflows/kof-ci-and-pages.yml', 'scripts/kof_ci.sh', 'scripts/picture-pack.ts', 'tests/support/gh-fixture', 'tests/fixtures/kof-ci/releases-1.json', 'package.json'];
+
+for (const file of CI_FILES) {
+  test(`check runs the CI contract when ${file} changed`, () => {
+    const root = aCheckedProject();
+    writeInto(root, file, '{}\n');
+
+    const report = runSensorWith(process.env, 'check.mjs', root);
+
+    assert.ok(calls(root).includes('ci contract'));
+    assert.match(report.out, /\n {2}ci contract +PASS\n/);
+  });
+}
+
+for (const file of ['scripts/art/ship.ts', 'src/main/kof/notes.txt', 'tests/page.html']) {
+  test(`check leaves the CI contract out when only ${file} changed`, () => {
+    const root = aCheckedProject();
+    writeInto(root, file, 'changed\n');
+
+    const report = runSensorWith(process.env, 'check.mjs', root, '--since', 'HEAD');
+
+    assert.ok(!calls(root).includes('ci contract'));
+    assert.match(report.out, /\n {2}ci contract +SKIP \(no CI file changed against HEAD\)\n/);
+  });
+}
+
+test('a broken CI contract fails check before the sensor tests', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'scripts/kof_ci.sh', 'changed\n');
+
+  const report = runSensorWith({ ...process.env, FAIL_ci_contract: '1' }, 'check.mjs', root);
+
+  assert.equal(report.code, 1);
+  assert.equal(calls(root).at(-1), 'ci contract');
+  assert.match(report.out, /\nCHECK: FAIL at ci contract\n$/);
+});
+
 test('a red sensor test fails check before mutation', () => {
   const root = aCheckedProject();
   writeInto(root, 'scripts/new-sensor.mjs', '{}\n');
@@ -167,14 +211,14 @@ test('a red sensor test fails check before mutation', () => {
   assert.match(report.out, /\nCHECK: FAIL at sensor tests\n$/);
 });
 
-test('the tooling and sensor tests do not see the repository of the commit that runs them', () => {
+test('the tooling tests, the CI contract and the sensor tests do not see the repository of the commit that runs them', () => {
   const root = aCheckedProject();
   writeInto(root, 'scripts/new-sensor.mjs', '{}\n');
 
   runSensorWith({ ...process.env, GIT_EDITOR: ':', GIT_PREFIX: '' }, 'check.mjs', root);
 
-  const testRuns = calls(root).filter((call) => /^(?:tooling|sensor) tests/.test(call));
-  assert.deepEqual(testRuns, ['tooling tests', 'sensor tests']);
+  const testRuns = calls(root).filter((call) => /^(?:tooling tests|ci contract|sensor tests)/.test(call));
+  assert.deepEqual(testRuns, ['tooling tests', 'ci contract', 'sensor tests']);
 });
 
 test('check without the Worker dependencies stops at the Worker type check and says how to install them', () => {

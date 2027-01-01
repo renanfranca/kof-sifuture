@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+trap 'printf "FAIL at tests/ci-contract.sh:%s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 project=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -89,7 +90,7 @@ expect_failure() {
         printf 'Unexpected success: %s\n' "$*" >&2
         exit 1
     fi
-    rg -q "$diagnostic" "$work/rejection.log" "$work/rejection.json"
+    grep -Eq "$diagnostic" "$work/rejection.log" "$work/rejection.json"
 }
 
 printf 'corrupt\n' >> "$work/install-bundle/$archive"
@@ -146,7 +147,7 @@ bash "$project/scripts/kof_ci.sh" check-main renanfranca/kof-sifuture "$sha" > "
 
 jq -e '.fresh == false' "$work/stale.json" >/dev/null
 [[ $(cat "$GITHUB_OUTPUT") == fresh=false ]]
-rg -q 'Superseded.*publication skipped' "$work/stale.log"
+grep -Eq 'Superseded.*publication skipped' "$work/stale.log"
 printf 'PASS old execution and old rerun skip publication\n'
 
 printf '{"object":{"type":"commit","sha":"invalid"}}\n' > "$FIXTURE_ROOT/main.json"
@@ -167,7 +168,11 @@ printf 'PASS freshness API failure never permits deployment\n'
 workflow="$project/.github/workflows/kof-ci-and-pages.yml"
 
 [[ -f "$workflow" ]]
-yq -o=json '.' "$workflow" > "$work/workflow.json"
+(cd "$project" && node --input-type=module -e '
+    import { readFileSync } from "node:fs";
+    import { parse } from "yaml";
+    process.stdout.write(JSON.stringify(parse(readFileSync(process.argv[1], "utf8"))));
+' "$workflow") > "$work/workflow.json"
 
 jq -e '
     .on == {pull_request:{branches:["main"]},push:{branches:["main"]}} and
@@ -385,7 +390,8 @@ cp "$project/scripts/kof-project.ts" "$project/scripts/game-version.ts" "$projec
 cp -r "$project/src" "$fixture_project/src"
 cp -r "$project/assets" "$fixture_project/assets"
 mkdir -p "$fixture_project/src/test/kof/nested/deeper"
-cp "$project/src/test/kof/sifuture/screens/MenuJourney.kf" "$fixture_project/src/test/kof/nested/deeper/Additional.kf"
+printf 'test "suite at the test root" {\n    assert(true)\n}\n' > "$fixture_project/src/test/kof/RootSuite.kf"
+printf 'package nested.deeper\n\ntest "suite in a nested directory" {\n    assert(true)\n}\n' > "$fixture_project/src/test/kof/nested/deeper/NestedSuite.kf"
 cat > "$work/bin/kof-fixture" <<'COMPILER'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -409,7 +415,7 @@ esac
 COMPILER
 chmod +x "$work/bin/kof-fixture"
 export KOF="$work/bin/kof-fixture" WRAPPER_LOG="$work/wrapper.log" EMITTED_TREE="$work/emitted"
-test_command=$(yq -r '.jobs.test.steps[] | select(.name == "Run complete Kof suite") | .run' "$workflow")
+test_command=$(jq -r '.jobs.test.steps[] | select(.name == "Run complete Kof suite") | .run' "$work/workflow.json")
 for failing in jvm js; do
     : > "$WRAPPER_LOG"
     export FAIL_TARGET="$failing"
@@ -425,16 +431,16 @@ for failing in jvm js; do
             failures=$((failures + 1))
         fi
 
-        rg -q "^$target import nested.deeper.Additional$" "$WRAPPER_LOG"
-        rg -q "^$target import sifuture.screens.MenuJourney$" "$WRAPPER_LOG"
+        grep -Eq "^$target import nested.deeper.NestedSuite$" "$WRAPPER_LOG"
+        grep -Eq "^$target import RootSuite$" "$WRAPPER_LOG"
     done
     [[ "$failures" == 1 ]]
 done
 unset FAIL_TARGET
 printf 'PASS actual workflow test command discovers nested suites and preserves each target failure\n'
 
-build_command=$(yq -r '.jobs["build-pages"].steps[] | select(.id == "build") | .run' "$workflow")
-RANKING_ADDRESS=$(yq -r '.jobs["build-pages"].steps[] | select(.id == "build") | .env.RANKING_ADDRESS' "$workflow")
+build_command=$(jq -r '.jobs["build-pages"].steps[] | select(.id == "build") | .run' "$work/workflow.json")
+RANKING_ADDRESS=$(jq -r '.jobs["build-pages"].steps[] | select(.id == "build") | .env.RANKING_ADDRESS' "$work/workflow.json")
 export RANKING_ADDRESS SIFUTURE_SHA="$sha" PAGES_NAME=fixture-pages GITHUB_STEP_SUMMARY="$work/summary"
 for problem in failure missing; do
     export FAIL_BUILD=false MISSING_BUILD=false
