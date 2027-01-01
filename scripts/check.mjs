@@ -11,6 +11,7 @@ import { sensorArguments } from './sensor-arguments.mjs';
 const command = (name, program, args, env = process.env) => ({ name, run: (root) => spawned(root, program, args, env) });
 const outsideTheCommitAndTestRunner = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT' && !name.startsWith('GIT_')));
 const SENSOR_FILE = /^(?:scripts\/(?!art\/)|test\/sensors\/|\.codex\/|\.claude\/|\.agents\/hooks(?:\.json|\/)|\.husky\/|(?:package|kof-mut)\.json$)/;
+const CI_FILE = /^(?:\.github\/workflows\/|scripts\/(?!art\/)|tests\/(?:ci-contract\.sh$|support\/|fixtures\/)|package\.json$)/;
 const WORKER = 'ranking-worker';
 const WORKER_FILE = /^ranking-worker\//;
 const inWorker = (root, program, args) => spawned(path.join(root, WORKER), program, args);
@@ -32,6 +33,7 @@ export const checkSteps = [
   scoped('lint:sensor', 'node', ['scripts/lint-sensor.mjs']),
   scoped('dup:sensor', 'node', ['scripts/dup-sensor.mjs']),
   command('docs:sensor', 'node', ['scripts/docs-sensor.mjs']),
+  { name: 'ci contract', run: onlyWhenChanged(CI_FILE, 'CI', (root) => spawned(root, 'bash', ['tests/ci-contract.sh'], outsideTheCommitAndTestRunner)) },
   { name: 'sensor tests', run: onlyWhenChanged(SENSOR_FILE, 'sensor', (root) => spawned(root, 'node', ['--test', 'test/sensors/*.test.mjs'], outsideTheCommitAndTestRunner)) },
   { name: 'mutation', run: mutationStep },
   { name: 'worker:mutation', run: onlyWhenChanged(WORKER_FILE, 'Worker', (root) => inWorker(root, 'node', ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run'])) },

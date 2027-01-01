@@ -241,9 +241,9 @@ an old site: `main` still has to be updated.
 ### Local infrastructure checks
 
 Local publishing-infrastructure checks live in [`tests/ci-contract.sh`](../tests/ci-contract.sh),
-with JSON fixtures and Bash executables for APIs and downloads. Run
-`bash tests/ci-contract.sh` with `yq` v4 and ripgrep (`rg`) available. They are not part of the
-workflow. The [validation record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md)
+with JSON fixtures and Bash executables for APIs and downloads. `npm run check`
+runs them when the workflow, a script or their own files changed; `bash tests/ci-contract.sh` runs them
+at any time and needs `npm install` and `jq`. They are not part of the workflow. The [validation record](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/kof-ci-and-pages.md)
 distinguishes local simulations, real compiler runs, and production gaps.
 
 Acceptance of a published revision must identify the run, SHA, and browser,
