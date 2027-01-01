@@ -1,13 +1,13 @@
 package sifuture
 
 import sifuture.DragPointers
-import sifuture.game.*
+import sifuture.screens.ScreenScenarios
 
 DragPointers pointersInMatch() {
-    var game = givenMenu()
-    launchFromMenu(game, 1)
-    game.ship.x = 60
-    return DragPointers(game)
+    var flow = ScreenFlow(givenMenu())
+    launchFromMenu(flow.game, 1)
+    flow.game.ship.x = 60
+    return DragPointers(flow.game)
 }
 
 test "a finger on the game drags the ship until it is lifted" {

@@ -6,22 +6,23 @@ import sifuture.GameControls
 import sifuture.MenuOption
 import sifuture.MenuFocusState
 import kof.ui.*
+import sifuture.screens.*
 
 class MenuOptions {
     List<MenuOption> items = listOf<MenuOption>()
     MenuFocusState focus = MenuFocusState()
 
     public constructor(GameControls controls) {
-        var rankingAvailable = controls.game.rankingOffered || RankingSetting.ON
+        var rankingAvailable = controls.flow.game.rankingOffered || RankingSetting.ON
         for (var choice in controls.keys.choices) {
-            if (shouldInclude(choice, controls.game.rankingOffered, rankingAvailable)) { items.add(MenuOption(controls, choice)) }
+            if (shouldInclude(choice, controls.flow.game.rankingOffered, rankingAvailable)) { items.add(MenuOption(controls, choice)) }
         }
     }
 
     show(ControlKeys keys, ControlStyles styles) {
         for (var option in items) { option.show(keys, styles) }
-        var focusRanking = focus.update(keys.game.screen)
-        var focusConnection = focus.connectionFocus(keys.game.screen, keys.game.hangar.takingOff(), keys.confirmHeld())
+        var focusRanking = focus.update(keys.flow.screen())
+        var focusConnection = focus.connectionFocus(keys.flow.screen(), keys.flow.hangar.takingOff(), keys.confirmHeld())
         if (focusRanking) { items[5].button.focus() }
         else if (focusConnection) { focusSelected(keys) }
     }

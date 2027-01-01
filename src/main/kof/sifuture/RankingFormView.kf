@@ -58,7 +58,7 @@ class RankingFormView {
     }
 
     private send(Int request) {
-        var body = json.encode(controls.session.submissionFor(model.submitted, controls.game))
+        var body = json.encode(controls.session.submissionFor(model.submitted, controls.flow.game))
         spawn {
             try {
                 var handle = spawn http.post(RankingSetting.ADDRESS, body)

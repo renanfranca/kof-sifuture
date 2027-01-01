@@ -1,6 +1,7 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 prepareBoss(Game game) {
@@ -23,7 +24,7 @@ prepareLaser(Game game) {
 }
 
 refresh(Game game, GameView drawing, GameControls controls, Label status) {
-    drawing.render(game)
+    drawing.render(controls.flow)
     controls.update()
     status.text = statusText(game)
 }
@@ -64,14 +65,14 @@ main() {
     var game = Game()
     prepareApproach(game)
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var status = Label("")
     status.setId("boss-status")
     var window = Window("SiFuture boss")
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)
-    time.interval(Rules.STEP_MS, () -> { game.step(); refresh(game, drawing, controls, status) })
+    time.interval(Rules.STEP_MS, () -> { controls.flow.step(); refresh(game, drawing, controls, status) })
 }
 
 prepareApproach(Game game) {
@@ -92,7 +93,7 @@ widgets(Game game, GameView drawing, GameControls controls, Label status): List<
 
 phaseButtons(Game game, GameView drawing, GameControls controls, Label status): List<Button> {
     return listOf(
-        Button("Repaint", () -> { drawing.render(game) }),
+        Button("Repaint", () -> { drawing.render(controls.flow) }),
         Button("Encounter", () -> { prepareBoss(game); refresh(game, drawing, controls, status) }),
         Button("Fury", () -> { prepareFury(game); refresh(game, drawing, controls, status) }),
         Button("Frenzy", () -> { prepareFrenzy(game); refresh(game, drawing, controls, status) }),

@@ -1,6 +1,7 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 main() {
@@ -13,14 +14,14 @@ main() {
     for (var meteor in game.meteors) { meteor.y = 30 }
 
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var window = Window("SiFuture controles")
     window.bind(controls.root)
     window.show()
-    drawing.render(game)
+    drawing.render(controls.flow)
     time.interval(Rules.STEP_MS, () -> {
-        game.step()
-        drawing.render(game)
+        controls.flow.step()
+        drawing.render(controls.flow)
         controls.update()
     })
 }

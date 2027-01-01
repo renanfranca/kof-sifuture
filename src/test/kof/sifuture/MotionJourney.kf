@@ -9,6 +9,7 @@ import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.Sheet
 import sifuture.game.*
+import sifuture.screens.*
 
 Scene halfwayAfter(Game g, () -> Void change) {
     var before = sceneOf(g)
@@ -103,7 +104,7 @@ test "the space behind the match keeps sliding when its tiles start over" {
 test "the game advances one step for every two pictures, starting at the first one" {
     var g = givenMeteorAt(10)
     var drawing = GameView()
-    var playback = Playback(g, drawing, GameControls(g, drawing))
+    var playback = Playback(ScreenFlow(g), drawing, GameControls(ScreenFlow(g), drawing))
 
     playback.tick()
     assert(g.steps == 1)

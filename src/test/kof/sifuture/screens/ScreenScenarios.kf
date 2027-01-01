@@ -1,0 +1,10 @@
+package sifuture.screens
+
+import sifuture.game.*
+import sifuture.screens.ScreenFlow
+
+advanceScreens(ScreenFlow flow, Int steps) {
+    for (var i = 0; i < steps; i++) { flow.step() }
+}
+
+showScreen(ScreenFlow flow, Screen screen) { flow.game.screen = screen }

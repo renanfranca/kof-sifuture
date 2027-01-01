@@ -1,6 +1,7 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 prepareEncounter(Game game) {
@@ -52,14 +53,14 @@ main() {
     var game = Game()
     prepareApproach(game)
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var status = Label("")
     status.setId("subchief-status")
     var window = Window("SiFuture subchefe")
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)
-    time.interval(Rules.STEP_MS, () -> { game.step(); refresh(game, drawing, controls, status) })
+    time.interval(Rules.STEP_MS, () -> { controls.flow.step(); refresh(game, drawing, controls, status) })
 }
 
 prepareApproach(Game game) {
@@ -80,7 +81,7 @@ widgets(Game game, GameView drawing, GameControls controls, Label status): List<
 
 encounterButtons(Game game, GameView drawing, GameControls controls, Label status): List<Button> {
     return listOf(
-        Button("Repaint", () -> { drawing.render(game) }),
+        Button("Repaint", () -> { drawing.render(controls.flow) }),
         Button("Encounter", () -> { prepareEncounter(game); refresh(game, drawing, controls, status) }),
         Button("Shots", () -> { prepareShots(game); refresh(game, drawing, controls, status) }),
         Button("Prepare special", () -> { prepareSpecial(game); refresh(game, drawing, controls, status) }),
@@ -200,7 +201,7 @@ stopSpecialContacts(Game game) {
 }
 
 refresh(Game game, GameView drawing, GameControls controls, Label status) {
-    drawing.render(game)
+    drawing.render(controls.flow)
     controls.update()
     status.text = statusText(game)
 }

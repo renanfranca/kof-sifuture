@@ -7,6 +7,7 @@ import sifuture.Scene
 import sifuture.Scenes
 import sifuture.SpriteBoard
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class GameView {
@@ -23,7 +24,7 @@ class GameView {
         canvas = field.canvas
     }
 
-    render(Game game) { show(sceneOf(game)) }
+    render(ScreenFlow flow) { show(sceneOf(flow.game)) }
 
     show(Scene scene) {
         field.clear()
@@ -36,7 +37,7 @@ class GameView {
         field.draw(scene.top)
     }
 
-    renderReactor(Game game) {
-        reactor.show(reactorScene(game))
+    renderReactor(ScreenFlow flow) {
+        reactor.show(reactorScene(flow.game))
     }
 }

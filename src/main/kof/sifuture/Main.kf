@@ -4,17 +4,18 @@ import sifuture.Motion
 import sifuture.Playback
 import sifuture.RankingSetting
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 main() {
-    var game = Game()
-    game.rankingOffered = RankingSetting.ON
+    var flow = ScreenFlow(Game())
+    flow.game.rankingOffered = RankingSetting.ON
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(flow, drawing)
     var window = Window("SiFuture em Kof")
     window.bind(controls.root)
     window.show()
-    drawing.render(game)
-    var playback = Playback(game, drawing, controls)
+    drawing.render(flow)
+    var playback = Playback(flow, drawing, controls)
     time.interval(Motion.PICTURE_MS, () -> { playback.tick() })
 }

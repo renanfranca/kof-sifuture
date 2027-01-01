@@ -8,11 +8,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -22,18 +20,20 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 ControlKeys keysWithGame() {
-    var game = Game()
-    game.confirm()
-    return ControlKeys(game, ControlsGuide())
+    var flow = ScreenFlow(Game())
+    flow.confirm()
+    return ControlKeys(flow, ControlsGuide())
 }
 
 ControlKeys keysInMatchWithCharge() {
     var keys = keysWithGame()
-    keys.game.screen = Screen.Play
-    keys.game.ship.phase = ShipPhase.Normal
-    keys.game.weapons.charges = 2
+    showScreen(keys.flow, Screen.Play)
+    keys.flow.game.ship.phase = ShipPhase.Normal
+    keys.flow.game.weapons.charges = 2
     return keys
 }
 
@@ -43,7 +43,7 @@ test "clicking the main action confirms the screen" {
     var acted = keys.actionClicked()
 
     assert(acted)
-    assert(keys.game.screen == Screen.Menu)
+    assert(keys.flow.screen() == Screen.Menu)
 }
 
 test "a main action click marked for discard is swallowed once and the next click confirms" {
@@ -51,12 +51,12 @@ test "a main action click marked for discard is swallowed once and the next clic
     keys.discardEnterClick = true
 
     var swallowed = !keys.actionClicked()
-    var stayed = keys.game.screen == Screen.Credits
+    var stayed = keys.flow.screen() == Screen.Credits
     var cleared = !keys.discardEnterClick
     keys.actionClicked()
 
     assert(swallowed && stayed && cleared)
-    assert(keys.game.screen == Screen.Menu)
+    assert(keys.flow.screen() == Screen.Menu)
 }
 
 test "pressing the pointer on the main action clears its discard mark" {
@@ -73,35 +73,35 @@ test "the main action losing focus clears the arrows and keeps its keyboard clic
     keys.focusAction()
     var focused = keys.actionFocused
     keys.discardEnterClick = true
-    keys.game.ship.left = true
+    keys.flow.game.ship.left = true
 
     keys.blurAction()
 
     assert(focused)
-    assert(!keys.actionFocused && keys.discardEnterClick && !keys.game.ship.left)
+    assert(!keys.actionFocused && keys.discardEnterClick && !keys.flow.game.ship.left)
 }
 
 test "clicking the game area skips the credits but does nothing on the menu" {
     var keys = keysWithGame()
 
     var skipped = keys.overlayClicked()
-    var onMenu = keys.game.screen == Screen.Menu
+    var onMenu = keys.flow.screen() == Screen.Menu
     var ignored = !keys.overlayClicked()
 
     assert(skipped && onMenu)
-    assert(ignored && keys.game.screen == Screen.Menu)
+    assert(ignored && keys.flow.screen() == Screen.Menu)
 }
 
 test "the keyboard area tracks its focus and losing it stops the arrows" {
     var keys = keysInMatchWithCharge()
     keys.focusKeyboard()
     var focused = keys.keyboardFocused
-    keys.game.ship.up = true
+    keys.flow.game.ship.up = true
 
     keys.blurKeyboard()
 
     assert(focused)
-    assert(!keys.keyboardFocused && !keys.game.ship.up)
+    assert(!keys.keyboardFocused && !keys.flow.game.ship.up)
 }
 
 test "the special button tracks its focus" {
@@ -118,55 +118,55 @@ test "one pointer press on the special fires it once until the pointer is releas
     var keys = keysInMatchWithCharge()
 
     var first = keys.specialPointerDown()
-    var chargesAfterFirst = keys.game.weapons.charges
+    var chargesAfterFirst = keys.flow.game.weapons.charges
     var repeat = keys.specialPointerDown()
     keys.specialPointerUp()
-    givenBeamsSpent(keys.game)
+    givenBeamsSpent(keys.flow)
     var again = keys.specialPointerDown()
 
     assert(first && chargesAfterFirst == 1)
     assert(!repeat)
-    assert(again && keys.game.weapons.charges == 0)
+    assert(again && keys.flow.game.weapons.charges == 0)
 }
 
 test "focusing an option on its own screen selects it and asks for a redraw" {
     var keys = keysWithGame()
-    keys.game.confirm()
+    keys.flow.confirm()
 
     var redraw = keys.optionFocused(keys.choices[1])
 
     assert(redraw)
     assert(keys.focusedOption == "game-controls")
-    assert(keys.game.menuSelection == 1)
+    assert(keys.flow.game.menuSelection == 1)
 }
 
 test "focusing a pause option selects it in the pause list" {
     var keys = keysWithGame()
-    keys.game.screen = Screen.Pause
+    showScreen(keys.flow, Screen.Pause)
 
     keys.optionFocused(keys.choices[4])
 
-    assert(keys.game.pauseSelection == 2 && keys.game.menuSelection == 0)
+    assert(keys.flow.game.pauseSelection == 2 && keys.flow.game.menuSelection == 0)
 }
 
 test "focusing an option outside its screen only records the focus" {
     var keys = keysWithGame()
-    keys.game.screen = Screen.Play
+    showScreen(keys.flow, Screen.Play)
 
     var redraw = keys.optionFocused(keys.choices[3])
 
     assert(!redraw)
     assert(keys.focusedOption == "game-restart")
-    assert(keys.game.pauseSelection == 0)
+    assert(keys.flow.game.pauseSelection == 0)
 }
 
 test "the ranking option is available only when the menu has three choices" {
     var keys = keysOn(Screen.Menu)
 
     assert(!keys.optionAvailable("game-ranking"))
-    keys.game.rankingOffered = true
+    keys.flow.game.rankingOffered = true
     assert(keys.optionAvailable("game-ranking"))
-    keys.game.rankingOffered = false
+    keys.flow.game.rankingOffered = false
 
     assert(!keys.optionAvailable("game-ranking"))
 }
@@ -175,12 +175,12 @@ test "losing focus on an option forgets it, clears its discard mark and stops th
     var keys = keysInMatchWithCharge()
     keys.optionFocused(keys.choices[2])
     keys.discardOptionClick = "game-continue"
-    keys.game.ship.down = true
+    keys.flow.game.ship.down = true
 
     keys.optionBlurred()
 
     assert(keys.focusedOption == "" && keys.discardOptionClick == "")
-    assert(!keys.game.ship.down)
+    assert(!keys.flow.game.ship.down)
 }
 
 test "pressing the pointer on an option clears its discard mark" {
@@ -194,51 +194,51 @@ test "pressing the pointer on an option clears its discard mark" {
 
 test "clicking an option on its screen selects and confirms it" {
     var keys = keysWithGame()
-    keys.game.confirm()
+    keys.flow.confirm()
 
     var acted = keys.optionClicked(keys.choices[1])
 
     assert(acted)
-    assert(keys.game.screen == Screen.Controls)
+    assert(keys.flow.screen() == Screen.Controls)
 }
 
 test "clicking an option outside its screen does nothing" {
     var keys = keysWithGame()
-    keys.game.confirm()
+    keys.flow.confirm()
 
     var acted = keys.optionClicked(keys.choices[4])
 
     assert(!acted)
-    assert(keys.game.screen == Screen.Menu && keys.game.pauseSelection == 0)
+    assert(keys.flow.screen() == Screen.Menu && keys.flow.game.pauseSelection == 0)
 }
 
 test "an option click marked for discard is swallowed once" {
     var keys = keysWithGame()
-    keys.game.confirm()
+    keys.flow.confirm()
     keys.discardOptionClick = "game-controls"
 
     var swallowed = !keys.optionClicked(keys.choices[1])
-    var stayed = keys.game.screen == Screen.Menu
+    var stayed = keys.flow.screen() == Screen.Menu
     var cleared = keys.discardOptionClick == ""
     keys.optionClicked(keys.choices[1])
 
     assert(swallowed && stayed && cleared)
-    assert(keys.game.screen == Screen.Controls)
+    assert(keys.flow.screen() == Screen.Controls)
 }
 
 test "a discard mark for another option does not swallow this click" {
     var keys = keysWithGame()
-    keys.game.confirm()
+    keys.flow.confirm()
     keys.discardOptionClick = "game-new"
 
     keys.optionClicked(keys.choices[1])
 
-    assert(keys.game.screen == Screen.Controls)
+    assert(keys.flow.screen() == Screen.Controls)
     assert(keys.discardOptionClick == "game-new")
 }
 
-givenBeamsSpent(Game game) {
-    for (var beam in game.weapons.beams) { beam.active = false }
+givenBeamsSpent(ScreenFlow flow) {
+    for (var beam in flow.game.weapons.beams) { beam.active = false }
 }
 
 test "new controls start with nothing focused, held or marked for discard" {

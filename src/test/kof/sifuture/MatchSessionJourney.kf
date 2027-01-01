@@ -13,6 +13,8 @@ import sifuture.ScreenPresentation
 import sifuture.ScreenTexts
 import sifuture.game.*
 import sifuture.replay.ReplayRunner
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 test "match session handles ranking off, pool hits, waiting, timeouts, retries, back, unranked and live replay recording" {
     assertRankingOffSkipsSeedPool()
@@ -29,150 +31,150 @@ test "match session handles ranking off, pool hits, waiting, timeouts, retries, 
 }
 
 assertRankingOffSkipsSeedPool() {
-    var game = Game()
-    game.screen = Screen.Hangar
+    var flow = ScreenFlow(Game())
+    showScreen(flow, Screen.Hangar)
     var session = MatchSession(false)
-    session.update(game, 1000)
-    session.startFromHangar(game, 1000)
-    assert(!session.pool.fetchRequested && !session.waiting && game.hangar.takingOff())
+    session.update(flow, 1000)
+    session.startFromHangar(flow, 1000)
+    assert(!session.pool.fetchRequested && !session.waiting && flow.hangar.takingOff())
 }
 
 assertPoolHitHangarAndPause() {
-    var game = Game()
+    var flow = ScreenFlow(Game())
     var session = MatchSession(true)
-    loadFiveSeeds(game, session, 100)
-    game.screen = Screen.Hangar
-    session.startFromHangar(game, 1000)
-    assert(!session.waiting && game.hangar.takingOff())
-    takeOff(game, session)
-    assert(game.screen == Screen.Play && session.activeToken == "s100.100.1000.v1.sig" && !session.unranked)
-    session.pauseMatch(game)
-    session.startFromPause(game, 2000)
-    assert(game.screen == Screen.Play && session.activeToken == "s101.101.1000.v1.sig")
-    session.pauseMatch(game)
-    game.resume()
+    loadFiveSeeds(flow, session, 100)
+    showScreen(flow, Screen.Hangar)
+    session.startFromHangar(flow, 1000)
+    assert(!session.waiting && flow.hangar.takingOff())
+    takeOff(flow, session)
+    assert(flow.screen() == Screen.Play && session.activeToken == "s100.100.1000.v1.sig" && !session.unranked)
+    session.pauseMatch(flow)
+    session.startFromPause(flow, 2000)
+    assert(flow.screen() == Screen.Play && session.activeToken == "s101.101.1000.v1.sig")
+    session.pauseMatch(flow)
+    flow.game.resume()
     assert(session.activeToken == "s101.101.1000.v1.sig")
 }
 
 assertWaitAndFighterChange() {
-    var game = Game()
+    var flow = ScreenFlow(Game())
     var session = MatchSession(true)
-    game.screen = Screen.Hangar
-    session.startFromHangar(game, 1000)
+    showScreen(flow, Screen.Hangar)
+    session.startFromHangar(flow, 1000)
     var request = session.pool.takeFetchRequest()
-    assert(session.waiting && game.screen == Screen.Hangar && !game.hangar.takingOff())
-    game.hangar.select(1)
-    var launched = session.onSeedsReceived(game, request, fiveSeedsJson(200), 1500)
-    assert(launched && !session.waiting && game.hangar.takingOff() && game.hangar.selection == 1)
+    assert(session.waiting && flow.screen() == Screen.Hangar && !flow.hangar.takingOff())
+    flow.hangar.select(1)
+    var launched = session.onSeedsReceived(flow, request, fiveSeedsJson(200), 1500)
+    assert(launched && !session.waiting && flow.hangar.takingOff() && flow.hangar.selection == 1)
 }
 
 assertEarlierFailureNeedsNewAttempt() {
-    var game = Game()
+    var flow = ScreenFlow(Game())
     var session = MatchSession(true)
-    session.update(game, 1000)
+    session.update(flow, 1000)
     var openingRequest = session.pool.takeFetchRequest()
-    session.onSeedsFailed(game, openingRequest)
-    assert(game.screen == Screen.Opening && session.failures == 0)
-    game.screen = Screen.Hangar
-    session.startFromHangar(game, 2000)
+    session.onSeedsFailed(flow, openingRequest)
+    assert(flow.screen() == Screen.Opening && session.failures == 0)
+    showScreen(flow, Screen.Hangar)
+    session.startFromHangar(flow, 2000)
     var retryRequest = session.pool.takeFetchRequest()
-    assert(session.waiting && retryRequest > openingRequest && game.screen == Screen.Hangar)
+    assert(session.waiting && retryRequest > openingRequest && flow.screen() == Screen.Hangar)
 }
 
 assertTimeoutAndLateArrival() {
-    var game = Game()
+    var flow = ScreenFlow(Game())
     var session = MatchSession(true)
-    game.screen = Screen.Hangar
-    session.startFromHangar(game, 1000)
+    showScreen(flow, Screen.Hangar)
+    session.startFromHangar(flow, 1000)
     var request = session.pool.takeFetchRequest()
-    assert(!session.update(game, 5999) && session.waiting)
-    assert(session.update(game, 6000) && game.screen == Screen.Connection && session.failures == 1)
-    var late = session.onSeedsReceived(game, request, fiveSeedsJson(300), 7000)
-    assert(!late && game.screen == Screen.Connection && session.pool.size(7000) == 5)
-    game.pauseSelection = 0
-    session.confirmConnection(game, 7100)
-    assert(game.screen == Screen.Hangar && game.hangar.takingOff() && !session.unranked && !session.pendingUnranked)
+    assert(!session.update(flow, 5999) && session.waiting)
+    assert(session.update(flow, 6000) && flow.screen() == Screen.Connection && session.failures == 1)
+    var late = session.onSeedsReceived(flow, request, fiveSeedsJson(300), 7000)
+    assert(!late && flow.screen() == Screen.Connection && session.pool.size(7000) == 5)
+    flow.game.pauseSelection = 0
+    session.confirmConnection(flow, 7100)
+    assert(flow.screen() == Screen.Hangar && flow.hangar.takingOff() && !session.unranked && !session.pendingUnranked)
 }
 
 assertRetryAndBackFromPause() {
-    var game = Game()
-    game.start(10)
-    game.pause()
+    var flow = ScreenFlow(Game())
+    flow.game.start(10)
+    flow.pause()
     var session = MatchSession(true)
-    session.startFromPause(game, 1000)
+    session.startFromPause(flow, 1000)
     var req1 = session.pool.takeFetchRequest()
-    session.onSeedsFailed(game, req1)
-    assert(game.screen == Screen.Connection && session.connectionFromPause(game) && session.failures == 1)
-    game.pauseSelection = 0
-    session.confirmConnection(game, 1500)
+    session.onSeedsFailed(flow, req1)
+    assert(flow.screen() == Screen.Connection && session.connectionFromPause(flow) && session.failures == 1)
+    flow.game.pauseSelection = 0
+    session.confirmConnection(flow, 1500)
     var req2 = session.pool.takeFetchRequest()
-    session.onSeedsReceived(game, req2, "{\"error\":\"too_many_requests\"}", 1600)
-    assert(game.screen == Screen.Connection && session.failures == 2)
-    game.pauseSelection = 2
-    session.confirmConnection(game, 1700)
-    assert(game.screen == Screen.Pause && game.pauseSelection == 1 && !session.connectionFromPause(game))
+    session.onSeedsReceived(flow, req2, "{\"error\":\"too_many_requests\"}", 1600)
+    assert(flow.screen() == Screen.Connection && session.failures == 2)
+    flow.game.pauseSelection = 2
+    session.confirmConnection(flow, 1700)
+    assert(flow.screen() == Screen.Pause && flow.game.pauseSelection == 1 && !session.connectionFromPause(flow))
 }
 
 assertUnrankedAndRestartReconnects() {
-    var game = Game()
+    var flow = ScreenFlow(Game())
     var session = MatchSession(true)
-    game.screen = Screen.Hangar
-    session.startFromHangar(game, 1000)
-    session.onSeedsFailed(game, session.pool.takeFetchRequest())
-    game.pauseSelection = 1
-    session.confirmConnection(game, 1200)
-    takeOff(game, session)
-    assert(game.screen == Screen.Play && session.unranked && !session.showRival() && session.activeToken == "")
-    session.pauseMatch(game)
-    session.startFromPause(game, 2000)
+    showScreen(flow, Screen.Hangar)
+    session.startFromHangar(flow, 1000)
+    session.onSeedsFailed(flow, session.pool.takeFetchRequest())
+    flow.game.pauseSelection = 1
+    session.confirmConnection(flow, 1200)
+    takeOff(flow, session)
+    assert(flow.screen() == Screen.Play && session.unranked && !session.showRival() && session.activeToken == "")
+    session.pauseMatch(flow)
+    session.startFromPause(flow, 2000)
     var request = session.pool.takeFetchRequest()
-    session.onSeedsReceived(game, request, fiveSeedsJson(400), 2100)
-    assert(game.screen == Screen.Play && !session.unranked && session.showRival())
+    session.onSeedsReceived(flow, request, fiveSeedsJson(400), 2100)
+    assert(flow.screen() == Screen.Play && !session.unranked && session.showRival())
 }
 
 assertLiveRecordingVerifies() {
-    var game = Game()
+    var flow = ScreenFlow(Game())
     var session = MatchSession(true)
-    loadFiveSeeds(game, session, 500)
-    game.screen = Screen.Hangar
-    session.startFromHangar(game, 1000)
-    takeOff(game, session)
-    runRecordedSteps(game, session)
+    loadFiveSeeds(flow, session, 500)
+    showScreen(flow, Screen.Hangar)
+    session.startFromHangar(flow, 1000)
+    takeOff(flow, session)
+    runRecordedSteps(flow, session)
     var entry = RankingEntry()
     entry.name = "ANA"
-    entry.score = game.score
-    var submission = session.submissionFor(entry, game)
-    var result = verifyPayload(500, game.score, submission.replay)
+    entry.score = flow.game.score
+    var submission = session.submissionFor(entry, flow.game)
+    var result = verifyPayload(500, flow.game.score, submission.replay)
     assert(submission.token == "s500.500.1000.v1.sig" && result.verdict == ReplayVerdict.Valid)
 }
 
-runRecordedSteps(Game game, MatchSession session) {
-    while (game.screen == Screen.Play && game.steps < 5000) {
-        if (game.steps == 10) {
-            session.recorder.keyboard(game, Direction.Right, true)
-            game.keyboard(Direction.Right, true)
+runRecordedSteps(ScreenFlow flow, MatchSession session) {
+    while (flow.screen() == Screen.Play && flow.game.steps < 5000) {
+        if (flow.game.steps == 10) {
+            session.recorder.keyboard(flow.game, Direction.Right, true)
+            flow.keyboard(Direction.Right, true)
         }
-        if (game.steps == 30) {
-            session.pauseMatch(game)
-            game.pause()
-            game.resume()
+        if (flow.game.steps == 30) {
+            session.pauseMatch(flow)
+            flow.pause()
+            flow.game.resume()
         }
-        session.beforeStep(game)
-        game.step()
-        session.afterStep(game)
+        session.beforeStep(flow)
+        flow.step()
+        session.afterStep(flow)
     }
 }
 
-loadFiveSeeds(Game game, MatchSession session, Int start) {
-    session.update(game, 1000)
-    session.onSeedsReceived(game, session.pool.takeFetchRequest(), fiveSeedsJson(start), 1000)
+loadFiveSeeds(ScreenFlow flow, MatchSession session, Int start) {
+    session.update(flow, 1000)
+    session.onSeedsReceived(flow, session.pool.takeFetchRequest(), fiveSeedsJson(start), 1000)
 }
 
-takeOff(Game game, MatchSession session) {
+takeOff(ScreenFlow flow, MatchSession session) {
     for (var i = 0; i < Hangar.TAKE_OFF_STEPS; i++) {
-        session.beforeStep(game)
-        game.step()
-        session.afterStep(game)
+        session.beforeStep(flow)
+        flow.step()
+        session.afterStep(flow)
     }
 }
 
@@ -185,10 +187,10 @@ String seedJson(Int seed) {
 }
 
 assertEscapeAndConnectingLabels() {
-    var keys = ControlKeys(Game(), ControlsGuide())
+    var keys = ControlKeys(ScreenFlow(Game()), ControlsGuide())
     keys.session = MatchSession(true)
-    keys.game.screen = Screen.Hangar
-    keys.session.startFromHangar(keys.game, 1000)
+    showScreen(keys.flow, Screen.Hangar)
+    keys.session.startFromHangar(keys.flow, 1000)
     assert(keys.connecting())
     assert(optionLabel(keys, MenuChoice(Screen.Connection, 0, "connection-retry", "Tentar de novo")) == "Conectando...")
     assert(optionLabel(keys, MenuChoice(Screen.Pause, 1, "game-restart", "Reiniciar")) == "Conectando...")
@@ -200,61 +202,63 @@ assertEscapeAndConnectingLabels() {
     keys.keyUp("Escape", "game-keyboard")
     assert(!releaseOnly.render && cancel.render && cancel.update && !repeat.render && !keys.connecting())
 
-    keys.game.start(12)
-    keys.game.pause()
-    keys.session.startFromPause(keys.game, 2000)
+    keys.flow.game.start(12)
+    keys.flow.pause()
+    keys.session.startFromPause(keys.flow, 2000)
     var failReq = keys.session.pool.takeFetchRequest()
-    assert(!keys.session.onSeedsFailed(keys.game, failReq + 1) && keys.connecting())
-    assert(keys.session.onSeedsFailed(keys.game, failReq) && !keys.connecting())
-    assert(!keys.session.onSeedsFailed(keys.game, failReq))
+    assert(!keys.session.onSeedsFailed(keys.flow, failReq + 1) && keys.connecting())
+    assert(keys.session.onSeedsFailed(keys.flow, failReq) && !keys.connecting())
+    assert(!keys.session.onSeedsFailed(keys.flow, failReq))
     var back = keys.keyDown("Escape", "connection-retry")
     keys.keyUp("Escape", "connection-retry")
     var idle = keys.keyDown("Escape", "game-keyboard")
-    assert(back.render && !idle.render && keys.game.screen == Screen.Pause && keys.game.pauseSelection == 1)
+    assert(back.render && !idle.render && keys.flow.screen() == Screen.Pause && keys.flow.game.pauseSelection == 1)
 
-    keys.game.screen = Screen.Connection
-    moveSelection(keys.game, 1)
-    assert(keys.game.pauseSelection == 2)
-    keys.game.screen = Screen.Play
-    assert(!keys.session.connectionFromPause(keys.game))
+    showScreen(keys.flow, Screen.Connection)
+    keys.flow.navigate(Direction.Down)
+    assert(keys.flow.game.pauseSelection == 2)
+    showScreen(keys.flow, Screen.Play)
+    assert(!keys.session.connectionFromPause(keys.flow))
     keys.session.origin = ConnectionOrigin.Pause
-    assert(!keys.session.connectionFromPause(keys.game))
+    assert(!keys.session.connectionFromPause(keys.flow))
     keys.session.origin = ConnectionOrigin.None
-    keys.game.screen = Screen.Opening
-    moveSelection(keys.game, 1)
-    assert(keys.game.pauseSelection == 2)
+    showScreen(keys.flow, Screen.Opening)
+    keys.flow.navigate(Direction.Down)
+    assert(keys.flow.game.pauseSelection == 2)
 }
 
 assertConnectionScenesAndRivalSuppression() {
-    var game = Game()
-    game.screen = Screen.Connection
-    game.pauseSelection = 2
-    assert(navigating(game))
-    assert(pageSky(game, true) == "sky-paused" && pageSky(game, false) == "sky-drift")
+    var flow = ScreenFlow(Game())
+    showScreen(flow, Screen.Connection)
+    flow.game.pauseSelection = 2
+    assert(navigating(flow.game))
+    assert(pageSky(flow.game, true) == "sky-paused" && pageSky(flow.game, false) == "sky-drift")
     var session = MatchSession(true)
-    var fromHangar = sceneOf(game, session)
-    var defaultConn = sceneOf(game)
+    var fromHangar = sceneOf(flow.game, session)
+    var defaultConn = sceneOf(flow.game)
     assert(!fromHangar.headed && fromHangar.top.size == 1 && fromHangar.world.size > 0)
     assert(fromHangar.top[0].y == 180.0 && defaultConn.top[0].y == 180.0)
 
-    game.start(44)
-    game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
-    var withRival = sceneOf(game, session)
+    flow.reconnect()
+    flow.game.start(44)
+    flow.game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
+    var withRival = sceneOf(flow.game, session)
     session.unranked = true
-    var withoutRival = sceneOf(game, session)
+    var withoutRival = sceneOf(flow.game, session)
     var defaultScene = Scene(Screen.Play)
-    matchScene(defaultScene, game)
+    matchScene(defaultScene, flow.game)
     assert(withoutRival.hud.size < withRival.hud.size && defaultScene.hud.size == withRival.hud.size)
-    game.screen = Screen.Connection
+    showScreen(flow, Screen.Connection)
     session.origin = ConnectionOrigin.Pause
-    var fromPause = sceneOf(game, session)
+    var fromPause = sceneOf(flow.game, session)
     assert(fromPause.headed && fromPause.top.size == 2)
-    game.start(44)
-    game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
+    flow.reconnect()
+    flow.game.start(44)
+    flow.game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
     var directHud = listOf<Sprite>()
-    hudScene(directHud, game)
+    hudScene(directHud, flow.game)
     var noRivalHud = listOf<Sprite>()
-    hudScene(noRivalHud, game, false)
+    hudScene(noRivalHud, flow.game, false)
     assert(directHud.size > noRivalHud.size)
 }
 
@@ -269,39 +273,39 @@ test "the selector ship makes room for the connecting label only beside the opti
 }
 
 String selectorWhile(Bool waiting, Screen screen, Int selection) {
-    var game = Game()
-    game.screen = screen
-    game.pauseSelection = selection
+    var flow = ScreenFlow(Game())
+    showScreen(flow, screen)
+    flow.game.pauseSelection = selection
     var session = MatchSession(true)
     session.waiting = waiting
-    return onlyAt(sceneOf(game, session).top, "assets/2lives.png")
+    return onlyAt(sceneOf(flow.game, session).top, "assets/2lives.png")
 }
 
 assertControlsAndDragRecording() {
-    var game = Game()
-    var keys = ControlKeys(game, ControlsGuide())
+    var flow = ScreenFlow(Game())
+    var keys = ControlKeys(flow, ControlsGuide())
     keys.session = MatchSession(false)
-    assert(!keys.session.update(game, 1000) && !keys.session.unranked)
-    game.start(55)
-    var beforeEvents = keys.session.recorder.payload(game).events.size
+    assert(!keys.session.update(flow, 1000) && !keys.session.unranked)
+    flow.game.start(55)
+    var beforeEvents = keys.session.recorder.payload(flow.game).events.size
     keys.keyDown("ArrowDown", "game-details")
-    assert(keys.session.recorder.payload(game).events.size == beforeEvents)
+    assert(keys.session.recorder.payload(flow.game).events.size == beforeEvents)
     keys.keyDown("ArrowRight", "game-keyboard")
-    var afterOneKey = keys.session.recorder.payload(game).events.size
+    var afterOneKey = keys.session.recorder.payload(flow.game).events.size
     keys.keyDown("ArrowRight", "game-keyboard")
-    assert(afterOneKey > beforeEvents && keys.session.recorder.payload(game).events.size == afterOneKey)
+    assert(afterOneKey > beforeEvents && keys.session.recorder.payload(flow.game).events.size == afterOneKey)
     keys.keyDown("1", "game-keyboard")
     keys.keyUp("1", "game-keyboard")
-    var afterSpecial = keys.session.recorder.payload(game).events.size
+    var afterSpecial = keys.session.recorder.payload(flow.game).events.size
     assert(afterSpecial > afterOneKey)
-    keys.game.pause()
-    var pausedEvents = keys.session.recorder.payload(game).events.size
+    keys.flow.pause()
+    var pausedEvents = keys.session.recorder.payload(flow.game).events.size
     keys.keyDown("1", "game-keyboard")
-    assert(keys.session.recorder.payload(game).events.size == pausedEvents)
+    assert(keys.session.recorder.payload(flow.game).events.size == pausedEvents)
     keys.keyDown("ArrowLeft", "game-keyboard")
-    assert(keys.session.recorder.payload(game).events.size == afterSpecial)
-    keys.game.resume()
-    var drag = DragPointers(game)
+    assert(keys.session.recorder.payload(flow.game).events.size == afterSpecial)
+    keys.flow.game.resume()
+    var drag = DragPointers(flow.game)
     drag.recorder = keys.session.recorder
     drag.pressed("game-keyboard", 100.0, 100.0)
     drag.moved("game-keyboard", 110.0, 100.0)
@@ -311,64 +315,64 @@ assertControlsAndDragRecording() {
     keys.surfacePointerDown()
     keys.blurAction()
     keys.optionBlurred()
-    assert(keys.session.recorder.payload(game).events.size > beforeEvents)
+    assert(keys.session.recorder.payload(flow.game).events.size > beforeEvents)
 
-    keys.game.pause()
-    keys.game.pauseSelection = 0
+    keys.flow.pause()
+    keys.flow.game.pauseSelection = 0
     keys.confirm()
-    assert(keys.game.screen == Screen.Play)
-    keys.game.pause()
-    keys.game.pauseSelection = 1
+    assert(keys.flow.screen() == Screen.Play)
+    keys.flow.pause()
+    keys.flow.game.pauseSelection = 1
     keys.confirm()
-    assert(keys.game.screen == Screen.Play && !keys.session.unranked)
-    keys.game.pause()
-    keys.game.pauseSelection = 2
+    assert(keys.flow.screen() == Screen.Play && !keys.session.unranked)
+    keys.flow.pause()
+    keys.flow.game.pauseSelection = 2
     keys.confirm()
-    assert(keys.game.screen == Screen.Menu)
-    keys.session.afterStep(keys.game)
+    assert(keys.flow.screen() == Screen.Menu)
+    keys.session.afterStep(keys.flow)
     assert(keys.session.activeToken == "")
     assert(keys.session.pool.size(1000) == 0)
     keys.session = MatchSession(true)
-    keys.game.screen = Screen.Hangar
-    keys.session.startFromHangar(keys.game, 1000)
-    keys.session.onSeedsFailed(keys.game, keys.session.pool.takeFetchRequest())
-    keys.game.pauseSelection = 0
-    keys.session.confirmConnection(keys.game, 1200)
-    keys.session.onSeedsFailed(keys.game, keys.session.pool.takeFetchRequest())
+    showScreen(keys.flow, Screen.Hangar)
+    keys.session.startFromHangar(keys.flow, 1000)
+    keys.session.onSeedsFailed(keys.flow, keys.session.pool.takeFetchRequest())
+    keys.flow.game.pauseSelection = 0
+    keys.session.confirmConnection(keys.flow, 1200)
+    keys.session.onSeedsFailed(keys.flow, keys.session.pool.takeFetchRequest())
     assert(keys.session.failures == 2)
-    keys.game.screen = Screen.Menu
-    keys.session.startFromHangar(keys.game, 1300)
+    showScreen(keys.flow, Screen.Menu)
+    keys.session.startFromHangar(keys.flow, 1300)
     var resetFailures = keys.session.failures
     assert(resetFailures == 0)
     keys.session.cancelWait()
-    keys.game.start(77)
-    keys.game.pause()
-    keys.session.startFromPause(keys.game, 2000)
-    keys.session.onSeedsFailed(keys.game, keys.session.pool.takeFetchRequest())
-    keys.game.pauseSelection = 1
-    keys.session.confirmConnection(keys.game, 2100)
-    assert(keys.game.screen == Screen.Play && keys.session.unranked)
+    keys.flow.game.start(77)
+    keys.flow.pause()
+    keys.session.startFromPause(keys.flow, 2000)
+    keys.session.onSeedsFailed(keys.flow, keys.session.pool.takeFetchRequest())
+    keys.flow.game.pauseSelection = 1
+    keys.session.confirmConnection(keys.flow, 2100)
+    assert(keys.flow.screen() == Screen.Play && keys.session.unranked)
     keys.session.cancelWait()
-    assert(!keys.session.onSeedsReceived(keys.game, 999, fiveSeedsJson(1), 2200))
+    assert(!keys.session.onSeedsReceived(keys.flow, 999, fiveSeedsJson(1), 2200))
     assert(keys.session.pool.size(2200) == 0)
     keys.session.pool.ensureFetching()
     var silentReq = keys.session.pool.takeFetchRequest()
-    assert(!keys.session.onSeedsReceived(keys.game, silentReq, fiveSeedsJson(1), 2300))
-    assert(keys.session.pool.size(2300) == 5 && keys.game.screen == Screen.Play)
-    keys.game.pause()
-    keys.session.startFromPause(keys.game, 2400)
-    assert(keys.game.screen == Screen.Play && !keys.session.unranked)
-    keys.session.onSeedsFailed(keys.game, 1)
+    assert(!keys.session.onSeedsReceived(keys.flow, silentReq, fiveSeedsJson(1), 2300))
+    assert(keys.session.pool.size(2300) == 5 && keys.flow.screen() == Screen.Play)
+    keys.flow.pause()
+    keys.session.startFromPause(keys.flow, 2400)
+    assert(keys.flow.screen() == Screen.Play && !keys.session.unranked)
+    keys.session.onSeedsFailed(keys.flow, 1)
     assert(!keys.session.waiting)
-    keys.game.screen = Screen.Play
-    keys.session.beforeStep(keys.game)
-    keys.game.screen = Screen.Hangar
-    keys.session.afterStep(keys.game)
+    showScreen(keys.flow, Screen.Play)
+    keys.session.beforeStep(keys.flow)
+    showScreen(keys.flow, Screen.Hangar)
+    keys.session.afterStep(keys.flow)
     assert(!keys.session.unranked)
     keys.session.pendingToken = "stay"
     keys.session.activeToken = "orig"
-    keys.session.beforeStep(keys.game)
-    keys.session.afterStep(keys.game)
+    keys.session.beforeStep(keys.flow)
+    keys.session.afterStep(keys.flow)
     assert(keys.session.activeToken == "orig")
     assert(connectionNoticeId(0) == "connection-notice" && connectionNoticeId(1) == "connection-notice")
     assert(connectionNoticeId(2) == "connection-notice-0" && connectionNoticeId(3) == "connection-notice-1")
@@ -381,8 +385,8 @@ assertControlsAndDragRecording() {
     assert(keys.confirmHeld())
     keys.enterHeld = false
     assert(!keys.confirmHeld())
-    keys.game.screen = Screen.Menu
-    keys.game.menuSelection = 0
+    showScreen(keys.flow, Screen.Menu)
+    keys.flow.game.menuSelection = 0
     assert(keys.optionFocusedTarget(keys.choices[0]) && !keys.optionFocusedTarget(keys.choices[1]))
     assert(!keys.optionFocusedTarget(keys.choices[2]))
     assert(!keys.escapeHeld)

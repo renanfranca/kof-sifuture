@@ -1,13 +1,14 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 main() {
     var game = Game()
     prepareOpening(game)
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var status = Label("")
     status.setId("stage-status")
     var window = Window("SiFuture fase e resultado")
@@ -40,12 +41,12 @@ widgets(Game game, GameView drawing, GameControls controls, Label status): List<
 
 finishButtons(Game game, GameView drawing, GameControls controls, Label status): List<Button> {
     return listOf(
-        Button("Repaint", () -> { drawing.render(game) }),
+        Button("Repaint", () -> { drawing.render(controls.flow) }),
         Button("Observe", () -> { refresh(game, drawing, controls, status) }),
         Button("Prepare right finish", () -> { prepareRightFinish(game); refresh(game, drawing, controls, status) }),
-        Button("One life", () -> { game.ship.lives = 1; drawing.render(game) }),
-        Button("Two lives", () -> { game.ship.lives = 2; drawing.render(game) }),
-        Button("Four lives", () -> { game.ship.lives = 4; drawing.render(game) }),
+        Button("One life", () -> { game.ship.lives = 1; drawing.render(controls.flow) }),
+        Button("Two lives", () -> { game.ship.lives = 2; drawing.render(controls.flow) }),
+        Button("Four lives", () -> { game.ship.lives = 4; drawing.render(controls.flow) }),
         Button("Finish stage", () -> { prepareFinish(game); refresh(game, drawing, controls, status) }),
         Button("Defeat", () -> { explodeLastLife(game); refresh(game, drawing, controls, status) }),
         Button("Defeat flight", () -> { prepareDefeatFlight(game); refresh(game, drawing, controls, status) }),

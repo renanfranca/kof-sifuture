@@ -1,0 +1,42 @@
+package sifuture.screens
+
+import sifuture.game.*
+import sifuture.game.Hangar
+
+class ScreenFlow {
+    Game game
+    Hangar hangar
+    Screen interrupted = Screen.Hangar
+
+    public constructor(Game game) {
+        this.game = game
+        hangar = game.hangar
+    }
+
+    screen(): Screen = game.screen
+
+    step() { game.step() }
+
+    keyboard(Direction direction, Bool pressed) { game.keyboard(direction, pressed) }
+
+    keyboard(Direction direction, Bool pressed, Bool allowed) { game.keyboard(direction, pressed, allowed) }
+
+    navigate(Direction direction) { game.navigate(direction) }
+
+    confirm() { game.confirm() }
+
+    confirm(Int seed) { game.confirm(seed) }
+
+    pause() { game.pause() }
+
+    disconnect() {
+        interrupted = game.screen
+        game.screen = Screen.Connection
+        game.pauseSelection = 0
+        game.clearMovement()
+    }
+
+    reconnect() {
+        if (game.screen == Screen.Connection) { game.screen = interrupted }
+    }
+}

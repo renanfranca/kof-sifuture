@@ -14,6 +14,10 @@ import sifuture.LogoScene
 import sifuture.OpeningScene
 import sifuture.SkyScene
 import sifuture.game.*
+import sifuture.screens.*
+import sifuture.screens.*
+import sifuture.screens.*
+import sifuture.screens.*
 import sifuture.game.Verdict
 
 Scene sceneOf(Game game) {
@@ -37,7 +41,7 @@ Scene sceneOf(Game game, MatchSession session) {
 }
 
 connectionScene(Scene scene, Game game, MatchSession session) {
-    if (session.connectionFromPause(game)) {
+    if (session.connectionFromPause(ScreenFlow(game))) {
         matchScene(scene, game, session.showRival())
         scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
     } else {

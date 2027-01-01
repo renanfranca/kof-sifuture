@@ -5,13 +5,15 @@ import sifuture.GameControls
 import sifuture.GameView
 import sifuture.MenuFocusState
 import sifuture.MenuOptions
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 test "the menu adds a ranking choice only when the ranking is offered" {
-    var game = Game()
-    var controls = GameControls(game, GameView())
+    var flow = ScreenFlow(Game())
+    var controls = GameControls(flow, GameView())
 
     assert(controls.options.items.size == 7)
-    game.rankingOffered = true
+    flow.game.rankingOffered = true
     var rankingOptions = MenuOptions(controls)
 
     assert(rankingOptions.items.size == 11)

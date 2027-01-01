@@ -1,17 +1,17 @@
 package sifuture
 
 import sifuture.MatchSession
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class UprightNotice {
     View layer = View(Style("position: fixed; top: 0; left: 0; z-index: 10; display: flex; flex-direction: column; width: 100vw; height: 100vh; padding: 0; pointer-events: none"))
     private Label cover = Label("Vire o celular para jogar")
 
-    public constructor(Game game, MatchSession session) {
+    public constructor(ScreenFlow flow, MatchSession session) {
         cover.setId("upright-notice")
         cover.setStyle(Style("flex: 0 0 clamp(0px, min(500px - 100vh, 100vw - 150vh) * 999, 100vh); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 0; background: #04060d; color: #eef6ff; font-size: 32; pointer-events: auto; touch-action: none; user-select: none; transition: flex-basis 1ms"))
-        cover.on("transitionrun", (e: Event) -> { session.pauseMatch(game) })
+        cover.on("transitionrun", (e: Event) -> { session.pauseMatch(flow) })
         layer.bind(cover)
     }
 }

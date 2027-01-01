@@ -14,11 +14,11 @@ import sifuture.SpecialButton
 import sifuture.ScreenPresentation
 import sifuture.ScreenTexts
 import sifuture.UprightNotice
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class GameControls {
-    Game game
+    ScreenFlow flow
     GameView drawing
     ControlKeys keys
     ControlStyles styles = ControlStyles()
@@ -39,18 +39,18 @@ class GameControls {
     RankingControls ranking
     MatchSession session
 
-    public constructor(Game game, GameView drawing) {
-        this.game = game
+    public constructor(ScreenFlow flow, GameView drawing) {
+        this.flow = flow
         this.drawing = drawing
         guide.illustrate(drawing.lessons)
-        keys = ControlKeys(game, guide)
+        keys = ControlKeys(flow, guide)
         session = keys.session
         action = ActionButton(this)
         ranking = RankingControls(this)
         keyboardSurface()
         special = SpecialButton(this)
         gameColumn = columnOfTheGame()
-        drag = DragArea(game, surface)
+        drag = DragArea(flow, surface)
         drag.pointers.recorder = session.recorder
         actionStrip = buttonStrip()
         root = buildRoot()
@@ -61,7 +61,7 @@ class GameControls {
     private Column buildRoot() {
         var parts = listOf(sky.across, sky.flash, drag.backdrop, gameColumn, guide.root)
         parts.addAll(ranking.contribution())
-        parts.addAll(listOf(actionStrip, UprightNotice(game, session).layer))
+        parts.addAll(listOf(actionStrip, UprightNotice(flow, session).layer))
         return Column(parts)
     }
 
@@ -111,34 +111,34 @@ class GameControls {
     private applyKey(KeyOutcome outcome) {
         if (outcome.render) { drawing.show(scene()) }
         if (outcome.update) { update() }
-        if (outcome.updateSpecial) { drawing.renderReactor(game) }
+        if (outcome.updateSpecial) { drawing.renderReactor(flow) }
     }
 
-    Scene scene() { return sceneOf(game, session) }
+    Scene scene() { return sceneOf(flow.game, session) }
 
-    stepGame() { session.beforeStep(game); game.step(); session.afterStep(game) }
+    stepGame() { session.beforeStep(flow); flow.step(); session.afterStep(flow) }
 
     refresh() { drawing.show(scene()); update() }
 
     update() {
-        if (session.update(game, time.now())) { drawing.show(scene()) }
-        if (matchLayout(game)) { drawing.renderReactor(game) }
+        if (session.update(flow, time.now())) { drawing.show(scene()) }
+        if (matchLayout(flow.game)) { drawing.renderReactor(flow) }
         options.show(keys, styles)
         action.show()
         drag.show(styles)
-        sky.show(game, session.connectionFromPause(game))
-        overlay.setAccessibleName(surfaceName(game))
-        texts.show(game, session.failures, session.showRival())
-        root.setStyle(if (matchLayout(game)) styles.matchRoot else styles.root)
-        if (guideLayout(game)) { showGuideLayout() }
-        else if (rankingLayout(game)) { showRankingLayout() }
+        sky.show(flow.game, session.connectionFromPause(flow))
+        overlay.setAccessibleName(surfaceName(flow.game))
+        texts.show(flow.game, session.failures, session.showRival())
+        root.setStyle(if (matchLayout(flow.game)) styles.matchRoot else styles.root)
+        if (guideLayout(flow.game)) { showGuideLayout() }
+        else if (rankingLayout(flow.game)) { showRankingLayout() }
         else { showGameLayout() }
-        ranking.update(game)
+        ranking.update(flow)
     }
 
     private showGuideLayout() {
         guide.show()
-        drawing.lessons.render(game)
+        drawing.lessons.render(flow)
         showSurfaceParts(styles.hidden, styles.heading, styles.guideKeyboard)
         surface.setStyle(styles.guideSurface)
         actionStrip.setStyle(styles.centeredStrip)
@@ -155,13 +155,13 @@ class GameControls {
 
     private showGameLayout() {
         guide.close()
-        showSurfaceParts(styles.canvas, styles.hidden, if (touchedAnywhere(game)) styles.wholePage else styles.keyboard)
+        showSurfaceParts(styles.canvas, styles.hidden, if (touchedAnywhere(flow.game)) styles.wholePage else styles.keyboard)
         surface.setStyle(styles.surface)
-        actionStrip.setStyle(if (matchLayout(game)) styles.strip else styles.centeredStrip)
+        actionStrip.setStyle(if (matchLayout(flow.game)) styles.strip else styles.centeredStrip)
         special.root.setStyle(specialPlace())
     }
 
-    private specialPlace(): Style = if (matchLayout(game)) styles.reactor else hiddenSpecial()
+    private specialPlace(): Style = if (matchLayout(flow.game)) styles.reactor else hiddenSpecial()
     private hiddenSpecial(): Style = if (keys.specialRetained()) styles.retainedOption else styles.hidden
     private showSurfaceParts(Style canvas, Style heading, Style keyboard) { bitmap.setStyle(canvas); controlsHeading.setStyle(heading); overlay.setStyle(keyboard) }
 }

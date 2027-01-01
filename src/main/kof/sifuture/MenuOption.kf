@@ -4,7 +4,7 @@ import sifuture.ControlKeys
 import sifuture.ControlStyles
 import sifuture.GameControls
 import sifuture.MenuChoice
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class MenuOption {

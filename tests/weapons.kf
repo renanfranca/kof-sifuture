@@ -1,19 +1,20 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 main() {
     var game = Game()
     prepareOpening(game)
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var status = Label("")
     status.setId("test-status")
     var window = Window("SiFuture armamento")
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
-    drawing.render(game)
+    drawing.render(controls.flow)
     time.interval(Rules.STEP_MS, () -> { advance(game, drawing, controls, status) })
 }
 
@@ -43,24 +44,24 @@ widgets(Game game, GameView drawing, GameControls controls, Label status): List<
 
 shipButtons(Game game, GameView drawing, GameControls controls): List<Button> {
     return listOf(
-        Button("Collect evolution", () -> { collectItem(game, 0); drawing.render(game); controls.update() }),
-        Button("Collect life", () -> { collectItem(game, 1); drawing.render(game); controls.update() }),
-        Button("Repaint", () -> { drawing.render(game) }),
+        Button("Collect evolution", () -> { collectItem(game, 0); drawing.render(controls.flow); controls.update() }),
+        Button("Collect life", () -> { collectItem(game, 1); drawing.render(controls.flow); controls.update() }),
+        Button("Repaint", () -> { drawing.render(controls.flow) }),
         Button("Make normal", () -> { game.ship.phase = ShipPhase.Normal; controls.update() }),
         Button("Make restarting", () -> { game.ship.phase = ShipPhase.Restart; game.ship.restartFrame = 0; controls.update() }),
-        Button("Move ship up", () -> { game.ship.y = 45; drawing.render(game) }),
-        Button("Move ship down", () -> { game.ship.y = 200; drawing.render(game) }))
+        Button("Move ship up", () -> { game.ship.y = 45; drawing.render(controls.flow) }),
+        Button("Move ship down", () -> { game.ship.y = 200; drawing.render(controls.flow) }))
 }
 
 weaponButtons(Game game, GameView drawing, GameControls controls): List<Button> {
     return listOf(
-        Button("Blaster scene", () -> { showBlaster(game); drawing.render(game) }),
-        Button("Blaster impact", () -> { impactBlaster(game); drawing.render(game) }),
+        Button("Blaster scene", () -> { showBlaster(game); drawing.render(controls.flow) }),
+        Button("Blaster impact", () -> { impactBlaster(game); drawing.render(controls.flow) }),
         Button("Special impact", () -> { impactBeam(game, drawing, 1) }),
         Button("Orange impact", () -> { impactBeam(game, drawing, 0) }),
         Button("Dark impact", () -> { impactBeam(game, drawing, 2) }),
-        Button("Hit ship", () -> { hitShip(game); drawing.render(game); controls.update() }),
-        Button("Center ship", () -> { game.ship.x = 60; game.ship.y = 100; drawing.render(game) }))
+        Button("Hit ship", () -> { hitShip(game); drawing.render(controls.flow); controls.update() }),
+        Button("Center ship", () -> { game.ship.x = 60; game.ship.y = 100; drawing.render(controls.flow) }))
 }
 
 collectItem(Game game, Int index) {
@@ -93,8 +94,8 @@ hitShip(Game game) {
 }
 
 advance(Game game, GameView drawing, GameControls controls, Label status) {
-    game.step()
-    drawing.render(game)
+    controls.flow.step()
+    drawing.render(controls.flow)
     controls.update()
     status.text = statusText(game)
 }
@@ -110,5 +111,5 @@ impactBeam(Game game, GameView drawing, Int color) {
     game.meteors[0].y = game.weapons.beams[color].y
     game.ship.y = 200
     game.step()
-    drawing.render(game)
+    drawing.render(ScreenFlow(game))
 }
