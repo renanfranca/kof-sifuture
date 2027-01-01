@@ -3,9 +3,12 @@ package sifuture
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Scenes
-import sifuture.game.*
+import sifuture.Sheet
+import sifuture.game.Game
 import sifuture.game.Rivalry
-import sifuture.screens.*
+import sifuture.game.Rules
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 ScreenFlow givenFlight(Int shown, Int flownSteps) {

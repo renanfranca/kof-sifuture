@@ -1,12 +1,14 @@
 package sifuture
 
+import sifuture.LogoScene
 import sifuture.Motion
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.Sheet
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.game.State
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 String withoutSky(Scene scene) { return assetsOf(scene.hud) + assetsOf(scene.top) }

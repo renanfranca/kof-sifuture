@@ -1,4 +1,5 @@
 package sifuture
+
 import sifuture.EffectScene
 import sifuture.FlightScene
 import sifuture.Scene
@@ -6,9 +7,13 @@ import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.ShakeScene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Boss
+import sifuture.game.Effect
 import sifuture.game.EffectKinds
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.game.State
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "each effect plays its own film centred on where it happened" {

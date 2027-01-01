@@ -8,12 +8,18 @@ import sifuture.MatchSession
 import sifuture.MenuChoice
 import sifuture.MenuOption
 import sifuture.RankingEntry
+import sifuture.Scene
+import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.ScreenPresentation
 import sifuture.ScreenTexts
-import sifuture.game.*
+import sifuture.game.Game
+import sifuture.game.Rivalry
+import sifuture.game.State
 import sifuture.replay.ReplayRunner
-import sifuture.screens.*
+import sifuture.screens.Hangar
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "match session handles ranking off, pool hits, waiting, timeouts, retries, back, unranked and live replay recording" {

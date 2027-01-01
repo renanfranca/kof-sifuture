@@ -1,10 +1,12 @@
 package sifuture
+
 import sifuture.ReactorScene
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Sheet
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "an empty reactor shows dark tubes and no charge" {

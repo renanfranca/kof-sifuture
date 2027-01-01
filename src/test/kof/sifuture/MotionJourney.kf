@@ -8,8 +8,9 @@ import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.Sheet
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 Scene halfwayAfter(ScreenFlow flow, () -> Void change) {

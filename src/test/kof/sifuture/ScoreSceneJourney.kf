@@ -1,13 +1,18 @@
 package sifuture
+
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.ScoreScene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Boss
+import sifuture.game.Effect
 import sifuture.game.EffectKinds
+import sifuture.game.Game
 import sifuture.game.JourneyScenarios
-import sifuture.screens.*
+import sifuture.game.Notices
+import sifuture.game.Subchief
+import sifuture.screens.ScreenFlow
 
 test "the score counts the points of a light only when it arrives" {
     var g = givenQuietScore(100)
