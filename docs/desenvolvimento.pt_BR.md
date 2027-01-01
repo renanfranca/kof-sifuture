@@ -89,9 +89,13 @@ O [kof.toml](../kof.toml) declara as duas raízes em `[sources]`, então uma
 suíte alcança a aplicação. O [scripts/kof-tests.mjs](../scripts/kof-tests.mjs)
 descobre todos os `.kf` de `src/test/kof`, sem lista para manter, grava uma
 entrada temporária `src/test/kof/KofTestsEntry*.kf` que importa todos (ignorada
-pelo Git e pela descoberta), roda `kof test` uma vez sobre ela e a apaga,
+pelo Git e pela descoberta), roda `kof test` sobre ela e a apaga,
 inclusive em falha. Na raiz dos testes, a entrada dispensa o `--module-root`,
-então o script não depende dessa opção. Um teste que falha reprova a
+então o script não depende dessa opção. No JS, tudo roda de uma vez. Na JVM,
+uma suíte com mais de 20 arquivos roda em lotes, cada um em uma cópia temporária
+do projeto: o Kof põe todos os testes de uma execução em um único método, e a
+JVM limita um método a 64 KB
+([issue #1276](https://github.com/KofLang/Kof4j/issues/1276)). Um teste que falha reprova a
 execução, e uma execução em que nenhum teste rodou também. O último comando roda um arquivo sozinho (o
 `--module-root` exige Kof 0.7.0 ou mais novo).
 
@@ -99,8 +103,8 @@ execução, e uma execução em que nenhum teste rodou também. O último comand
 programa separado. Medido em 07/11/2026, isso ficou cerca de três vezes mais
 lento e fez o KofMut estourar o tempo
 ([registro de aceite](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sensor-debt-payoff.md)). O script
-junta as suítes num só programa até o Kof oferecer isso de forma nativa; então
-o script dá lugar à opção do Kof. Como todas as suítes dividem um programa,
+junta as suítes em um programa no JS e em lotes na JVM, até o Kof oferecer
+isso de forma nativa; então o script dá lugar à opção do Kof. Como várias suítes dividem um programa,
 estado deixado por uma poderia chegar a outra; a regra `mystery-guest` vigia
 hooks que preenchem estado compartilhado.
 
@@ -579,8 +583,8 @@ refatoração removeu as construções que os geravam, em vez de anotá-los, e n
 [última rodada registrada](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md)
 do escopo atual todos os mutantes ficaram `Killed`, com `complete` e código 0.
 
-O `scripts/kof-tests.mjs` roda todas as suítes de `src/test/kof` em uma única
-invocação Kof, e a falha de um caso não interrompe os outros. Saída incompleta
+O `scripts/kof-tests.mjs` roda todas as suítes de `src/test/kof`, em uma única
+invocação Kof no JS e em lotes na JVM, e a falha de um caso não interrompe os outros. Saída incompleta
 ou contraditória não aprova a baseline nem detecta uma mutação. O [training do CLI](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/tooling/cli.md)
 documenta `kof test` e `--target`; o wrapper organiza as fontes antes de chamar
 essa ferramenta.
