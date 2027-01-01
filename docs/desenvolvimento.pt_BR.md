@@ -33,7 +33,7 @@ distribuição de uma execução do CI, use a [receita de reprodução](ci-e-pub
 ## Compilador escolhido
 
 `--kof CAMINHO` prevalece sobre a variável `KOF`; depois vem `kof` do `PATH`.
-O [script canônico](../scripts/kof-project.ts#L155) expressa a ordem;
+O [script canônico](../scripts/kof-project.ts#L216) expressa a ordem;
 o nome simples `kof` é resolvido no `PATH` quando o comando roda:
 
 ```ts
@@ -624,11 +624,13 @@ com entrada `import sifuture.*`. O check de tipos, sem `--fixture`, escreve uma
 linha `import <pacote>.*` para cada pasta de `src/main/kof` que tenha `.kf`, em
 ordem alfabética (hoje `import sifuture.*` e `import sifuture.game.*`), então um
 módulo de produção que nada importa também é checado. Com `--fixture`, a
-fixture é a entrada inteira. A árvore é removida após o
+fixture é a entrada inteira e `sifuture/Main.kf` fica fora da árvore: importar
+um arquivo traz também os outros arquivos do pacote, e dois `main()` não
+compilam (`SEM047`). A árvore é removida após o
 comando, inclusive em falha. Não é preciso preparar fontes ou assets à mão.
 
 O wrapper verifica `index.html` e `Default.mjs` antes de copiar a saída e os
-assets para `--output`. Em [build](../scripts/kof-project.ts#L233):
+assets para `--output`. Em [build](../scripts/kof-project.ts#L294):
 
 ```ts
 const missing = REQUIRED_ARTIFACTS.filter((name) => !statSync(path.join(web, name), { throwIfNoEntry: false })?.isFile());

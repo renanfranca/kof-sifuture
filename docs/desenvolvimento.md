@@ -39,7 +39,7 @@ by a CI run, follow the [reproduction recipe](ci-e-publicacao.md#reproduce-a-dis
 ## Choosing a compiler
 
 `--kof CAMINHO` takes precedence over the `KOF` environment variable, followed
-by `kof` from `PATH`. The [canonical script](../scripts/kof-project.ts#L155)
+by `kof` from `PATH`. The [canonical script](../scripts/kof-project.ts#L216)
 expresses that order; the bare name `kof` is resolved from `PATH` when the
 command runs:
 
@@ -655,12 +655,15 @@ with entry `import sifuture.*`. The type check, without `--fixture`, writes one
 `import <package>.*` line for each `src/main/kof` directory that has `.kf`
 files, in alphabetical order (today `import sifuture.*` and
 `import sifuture.game.*`), so a production module that nothing imports is also
-checked. With `--fixture`, the fixture is the whole entry. The tree is removed
+checked. With `--fixture`, the fixture is the whole entry and
+`sifuture/Main.kf` stays out of the tree: importing one file also brings the
+other files of its package, and two `main()` do not compile (`SEM047`). The tree
+is removed
 after the command,
 including on failure. There is no need to prepare sources or assets by hand.
 
 The wrapper checks for `index.html` and `Default.mjs` before copying output
-and assets to `--output`. In [build](../scripts/kof-project.ts#L233):
+and assets to `--output`. In [build](../scripts/kof-project.ts#L294):
 
 ```ts
 const missing = REQUIRED_ARTIFACTS.filter((name) => !statSync(path.join(web, name), { throwIfNoEntry: false })?.isFile());
