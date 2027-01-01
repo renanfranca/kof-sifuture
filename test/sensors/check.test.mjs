@@ -33,14 +33,10 @@ appendFileSync('calls.log', ['tsc', ...process.argv.slice(2)].join(' ') + '\\n')
 process.exitCode = Number(process.env.FAIL_tsc ?? 0);
 `;
 
-const toolingTestStub = `import { appendFileSync } from 'node:fs';
-appendFileSync('calls.log', 'tooling tests\\n');
-`;
-
-const sensorTestStub = `import { appendFileSync } from 'node:fs';
-const fromTheCommit = Object.keys(process.env).filter((name) => name.startsWith('GIT_'));
-appendFileSync('calls.log', ['sensor tests', ...fromTheCommit].join(' ') + '\\n');
-process.exitCode = Number(process.env.FAIL_sensor_tests ?? 0);
+const testRunStub = (name) => `import { appendFileSync } from 'node:fs';
+const fromTheCommit = Object.keys(process.env).filter((variable) => variable.startsWith('GIT_'));
+appendFileSync('calls.log', ['${name}', ...fromTheCommit].join(' ') + '\\n');
+process.exitCode = Number(process.env['FAIL_${name.replace(/\W/g, '_')}'] ?? 0);
 `;
 
 const workerToolStub = (name) => `import { appendFileSync } from 'node:fs';
@@ -61,8 +57,8 @@ function aCheckedProject() {
     'scripts/kof-project.ts': kofProjectStub,
     'scripts/kof-tests.mjs': kofTestsStub,
     'node_modules/typescript/bin/tsc': tscStub,
-    'test/tooling/stub.test.ts': toolingTestStub,
-    'test/sensors/stub.test.mjs': sensorTestStub,
+    'test/tooling/stub.test.ts': testRunStub('tooling tests'),
+    'test/sensors/stub.test.mjs': testRunStub('sensor tests'),
     'ranking-worker/package.json': '{"type":"module"}',
     'ranking-worker/src/index.ts': 'export default {};\n',
     'ranking-worker/node_modules/typescript/bin/tsc': workerToolStub('tsc'),
@@ -171,13 +167,14 @@ test('a red sensor test fails check before mutation', () => {
   assert.match(report.out, /\nCHECK: FAIL at sensor tests\n$/);
 });
 
-test('the sensor tests do not see the repository of the commit that runs them', () => {
+test('the tooling and sensor tests do not see the repository of the commit that runs them', () => {
   const root = aCheckedProject();
   writeInto(root, 'scripts/new-sensor.mjs', '{}\n');
 
   runSensorWith({ ...process.env, GIT_EDITOR: ':', GIT_PREFIX: '' }, 'check.mjs', root);
 
-  assert.equal(calls(root).at(-1), 'sensor tests');
+  const testRuns = calls(root).filter((call) => /^(?:tooling|sensor) tests/.test(call));
+  assert.deepEqual(testRuns, ['tooling tests', 'sensor tests']);
 });
 
 test('check without the Worker dependencies stops at the Worker type check and says how to install them', () => {
