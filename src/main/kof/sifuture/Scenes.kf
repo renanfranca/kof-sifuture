@@ -1,21 +1,22 @@
 package sifuture
 
+import sifuture.EffectScene
+import sifuture.HangarScene
+import sifuture.HudScene
+import sifuture.LogoScene
 import sifuture.MatchSession
 import sifuture.MenuRows
+import sifuture.OpeningScene
 import sifuture.Scene
 import sifuture.ScreenPresentation
 import sifuture.ShakeScene
 import sifuture.Sheet
-import sifuture.WorldScene
-import sifuture.EffectScene
-import sifuture.HudScene
-import sifuture.HangarScene
-import sifuture.LogoScene
-import sifuture.OpeningScene
 import sifuture.SkyScene
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.WorldScene
 import sifuture.game.Verdict
+import sifuture.screens.MenuEntrance
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 
 Scene sceneOf(ScreenFlow flow) {
     return sceneOf(flow, MatchSession())

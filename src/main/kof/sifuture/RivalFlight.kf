@@ -3,9 +3,11 @@ package sifuture
 import sifuture.RivalPursuit
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Bounds
+import sifuture.game.Game
 import sifuture.game.Rivalry
+import sifuture.game.Rules
+import sifuture.screens.ScreenFlow
 
 class RivalLane {
     static final Int SHIP_TOP = 3

@@ -3,8 +3,8 @@ package sifuture
 import sifuture.RivalPursuit
 import sifuture.RivalWords
 import sifuture.Sheet
-import sifuture.screens.*
 import sifuture.game.Rivalry
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class RivalCaption {

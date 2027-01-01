@@ -1,16 +1,17 @@
 package sifuture
 
-import sifuture.game.*
-import sifuture.screens.*
-import sifuture.RankingModel
-import sifuture.RankingView
-import sifuture.RankingFormView
 import sifuture.ControlStyles
 import sifuture.GameControls
-import sifuture.ScreenPresentation
-import sifuture.RankingSetting
 import sifuture.RankingContenders
+import sifuture.RankingEntry
+import sifuture.RankingFormView
+import sifuture.RankingModel
+import sifuture.RankingSetting
+import sifuture.RankingView
 import sifuture.RivalRequest
+import sifuture.ScreenPresentation
+import sifuture.game.Game
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class RankingControls {

@@ -1,5 +1,6 @@
 package sifuture
 
+import sifuture.ControlStyles
 import sifuture.GameControls
 import sifuture.RankingFormState
 import sifuture.RankingModel

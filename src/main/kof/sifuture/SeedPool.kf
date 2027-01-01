@@ -1,7 +1,7 @@
 package sifuture
 
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Rules
+import sifuture.screens.Screen
 
 class SeedOffer {
     Int seed = 0

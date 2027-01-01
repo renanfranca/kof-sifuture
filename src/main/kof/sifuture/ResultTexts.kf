@@ -2,7 +2,6 @@ package sifuture
 
 import sifuture.ControlStyles
 import sifuture.ScreenPresentation
-import sifuture.screens.*
 import kof.ui.*
 
 class ResultTexts {

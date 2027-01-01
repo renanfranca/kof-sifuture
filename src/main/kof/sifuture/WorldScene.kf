@@ -2,10 +2,18 @@ package sifuture
 
 import sifuture.EffectScene
 import sifuture.Scene
-import sifuture.ShotScene
 import sifuture.Sheet
+import sifuture.ShotScene
 import sifuture.SkyScene
-import sifuture.game.*
+import sifuture.game.Boss
+import sifuture.game.Bounds
+import sifuture.game.Game
+import sifuture.game.Item
+import sifuture.game.Meteor
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.State
+import sifuture.game.Subchief
 
 worldScene(List<Sprite> world, Game game, Int fighter) {
     backgroundTiles(world, game.background.offset)

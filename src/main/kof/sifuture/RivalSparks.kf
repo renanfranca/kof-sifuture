@@ -4,9 +4,8 @@ import sifuture.RivalFlight
 import sifuture.RivalPursuit
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
-import sifuture.screens.*
 import sifuture.game.Rivalry
+import sifuture.screens.ScreenFlow
 
 class RivalSparks {
     static final Int COUNT = 10

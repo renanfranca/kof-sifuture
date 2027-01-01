@@ -1,6 +1,9 @@
 package sifuture
 
+import sifuture.ControlStyles
+import sifuture.RankingModel
 import sifuture.RankingRow
+import sifuture.RankingSetting
 import kof.ui.*
 
 class RankingView {

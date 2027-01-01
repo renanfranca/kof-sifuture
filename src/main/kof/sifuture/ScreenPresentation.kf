@@ -1,7 +1,8 @@
 package sifuture
 
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 
 Bool guideLayout(ScreenFlow flow) { return flow.screen() == Screen.Controls }
 
