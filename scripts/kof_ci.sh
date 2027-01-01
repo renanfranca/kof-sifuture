@@ -99,7 +99,8 @@ resolve() {
         def positive_id: type == "number" and . > 0 and floor == .;
         all(.[]; (.id | positive_id) and (.draft | type == "boolean") and
             (.prerelease | type == "boolean") and (.tag_name | type == "string" and length > 0) and
-            (.published_at == null or (.published_at | type == "string"))) and
+            (.published_at == null or (.published_at | type == "string")) and
+            (.assets | type == "array" and all(.[]; .name | type == "string"))) and
         ([.[].id] | length == (unique | length))
     ' "$temporary/releases.json" >/dev/null || fail 'invalid or duplicate release metadata'
     : > "$temporary/candidates"
@@ -117,7 +118,7 @@ resolve() {
         if [[ $(jq length <<< "$selected") == 1 ]]; then
             jq -cn --argjson release "$release" --argjson assets "$assets" --argjson archive "$(jq '.[0]' <<< "$selected")" '{release:$release,assets:$assets,archive:$archive}' >> "$temporary/candidates"
         fi
-    done < <(jq -c '.[] | select(.draft == false) | {id,tag_name,published_at,draft,prerelease}' "$temporary/releases.json")
+    done < <(jq -c --arg expected "$expected_name" '.[] | select(.draft == false and any(.assets[]; .name == $expected)) | {id,tag_name,published_at,draft,prerelease}' "$temporary/releases.json")
     jq -s --arg expected "$expected_version" '
         if length == 0 then error("pinned Kof release not found: " + $expected)
         elif length > 1 then error("ambiguous Linux distribution")
@@ -129,6 +130,7 @@ resolve() {
     version=${version%-linux-x86_64.tar.gz}
     jq -e '[.assets[] | select(.name == "SHA256SUMS")] | length == 1' <<< "$selected" >/dev/null || fail 'missing or ambiguous SHA256SUMS asset'
     mkdir "$temporary/bundle"
+    printf 'Downloading %s\n' "$name" >&2
     for asset in "$name" SHA256SUMS; do
         url=$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .browser_download_url' <<< "$selected")
         [[ "$url" == https://github.com/KofLang/Kof4j/releases/download/*/"$asset" ]] || fail 'invalid official asset URL'
@@ -137,6 +139,7 @@ resolve() {
     digest=$(checksum "$temporary/bundle/SHA256SUMS" "$name")
     [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || fail 'invalid checksum entry'
     verify_archive "$temporary/bundle/$name" "$digest"
+    printf 'Downloaded and verified %s\n' "$name" >&2
     commit=$(source_commit "$(jq -r .release.tag_name <<< "$selected")")
     jq --arg version "$version" --arg commit "$commit" --arg digest "$digest" --arg sha "$sifuture_sha" '
         {schema:1, repository:"KofLang/Kof4j", release:{id:.release.id,published_at:.release.published_at},
