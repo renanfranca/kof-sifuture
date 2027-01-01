@@ -6,11 +6,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -20,6 +18,7 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
+import sifuture.screens.*
 
 test "vertical bottom exit uses full historical range and waits inactive with clean animation" {
     var g = givenCollidedVerticalMeteorLeavingAtBottom(904, 71)
@@ -200,7 +199,8 @@ test "ship moves five units and stops at bounds and release" {
 }
 
 test "three meteor hits end the attempt and result persists" {
-    var g = Game()
+    var flow = ScreenFlow(Game())
+    var g = flow.game
     g.start(3)
     g.score = 200
     hitNormalShipWithMeteor(g)
@@ -212,13 +212,13 @@ test "three meteor hits end the attempt and result persists" {
     hitNormalShipWithMeteor(g)
     assert(g.ship.phase == ShipPhase.Explosion && g.ship.lives == 1)
     advanceSteps(g, 30)
-    assert(g.ship.lives == 0 && g.screen == Screen.Result)
+    assert(g.ship.lives == 0 && g.phase == MatchPhase.Result)
     g.step()
-    assert(g.screen == Screen.Result)
-    g.confirm()
-    assert(g.screen == Screen.Result && g.countComplete())
-    g.confirm()
-    assert(g.screen == Screen.Menu)
+    assert(g.phase == MatchPhase.Result)
+    flow.confirm()
+    assert(g.phase == MatchPhase.Result && g.countComplete())
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu)
     g.start(3)
     assert(g.ship.lives == 3 && g.score == 0 && g.steps == 0)
     givenMeteorsAway(g)

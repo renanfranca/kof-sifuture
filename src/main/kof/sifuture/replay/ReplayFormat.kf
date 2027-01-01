@@ -8,7 +8,7 @@ class ReplayResult {
     ReplayVerdict verdict = ReplayVerdict.MalformedReplay
     Int computedScore = 0
     Int simulatedSteps = 0
-    Screen finalScreen = Screen.Opening
+    MatchPhase finalScreen = MatchPhase.Idle
     Int finalLives = 0
 
     public constructor() { }

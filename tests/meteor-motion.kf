@@ -1,5 +1,6 @@
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 main() {
@@ -29,7 +30,7 @@ prepareMeteor(Game game) {
 }
 
 show(Game game, GameView drawing, Label label) {
-    drawing.render(game)
+    drawing.render(ScreenFlow(game))
     label.text = motionText(game)
 }
 

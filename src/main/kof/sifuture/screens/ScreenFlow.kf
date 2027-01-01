@@ -1,0 +1,139 @@
+package sifuture.screens
+
+import sifuture.game.*
+import sifuture.screens.Credits
+import sifuture.screens.Hangar
+import sifuture.screens.MenuEntrance
+import sifuture.screens.Opening
+import sifuture.screens.Screen
+
+class ScreenFlow {
+    static final Int LAST_PAUSE_CHOICE = 2
+
+    Game game
+    Screen front = Screen.Opening
+    Bool disconnected = false
+    Int skySteps = 0
+    Int pauseSelection = 0
+    Int menuSelection = 0
+    Bool rankingOffered = false
+    Opening opening = Opening()
+    Credits credits = Credits()
+    MenuEntrance menuEntrance = MenuEntrance()
+    Hangar hangar = Hangar()
+
+    public constructor(Game game) { this.game = game }
+
+    screen(): Screen {
+        if (disconnected) { return Screen.Connection }
+        return switch (game.phase) {
+            case MatchPhase.Play -> Screen.Play
+            case MatchPhase.Pause -> Screen.Pause
+            case MatchPhase.Result -> Screen.Result
+            default -> front
+        }
+    }
+
+    menuChoiceCount(): Int = if (rankingOffered) 3 else 2
+
+    step() {
+        skySteps = skySteps + 1
+        switch (screen()) {
+            case Screen.Opening: if (opening.advance()) { front = Screen.Credits }
+            case Screen.Credits: if (credits.advance()) { enterMenu(0) }
+            case Screen.Menu: menuEntrance.advance()
+            case Screen.Hangar: if (hangar.advance()) { game.start(hangar.seed) }
+            default: game.step()
+        }
+    }
+
+    keyboard(Direction direction, Bool pressed) { this.keyboard(direction, pressed, true) }
+
+    keyboard(Direction direction, Bool pressed, Bool allowed) {
+        if (game.keyboard(direction, pressed, allowed) && pressed) { navigate(direction) }
+    }
+
+    navigate(Direction direction) {
+        if (direction == Direction.Up) { moveSelection(-1) }
+        if (direction == Direction.Down) { moveSelection(1) }
+    }
+
+    private moveSelection(Int offset) {
+        switch (screen()) {
+            case Screen.Menu: menuSelection = math.clamp(menuSelection + offset, 0, menuChoiceCount() - 1)
+            case Screen.Hangar: hangar.move(offset)
+            case Screen.Pause: pauseSelection = math.clamp(pauseSelection + offset, 0, ScreenFlow.LAST_PAUSE_CHOICE)
+            case Screen.Connection: pauseSelection = math.clamp(pauseSelection + offset, 0, ScreenFlow.LAST_PAUSE_CHOICE)
+            default: return
+        }
+    }
+
+    confirm() { this.confirm(random.int(Rules.RANDOM_SEED_BOUND)) }
+
+    confirm(Int seed) {
+        switch (screen()) {
+            case Screen.Opening: front = Screen.Credits
+            case Screen.Credits: enterMenu(0)
+            case Screen.Menu: confirmMenu()
+            case Screen.Hangar: hangar.choose(seed)
+            case Screen.Controls: enterMenu(menuSelection)
+            case Screen.Ranking: enterMenu(menuSelection)
+            case Screen.Play: pause()
+            case Screen.Pause: confirmPause(seed)
+            case Screen.Result: confirmResult()
+            default: return
+        }
+    }
+
+    pause() {
+        if (game.phase != MatchPhase.Play) { return }
+        game.pause()
+        pauseSelection = 0
+    }
+
+    abandon() {
+        if (game.phase == MatchPhase.Pause) { enterMenu(0) }
+    }
+
+    disconnect() {
+        disconnected = true
+        pauseSelection = 0
+        game.clearMovement()
+    }
+
+    reconnect() { disconnected = false }
+
+    private confirmMenu() {
+        switch (menuSelection) {
+            case 0: hangar.open(); leaveMenu(Screen.Hangar)
+            case 1: leaveMenu(Screen.Controls)
+            case 2: if (rankingOffered) { leaveMenu(Screen.Ranking) }
+        }
+    }
+
+    private confirmPause(Int seed) {
+        switch (pauseSelection) {
+            case 0: game.resume()
+            case 1: game.restart(seed)
+            default: abandon()
+        }
+    }
+
+    private confirmResult() {
+        if (game.countComplete()) { enterMenu(0) }
+        else { game.settleCount() }
+    }
+
+    private enterMenu(Int selection) {
+        game.leave()
+        front = Screen.Menu
+        menuSelection = selection
+        menuEntrance = MenuEntrance()
+    }
+
+    private leaveMenu(Screen destination) {
+        menuEntrance.finish()
+        front = destination
+        game.clearMovement()
+    }
+}

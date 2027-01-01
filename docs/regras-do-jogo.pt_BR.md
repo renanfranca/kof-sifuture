@@ -43,7 +43,7 @@ Combate e explosão desses
 inimigos suspendem o avanço da trilha. Fora deles, a miniatura avança uma
 posição a cada dez passos. A duração total depende do combate.
 
-A posição é derivada em [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L170):
+A posição é derivada em [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L113):
 
 ```kof
 stagePosition(): Int {

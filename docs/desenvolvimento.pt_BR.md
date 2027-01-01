@@ -73,9 +73,11 @@ separadas.
 
 Uma **suíte** é um arquivo com casos de teste que exercitam comportamento.
 As suítes Kof canônicas ficam em `src/test/kof/sifuture/game/`, um arquivo por
-assunto (menu, controles, meteoros, armas, itens, fase, resultado, subchefe e
+assunto (controles, meteoros, armas, itens, fase, resultado, subchefe e
 chefe), e usam a implementação real de `src/main/kof`. O `JourneyScenarios.kf`
-guarda funções de preparação compartilhadas e não tem testes.
+guarda funções de preparação compartilhadas e não tem testes. As suítes do menu, da
+abertura, do hangar e da pausa ficam em `src/test/kof/sifuture/screens/`, com o
+`ScreenScenarios.kf`.
 
 ```bash
 node scripts/kof-tests.mjs --target jvm
@@ -87,9 +89,13 @@ O [kof.toml](../kof.toml) declara as duas raízes em `[sources]`, então uma
 suíte alcança a aplicação. O [scripts/kof-tests.mjs](../scripts/kof-tests.mjs)
 descobre todos os `.kf` de `src/test/kof`, sem lista para manter, grava uma
 entrada temporária `src/test/kof/KofTestsEntry*.kf` que importa todos (ignorada
-pelo Git e pela descoberta), roda `kof test` uma vez sobre ela e a apaga,
+pelo Git e pela descoberta), roda `kof test` sobre ela e a apaga,
 inclusive em falha. Na raiz dos testes, a entrada dispensa o `--module-root`,
-então o script não depende dessa opção. Um teste que falha reprova a
+então o script não depende dessa opção. No JS, tudo roda de uma vez. Na JVM,
+uma suíte com mais de 20 arquivos roda em lotes, cada um em uma cópia temporária
+do projeto: o Kof põe todos os testes de uma execução em um único método, e a
+JVM limita um método a 64 KB
+([issue #1276](https://github.com/KofLang/Kof4j/issues/1276)). Um teste que falha reprova a
 execução, e uma execução em que nenhum teste rodou também. O último comando roda um arquivo sozinho (o
 `--module-root` exige Kof 0.7.0 ou mais novo).
 
@@ -97,8 +103,8 @@ execução, e uma execução em que nenhum teste rodou também. O último comand
 programa separado. Medido em 07/11/2026, isso ficou cerca de três vezes mais
 lento e fez o KofMut estourar o tempo
 ([registro de aceite](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sensor-debt-payoff.md)). O script
-junta as suítes num só programa até o Kof oferecer isso de forma nativa; então
-o script dá lugar à opção do Kof. Como todas as suítes dividem um programa,
+junta as suítes em um programa no JS e em lotes na JVM, até o Kof oferecer
+isso de forma nativa; então o script dá lugar à opção do Kof. Como várias suítes dividem um programa,
 estado deixado por uma poderia chegar a outra; a regra `mystery-guest` vigia
 hooks que preenchem estado compartilhado.
 
@@ -577,8 +583,8 @@ refatoração removeu as construções que os geravam, em vez de anotá-los, e n
 [última rodada registrada](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/fast-jvm-commands.md)
 do escopo atual todos os mutantes ficaram `Killed`, com `complete` e código 0.
 
-O `scripts/kof-tests.mjs` roda todas as suítes de `src/test/kof` em uma única
-invocação Kof, e a falha de um caso não interrompe os outros. Saída incompleta
+O `scripts/kof-tests.mjs` roda todas as suítes de `src/test/kof`, em uma única
+invocação Kof no JS e em lotes na JVM, e a falha de um caso não interrompe os outros. Saída incompleta
 ou contraditória não aprova a baseline nem detecta uma mutação. O [training do CLI](https://github.com/KofLang/Kof4j/blob/317d9f6b1c3e27032cc955a05f859f6c627d9338/training/tooling/cli.md)
 documenta `kof test` e `--target`; o wrapper organiza as fontes antes de chamar
 essa ferramenta.
@@ -745,12 +751,13 @@ janela gráfica nesses outros alvos.
 | Caminho | Responsabilidade |
 | --- | --- |
 | [Main.kf](../src/main/kof/sifuture/Main.kf) | Cria a janela e agenda o relógio. |
-| [Game.kf](../src/main/kof/sifuture/game/Game.kf) | Coordena cada passo, telas, colisões, fase e pontuação. |
+| [Game.kf](../src/main/kof/sifuture/game/Game.kf) | Coordena cada passo de uma partida: seu estado, colisões, fase e pontuação. |
 | [Ship.kf](../src/main/kof/sifuture/game/Ship.kf) | Movimento, explosão, reinício e quadro da nave. |
 | [Weapons.kf](../src/main/kof/sifuture/game/Weapons.kf) | Nível, cargas, cadência e projéteis; Lasers, Shot e demais classes cuidam de seus estados. |
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Posições, contadores, movimentos e quadros dos meteoros. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limites, durações, intervalos e limite do sorteio inicial. |
-| [State.kf](../src/main/kof/sifuture/game/State.kf) | Tipos das telas, estados e direções. |
+| [State.kf](../src/main/kof/sifuture/game/State.kf) | Estados da partida e da nave, e direções. |
+| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) e o resto de `screens/` | A tela aberta, as seleções e as passagens entre a abertura do Kof, os créditos, o menu, o hangar e a partida. |
 | [Match.kf](../src/main/kof/sifuture/game/Match.kf) e [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf) | Um passo da partida e do resultado, e a ordem dos contatos. |
 | [Effects.kf](../src/main/kof/sifuture/game/Effects.kf) | Explosões, faíscas, tremor e clarão da partida. Nunca tocam uma regra nem o sorteio da partida. |
 | [Scenes.kf](../src/main/kof/sifuture/Scenes.kf) e os arquivos `*Scene.kf` | Decidem quais desenhos cada tela mostra e onde, como listas simples de [sprites](../src/main/kof/sifuture/Scene.kf) que os testes leem. |
@@ -758,6 +765,11 @@ janela gráfica nesses outros alvos.
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) e [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Montam controles, foco e guia dentro do jogo. |
 | [DragArea.kf](../src/main/kof/sifuture/DragArea.kf) | Escuta os arrastos e mostra a dica. Seu fundo fixo leva a área de arrasto até o rodapé sem aumentar a página; uma altura mínima em `vh` causava rolagem porque o Android ignora nessa unidade a barra de endereço visível. |
 | [UprightNotice.kf](../src/main/kof/sifuture/UprightNotice.kf) | Cobre a página com o aparelho deitado. O Kof não tem evento de rotação; por isso, o aviso muda de tamanho por CSS, e o `transitionrun` disparado por essa mudança pausa a partida. O tamanho fica em `flex` porque o compilador do Kof recusa em `height` valores calculados com espaços. |
+
+`game/` guarda só o que decide uma partida. O `rulesVersion` é um hash de todos os
+arquivos dessa pasta, e o ranking recusa a pontuação de uma partida iniciada em outra
+versão. Uma tela ou um texto guardado em `game/` custaria pontuações aos jogadores sem
+mudar nenhuma regra.
 
 ### Entrada no menu e apresentação do guia
 
@@ -767,7 +779,7 @@ três até `x = 18`. A troca para o sprite normal acontece na frenagem.
 Permanecer no menu ou redesenhar não reinicia a sequência; selecionar e
 confirmar continua possível durante a entrada. Voltar de Controles conserva
 a seleção; pausa e resultado retornam com Novo Jogo selecionado.
-Em [MenuEntrance.advance](../src/main/kof/sifuture/game/MenuEntrance.kf#L15):
+Em [MenuEntrance.advance](../src/main/kof/sifuture/screens/MenuEntrance.kf#L15):
 
 ```kof
 if (phase == MenuEntrancePhase.Entry) {
@@ -827,7 +839,7 @@ comparar valores do mesmo tipo. [State.kf](../src/main/kof/sifuture/game/State.k
 usa, por exemplo:
 
 ```kof
-enum Screen { Opening, Credits, Menu, Hangar, Controls, Ranking, Play, Pause, Result }
+enum MatchPhase { Idle, Play, Pause, Result }
 enum ShipPhase { Normal, Explosion, Restart, Hidden }
 enum Direction { Left, Right, Up, Down }
 ```

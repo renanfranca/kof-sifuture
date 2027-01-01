@@ -5,17 +5,17 @@ import sifuture.GameView
 import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
-import sifuture.game.*
+import sifuture.screens.*
 
 class Playback {
-    Game game
+    ScreenFlow flow
     GameView drawing
     GameControls controls
     Scene lastStep
     Bool stepDrawn = true
 
-    public constructor(Game game, GameView drawing, GameControls controls) {
-        this.game = game
+    public constructor(ScreenFlow flow, GameView drawing, GameControls controls) {
+        this.flow = flow
         this.drawing = drawing
         this.controls = controls
         lastStep = controls.scene()

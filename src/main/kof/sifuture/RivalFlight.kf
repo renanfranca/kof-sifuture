@@ -4,6 +4,7 @@ import sifuture.RivalPursuit
 import sifuture.Scene
 import sifuture.Sheet
 import sifuture.game.*
+import sifuture.screens.*
 import sifuture.game.Rivalry
 
 class RivalLane {
@@ -20,14 +21,14 @@ class RivalLane {
     static final Double LONGEST_GAP = 60.0
 }
 
-rivalSprites(List<Sprite> hud, Game game) {
-    var rivalry = game.effects.board.rivalry
+rivalSprites(List<Sprite> hud, ScreenFlow flow) {
+    var rivalry = flow.game.effects.board.rivalry
     var rival = rivalry.rival()
-    if (rival == null || !rivalShown(game) || docked(game) || rivalry.flightSteps < 0) { return }
-    var x = shipPlace(game, rival)
-    chaseLine(hud, noseOf(game), x, rivalTone(rival))
-    hud.add(Sprite(Art.RIVAL, rivalLook(rival, game.effects.board.shown), x, RivalLane.SHIP_TOP))
-    missingDigits(hud, missingFor(rival, game.effects.board.shown).toString(), x + RivalLane.SHIP_WIDTH / 2)
+    if (rival == null || !rivalShown(flow) || docked(flow.game) || rivalry.flightSteps < 0) { return }
+    var x = shipPlace(flow.game, rival)
+    chaseLine(hud, noseOf(flow.game), x, rivalTone(rival))
+    hud.add(Sprite(Art.RIVAL, rivalLook(rival, flow.game.effects.board.shown), x, RivalLane.SHIP_TOP))
+    missingDigits(hud, missingFor(rival, flow.game.effects.board.shown).toString(), x + RivalLane.SHIP_WIDTH / 2)
 }
 
 Int noseOf(Game game) { return game.stagePosition() + RivalLane.NOSE }

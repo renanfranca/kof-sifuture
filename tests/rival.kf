@@ -1,12 +1,13 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 main() {
     var game = Game()
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var tools = Row(listOf(
         Button("Score 401", () -> { reach(game, 401) }),
         Button("Score 381", () -> { reach(game, 381) }),

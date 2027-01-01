@@ -4,6 +4,7 @@ import sifuture.ControlKeys
 import sifuture.MatchSession
 import sifuture.MenuChoice
 import sifuture.game.*
+import sifuture.screens.*
 
 KeyOutcome routeOne(ControlKeys keys, String target, Bool pressed) {
     var outcome = KeyOutcome()
@@ -22,8 +23,8 @@ KeyOutcome routeEscape(ControlKeys keys, Bool pressed) {
     var fresh = pressed && !keys.escapeHeld
     keys.escapeHeld = pressed
     if (!fresh) { return outcome }
-    if (keys.game.screen == Screen.Connection) {
-        keys.session.back(keys.game)
+    if (keys.flow.screen() == Screen.Connection) {
+        keys.session.back(keys.flow)
         return outcome.refresh()
     }
     if (keys.session.waiting) {
@@ -60,9 +61,9 @@ Bool confirmHeld(ControlKeys keys, Bool space) {
 }
 
 confirmFresh(ControlKeys keys, Bool space, String target, KeyOutcome outcome) {
-    var game = keys.game
-    if (target == "game-details" && game.screen == Screen.Controls) { keys.guide.toggle(); return }
-    if (target == "game-special" && matchLayout(game)) { keys.triggerSpecial(); outcome.refresh(); return }
+    var flow = keys.flow
+    if (target == "game-details" && flow.screen() == Screen.Controls) { keys.guide.toggle(); return }
+    if (target == "game-special" && matchLayout(flow)) { keys.triggerSpecial(); outcome.refresh(); return }
     if (target == "game-action" || (!space && keys.keyboardReceiver(target)) || keys.optionAvailable(target)) {
         keys.confirm()
         outcome.refresh()
@@ -85,31 +86,31 @@ routeArrow(ControlKeys keys, String key, Bool pressed, Bool allowed) {
 }
 
 confirmThrough(ControlKeys keys) {
-    var game = keys.game
+    var flow = keys.flow
     var session = keys.session
-    switch (game.screen) {
-        case Screen.Connection: session.confirmConnection(game, time.now())
-        case Screen.Hangar: session.startFromHangar(game, time.now())
-        case Screen.Pause: confirmPauseThrough(game, session)
-        case Screen.Play: session.pauseMatch(game)
-        default: game.confirm()
+    switch (flow.screen()) {
+        case Screen.Connection: session.confirmConnection(flow, time.now())
+        case Screen.Hangar: session.startFromHangar(flow, time.now())
+        case Screen.Pause: confirmPauseThrough(flow, session)
+        case Screen.Play: session.pauseMatch(flow)
+        default: flow.confirm()
     }
 }
 
-confirmPauseThrough(Game game, MatchSession session) {
-    if (game.pauseSelection == 1) { session.startFromPause(game, time.now()); return }
+confirmPauseThrough(ScreenFlow flow, MatchSession session) {
+    if (flow.pauseSelection == 1) { session.startFromPause(flow, time.now()); return }
     session.cancelWait()
-    game.confirm()
+    flow.confirm()
 }
 
 specialThrough(ControlKeys keys) {
-    if (keys.game.screen == Screen.Play) { keys.session.recorder.special(keys.game) }
-    keys.game.trySpecial()
+    if (keys.flow.screen() == Screen.Play) { keys.session.recorder.special(keys.flow.game) }
+    keys.flow.game.trySpecial()
 }
 
 steerThrough(ControlKeys keys, Direction direction, Bool pressed, Bool allowed) {
-    var game = keys.game
-    var changed = game.input.keys.held(direction) != pressed
-    game.keyboard(direction, pressed, allowed)
-    if (changed && allowed && game.screen == Screen.Play) { keys.session.recorder.keyboard(game, direction, pressed) }
+    var flow = keys.flow
+    var changed = flow.game.input.keys.held(direction) != pressed
+    flow.keyboard(direction, pressed, allowed)
+    if (changed && allowed && flow.screen() == Screen.Play) { keys.session.recorder.keyboard(flow.game, direction, pressed) }
 }

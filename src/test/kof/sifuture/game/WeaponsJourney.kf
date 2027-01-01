@@ -6,11 +6,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship

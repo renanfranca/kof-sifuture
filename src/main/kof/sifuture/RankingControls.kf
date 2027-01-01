@@ -1,6 +1,7 @@
 package sifuture
 
 import sifuture.game.*
+import sifuture.screens.*
 import sifuture.RankingModel
 import sifuture.RankingView
 import sifuture.RankingFormView
@@ -38,16 +39,16 @@ class RankingControls {
 
     keyUp(String key) { form.keyUp(key) }
 
-    update(Game game) {
+    update(ScreenFlow flow) {
         if (!RankingSetting.ON) { return }
-        model.updateScreen(game.screen, game.countComplete(), game.score, controls.session.unranked)
+        model.updateScreen(flow.screen(), flow.game.countComplete(), flow.game.score, controls.session.unranked)
         view.update(model)
         if (model.unranked) { view.root.setStyle(styles.hidden) }
-        panel.setStyle(panelPlace(game))
+        panel.setStyle(panelPlace(flow))
         form.update()
         if (model.loadRequested) { view.load(model, model.takeLoadRequest()) }
         if (controls.session.pool.fetchRequested) { fetchSeeds(controls.session.pool.takeFetchRequest()) }
-        if (rivals.due(game.screen)) { meetRivals(game) }
+        if (rivals.due(flow.screen())) { meetRivals(flow.game) }
     }
 
     private fetchSeeds(Int request) {
@@ -55,10 +56,10 @@ class RankingControls {
             try {
                 var handle = spawn http.post(RankingSetting.ADDRESS + "/seeds", "")
                 var body = await handle
-                if (controls.session.onSeedsReceived(controls.game, request, "" + body, time.now())) { controls.refresh() }
+                if (controls.session.onSeedsReceived(controls.flow, request, "" + body, time.now())) { controls.refresh() }
                 else { controls.update() }
             } catch (String error) {
-                if (controls.session.onSeedsFailed(controls.game, request)) { controls.refresh() }
+                if (controls.session.onSeedsFailed(controls.flow, request)) { controls.refresh() }
                 else { controls.update() }
             }
         }
@@ -76,8 +77,8 @@ class RankingControls {
         }
     }
 
-    private panelPlace(Game game): Style {
+    private panelPlace(ScreenFlow flow): Style {
         if (!model.shown) { return styles.hidden }
-        return if (settled(game)) styles.rankingOverField else styles.rankingPanel
+        return if (settled(flow)) styles.rankingOverField else styles.rankingPanel
     }
 }

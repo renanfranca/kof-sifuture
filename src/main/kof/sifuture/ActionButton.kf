@@ -24,13 +24,13 @@ class ActionButton {
     focus() { button.focus() }
 
     show() {
-        button.text = actionLabel(keys.game)
-        if (navigating(keys.game)) { button.setStyle(if (keys.actionFocused) styles.retainedOption else styles.hidden); return }
+        button.text = actionLabel(keys.flow)
+        if (navigating(keys.flow)) { button.setStyle(if (keys.actionFocused) styles.retainedOption else styles.hidden); return }
         button.setStyle(look())
     }
 
     private look(): Style {
-        if (matchLayout(keys.game)) { return styles.matchAction }
-        return if (resultLayout(keys.game)) styles.resultAction else styles.action
+        if (matchLayout(keys.flow)) { return styles.matchAction }
+        return if (resultLayout(keys.flow)) styles.resultAction else styles.action
     }
 }

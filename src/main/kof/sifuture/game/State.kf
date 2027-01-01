@@ -1,6 +1,6 @@
 package sifuture.game
 
-enum Screen { Opening, Credits, Menu, Hangar, Controls, Ranking, Connection, Play, Pause, Result }
+enum MatchPhase { Idle, Play, Pause, Result }
 enum ShipPhase { Normal, Explosion, Restart, Hidden }
 enum Direction { Left, Right, Up, Down }
 enum MeteorMotion { Horizontal, Vertical }

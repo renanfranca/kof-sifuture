@@ -8,6 +8,7 @@ import sifuture.Scene
 import sifuture.ScoreScene
 import sifuture.Sheet
 import sifuture.game.*
+import sifuture.screens.*
 
 class Header {
     static final Int TRACK_TOP = 7
@@ -21,20 +22,20 @@ class Header {
     static final Int ENERGY_PERIOD = 46
 }
 
-hudScene(List<Sprite> hud, Game game) {
-    hudScene(hud, game, true)
+hudScene(List<Sprite> hud, ScreenFlow flow) {
+    hudScene(hud, flow, true)
 }
 
-hudScene(List<Sprite> hud, Game game, Bool showRival) {
-    stageTrack(hud, game)
-    badges(hud, game)
+hudScene(List<Sprite> hud, ScreenFlow flow, Bool showRival) {
+    stageTrack(hud, flow.game)
+    badges(hud, flow.game)
     if (showRival) {
-        rivalSparks(hud, game)
-        rivalSprites(hud, game)
+        rivalSparks(hud, flow)
+        rivalSprites(hud, flow)
     }
-    hud.add(stageMarker(game))
-    scoreSprites(hud, game)
-    livesSprites(hud, game)
+    hud.add(stageMarker(flow.game, flow.hangar.selection))
+    scoreSprites(hud, flow.game)
+    livesSprites(hud, flow.game, flow.hangar.selection)
 }
 
 private stageTrack(List<Sprite> hud, Game game) {
@@ -49,17 +50,17 @@ private badges(List<Sprite> hud, Game game) {
     if (game.stagePosition() > 146 && !game.boss.vulnerable()) { hud.add(Sprite(Art.BADGE, 1, 156, 1)) }
 }
 
-private livesSprites(List<Sprite> hud, Game game) {
+private livesSprites(List<Sprite> hud, Game game, Int fighter) {
     var landed = game.effects.stepsOf(EffectKind.LifeGain) - FlightSteps.LIFE_END
     var top = Header.NUMBERS_TOP - (if (landed >= 0 && landed < 3) 2 else 0)
     Numbers(game.ship.lives, ScoreGlow.PLAIN).draw(hud, Header.LIVES_RIGHT - numberWidth(game.ship.lives), top)
     hud.add(Sprite(Art.TIMES, 0, Header.LIVES_RIGHT + 1, top))
-    hud.add(lifeShip(1, game.hangar.selection, 146, top - 3))
+    hud.add(lifeShip(1, fighter, 146, top - 3))
 }
 
-private Sprite stageMarker(Game game) {
+private Sprite stageMarker(Game game, Int fighter) {
     var damage = 3 - math.clamp(game.ship.lives, 1, 3)
-    var frame = (game.hangar.selection * 3 + damage) * Header.MARKER_FRAMES + game.steps / 3 % Header.MARKER_FRAMES
+    var frame = (fighter * 3 + damage) * Header.MARKER_FRAMES + game.steps / 3 % Header.MARKER_FRAMES
     return Sprite(Art.STAGE_MARKER, frame, game.stagePosition() - Header.MARKER_EXHAUST, Header.MARKER_TOP)
 }
 
@@ -67,9 +68,9 @@ resultScene(List<Sprite> hud, Game game) {
     Numbers(game.displayedScore, ScoreGlow.PLAIN).draw(hud, (Rules.WORLD_WIDTH - numberWidth(game.displayedScore)) / 2, Header.RESULT_TOP)
 }
 
-pauseScene(Scene scene, Game game, Bool connecting) {
+pauseScene(Scene scene, ScreenFlow flow, Bool connecting) {
     scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
-    scene.top.add(lifeShip(1, game.hangar.selection, pauseSelectorColumn(game.pauseSelection, connecting), MenuRows.PAUSE_TOP + game.pauseSelection * MenuRows.HEIGHT))
+    scene.top.add(lifeShip(1, flow.hangar.selection, pauseSelectorColumn(flow.pauseSelection, connecting), MenuRows.PAUSE_TOP + flow.pauseSelection * MenuRows.HEIGHT))
 }
 
 Sprite lifeShip(Int frame, Int fighter, Int x, Int y) { return Sprite(Art.LIFE_SHIP, fighter * 3 + frame, x, y) }

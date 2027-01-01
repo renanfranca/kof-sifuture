@@ -2,6 +2,7 @@ package sifuture
 
 import sifuture.RivalRequest
 import sifuture.game.*
+import sifuture.screens.*
 
 test "the ranking of the rivals is asked once for each visit to the hangar" {
     var request = RivalRequest()

@@ -110,3 +110,23 @@ test('an entry left behind by an interrupted run is neither imported nor counted
   assert.equal(report.code, 0, report.out + report.err);
   assert.equal(executedTests(report), 1);
 });
+
+function testsOfEachRun(report) {
+  assert.equal(report.code, 0, report.out + report.err);
+  return [...report.out.matchAll(/\d+ failed of (\d+) tests/g)].map((run) => Number(run[1]));
+}
+
+test('a large suite runs at once on JS, and in parts only on the JVM, which limits the size of a method', () => {
+  const suites = Array.from({ length: 41 }, (_, at) => [
+    `src/test/kof/demo/Add${at}Test.kf`,
+    `package demo\nimport demo.Calc\n\ntest "adds ${at}" {\n    assert(add(${at}, 1) == ${at + 1})\n}\n`,
+  ]);
+  const root = aKofProject(Object.fromEntries(suites));
+
+  const js = testsOfEachRun(runSensor('kof-tests.mjs', root, '--target', 'js'));
+  const jvm = testsOfEachRun(runSensor('kof-tests.mjs', root, '--target', 'jvm'));
+
+  assert.deepEqual(js, [41]);
+  assert.ok(jvm.length > 1, `the JVM ran ${jvm.length} part`);
+  assert.equal(jvm.reduce((total, tests) => total + tests, 0), 41);
+});

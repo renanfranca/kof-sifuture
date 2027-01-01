@@ -8,7 +8,7 @@ import { sensorArguments } from './sensor-arguments.mjs';
 
 const TEST_ROOT = 'src/test/kof';
 const ENTRY = 'KofTestsEntry';
-const MAX_MODULES_PER_BATCH = 20;
+const MAX_MODULES_PER_JVM_BATCH = 20;
 
 function testFiles(root) {
   return readdirSync(path.join(root, TEST_ROOT), { recursive: true })
@@ -24,7 +24,7 @@ function isHelperFile(root, file) {
   return !/^\s*test\s+"/m.test(readFileSync(path.join(root, TEST_ROOT, file), 'utf8'));
 }
 
-function batchesOf(modules, limit = MAX_MODULES_PER_BATCH) {
+function batchesOf(modules, limit) {
   const batches = [];
   for (let i = 0; i < modules.length; i += limit) {
     batches.push(modules.slice(i, i + limit));
@@ -93,7 +93,8 @@ function runKofTests(root, target) {
 
   const helpers = files.filter((file) => isHelperFile(root, file));
   const suites = files.filter((file) => !isHelperFile(root, file));
-  if (suites.length === 0 || files.length <= MAX_MODULES_PER_BATCH) {
+  const fitsInOneRun = target !== 'jvm' || files.length <= MAX_MODULES_PER_JVM_BATCH;
+  if (suites.length === 0 || fitsInOneRun) {
     const { status, executed } = runEntry(root, files.map(moduleName), target);
     if (executed === 0) return noTests();
     return status;
@@ -101,7 +102,7 @@ function runKofTests(root, target) {
 
   let totalExecuted = 0;
   let failedStatus = 0;
-  for (const batch of batchesOf(suites)) {
+  for (const batch of batchesOf(suites, MAX_MODULES_PER_JVM_BATCH)) {
     const { status, executed } = runIsolatedBatch(root, [...helpers, ...batch], target);
     totalExecuted += executed;
     if (status !== 0 && failedStatus === 0) failedStatus = status;

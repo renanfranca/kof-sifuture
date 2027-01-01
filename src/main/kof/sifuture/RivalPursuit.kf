@@ -2,6 +2,7 @@ package sifuture
 
 import sifuture.ScreenPresentation
 import sifuture.game.*
+import sifuture.screens.*
 import sifuture.game.Rivalry
 
 class RivalPursuit {
@@ -10,7 +11,7 @@ class RivalPursuit {
     static final Int DOCK = 128
 }
 
-Bool rivalShown(Game game) { return matchLayout(game) || pauseLayout(game) }
+Bool rivalShown(ScreenFlow flow) { return matchLayout(flow) || pauseLayout(flow) }
 
 Bool docked(Game game) { return game.stagePosition() >= RivalPursuit.DOCK }
 

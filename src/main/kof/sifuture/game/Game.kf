@@ -1,25 +1,14 @@
 package sifuture.game
 
-import sifuture.game.Hangar
-import sifuture.game.Opening
 import sifuture.game.DirectionInput
 import sifuture.game.Match
-import sifuture.game.MenuRules
 import sifuture.game.Effects
 import sifuture.game.FallenMeteors
 import sifuture.game.Notices
 import sifuture.game.Verdict
 
 class Game {
-    Screen screen = Screen.Opening
-    Int skySteps = 0
-    Opening opening = Opening()
-    Hangar hangar = Hangar()
-    Int pauseSelection = 0
-    Int menuSelection = 0
-    Bool rankingOffered = false
-    Credits credits = Credits()
-    MenuEntrance menuEntrance = MenuEntrance()
+    MatchPhase phase = MatchPhase.Idle
     Ship ship = Ship()
     Background background = Background()
     List<Item> items = listOf(Item(ItemKind.Evolution), Item(ItemKind.Life))
@@ -57,10 +46,10 @@ class Game {
         this.keyboard(direction, pressed, true)
     }
 
-    keyboard(Direction direction, Bool pressed, Bool movementAllowed) {
-        if (!input.keyChanged(direction, pressed) || !movementAllowed) { return }
-        if (pressed) { navigate(direction) }
-        if (screen == Screen.Play) { input.steerByKeyboard(ship, direction, pressed) }
+    keyboard(Direction direction, Bool pressed, Bool movementAllowed): Bool {
+        if (!input.keyChanged(direction, pressed) || !movementAllowed) { return false }
+        if (phase == MatchPhase.Play) { input.steerByKeyboard(ship, direction, pressed) }
+        return true
     }
 
     dragStart(Double x, Double y) {
@@ -73,86 +62,40 @@ class Game {
     dragEnd() { ship.drag.end() }
 
     start(Int seed) {
-        menuEntrance.finish()
         clearMovement()
         rng.seed(seed)
-        screen = Screen.Play
+        phase = MatchPhase.Play
         resetMatch(this)
     }
 
-    navigate(Direction direction) {
-        var offset = 0
-        if (direction == Direction.Up) { offset = -1 }
-        if (direction == Direction.Down) { offset = 1 }
-        moveSelection(this, offset)
-    }
+    settleCount() { displayedScore = score }
 
-    confirm() {
-        this.confirm(random.int(Rules.RANDOM_SEED_BOUND))
-    }
-
-    confirm(Int seed) {
-        switch (screen) {
-            case Screen.Opening: screen = Screen.Credits
-            case Screen.Credits: enterMenu(0)
-            case Screen.Menu: confirmMenu(this)
-            case Screen.Hangar: hangar.choose(seed)
-            case Screen.Controls: enterMenu(menuSelection)
-            case Screen.Ranking: enterMenu(menuSelection)
-            default: confirmMatchScreen(this, seed)
-        }
-    }
-
-    confirmResult() {
-        if (!countComplete()) { displayedScore = score }
-        else { enterMenu(0) }
-    }
-
-    private enterMenu(Int selection) {
-        if (screen == Screen.Menu) { return }
-        screen = Screen.Menu
-        menuSelection = selection
-        menuEntrance = MenuEntrance()
+    leave() {
+        phase = MatchPhase.Idle
         clearMovement()
     }
 
-    abandon() {
-        if (screen == Screen.Pause) { enterMenu(0) }
-    }
-
     restart(Int seed) {
-        if (screen == Screen.Pause) { start(seed) }
+        if (phase == MatchPhase.Pause) { start(seed) }
     }
 
     pause() {
-        if (screen == Screen.Play) { screen = Screen.Pause; pauseSelection = 0; clearMovement() }
+        if (phase == MatchPhase.Play) { phase = MatchPhase.Pause; clearMovement() }
     }
 
     resume() {
-        if (screen == Screen.Pause) { screen = Screen.Play; clearMovement() }
+        if (phase == MatchPhase.Pause) { phase = MatchPhase.Play; clearMovement() }
     }
 
     step() {
-        skySteps = skySteps + 1
-        switch (screen) {
-            case Screen.Opening: advanceOpening(this)
-            case Screen.Hangar: advanceHangar(this)
-            case Screen.Menu: menuEntrance.advance()
-            case Screen.Credits: advanceCredits()
-            case Screen.Result: advanceResult(this)
-            case Screen.Play: advancePlay(this)
-            default: return
-        }
+        if (phase == MatchPhase.Play) { advancePlay(this) }
+        else if (phase == MatchPhase.Result) { advanceResult(this) }
     }
 
-    private advanceCredits() {
-        if (credits.advance()) { enterMenu(0) }
-    }
-
-    canSpecial(): Bool = screen == Screen.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
+    canSpecial(): Bool = phase == MatchPhase.Play && ship.phase == ShipPhase.Normal && weapons.canSpecial()
 
     trySpecial(): Bool {
-        if (screen != Screen.Play) { return false }
+        if (phase != MatchPhase.Play) { return false }
         if (!canSpecial()) { effects.reactor.refuse(); return false }
         weapons.fireSpecial(ship)
         noticeSpecial(this)
@@ -160,7 +103,7 @@ class Game {
     }
 
     finish() {
-        screen = Screen.Result
+        phase = MatchPhase.Result
         displayedScore = 0
         clearMovement()
     }

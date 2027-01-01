@@ -1,6 +1,6 @@
 package sifuture
 
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class ControlStyles {

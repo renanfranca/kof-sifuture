@@ -4,6 +4,7 @@ import sifuture.RankingEntry
 import sifuture.RankingSetting
 import sifuture.SeedPool
 import sifuture.game.*
+import sifuture.screens.*
 import sifuture.replay.ReplayFormat
 import sifuture.replay.ReplayRecorder
 
@@ -39,32 +40,32 @@ class MatchSession {
 
     public constructor(Bool rankingEnabled) { this.rankingEnabled = rankingEnabled }
 
-    Bool update(Game game, Long now) {
+    Bool update(ScreenFlow flow, Long now) {
         if (!rankingEnabled) { return false }
-        pool.onScreen(game.screen, now)
+        pool.onScreen(flow.screen(), now)
         if (!waiting || now - waitStartedAt < WAIT_TIMEOUT_MS) { return false }
-        failWait(game)
+        failWait(flow)
         return true
     }
 
-    startFromHangar(Game game, Long now) {
-        if (!game.hangar.takingOff()) { startFrom(game, ConnectionOrigin.Hangar, now) }
+    startFromHangar(ScreenFlow flow, Long now) {
+        if (!flow.hangar.takingOff()) { startFrom(flow, ConnectionOrigin.Hangar, now) }
     }
 
-    startFromPause(Game game, Long now) {
-        startFrom(game, ConnectionOrigin.Pause, now)
+    startFromPause(ScreenFlow flow, Long now) {
+        startFrom(flow, ConnectionOrigin.Pause, now)
     }
 
-    confirmConnection(Game game, Long now) {
-        if (game.pauseSelection == 0) { retryConnection(game, now); return }
-        if (game.pauseSelection == 1) { waiting = false; launchWith(game, random.int(Rules.RANDOM_SEED_BOUND), "", true); return }
-        back(game)
+    confirmConnection(ScreenFlow flow, Long now) {
+        if (flow.pauseSelection == 0) { retryConnection(flow, now); return }
+        if (flow.pauseSelection == 1) { waiting = false; launchWith(flow, random.int(Rules.RANDOM_SEED_BOUND), "", true); return }
+        back(flow)
     }
 
-    back(Game game) {
+    back(ScreenFlow flow) {
         waiting = false
-        if (origin == ConnectionOrigin.Pause) { game.screen = Screen.Pause; game.pauseSelection = 1 }
-        else { game.screen = Screen.Hangar }
+        flow.reconnect()
+        if (origin == ConnectionOrigin.Pause) { flow.pauseSelection = 1 }
         origin = ConnectionOrigin.None
     }
 
@@ -73,41 +74,41 @@ class MatchSession {
         origin = ConnectionOrigin.None
     }
 
-    Bool onSeedsReceived(Game game, Int request, String body, Long now) {
-        if (!pool.received(request, body, now)) { return onSeedsFailed(game, request) }
+    Bool onSeedsReceived(ScreenFlow flow, Int request, String body, Long now) {
+        if (!pool.received(request, body, now)) { return onSeedsFailed(flow, request) }
         if (!waiting) { return false }
         var seed = pool.take(now)
         waiting = false
-        if (seed != null) { launchWith(game, seed.seed, seed.token, false) }
+        if (seed != null) { launchWith(flow, seed.seed, seed.token, false) }
         return true
     }
 
-    Bool onSeedsFailed(Game game, Int request) {
+    Bool onSeedsFailed(ScreenFlow flow, Int request) {
         pool.failed(request)
         if (!waiting || request != waitFetchNumber) { return false }
-        failWait(game)
+        failWait(flow)
         return true
     }
 
-    Bool connectionFromPause(Game game) { return game.screen == Screen.Connection && origin == ConnectionOrigin.Pause }
+    Bool connectionFromPause(ScreenFlow flow) { return flow.screen() == Screen.Connection && origin == ConnectionOrigin.Pause }
 
     Bool showRival() { return !unranked }
 
-    pauseMatch(Game game) {
-        if (game.screen == Screen.Play) { recorder.pause(game); game.pause() }
+    pauseMatch(ScreenFlow flow) {
+        if (flow.screen() == Screen.Play) { recorder.pause(flow.game); flow.pause() }
     }
 
-    beforeStep(Game game) {
-        hangarBeforeStep = game.screen == Screen.Hangar
-        recorder.beforeStep(game)
+    beforeStep(ScreenFlow flow) {
+        hangarBeforeStep = flow.screen() == Screen.Hangar
+        recorder.beforeStep(flow.game)
     }
 
-    afterStep(Game game) {
-        if (hangarBeforeStep && game.screen == Screen.Play) {
+    afterStep(ScreenFlow flow) {
+        if (hangarBeforeStep && flow.screen() == Screen.Play) {
             activeToken = pendingToken
             unranked = pendingUnranked
             recorder.start()
-        } else { recorder.afterStep(game) }
+        } else { recorder.afterStep(flow.game) }
     }
 
     RankingSubmission submissionFor(RankingEntry entry, Game game) {
@@ -119,19 +120,19 @@ class MatchSession {
         return submission
     }
 
-    private startFrom(Game game, ConnectionOrigin from, Long now) {
+    private startFrom(ScreenFlow flow, ConnectionOrigin from, Long now) {
         if (waiting) { return }
         origin = from
-        if (!rankingEnabled) { launchWith(game, random.int(Rules.RANDOM_SEED_BOUND), "", false); return }
+        if (!rankingEnabled) { launchWith(flow, random.int(Rules.RANDOM_SEED_BOUND), "", false); return }
         var seed = pool.take(now)
-        if (seed != null) { launchWith(game, seed.seed, seed.token, false); return }
+        if (seed != null) { launchWith(flow, seed.seed, seed.token, false); return }
         beginWait(from, now, true)
     }
 
-    private retryConnection(Game game, Long now) {
+    private retryConnection(ScreenFlow flow, Long now) {
         if (waiting) { return }
         var seed = pool.take(now)
-        if (seed != null) { launchWith(game, seed.seed, seed.token, false); return }
+        if (seed != null) { launchWith(flow, seed.seed, seed.token, false); return }
         beginWait(origin, now, false)
     }
 
@@ -144,29 +145,26 @@ class MatchSession {
         waitFetchNumber = pool.fetchNumber
     }
 
-    private failWait(Game game) {
+    private failWait(ScreenFlow flow) {
         waiting = false
         failures = failures + 1
-        if (game.screen == Screen.Connection) { return }
-        game.screen = Screen.Connection
-        game.pauseSelection = 0
-        game.clearMovement()
+        if (flow.screen() == Screen.Connection) { return }
+        flow.disconnect()
     }
 
-    private launchWith(Game game, Int seed, String token, Bool isUnranked) {
+    private launchWith(ScreenFlow flow, Int seed, String token, Bool isUnranked) {
         var from = origin
         origin = ConnectionOrigin.None
+        flow.reconnect()
         if (from == ConnectionOrigin.Pause) {
-            game.screen = Screen.Pause
             activeToken = token
             unranked = isUnranked
             recorder.start()
-            game.restart(seed)
+            flow.game.restart(seed)
             return
         }
-        game.screen = Screen.Hangar
         pendingToken = token
         pendingUnranked = isUnranked
-        game.hangar.choose(seed)
+        flow.hangar.choose(seed)
     }
 }

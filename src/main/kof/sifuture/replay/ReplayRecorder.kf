@@ -35,7 +35,7 @@ class ReplayRecorder {
     }
 
     keyboard(Game game, Direction direction, Bool pressed) {
-        if (game.screen != Screen.Play) { return }
+        if (game.phase != MatchPhase.Play) { return }
         var code = directionCode(direction)
         if (keysHeld[code] == pressed) { return }
         keysHeld.set(code, pressed)
@@ -45,12 +45,12 @@ class ReplayRecorder {
     }
 
     special(Game game) {
-        if (game.screen != Screen.Play) { return }
+        if (game.phase != MatchPhase.Play) { return }
         appendStepAndKind(game.steps, ReplayEvent.SPECIAL)
     }
 
     dragStart(Game game, Double x, Double y) {
-        if (game.screen != Screen.Play) { return }
+        if (game.phase != MatchPhase.Play) { return }
         dragHeld = true
         fingerX = x
         fingerY = y
@@ -59,7 +59,7 @@ class ReplayRecorder {
     }
 
     dragTo(Game game, Double x, Double y) {
-        if (!dragHeld || game.screen != Screen.Play) { return }
+        if (!dragHeld || game.phase != MatchPhase.Play) { return }
         targetX = within(targetX + (x - fingerX) / Rules.SCREEN_SCALE, 0, Rules.SHIP_RIGHT_BOUND)
         targetY = within(targetY + (y - fingerY) / Rules.SCREEN_SCALE, Rules.HEADER_HEIGHT, Rules.SHIP_BOTTOM_BOUND)
         fingerX = x
@@ -77,24 +77,24 @@ class ReplayRecorder {
     }
 
     clearMovement(Game game) {
-        if (game.screen != Screen.Play) { return }
+        if (game.phase != MatchPhase.Play) { return }
         dragHeld = false
         appendStepAndKind(game.steps, ReplayEvent.CLEAR_MOVEMENT)
     }
 
     clearKeyboard(Game game) {
-        if (game.screen != Screen.Play) { return }
+        if (game.phase != MatchPhase.Play) { return }
         appendStepAndKind(game.steps, ReplayEvent.CLEAR_KEYBOARD)
     }
 
     rearmKeyboard(Game game) {
-        if (game.screen != Screen.Play) { return }
+        if (game.phase != MatchPhase.Play) { return }
         clearKeys()
         appendStepAndKind(game.steps, ReplayEvent.REARM_KEYBOARD)
     }
 
     beforeStep(Game game) {
-        if (game.screen != Screen.Play) { return }
+        if (game.phase != MatchPhase.Play) { return }
         livesBefore = game.ship.lives
         if (!dragHeld) { return }
         if (targetX == emittedX && targetY == emittedY) { return }
@@ -106,7 +106,7 @@ class ReplayRecorder {
     }
 
     afterStep(Game game) {
-        if (game.screen != Screen.Play || !dragHeld) { return }
+        if (game.phase != MatchPhase.Play || !dragHeld) { return }
         if (game.ship.lives < livesBefore) { syncTarget(game) }
     }
 

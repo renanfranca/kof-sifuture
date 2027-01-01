@@ -1,74 +1,75 @@
 package sifuture
 
 import sifuture.game.*
+import sifuture.screens.*
 
-Bool guideLayout(Game game) { return game.screen == Screen.Controls }
+Bool guideLayout(ScreenFlow flow) { return flow.screen() == Screen.Controls }
 
-Bool rankingLayout(Game game) { return game.screen == Screen.Ranking }
+Bool rankingLayout(ScreenFlow flow) { return flow.screen() == Screen.Ranking }
 
-Bool creditsLayout(Game game) { return game.screen == Screen.Credits }
+Bool creditsLayout(ScreenFlow flow) { return flow.screen() == Screen.Credits }
 
-Bool matchLayout(Game game) { return game.screen == Screen.Play }
+Bool matchLayout(ScreenFlow flow) { return flow.screen() == Screen.Play }
 
-Bool dragHintShown(Game game) { return matchLayout(game) && !game.ship.moved }
+Bool dragHintShown(ScreenFlow flow) { return matchLayout(flow) && !flow.game.ship.moved }
 
-Bool openingLayout(Game game) { return game.screen == Screen.Opening }
+Bool openingLayout(ScreenFlow flow) { return flow.screen() == Screen.Opening }
 
-Bool menuLayout(Game game) { return game.screen == Screen.Menu }
+Bool menuLayout(ScreenFlow flow) { return flow.screen() == Screen.Menu }
 
-Bool hangarLayout(Game game) { return game.screen == Screen.Hangar }
+Bool hangarLayout(ScreenFlow flow) { return flow.screen() == Screen.Hangar }
 
-Bool pauseLayout(Game game) { return game.screen == Screen.Pause }
+Bool pauseLayout(ScreenFlow flow) { return flow.screen() == Screen.Pause }
 
-Bool connectionLayout(Game game) { return game.screen == Screen.Connection }
+Bool connectionLayout(ScreenFlow flow) { return flow.screen() == Screen.Connection }
 
-Bool resultLayout(Game game) { return game.screen == Screen.Result }
+Bool resultLayout(ScreenFlow flow) { return flow.screen() == Screen.Result }
 
-Bool inTheMatch(Game game) { return matchLayout(game) || pauseLayout(game) || resultLayout(game) }
+Bool inTheMatch(ScreenFlow flow) { return matchLayout(flow) || pauseLayout(flow) || resultLayout(flow) }
 
-Bool settled(Game game) { return resultLayout(game) && game.countComplete() }
+Bool settled(ScreenFlow flow) { return resultLayout(flow) && flow.game.countComplete() }
 
-Bool counting(Game game) { return resultLayout(game) && !game.countComplete() }
+Bool counting(ScreenFlow flow) { return resultLayout(flow) && !flow.game.countComplete() }
 
 String verdictPhrase(Game game) {
     return listOf("Deu ruim!", "Dá para melhorar!", "Mandou bem!", "Não acredito!")[game.resultIndex()]
 }
 
-Bool skippable(Game game) { return openingLayout(game) || creditsLayout(game) }
+Bool skippable(ScreenFlow flow) { return openingLayout(flow) || creditsLayout(flow) }
 
-Bool touchedAnywhere(Game game) { return skippable(game) || counting(game) }
+Bool touchedAnywhere(ScreenFlow flow) { return skippable(flow) || counting(flow) }
 
-Bool navigating(Game game) { return skippable(game) || menuLayout(game) || hangarLayout(game) || pauseLayout(game) || connectionLayout(game) }
+Bool navigating(ScreenFlow flow) { return skippable(flow) || menuLayout(flow) || hangarLayout(flow) || pauseLayout(flow) || connectionLayout(flow) }
 
-String pageSky(Game game, Bool connectionFromPause) {
-    if (connectionLayout(game) && connectionFromPause) { return "sky-paused" }
-    return pageSky(game)
+String pageSky(ScreenFlow flow, Bool connectionFromPause) {
+    if (connectionLayout(flow) && connectionFromPause) { return "sky-paused" }
+    return pageSky(flow)
 }
 
-pageSky(Game game): String = switch (game.screen) {
+pageSky(ScreenFlow flow): String = switch (flow.screen()) {
     case Screen.Play -> "sky-match"
     case Screen.Pause -> "sky-paused"
     case Screen.Result -> "sky-result"
     default -> "sky-drift"
 }
 
-String pageRush(Game game) {
-    if (hangarLayout(game) && game.hangar.takingOff()) { return "rush-take-off" }
-    if (!game.effects.reactor.refilling()) { return "rush-none" }
-    if (matchLayout(game)) { return "rush-special" }
-    return if (pauseLayout(game)) "rush-paused" else "rush-none"
+String pageRush(ScreenFlow flow) {
+    if (hangarLayout(flow) && flow.hangar.takingOff()) { return "rush-take-off" }
+    if (!flow.game.effects.reactor.refilling()) { return "rush-none" }
+    if (matchLayout(flow)) { return "rush-special" }
+    return if (pauseLayout(flow)) "rush-paused" else "rush-none"
 }
 
-String surfaceName(Game game) {
-    if (openingLayout(game)) { return "Pular abertura" }
-    if (creditsLayout(game)) { return "Pular créditos" }
+String surfaceName(ScreenFlow flow) {
+    if (openingLayout(flow)) { return "Pular abertura" }
+    if (creditsLayout(flow)) { return "Pular créditos" }
     return "Área do jogo"
 }
 
-String actionLabel(Game game) {
-    if (navigating(game)) { return "Confirmar" }
-    if (guideLayout(game) || rankingLayout(game)) { return "Voltar" }
-    if (matchLayout(game)) { return "Pausar" }
-    if (game.countComplete()) { return "Voltar ao menu" }
+String actionLabel(ScreenFlow flow) {
+    if (navigating(flow)) { return "Confirmar" }
+    if (guideLayout(flow) || rankingLayout(flow)) { return "Voltar" }
+    if (matchLayout(flow)) { return "Pausar" }
+    if (flow.game.countComplete()) { return "Voltar ao menu" }
     return "Concluir contagem"
 }

@@ -4,6 +4,8 @@ import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Sheet
 import sifuture.game.*
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 test "an empty reactor shows dark tubes and no charge" {
     var sprites = reactorScene(givenReactor(0))
@@ -12,10 +14,10 @@ test "an empty reactor shows dark tubes and no charge" {
 }
 
 test "a ready reactor glows with its three comets and one dash for each charge" {
-    var g = givenReactor(2)
-    g.skySteps = 9
+    var flow = givenReactor(2)
+    flow.skySteps = 9
 
-    var sprites = reactorScene(g)
+    var sprites = reactorScene(flow)
 
     assert(assetsOf(sprites) == "assets/reactor-halo.png@10,8 assets/reactor-3.png@15,13 assets/reactor-tube-1.png@23,19 assets/reactor-tube-5.png@23,26 assets/reactor-tube-9.png@23,33 assets/reactor-charges-2.png@18,56 ")
     assert(sprites[0].alpha == 0.18)
@@ -26,13 +28,13 @@ test "more than seven charges show the last dash picture" {
 }
 
 test "firing presses the reactor and bursts its glass" {
-    var g = givenReactor(1)
-    g.effects.reactor.sinceFired = 3
-    var pressed = reactorScene(g)
-    g.effects.reactor.sinceFired = 13
-    var empty = reactorScene(g)
-    g.effects.reactor.sinceFired = 16
-    var after = reactorScene(g)
+    var flow = givenReactor(1)
+    flow.game.effects.reactor.sinceFired = 3
+    var pressed = reactorScene(flow)
+    flow.game.effects.reactor.sinceFired = 13
+    var empty = reactorScene(flow)
+    flow.game.effects.reactor.sinceFired = 16
+    var after = reactorScene(flow)
 
     assert(assetsOf(pressed) == "assets/reactor-2.png@15,15 assets/reactor-tube-0.png@23,21 assets/reactor-tube-4.png@23,28 assets/reactor-tube-8.png@23,35 assets/reactor-charges-1.png@18,58 assets/reactor-burst-0.png@0,0 ")
     assert(namedLike(empty, "assets/reactor-burst") == "assets/reactor-burst-5.png@0,0 " && spritesOf(empty, "assets/reactor-1.png").size == 1)
@@ -40,13 +42,13 @@ test "firing presses the reactor and bursts its glass" {
 }
 
 test "the tubes refill one by one and glint when the last beam has left" {
-    var g = givenReactor(1)
-    g.effects.reactor.sinceFired = 90
-    var filling = reactorScene(g)
-    g.effects.reactor.sinceFired = 165
-    var glinting = reactorScene(g)
-    g.effects.reactor.sinceFired = 175
-    var ready = reactorScene(g)
+    var flow = givenReactor(1)
+    flow.game.effects.reactor.sinceFired = 90
+    var filling = reactorScene(flow)
+    flow.game.effects.reactor.sinceFired = 165
+    var glinting = reactorScene(flow)
+    flow.game.effects.reactor.sinceFired = 175
+    var ready = reactorScene(flow)
 
     assert(namedLike(filling, "assets/reactor-tube") == "assets/reactor-tube-0.png@23,19 ")
     assert(namedLike(filling, "assets/reactor-filling") == "assets/reactor-filling-15.png@23,26 ")
@@ -55,33 +57,33 @@ test "the tubes refill one by one and glint when the last beam has left" {
 }
 
 test "a reactor without charges stays dark after the beams leave" {
-    var g = givenReactor(0)
-    g.effects.reactor.sinceFired = 165
+    var flow = givenReactor(0)
+    flow.game.effects.reactor.sinceFired = 165
 
-    assert(assetsOf(reactorScene(g)) == "assets/reactor-0.png@15,13 assets/reactor-charges-0.png@18,56 ")
+    assert(assetsOf(reactorScene(flow)) == "assets/reactor-0.png@15,13 assets/reactor-charges-0.png@18,56 ")
 }
 
 test "a new charge lights the tubes one after the other" {
-    var g = givenReactor(1)
-    g.effects.reactor.sinceGained = 7
+    var flow = givenReactor(1)
+    flow.game.effects.reactor.sinceGained = 7
 
-    var sprites = reactorScene(g)
+    var sprites = reactorScene(flow)
 
     assert(namedLike(sprites, "assets/reactor-tube") == "assets/reactor-tube-0.png@23,19 ")
     assert(namedLike(sprites, "assets/reactor-filling") == "assets/reactor-filling-15.png@23,26 ")
 }
 
 test "a refused press sinks, shakes and sparks red" {
-    var g = givenReactor(0)
-    g.effects.reactor.sinceRefused = 1
-    var sinking = reactorScene(g)
-    g.effects.reactor.sinceRefused = 6
-    var shaking = reactorScene(g)
-    g.effects.reactor.sinceRefused = 12
+    var flow = givenReactor(0)
+    flow.game.effects.reactor.sinceRefused = 1
+    var sinking = reactorScene(flow)
+    flow.game.effects.reactor.sinceRefused = 6
+    var shaking = reactorScene(flow)
+    flow.game.effects.reactor.sinceRefused = 12
 
     assert(assetsOf(sinking) == "assets/reactor-4.png@16,15 assets/reactor-charges-0.png@19,58 assets/reactor-refusal-0.png@24,18 ")
     assert(assetsOf(shaking) == "assets/reactor-4.png@14,13 assets/reactor-charges-0.png@17,56 assets/reactor-refusal-3.png@22,16 ")
-    assert(spritesOf(reactorScene(g), "assets/reactor-0.png").size == 1)
+    assert(spritesOf(reactorScene(flow), "assets/reactor-0.png").size == 1)
 }
 
 test "firing goes through hot glass, dark glass and the first glow in turn" {
@@ -108,20 +110,20 @@ test "a refused press lifts after three steps" {
 }
 
 String firedSince(Int steps) {
-    var g = givenReactor(1)
-    g.effects.reactor.sinceFired = steps
-    return assetsOf(reactorScene(g))
+    var flow = givenReactor(1)
+    flow.game.effects.reactor.sinceFired = steps
+    return assetsOf(reactorScene(flow))
 }
 
 String refusedSince(Int steps) {
-    var g = givenReactor(0)
-    g.effects.reactor.sinceRefused = steps
-    return assetsOf(reactorScene(g))
+    var flow = givenReactor(0)
+    flow.game.effects.reactor.sinceRefused = steps
+    return assetsOf(reactorScene(flow))
 }
 
-Game givenReactor(Int charges) {
-    var g = Game()
-    g.screen = Screen.Play
-    g.weapons.charges = charges
-    return g
+ScreenFlow givenReactor(Int charges) {
+    var flow = ScreenFlow(Game())
+    showScreen(flow, Screen.Play)
+    flow.game.weapons.charges = charges
+    return flow
 }

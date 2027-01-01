@@ -11,11 +11,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -25,11 +23,13 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 ControlKeys keysOn(Screen screen) {
-    var g = Game()
-    g.screen = screen
-    return ControlKeys(g, ControlsGuide())
+    var flow = ScreenFlow(Game())
+    showScreen(flow, screen)
+    return ControlKeys(flow, ControlsGuide())
 }
 
 String shownChoices(ControlKeys keys) {
@@ -57,20 +57,20 @@ String retainedChoices(ControlKeys keys) {
 }
 
 test "a touch anywhere on the page counts in the opening, in the credits and while the score is counted" {
-    var result = keysOn(Screen.Result).game
-    result.score = 5
+    var result = keysOn(Screen.Result).flow
+    result.game.score = 5
 
-    assert(touchedAnywhere(keysOn(Screen.Opening).game) && touchedAnywhere(keysOn(Screen.Credits).game))
+    assert(touchedAnywhere(keysOn(Screen.Opening).flow) && touchedAnywhere(keysOn(Screen.Credits).flow))
     assert(touchedAnywhere(result))
-    result.displayedScore = 5
+    result.game.displayedScore = 5
     assert(!touchedAnywhere(result))
-    assert(!touchedAnywhere(keysOn(Screen.Menu).game) && !touchedAnywhere(keysOn(Screen.Play).game))
+    assert(!touchedAnywhere(keysOn(Screen.Menu).flow) && !touchedAnywhere(keysOn(Screen.Play).flow))
 }
 
 test "the opening and the credits are skipped by touching the picture" {
-    var opening = keysOn(Screen.Opening).game
-    var credits = keysOn(Screen.Credits).game
-    var match = keysOn(Screen.Play).game
+    var opening = keysOn(Screen.Opening).flow
+    var credits = keysOn(Screen.Credits).flow
+    var match = keysOn(Screen.Play).flow
 
     assert(surfaceName(opening) == "Pular abertura" && openingLayout(opening) && skippable(opening))
     assert(surfaceName(credits) == "Pular créditos" && !openingLayout(credits) && skippable(credits))
@@ -78,19 +78,19 @@ test "the opening and the credits are skipped by touching the picture" {
 }
 
 test "only a match its result and the reading screens show the action button" {
-    assert(navigating(keysOn(Screen.Opening).game) && navigating(keysOn(Screen.Credits).game))
-    assert(navigating(keysOn(Screen.Menu).game) && navigating(keysOn(Screen.Hangar).game))
-    assert(navigating(keysOn(Screen.Pause).game) && !navigating(keysOn(Screen.Play).game))
-    assert(!navigating(keysOn(Screen.Result).game) && !navigating(keysOn(Screen.Controls).game))
+    assert(navigating(keysOn(Screen.Opening).flow) && navigating(keysOn(Screen.Credits).flow))
+    assert(navigating(keysOn(Screen.Menu).flow) && navigating(keysOn(Screen.Hangar).flow))
+    assert(navigating(keysOn(Screen.Pause).flow) && !navigating(keysOn(Screen.Play).flow))
+    assert(!navigating(keysOn(Screen.Result).flow) && !navigating(keysOn(Screen.Controls).flow))
 }
 
 test "the hangar shows both fighters and marks the chosen one" {
     var keys = keysOn(Screen.Hangar)
-    keys.game.hangar.selection = 1
+    keys.flow.hangar.selection = 1
 
     assert(shownChoices(keys) == "hangar-heavy hangar-stealth ")
     assert(selectedChoices(keys) == "hangar-stealth ")
-    assert(hangarLayout(keys.game) && !menuLayout(keys.game))
+    assert(hangarLayout(keys.flow) && !menuLayout(keys.flow))
 }
 
 test "the first tap on a fighter only selects it and the second one takes off" {
@@ -98,19 +98,19 @@ test "the first tap on a fighter only selects it and the second one takes off" {
     var stealth = keys.choices[7]
 
     tapOption(keys, stealth)
-    assert(keys.game.hangar.selection == 1 && !keys.game.hangar.takingOff())
+    assert(keys.flow.hangar.selection == 1 && !keys.flow.hangar.takingOff())
     tapOption(keys, stealth)
 
-    assert(keys.game.hangar.takingOff())
+    assert(keys.flow.hangar.takingOff())
 }
 
 test "a tap on the fighter that opens selected takes off at once" {
     var keys = keysOn(Screen.Hangar)
-    keys.game.hangar.selection = 1
+    keys.flow.hangar.selection = 1
 
     tapOption(keys, keys.choices[7])
 
-    assert(keys.game.hangar.selection == 1 && keys.game.hangar.takingOff())
+    assert(keys.flow.hangar.selection == 1 && keys.flow.hangar.takingOff())
 }
 
 test "the keyboard click that follows a selecting tap takes off" {
@@ -119,7 +119,7 @@ test "the keyboard click that follows a selecting tap takes off" {
 
     keys.optionClicked(keys.choices[7])
 
-    assert(keys.game.hangar.takingOff())
+    assert(keys.flow.hangar.takingOff())
 }
 
 test "only the selected fighter invites to take off" {
@@ -139,62 +139,62 @@ tapOption(ControlKeys keys, MenuChoice choice) {
 test "the credits screen uses the credits layout" {
     var keys = keysOn(Screen.Credits)
 
-    assert(creditsLayout(keys.game) && !guideLayout(keys.game))
-    assert(!matchLayout(keys.game))
+    assert(creditsLayout(keys.flow) && !guideLayout(keys.flow))
+    assert(!matchLayout(keys.flow))
     assert(shownChoices(keys) == "")
 }
 
 test "the menu confirms with enter, shows its two options outside the match layout" {
     var keys = keysOn(Screen.Menu)
 
-    assert(actionLabel(keys.game) == "Confirmar")
-    assert(!creditsLayout(keys.game) && !guideLayout(keys.game) && menuLayout(keys.game))
-    assert(!matchLayout(keys.game))
+    assert(actionLabel(keys.flow) == "Confirmar")
+    assert(!creditsLayout(keys.flow) && !guideLayout(keys.flow) && menuLayout(keys.flow))
+    assert(!matchLayout(keys.flow))
     assert(shownChoices(keys) == "game-new game-controls ")
 }
 
 test "the pause confirms with enter, shows its three options outside the match layout" {
     var keys = keysOn(Screen.Pause)
 
-    assert(actionLabel(keys.game) == "Confirmar")
-    assert(!matchLayout(keys.game))
+    assert(actionLabel(keys.flow) == "Confirmar")
+    assert(!matchLayout(keys.flow))
     assert(shownChoices(keys) == "game-continue game-restart game-menu ")
 }
 
 test "a match offers pausing on the match layout with no option shown" {
     var keys = keysOn(Screen.Play)
 
-    assert(actionLabel(keys.game) == "Pausar")
-    assert(matchLayout(keys.game))
+    assert(actionLabel(keys.flow) == "Pausar")
+    assert(matchLayout(keys.flow))
     assert(shownChoices(keys) == "")
 }
 
 test "the controls screen goes back on the guide layout" {
     var keys = keysOn(Screen.Controls)
 
-    assert(actionLabel(keys.game) == "Voltar")
-    assert(guideLayout(keys.game) && !creditsLayout(keys.game))
-    assert(!matchLayout(keys.game))
+    assert(actionLabel(keys.flow) == "Voltar")
+    assert(guideLayout(keys.flow) && !creditsLayout(keys.flow))
+    assert(!matchLayout(keys.flow))
 }
 
 test "the result screen finishes the count first and then goes back to the menu" {
     var keys = keysOn(Screen.Result)
-    keys.game.score = 300
+    keys.flow.game.score = 300
 
-    var counting = actionLabel(keys.game)
-    keys.game.displayedScore = 300
-    var counted = actionLabel(keys.game)
+    var counting = actionLabel(keys.flow)
+    keys.flow.game.displayedScore = 300
+    var counted = actionLabel(keys.flow)
 
     assert(counting == "Concluir contagem")
     assert(counted == "Voltar ao menu")
-    assert(!matchLayout(keys.game))
+    assert(!matchLayout(keys.flow))
 }
 
 test "only the option chosen on its own screen looks selected" {
     var menu = keysOn(Screen.Menu)
-    menu.game.menuSelection = 1
+    menu.flow.menuSelection = 1
     var pause = keysOn(Screen.Pause)
-    pause.game.pauseSelection = 2
+    pause.flow.pauseSelection = 2
 
     assert(selectedChoices(menu) == "game-controls ")
     assert(selectedChoices(pause) == "game-menu ")
@@ -247,89 +247,89 @@ Bool retainedWhileHolding(ControlKeys keys, Bool enter, Bool space) {
 }
 
 test "the drag hint stays from the start of a match until the finger moves the ship" {
-    var game = givenNewMatch()
-    game.step()
-    assert(dragHintShown(game))
+    var flow = givenNewMatch()
+    flow.step()
+    assert(dragHintShown(flow))
 
-    game.dragStart(200, 300)
-    game.step()
-    assert(dragHintShown(game))
-    game.dragTo(210, 300)
-    game.step()
+    flow.game.dragStart(200, 300)
+    flow.step()
+    assert(dragHintShown(flow))
+    flow.game.dragTo(210, 300)
+    flow.step()
 
-    assert(!dragHintShown(game))
+    assert(!dragHintShown(flow))
 }
 
 test "moving the ship with the keyboard hides the drag hint" {
-    var game = givenNewMatch()
+    var flow = givenNewMatch()
 
-    game.keyboard(Direction.Down, true)
-    game.step()
+    flow.keyboard(Direction.Down, true)
+    flow.step()
 
-    assert(!dragHintShown(game))
+    assert(!dragHintShown(flow))
 }
 
 test "the drag hint does not come back after a pause or a lost life" {
-    var game = givenMatchWithMovedShip()
+    var flow = givenMatchWithMovedShip()
 
-    game.pause()
-    game.resume()
-    var afterPause = dragHintShown(game)
-    game.ship.loseLife()
-    game.step()
+    flow.pause()
+    flow.game.resume()
+    var afterPause = dragHintShown(flow)
+    flow.game.ship.loseLife()
+    flow.step()
 
     assert(!afterPause)
-    assert(!dragHintShown(game))
+    assert(!dragHintShown(flow))
 }
 
 test "losing a life before moving keeps the drag hint" {
-    var game = givenNewMatch()
+    var flow = givenNewMatch()
 
-    game.ship.loseLife()
-    game.step()
+    flow.game.ship.loseLife()
+    flow.step()
 
-    assert(dragHintShown(game))
+    assert(dragHintShown(flow))
 }
 
 test "a new match shows the drag hint again and other screens never do" {
-    var game = givenMatchWithMovedShip()
+    var flow = givenMatchWithMovedShip()
 
-    game.pause()
-    game.restart(78)
-    assert(dragHintShown(game))
-    game.pause()
+    flow.pause()
+    flow.game.restart(78)
+    assert(dragHintShown(flow))
+    flow.pause()
 
-    assert(!dragHintShown(game))
+    assert(!dragHintShown(flow))
 }
 
-Game givenNewMatch() {
-    var game = Game()
-    game.start(77)
-    return game
+ScreenFlow givenNewMatch() {
+    var flow = ScreenFlow(Game())
+    flow.game.start(77)
+    return flow
 }
 
-Game givenMatchWithMovedShip() {
-    var game = givenNewMatch()
-    game.keyboard(Direction.Down, true)
-    game.step()
-    return game
+ScreenFlow givenMatchWithMovedShip() {
+    var flow = givenNewMatch()
+    flow.keyboard(Direction.Down, true)
+    flow.step()
+    return flow
 }
 
 test "the stars of the page do what the stars of the picture do" {
-    assert(pageSky(keysOn(Screen.Opening).game) == "sky-drift" && pageSky(keysOn(Screen.Menu).game) == "sky-drift")
-    assert(pageSky(keysOn(Screen.Controls).game) == "sky-drift" && pageSky(keysOn(Screen.Ranking).game) == "sky-drift")
-    assert(pageSky(keysOn(Screen.Play).game) == "sky-match")
-    assert(pageSky(keysOn(Screen.Pause).game) == "sky-paused")
-    assert(pageSky(keysOn(Screen.Result).game) == "sky-result")
+    assert(pageSky(keysOn(Screen.Opening).flow) == "sky-drift" && pageSky(keysOn(Screen.Menu).flow) == "sky-drift")
+    assert(pageSky(keysOn(Screen.Controls).flow) == "sky-drift" && pageSky(keysOn(Screen.Ranking).flow) == "sky-drift")
+    assert(pageSky(keysOn(Screen.Play).flow) == "sky-match")
+    assert(pageSky(keysOn(Screen.Pause).flow) == "sky-paused")
+    assert(pageSky(keysOn(Screen.Result).flow) == "sky-result")
 }
 
 test "the stars of the page rush at the take off and while the beams of a special fly" {
-    var hangar = keysOn(Screen.Hangar).game
+    var hangar = keysOn(Screen.Hangar).flow
     var parked = pageRush(hangar)
     hangar.confirm(1)
-    var match = keysOn(Screen.Play).game
+    var match = keysOn(Screen.Play).flow
     var quiet = pageRush(match)
-    match.effects.reactor.fire()
+    match.game.effects.reactor.fire()
     var fired = pageRush(match)
     match.pause()
 
@@ -344,27 +344,27 @@ test "the verdict follows the score and waits for the end of the count" {
 }
 
 String verdictFor(Int score) {
-    var game = keysOn(Screen.Result).game
-    game.score = score
-    var counting = settled(game)
-    game.displayedScore = score
-    assert(!counting && settled(game))
-    return verdictPhrase(game)
+    var flow = keysOn(Screen.Result).flow
+    flow.game.score = score
+    var counting = settled(flow)
+    flow.game.displayedScore = score
+    assert(!counting && settled(flow))
+    return verdictPhrase(flow.game)
 }
 
 test "a touch that starts on the result finishes the count and does nothing after it" {
     var keys = keysOn(Screen.Result)
-    keys.game.score = 300
+    keys.flow.game.score = 300
 
     var liftedFromTheMatch = keys.overlayClicked()
-    var early = keys.game.countComplete()
+    var early = keys.flow.game.countComplete()
     keys.surfacePointerDown()
     var touched = keys.overlayClicked()
-    var finished = keys.game.countComplete()
+    var finished = keys.flow.game.countComplete()
     keys.surfacePointerDown()
 
     assert(!liftedFromTheMatch && !early && touched && finished)
-    assert(!keys.overlayClicked() && keys.game.screen == Screen.Result)
+    assert(!keys.overlayClicked() && keys.flow.screen() == Screen.Result)
 }
 
 test "the special that had the focus keeps it out of sight on every screen without a match" {

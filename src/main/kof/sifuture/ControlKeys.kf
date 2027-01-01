@@ -4,10 +4,10 @@ import sifuture.ControlsGuide
 import sifuture.MatchSession
 import sifuture.MenuChoice
 import sifuture.KeyRouting
-import sifuture.game.*
+import sifuture.screens.*
 
 class ControlKeys {
-    Game game
+    ScreenFlow flow
     ControlsGuide guide
     MatchSession session = MatchSession()
     List<MenuChoice> choices = menuChoices()
@@ -26,8 +26,8 @@ class ControlKeys {
     Bool escapeHeld = false
     Bool specialPointerHeld = false
 
-    public constructor(Game game, ControlsGuide guide) {
-        this.game = game
+    public constructor(ScreenFlow flow, ControlsGuide guide) {
+        this.flow = flow
         this.guide = guide
     }
 
@@ -69,22 +69,22 @@ class ControlKeys {
     }
 
     keyboardReceiver(String id): Bool {
-        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && !matchLayout(game)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
+        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && !matchLayout(flow)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
     }
 
     focusKeyboard() { keyboardFocused = true }
 
     blurKeyboard() {
-        session.recorder.clearKeyboard(game)
-        game.clearKeyboard()
+        session.recorder.clearKeyboard(flow.game)
+        flow.game.clearKeyboard()
         keyboardFocused = false
     }
 
     focusAction() { actionFocused = true }
 
     blurAction() {
-        session.recorder.clearKeyboard(game)
-        game.clearKeyboard()
+        session.recorder.clearKeyboard(flow.game)
+        flow.game.clearKeyboard()
         actionFocused = false
     }
 
@@ -101,9 +101,9 @@ class ControlKeys {
 
     surfacePointerDown() {
         discardSurfaceClick = false
-        pressedWhileCounting = counting(game)
-        session.recorder.rearmKeyboard(game)
-        game.rearmKeyboard()
+        pressedWhileCounting = counting(flow)
+        session.recorder.rearmKeyboard(flow.game)
+        flow.game.rearmKeyboard()
     }
 
     overlayClicked(): Bool {
@@ -115,7 +115,7 @@ class ControlKeys {
         return true
     }
 
-    private surfaceConfirms(): Bool { return skippable(game) || (pressedWhileCounting && counting(game)) }
+    private surfaceConfirms(): Bool { return skippable(flow) || (pressedWhileCounting && counting(flow)) }
 
     focusSpecial() { specialFocused = true }
 
@@ -138,8 +138,8 @@ class ControlKeys {
     }
 
     optionBlurred() {
-        session.recorder.clearKeyboard(game)
-        game.clearKeyboard()
+        session.recorder.clearKeyboard(flow.game)
+        flow.game.clearKeyboard()
         focusedOption = ""
         discardOptionClick = ""
     }
@@ -163,23 +163,23 @@ class ControlKeys {
 
     private select(MenuChoice choice) {
         switch (choice.screen) {
-            case Screen.Menu: game.menuSelection = choice.index
-            case Screen.Hangar: game.hangar.select(choice.index)
-            default: game.pauseSelection = choice.index
+            case Screen.Menu: flow.menuSelection = choice.index
+            case Screen.Hangar: flow.hangar.select(choice.index)
+            default: flow.pauseSelection = choice.index
         }
     }
 
     optionShown(MenuChoice choice): Bool {
-        return choice.screen == game.screen && (choice.screen != Screen.Menu || choice.index < menuChoiceCount(game))
+        return choice.screen == flow.screen() && (choice.screen != Screen.Menu || choice.index < flow.menuChoiceCount())
     }
 
     optionSelected(MenuChoice choice): Bool {
-        if (choice.screen == Screen.Menu) { return game.menuSelection == choice.index }
-        if (choice.screen == Screen.Hangar) { return game.hangar.selection == choice.index }
-        return game.pauseSelection == choice.index
+        if (choice.screen == Screen.Menu) { return flow.menuSelection == choice.index }
+        if (choice.screen == Screen.Hangar) { return flow.hangar.selection == choice.index }
+        return flow.pauseSelection == choice.index
     }
 
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 
-    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || !matchLayout(game)) }
+    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || !matchLayout(flow)) }
 }

@@ -2,7 +2,7 @@ package sifuture
 
 import sifuture.LessonScene
 import sifuture.SpriteBoard
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class LessonBoards {
@@ -16,9 +16,9 @@ class LessonBoards {
         crystal = SpriteBoard(Lesson.CRYSTAL_SIZE, Lesson.CRYSTAL_SIZE, sheet)
     }
 
-    render(Game game) {
-        drag.show(dragLesson(game.skySteps, game.hangar.selection))
-        special.show(specialLesson(game.skySteps, game.hangar.selection))
-        crystal.show(crystalLesson(game.skySteps))
+    render(ScreenFlow flow) {
+        drag.show(dragLesson(flow.skySteps, flow.hangar.selection))
+        special.show(specialLesson(flow.skySteps, flow.hangar.selection))
+        crystal.show(crystalLesson(flow.skySteps))
     }
 }

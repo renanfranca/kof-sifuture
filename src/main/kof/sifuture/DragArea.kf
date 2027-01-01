@@ -3,18 +3,18 @@ package sifuture
 import sifuture.ControlStyles
 import sifuture.DragPointers
 import sifuture.ScreenPresentation
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class DragArea {
-    Game game
+    ScreenFlow flow
     DragPointers pointers
     Label hint = Label("Arraste em qualquer lugar")
     View backdrop = View(Style("display: none"))
 
-    public constructor(Game game, View surface) {
-        this.game = game
-        pointers = DragPointers(game)
+    public constructor(ScreenFlow flow, View surface) {
+        this.flow = flow
+        pointers = DragPointers(flow.game)
         hint.setId("drag-hint")
         surface.bind(hint)
     }
@@ -28,7 +28,7 @@ class DragArea {
     }
 
     show(ControlStyles styles) {
-        backdrop.setStyle(if (matchLayout(game)) styles.dragBackdrop else styles.hidden)
-        hint.setStyle(if (dragHintShown(game)) styles.surfaceText else styles.hidden)
+        backdrop.setStyle(if (matchLayout(flow)) styles.dragBackdrop else styles.hidden)
+        hint.setStyle(if (dragHintShown(flow)) styles.surfaceText else styles.hidden)
     }
 }

@@ -1,6 +1,7 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 prepareBoss(Game game) {
@@ -23,14 +24,14 @@ prepareLaser(Game game) {
 }
 
 refresh(Game game, GameView drawing, GameControls controls, Label status) {
-    drawing.render(game)
+    drawing.render(controls.flow)
     controls.update()
     status.text = statusText(game)
 }
 
 statusText(Game game): String {
     var b = game.boss
-    return "position:" + game.stagePosition() + ":steps:" + game.steps + ":phase:" + phaseCode(b.phase) + ":x:" + b.x + ":y:" + b.y + ":hp:" + b.lives + ":level:" + b.weapons.level + ":clock:" + b.weapons.fireSteps + ":lifetime:" + b.lifeTime + ":normalSteps:" + b.normalSteps + ":explosionSteps:" + b.explosionSteps + ":sprite:" + b.spriteFrame() + ":shots:" + activeBossShots(b) + ":shotX:" + b.weapons.shots[0].x + ":shotY:" + b.weapons.shots[0].y + ":shotFrame:" + b.weapons.shots[0].spriteFrame() + ":special:" + flag(b.weapons.special.active) + ":specialX:" + b.weapons.special.x + ":specialY:" + b.weapons.special.y + ":specialFrame:" + b.weapons.special.frame() + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.screen == Screen.Result) + ":playerShots:" + activePlayerShots(game) + ":charges:" + game.weapons.charges + ":meteorHit:" + flag(game.meteors[0].collided && game.meteors[1].collided) + ":meteorX:" + game.meteors[0].x
+    return "position:" + game.stagePosition() + ":steps:" + game.steps + ":phase:" + phaseCode(b.phase) + ":x:" + b.x + ":y:" + b.y + ":hp:" + b.lives + ":level:" + b.weapons.level + ":clock:" + b.weapons.fireSteps + ":lifetime:" + b.lifeTime + ":normalSteps:" + b.normalSteps + ":explosionSteps:" + b.explosionSteps + ":sprite:" + b.spriteFrame() + ":shots:" + activeBossShots(b) + ":shotX:" + b.weapons.shots[0].x + ":shotY:" + b.weapons.shots[0].y + ":shotFrame:" + b.weapons.shots[0].spriteFrame() + ":special:" + flag(b.weapons.special.active) + ":specialX:" + b.weapons.special.x + ":specialY:" + b.weapons.special.y + ":specialFrame:" + b.weapons.special.frame() + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.phase == MatchPhase.Result) + ":playerShots:" + activePlayerShots(game) + ":charges:" + game.weapons.charges + ":meteorHit:" + flag(game.meteors[0].collided && game.meteors[1].collided) + ":meteorX:" + game.meteors[0].x
 }
 
 phaseCode(BossPhase phase): Int {
@@ -64,14 +65,14 @@ main() {
     var game = Game()
     prepareApproach(game)
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var status = Label("")
     status.setId("boss-status")
     var window = Window("SiFuture boss")
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)
-    time.interval(Rules.STEP_MS, () -> { game.step(); refresh(game, drawing, controls, status) })
+    time.interval(Rules.STEP_MS, () -> { controls.flow.step(); refresh(game, drawing, controls, status) })
 }
 
 prepareApproach(Game game) {
@@ -92,7 +93,7 @@ widgets(Game game, GameView drawing, GameControls controls, Label status): List<
 
 phaseButtons(Game game, GameView drawing, GameControls controls, Label status): List<Button> {
     return listOf(
-        Button("Repaint", () -> { drawing.render(game) }),
+        Button("Repaint", () -> { drawing.render(controls.flow) }),
         Button("Encounter", () -> { prepareBoss(game); refresh(game, drawing, controls, status) }),
         Button("Fury", () -> { prepareFury(game); refresh(game, drawing, controls, status) }),
         Button("Frenzy", () -> { prepareFrenzy(game); refresh(game, drawing, controls, status) }),
@@ -196,7 +197,7 @@ prepareDefeat(Game game) {
 prepareCompleteJourney(Game game) {
     game.start(909)
     game.ship.lives = 1000
-    for (var i = 0; i < 30000 && game.screen == Screen.Play; i++) { game.step() }
+    for (var i = 0; i < 30000 && game.phase == MatchPhase.Play; i++) { game.step() }
 }
 
 prepareNewShot(Game game) {

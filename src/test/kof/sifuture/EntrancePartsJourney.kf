@@ -2,9 +2,9 @@ package sifuture
 
 import sifuture.EntranceSlices
 import sifuture.Scene
-import sifuture.game.Hangar
-import sifuture.game.MenuEntrance
-import sifuture.game.Opening
+import sifuture.screens.Hangar
+import sifuture.screens.MenuEntrance
+import sifuture.screens.Opening
 
 test "the opening ends on its eightieth step" {
     var opening = Opening()

@@ -1,4 +1,4 @@
-package sifuture.game
+package sifuture.screens
 
 class Opening {
     static final Int LAST_STEP = 80

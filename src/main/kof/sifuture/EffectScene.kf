@@ -21,31 +21,31 @@ wreckSprites(List<Sprite> world, Effects effects) {
     }
 }
 
-effectSprites(Scene scene, Game game) {
+effectSprites(Scene scene, Game game, Int fighter) {
     for (var effect in game.effects.live) {
-        if (effect.started() && !underneath(effect)) { effectSprite(scene, effect, game) }
+        if (effect.started() && !underneath(effect)) { effectSprite(scene, effect, game.ship, fighter) }
     }
 }
 
 private Bool underneath(Effect effect) { return effect.kind == EffectKind.Portal || effect.kind == EffectKind.Wreck }
 
-private effectSprite(Scene scene, Effect effect, Game game) {
+private effectSprite(Scene scene, Effect effect, Ship ship, Int fighter) {
     switch (effect.kind) {
         case EffectKind.Sparks: sparkSprites(scene.world, effect)
         case EffectKind.Chunks: chunkSprites(scene.world, effect)
         case EffectKind.Mote: moteSprites(scene.top, effect)
         case EffectKind.Loss: lossSprites(scene.top, effect)
         case EffectKind.Trail: trailSprites(scene.top, effect)
-        default: shipEffectSprite(scene, effect, game)
+        default: shipEffectSprite(scene, effect, ship, fighter)
     }
 }
 
-private shipEffectSprite(Scene scene, Effect effect, Game game) {
-    var growth = GrowthScene(scene.world, game.ship, game.hangar.selection)
+private shipEffectSprite(Scene scene, Effect effect, Ship ship, Int fighter) {
+    var growth = GrowthScene(scene.world, ship, fighter)
     switch (effect.kind) {
         case EffectKind.Rise: growth.rise(effect)
         case EffectKind.Fall: growth.fall(effect)
-        case EffectKind.LifeGain: growth.life(effect); lifeFlight(scene.top, effect, game.ship, game.hangar.selection)
+        case EffectKind.LifeGain: growth.life(effect); lifeFlight(scene.top, effect, ship, fighter)
         default: scene.world.add(filmOf(effect).picture(effect))
     }
 }

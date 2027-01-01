@@ -257,7 +257,7 @@ function copyInto(destination: string, files: string[]): void {
 }
 
 const replayEntry: Entry = () => 'import sifuture.game.*\nimport sifuture.replay.*\n';
-const REPLAY_EXPORTS = '\nexport { verifyReplay, verifyPayload, sifuture_replay_ReplayRecorder as ReplayRecorder, sifuture_replay_ReplayPayload as ReplayPayload, sifuture_replay_ReplayVerdict as ReplayVerdict, sifuture_game_Game as Game, sifuture_game_Direction as Direction, sifuture_game_Screen as Screen, sifuture_game_BossPhase as BossPhase, sifuture_game_SubchiefPhase as SubchiefPhase };\n';
+const REPLAY_EXPORTS = '\nexport { verifyReplay, verifyPayload, sifuture_replay_ReplayRecorder as ReplayRecorder, sifuture_replay_ReplayPayload as ReplayPayload, sifuture_replay_ReplayVerdict as ReplayVerdict, sifuture_game_Game as Game, sifuture_game_Direction as Direction, sifuture_game_MatchPhase as MatchPhase, sifuture_game_BossPhase as BossPhase, sifuture_game_SubchiefPhase as SubchiefPhase };\n';
 
 export function buildReplayModule({ output, kof, root = ROOT }: { output: string; kof?: string; root?: string }): number {
   return withPreparedSources({ root, entry: replayEntry, fixture: undefined, replayOnly: true }, (source) =>

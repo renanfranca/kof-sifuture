@@ -1,6 +1,7 @@
 import sifuture.GameControls
 import sifuture.GameView
 import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 prepareEncounter(Game game) {
@@ -52,14 +53,14 @@ main() {
     var game = Game()
     prepareApproach(game)
     var drawing = GameView()
-    var controls = GameControls(game, drawing)
+    var controls = GameControls(ScreenFlow(game), drawing)
     var status = Label("")
     status.setId("subchief-status")
     var window = Window("SiFuture subchefe")
     window.bind(Column(widgets(game, drawing, controls, status)))
     window.show()
     refresh(game, drawing, controls, status)
-    time.interval(Rules.STEP_MS, () -> { game.step(); refresh(game, drawing, controls, status) })
+    time.interval(Rules.STEP_MS, () -> { controls.flow.step(); refresh(game, drawing, controls, status) })
 }
 
 prepareApproach(Game game) {
@@ -80,7 +81,7 @@ widgets(Game game, GameView drawing, GameControls controls, Label status): List<
 
 encounterButtons(Game game, GameView drawing, GameControls controls, Label status): List<Button> {
     return listOf(
-        Button("Repaint", () -> { drawing.render(game) }),
+        Button("Repaint", () -> { drawing.render(controls.flow) }),
         Button("Encounter", () -> { prepareEncounter(game); refresh(game, drawing, controls, status) }),
         Button("Shots", () -> { prepareShots(game); refresh(game, drawing, controls, status) }),
         Button("Prepare special", () -> { prepareSpecial(game); refresh(game, drawing, controls, status) }),
@@ -156,7 +157,7 @@ prepareDefeatEncounter(Game game) {
 prepareCompleteJourney(Game game) {
     game.start(902)
     game.ship.lives = 1000
-    for (var i = 0; i < 30000 && game.screen == Screen.Play; i++) { game.step() }
+    for (var i = 0; i < 30000 && game.phase == MatchPhase.Play; i++) { game.step() }
 }
 
 prepareNewShotBoundary(Game game) {
@@ -200,13 +201,13 @@ stopSpecialContacts(Game game) {
 }
 
 refresh(Game game, GameView drawing, GameControls controls, Label status) {
-    drawing.render(game)
+    drawing.render(controls.flow)
     controls.update()
     status.text = statusText(game)
 }
 
 statusText(Game game): String {
-    return "steps:" + game.steps + ":position:" + game.stagePosition() + ":normal:" + flag(game.subchief.phase == SubchiefPhase.Normal) + ":explosion:" + flag(game.subchief.phase == SubchiefPhase.Explosion) + ":x:" + game.subchief.x + ":y:" + game.subchief.y + ":hp:" + game.subchief.lives + ":lifetime:" + game.subchief.lifeTime + ":clock:" + game.subchief.normalSteps + ":frame:" + game.subchief.explosionSteps / 3 + ":shots:" + activeShots(game) + ":shotX:" + game.subchief.shots[0].x + ":shotY:" + game.subchief.shots[0].y + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipNormal:" + flag(game.ship.phase == ShipPhase.Normal) + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.screen == Screen.Result) + ":charges:" + game.weapons.charges + ":blueLives:" + game.weapons.beams[1].lives + ":blueX:" + game.weapons.beams[1].x + ":orangeActive:" + flag(game.weapons.beams[0].active) + ":orangeLives:" + game.weapons.beams[0].lives + ":orangeDeath:" + game.weapons.beams[0].deathSteps + ":orangeMarker:" + game.weapons.beams[0].contactSteps + ":orangeX:" + game.weapons.beams[0].x + ":darkX:" + game.weapons.beams[2].x + ":shot1X:" + game.subchief.shots[1].x + ":shot2X:" + game.subchief.shots[2].x
+    return "steps:" + game.steps + ":position:" + game.stagePosition() + ":normal:" + flag(game.subchief.phase == SubchiefPhase.Normal) + ":explosion:" + flag(game.subchief.phase == SubchiefPhase.Explosion) + ":x:" + game.subchief.x + ":y:" + game.subchief.y + ":hp:" + game.subchief.lives + ":lifetime:" + game.subchief.lifeTime + ":clock:" + game.subchief.normalSteps + ":frame:" + game.subchief.explosionSteps / 3 + ":shots:" + activeShots(game) + ":shotX:" + game.subchief.shots[0].x + ":shotY:" + game.subchief.shots[0].y + ":score:" + game.score + ":displayed:" + game.displayedScore + ":lives:" + game.ship.lives + ":shipNormal:" + flag(game.ship.phase == ShipPhase.Normal) + ":shipExplosion:" + flag(game.ship.phase == ShipPhase.Explosion) + ":result:" + flag(game.phase == MatchPhase.Result) + ":charges:" + game.weapons.charges + ":blueLives:" + game.weapons.beams[1].lives + ":blueX:" + game.weapons.beams[1].x + ":orangeActive:" + flag(game.weapons.beams[0].active) + ":orangeLives:" + game.weapons.beams[0].lives + ":orangeDeath:" + game.weapons.beams[0].deathSteps + ":orangeMarker:" + game.weapons.beams[0].contactSteps + ":orangeX:" + game.weapons.beams[0].x + ":darkX:" + game.weapons.beams[2].x + ":shot1X:" + game.subchief.shots[1].x + ":shot2X:" + game.subchief.shots[2].x
 }
 
 activeShots(Game game): Int {

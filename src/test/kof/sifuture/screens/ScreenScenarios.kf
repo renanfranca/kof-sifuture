@@ -1,0 +1,46 @@
+package sifuture.screens
+
+import sifuture.game.*
+import sifuture.screens.Credits
+import sifuture.screens.Hangar
+import sifuture.screens.MenuEntrance
+import sifuture.screens.Opening
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
+
+ScreenFlow givenMenu() {
+    var flow = ScreenFlow(Game())
+    flow.confirm()
+    flow.confirm()
+    return flow
+}
+
+ScreenFlow givenHangar() {
+    var flow = givenMenu()
+    flow.confirm(1)
+    return flow
+}
+
+launchFromMenu(ScreenFlow flow, Int seed) {
+    flow.confirm(seed)
+    flow.confirm(seed)
+    advanceScreens(flow, 26)
+}
+
+advanceScreens(ScreenFlow flow, Int steps) {
+    for (var i = 0; i < steps; i++) { flow.step() }
+}
+
+showScreen(ScreenFlow flow, Screen screen) {
+    flow.reconnect()
+    if (screen == Screen.Connection) { flow.disconnected = true; return }
+    flow.game.phase = phaseBehind(screen)
+    if (flow.game.phase == MatchPhase.Idle) { flow.front = screen }
+}
+
+private phaseBehind(Screen screen): MatchPhase = switch (screen) {
+    case Screen.Play -> MatchPhase.Play
+    case Screen.Pause -> MatchPhase.Pause
+    case Screen.Result -> MatchPhase.Result
+    default -> MatchPhase.Idle
+}

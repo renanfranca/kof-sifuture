@@ -1,4 +1,4 @@
-package sifuture.game
+package sifuture.screens
 
 class Hangar {
     static final Int TAKE_OFF_STEPS = 26
