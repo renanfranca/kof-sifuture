@@ -3,7 +3,12 @@ import { chmodSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { aProject, git, runSensorWith, writeInto } from './project.mjs';
+import { aProject, git, runSensorWith as rawRunSensorWith, writeInto } from './project.mjs';
+
+function runSensorWith(env, script, root, ...args) {
+  const kof = env.KOF ?? path.join(root, 'stub-kof', 'kof');
+  return rawRunSensorWith({ ...env, KOF: kof }, script, root, ...args);
+}
 
 const nodeStub = (name) => `import { appendFileSync } from 'node:fs';\nappendFileSync('calls.log', ['${name}', ...process.argv.slice(2)].join(' ') + '\\n');\nprocess.exitCode = Number(process.env['FAIL_${name.replace(/\W/g, '_')}'] ?? 0);\n`;
 
@@ -64,9 +69,12 @@ function aCheckedProject() {
     'ranking-worker/node_modules/vitest/vitest.mjs': workerToolStub('vitest'),
     'ranking-worker/node_modules/@stryker-mutator/core/bin/stryker.js': workerToolStub('stryker'),
     'src/main/kof/Game.kf': 'main() {\n}\n',
+    '.kof-version': '0.8.1\n',
+    'stub-kof/kof': '#!/bin/sh\nprintf "kof 0.8.1\\n"\n',
     'kof-mut.json': JSON.stringify(kofMutConfig),
     '.gitignore': 'calls.log\nreceived-config.json\n',
   });
+  chmodSync(path.join(root, 'stub-kof', 'kof'), 0o755);
   git(root, 'commit', '-q', '-m', 'base');
   return root;
 }
@@ -95,8 +103,35 @@ test('check runs the cheap and expensive steps in order and skips mutation when 
     'dup',
     'docs',
   ]);
+  assert.match(report.out, /\n {2}kof:version +PASS\n/);
   assert.match(report.out, /\n {2}mutation +SKIP \(no production Kof file changed against main\)\n/);
   assert.match(report.out, /\nCHECK: PASS\n$/);
+});
+
+test('check stops at kof:version before types and tests when installed kof differs from .kof-version', () => {
+  const root = aCheckedProject();
+  writeInto(root, 'stub-kof/kof', '#!/bin/sh\nprintf "kof 1.0.0-RC-1\\n"\n');
+  chmodSync(path.join(root, 'stub-kof', 'kof'), 0o755);
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 1, report.out + report.err);
+  assert.deepEqual(calls(root), ['secret']);
+  assert.match(report.out, /\n {2}kof:version +FAIL \(expected kof 0\.8\.1 from \.kof-version, found kof 1\.0\.0-RC-1\)\n/);
+  assert.match(report.out, /\n {2}types:tooling +NOT RUN \(an earlier step failed\)\n/);
+  assert.match(report.out, /\nCHECK: FAIL at kof:version\n$/);
+});
+
+test('check stops at kof:version when .kof-version is missing', () => {
+  const root = aCheckedProject();
+  rmSync(path.join(root, '.kof-version'));
+
+  const report = runSensorWith(process.env, 'check.mjs', root);
+
+  assert.equal(report.code, 1, report.out + report.err);
+  assert.deepEqual(calls(root), ['secret']);
+  assert.match(report.out, /\n {2}kof:version +FAIL \(missing \.kof-version\)\n/);
+  assert.match(report.out, /\nCHECK: FAIL at kof:version\n$/);
 });
 
 const SENSOR_FILES = ['scripts/new-sensor.mjs', 'test/sensors/project.mjs', '.codex/hooks/new.mjs', '.claude/settings.json', '.agents/hooks.json', '.agents/hooks/stop-sensor.mjs', '.husky/pre-commit', 'package.json', 'kof-mut.json'];

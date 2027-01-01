@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { enterOwnCpuGroup } from './cpu-group.ts';
 import { BASE, changedAgainstBase, changedKofFiles, comparedWith } from './git-changes.mjs';
+import { checkKofVersion } from './kof-version.ts';
 import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.mjs';
 import { sensorArguments } from './sensor-arguments.mjs';
 
@@ -19,6 +20,7 @@ const scoped = (name, program, args) => ({ name, run: (root, comparison) => spaw
 
 export const checkSteps = [
   command('secret:sensor', 'node', ['scripts/gitleaks-sensor.mjs']),
+  { name: 'kof:version', run: kofVersionStep },
   command('types:tooling', 'node', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json']),
   command('types:jvm', 'node', ['scripts/kof-project.ts', 'check', '--target', 'jvm', '--json']),
   command('types:js', 'node', ['scripts/kof-project.ts', 'check', '--target', 'js', '--json']),
@@ -46,6 +48,16 @@ function spawned(root, program, args, env = process.env) {
 
   const skipped = (result.stdout ?? '').match(SKIPPED);
   return skipped ? { state: 'SKIP', detail: skipped[1] } : { state: 'PASS' };
+}
+
+function kofVersionStep(root) {
+  const result = checkKofVersion(root);
+  if (!result.ok) {
+    process.stdout.write(`\n> kof version\n${result.detail}\n`);
+    return { state: 'FAIL', detail: result.detail };
+  }
+  process.stdout.write(`\n> kof version (expecting ${result.expected})\nkof ${result.actual}\n`);
+  return { state: 'PASS' };
 }
 
 function workerTypesStep(root) {

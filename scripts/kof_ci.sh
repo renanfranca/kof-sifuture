@@ -75,10 +75,25 @@ report() {
     fi
 }
 
+read_expected_version() {
+    local file=$1 lines version
+    if [[ -z "$file" ]]; then
+        file=${KOF_VERSION_FILE:-$(cd "$(dirname "$0")/.." && pwd)/.kof-version}
+    fi
+    [[ -f "$file" ]] || fail 'invalid or missing .kof-version'
+    lines=$(awk 'NF { gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print }' "$file")
+    [[ $(printf '%s\n' "$lines" | awk 'END { print NR }') == 1 ]] || fail 'invalid or missing .kof-version'
+    version=$lines
+    [[ "$version" =~ ^[0-9][A-Za-z0-9.+-]*$ ]] || fail 'invalid or missing .kof-version'
+    printf '%s\n' "$version"
+}
+
 resolve() {
-    local destination=$1 sifuture_sha=$2 release assets selected name url version commit digest
+    local destination=$1 sifuture_sha=$2 version_file=${3:-} expected_version expected_name release assets selected name url version commit digest
     require_sha "$sifuture_sha"
     [[ ! -e "$destination" ]] || fail 'resolve destination already exists'
+    expected_version=$(read_expected_version "$version_file")
+    expected_name="kof-${expected_version}-linux-x86_64.tar.gz"
     pages 'repos/KofLang/Kof4j/releases' "$temporary/releases"
     jq -e '
         def positive_id: type == "number" and . > 0 and floor == .;
@@ -97,17 +112,16 @@ resolve() {
                 (.name | type == "string") and (.browser_download_url | type == "string")) and
             ([.[].id] | length == (unique | length))
         ' <<< "$assets" >/dev/null || fail 'invalid or duplicate asset metadata'
-        selected=$(jq '[.[] | select(.name | test("^kof-[0-9][A-Za-z0-9.+-]*-linux-x86_64\\.tar\\.gz$"))]' <<< "$assets")
+        selected=$(jq --arg expected "$expected_name" '[.[] | select(.name == $expected)]' <<< "$assets")
         [[ $(jq length <<< "$selected") -le 1 ]] || fail 'ambiguous Linux distribution'
         if [[ $(jq length <<< "$selected") == 1 ]]; then
             jq -cn --argjson release "$release" --argjson assets "$assets" --argjson archive "$(jq '.[0]' <<< "$selected")" '{release:$release,assets:$assets,archive:$archive}' >> "$temporary/candidates"
         fi
-    done < <(jq -c '.[] | select(.draft == false and .prerelease == false) | {id,tag_name,published_at,draft,prerelease}' "$temporary/releases.json")
-    jq -s '
-        sort_by(.release.published_at | fromdateiso8601) |
-        if length == 0 then error("no eligible Linux release")
-        elif length > 1 and .[-1].release.published_at == .[-2].release.published_at then error("ambiguous latest release")
-        else .[-1] end
+    done < <(jq -c '.[] | select(.draft == false) | {id,tag_name,published_at,draft,prerelease}' "$temporary/releases.json")
+    jq -s --arg expected "$expected_version" '
+        if length == 0 then error("pinned Kof release not found: " + $expected)
+        elif length > 1 then error("ambiguous Linux distribution")
+        else .[0] end
     ' "$temporary/candidates" > "$temporary/selected.json"
     selected=$(cat "$temporary/selected.json")
     name=$(jq -r .archive.name <<< "$selected")
@@ -197,14 +211,14 @@ check_main() {
     jq -n --arg tested "$tested_sha" --arg current "$current" --argjson fresh "$fresh" '{tested:$tested,current:$current,fresh:$fresh}'
 }
 
-[[ $# -ge 1 ]] || fail 'usage: kof_ci.sh resolve BUNDLE SHA | install BUNDLE DIRECTORY SHA'
+[[ $# -ge 1 ]] || fail 'usage: kof_ci.sh resolve BUNDLE SHA [VERSION_FILE] | install BUNDLE DIRECTORY SHA'
 operation=$1
 shift
 temporary=$(mktemp -d)
 trap 'rm -rf "$temporary"' EXIT
 case "$operation" in
     resolve)
-        [[ $# == 2 ]] || fail 'usage: kof_ci.sh resolve BUNDLE SHA'
+        [[ $# == 2 || $# == 3 ]] || fail 'usage: kof_ci.sh resolve BUNDLE SHA [VERSION_FILE]'
         resolve "$@"
         ;;
     install)
