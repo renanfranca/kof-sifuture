@@ -1,5 +1,8 @@
 package sifuture.game
 
+import sifuture.game.Rules
+import sifuture.game.Ship
+
 class ShipDrag {
     Bool held = false
     private Double fingerX = 0.0
@@ -24,8 +27,8 @@ class ShipDrag {
     }
 
     follow(Double x, Double y) {
-        targetX = within(targetX + (x - fingerX) / Rules.SCREEN_SCALE, 0, Rules.SHIP_RIGHT_BOUND)
-        targetY = within(targetY + (y - fingerY) / Rules.SCREEN_SCALE, Rules.HEADER_HEIGHT, Rules.SHIP_BOTTOM_BOUND)
+        targetX = draggedX(targetX, x - fingerX)
+        targetY = draggedY(targetY, y - fingerY)
         fingerX = x
         fingerY = y
     }
@@ -40,6 +43,14 @@ class ShipDrag {
         Int speed = Rules.SHIP_SPEED
         return within(distance, -speed, speed)
     }
+}
+
+Double draggedX(Double from, Double moved) {
+    return within(from + moved / Rules.SCREEN_SCALE, 0, Rules.SHIP_RIGHT_BOUND)
+}
+
+Double draggedY(Double from, Double moved) {
+    return within(from + moved / Rules.SCREEN_SCALE, Rules.HEADER_HEIGHT, Rules.SHIP_BOTTOM_BOUND)
 }
 
 Double within(Double value, Double low, Double high) {
