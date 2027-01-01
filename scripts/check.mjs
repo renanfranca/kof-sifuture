@@ -9,8 +9,7 @@ import { COMMIT_LIMITS, MOST_FILES, mutate, PRODUCTION } from './mutation-step.m
 import { sensorArguments } from './sensor-arguments.mjs';
 
 const command = (name, program, args, env = process.env) => ({ name, run: (root) => spawned(root, program, args, env) });
-const { NODE_TEST_CONTEXT: _parentTestRunner, ...outsideTestRunner } = process.env;
-const outsideTheCommit = Object.fromEntries(Object.entries(outsideTestRunner).filter(([name]) => !name.startsWith('GIT_')));
+const outsideTheCommitAndTestRunner = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT' && !name.startsWith('GIT_')));
 const SENSOR_FILE = /^(?:scripts\/(?!art\/)|test\/sensors\/|\.codex\/|\.claude\/|\.agents\/hooks(?:\.json|\/)|\.husky\/|(?:package|kof-mut)\.json$)/;
 const WORKER = 'ranking-worker';
 const WORKER_FILE = /^ranking-worker\//;
@@ -25,7 +24,7 @@ export const checkSteps = [
   command('types:jvm', 'node', ['scripts/kof-project.ts', 'check', '--target', 'jvm', '--json']),
   command('types:js', 'node', ['scripts/kof-project.ts', 'check', '--target', 'js', '--json']),
   { name: 'types:fixtures', run: fixturesStep },
-  command('tooling tests', 'node', ['--test', 'test/tooling/*.test.ts'], outsideTestRunner),
+  command('tooling tests', 'node', ['--test', 'test/tooling/*.test.ts'], outsideTheCommitAndTestRunner),
   { name: 'worker:types', run: workerTypesStep },
   { name: 'worker:tests', run: (root) => inWorker(root, 'node', ['node_modules/vitest/vitest.mjs', 'run']) },
   command('kof tests:jvm', 'node', ['scripts/kof-tests.mjs', '--target', 'jvm']),
@@ -33,7 +32,7 @@ export const checkSteps = [
   scoped('lint:sensor', 'node', ['scripts/lint-sensor.mjs']),
   scoped('dup:sensor', 'node', ['scripts/dup-sensor.mjs']),
   command('docs:sensor', 'node', ['scripts/docs-sensor.mjs']),
-  { name: 'sensor tests', run: onlyWhenChanged(SENSOR_FILE, 'sensor', (root) => spawned(root, 'node', ['--test', 'test/sensors/*.test.mjs'], outsideTheCommit)) },
+  { name: 'sensor tests', run: onlyWhenChanged(SENSOR_FILE, 'sensor', (root) => spawned(root, 'node', ['--test', 'test/sensors/*.test.mjs'], outsideTheCommitAndTestRunner)) },
   { name: 'mutation', run: mutationStep },
   { name: 'worker:mutation', run: onlyWhenChanged(WORKER_FILE, 'Worker', (root) => inWorker(root, 'node', ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run'])) },
 ];
