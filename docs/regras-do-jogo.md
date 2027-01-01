@@ -49,7 +49,7 @@ of these enemies suspend route progress. Outside those encounters, the marker
 advances one position every ten logical steps. Total duration depends on
 combat.
 
-The position is derived in [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L113):
+The position is derived in [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L122):
 
 ```kof
 stagePosition(): Int {
@@ -86,16 +86,16 @@ restart has 15 alternations at three steps each.
 Update order considers the state before and after advancing the ship: the
 previous state decides whether to attempt a shot; the new state decides
 collisions. On the 45th restart step the ship can already collide, but it only
-attempts a normal shot on the next step. See [advancePlay](../src/main/kof/sifuture/game/Match.kf#L36):
+attempts a normal shot on the next step. See [advancePlay](../src/main/kof/sifuture/game/Match.kf#L44):
 
 ```kof
 var normalBefore = g.ship.phase == ShipPhase.Normal
 var livesBefore = g.ship.lives
 g.ship.advance()
-if (g.ship.lives < livesBefore) { loseEquipment(g) }
+if (g.ship.lives < livesBefore) { payForDeath(g) }
 ```
 
-Later in the [same update](../src/main/kof/sifuture/game/Match.kf#L48):
+Later in the [same update](../src/main/kof/sifuture/game/Match.kf#L56):
 
 ```kof
 if (normalBefore) { g.weapons.attemptFire(g.ship) }
@@ -125,7 +125,7 @@ exceed three.
 | Third | Keeps the laser and increases blaster frequency. |
 | Further pickups | Store special-attack charges while retaining the third upgrade. |
 
-The rule is in [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L4):
+The rule is in [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L15):
 
 ```kof
 if (item.collect(g.ship)) {
@@ -166,7 +166,7 @@ at the third, its frequency increases. `Weapons` centralizes level, charges,
 rate, and projectiles.
 
 On death, the ship loses one stored charge or, when it has none, one weapon
-level down to the basic weapon. In [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L27):
+level down to the basic weapon. In [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L37):
 
 ```kof
 loseOnDeath() {
@@ -195,7 +195,7 @@ Meteors already launched finish their route during combat.
 Collisions keep the order ship → laser → blaster → special attack, with one
 reward per meteor. The hit is one logical step for the laser; its light and the
 star heart of the meteor outlast it and never hurt. Hit horizontal meteors continue moving one unit per step for three frames of
-two steps each. See the order in [resolveContacts](../src/main/kof/sifuture/game/Match.kf#L85)
+two steps each. See the order in [resolveContacts](../src/main/kof/sifuture/game/Match.kf#L96)
 and the journeys in [browser-meteor.ts](../test/journeys/browser-meteor.ts) and
 [browser-stage.ts](../test/journeys/browser-stage.ts).
 
@@ -223,7 +223,7 @@ fatal hit awards 600, 300, or 150 points for `lifeTime` ≤30, ≤60, or >60. It
 ten explosion frames last three logical steps each. Recurring items are not
 duplicated or repositioned by the reward.
 
-[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L55) defines the ranges:
+[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L60) defines the ranges:
 
 ```kof
 reward(): Int {
@@ -259,7 +259,7 @@ the explosion: frame 0 for one step, later frames for three, ending at step 28.
 Absorbed meteors cause neither damage nor points. Invulnerable restart does
 not cause body contact, an approved exception to the original.
 
-[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L67) defines these rewards:
+[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L73) defines these rewards:
 
 ```kof
 reward(): Int {
@@ -326,7 +326,7 @@ when the count ends:
 | 2500 to 3799 | 2 | Mandou bem! |
 | 3800 or more | 3 | Não acredito! |
 
-In [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L8):
+In [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L11):
 
 ```kof
 Int verdictOf(Int score) {
