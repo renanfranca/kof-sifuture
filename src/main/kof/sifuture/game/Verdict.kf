@@ -1,5 +1,8 @@
 package sifuture.game
+
+import sifuture.game.Game
 import sifuture.game.Notices
+import sifuture.game.Rules
 
 class Verdict {
     static final Int LANDING_STEPS = 6

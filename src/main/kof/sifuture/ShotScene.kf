@@ -2,7 +2,12 @@ package sifuture
 
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Blaster
+import sifuture.game.BossShot
+import sifuture.game.BossSpecial
+import sifuture.game.BossWeapons
+import sifuture.game.Shot
+import sifuture.game.Weapons
 
 class LaserLook {
     static final Int PLASMA = 3

@@ -2,7 +2,7 @@ package sifuture
 
 import sifuture.ScreenPresentation
 import sifuture.ShakeScene
-import sifuture.screens.*
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class PageSky {

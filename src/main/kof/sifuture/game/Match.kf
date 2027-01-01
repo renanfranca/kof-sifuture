@@ -1,7 +1,13 @@
 package sifuture.game
+
+import sifuture.game.Boss
 import sifuture.game.EffectKinds
 import sifuture.game.Encounters
+import sifuture.game.Game
 import sifuture.game.Notices
+import sifuture.game.Rules
+import sifuture.game.State
+import sifuture.game.Subchief
 import sifuture.game.Verdict
 
 resetMatch(Game g) {

@@ -188,7 +188,7 @@ These cases preserve the contract in the [delivered-slice specification](https:/
 The pad in that specification was replaced by dragging. Pressing the game area
 with a pointer clears remembered keyboard arrows. This clearing
 applies to arrows; Enter's shared lock depends on its own release. The model
-implements the clearing in [DirectionInput.rearmKeyboard](../src/main/kof/sifuture/game/DirectionInput.kf#L16):
+implements the clearing in [DirectionInput.rearmKeyboard](../src/main/kof/sifuture/game/DirectionInput.kf#L19):
 
 ```kof
 releaseKeyboard(Ship ship) {

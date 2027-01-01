@@ -1,9 +1,9 @@
 package sifuture
 
 import sifuture.RivalPursuit
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
 import sifuture.game.Rivalry
+import sifuture.screens.ScreenFlow
 
 record RivalWords(String look, String lead, String name, String tail)
 

@@ -3,7 +3,6 @@ package sifuture
 import sifuture.EntranceSlices
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
 
 openingScene(List<Sprite> hud, Int steps) {
     EntranceSlices(Art.KOF_ROW, 14).place(hud, 56, 62, steps)

@@ -2,8 +2,9 @@ package sifuture
 
 import sifuture.Motion
 import sifuture.Scenes
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.game.State
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "drawing every picture of a match does not change the match" {

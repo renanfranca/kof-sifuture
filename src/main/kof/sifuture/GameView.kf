@@ -1,13 +1,13 @@
 package sifuture
 
-import sifuture.ReactorScene
 import sifuture.LessonBoards
 import sifuture.Motion
+import sifuture.ReactorScene
 import sifuture.Scene
 import sifuture.Scenes
 import sifuture.SpriteBoard
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Rules
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class GameView {

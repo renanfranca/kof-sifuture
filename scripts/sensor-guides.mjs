@@ -1,5 +1,6 @@
 import { comments } from './guides/comments.mjs';
 import { docs } from './guides/docs.mjs';
+import { imports } from './guides/imports.mjs';
 import { secrets } from './guides/secrets.mjs';
 import { structural } from './guides/structural.mjs';
 import { tests } from './guides/tests.mjs';
@@ -9,6 +10,7 @@ export const guides = Object.fromEntries(
     ...structural,
     ...comments,
     ...docs,
+    ...imports,
     ...secrets,
     ...tests,
   }).map(([name, lines]) => [name, lines.join('\n')]),
@@ -31,6 +33,7 @@ export const kernels = {
   'deferred-work': 'do it, or track it properly',
   'looping-test': 'testRows, so the failure names the case',
   'unnamed-arrange': 'a long arrange is a missing name',
+  'wildcard-import': 'name the files you use',
   'leaked-secret': 'rotate it first, then remove it',
   'stale-doc': 'fix the doc or build the thing',
   'machine-bound-link': 'pin a permalink, or write the path as text',

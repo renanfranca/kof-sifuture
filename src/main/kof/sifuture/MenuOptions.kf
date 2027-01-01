@@ -3,10 +3,12 @@ package sifuture
 import sifuture.ControlKeys
 import sifuture.ControlStyles
 import sifuture.GameControls
-import sifuture.MenuOption
+import sifuture.MenuChoice
 import sifuture.MenuFocusState
+import sifuture.MenuOption
+import sifuture.RankingSetting
+import sifuture.screens.Screen
 import kof.ui.*
-import sifuture.screens.*
 
 class MenuOptions {
     List<MenuOption> items = listOf<MenuOption>()

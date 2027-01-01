@@ -250,13 +250,13 @@ events, how to trust and approve them, and their limits.
 
 | Rule | Finding |
 | --- | --- |
-| `long-file` | more than 150 non-blank lines; more than 1000 in test code (`src/test/kof/` and `tests/`) |
+| `long-file` | more than 300 non-blank lines; more than 1000 in test code (`src/test/kof/` and `tests/`) |
 | `long-function` | more than 25 lines (not in `src/test/kof/`) |
 | `high-complexity` | complexity above 10 |
 | `too-many-parameters` | more than 4 parameters |
 | `deep-nesting` | nesting deeper than 2 |
 | `too-many-statements` | more than 17 statements (not in `src/test/kof/`) |
-| `duplicated-code` | a CPD clone of at least 50 tokens and 5 lines (test code is not analysed) |
+| `duplicated-code` | a CPD clone of at least 50 tokens and 5 lines (test code and lists of imports are not analysed) |
 | `assertion-free-test` | a `test` block with no `assert` or assertion call |
 | `branching-test` | `if`, if-expression or `switch` inside a test |
 | `looping-test` | a loop inside a test; use `testRows` for case tables |
@@ -266,6 +266,7 @@ events, how to trust and approve them, and their limits.
 | `stale-comment` | a backticked name or path that is not there |
 | `commented-out-code` | a comment the Kof parser accepts as code |
 | `deferred-work` | `todo`, `fixme`, `xxx` or `hack` in a comment |
+| `wildcard-import` | `import <package>.*` of a package of the project; `import kof.ui.*` is allowed |
 | `leaked-secret` | any Gitleaks rule |
 | `stale-doc` | `missing-script` or `broken-link` in tracked Markdown |
 | `machine-bound-link` | `outside-repo`: an absolute link, or a relative link that leaves the repository |
@@ -273,6 +274,9 @@ events, how to trust and approve them, and their limits.
 The limits and their calibration are recorded in
 [sensor-calibration.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sensor-calibration.md). The test code
 limits were decided on 07/11/2026: tests favour readable repetition, so CPD
-skips them and their file limit only warns about giant files. The comment
+skips them and their file limit only warns about giant files. The game file
+limit went from 150 to 300 on 01/01/2027: 150 came from a TypeScript project,
+and here it kept `ControlKeys.kf` and `KeyRouting.kf`, one responsibility,
+in two files. Kof also spends one line per imported file. The comment
 rules do not relax [AGENTS.md](AGENTS.md), which allows no explanatory comments
 in source code at all.

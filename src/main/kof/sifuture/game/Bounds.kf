@@ -1,0 +1,5 @@
+package sifuture.game
+
+Double within(Double value, Double low, Double high) {
+    return listOf(low, value, high).sorted()[1]
+}

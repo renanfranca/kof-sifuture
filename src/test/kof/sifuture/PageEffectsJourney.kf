@@ -1,4 +1,5 @@
 package sifuture
+
 import sifuture.Motion
 import sifuture.Scene
 import sifuture.SceneLookup
@@ -6,9 +7,12 @@ import sifuture.Scenes
 import sifuture.ScreenPresentation
 import sifuture.ShakeScene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Effect
 import sifuture.game.EffectKinds
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.game.Meteor
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "the whole page lights up with a blast and fades with it" {

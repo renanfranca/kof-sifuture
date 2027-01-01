@@ -1,6 +1,12 @@
 package sifuture.screens
 
-import sifuture.game.*
+import sifuture.game.Boss
+import sifuture.game.Game
+import sifuture.game.State
+import sifuture.game.Subchief
+import sifuture.screens.MenuEntrance
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "pause main menu ends attempt clears contacts and selects a clean new game" {

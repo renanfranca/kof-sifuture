@@ -2,9 +2,10 @@ package sifuture
 
 import sifuture.RivalPursuit
 import sifuture.RivalWords
-import sifuture.game.*
+import sifuture.game.Game
 import sifuture.game.Rivalry
-import sifuture.screens.*
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 ScreenFlow givenChase(Int shown) {

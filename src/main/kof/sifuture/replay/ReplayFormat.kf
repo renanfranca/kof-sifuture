@@ -1,6 +1,6 @@
 package sifuture.replay
 
-import sifuture.game.*
+import sifuture.game.State
 
 enum ReplayVerdict { Valid, ScoreMismatch, DidNotFinish, MalformedReplay }
 

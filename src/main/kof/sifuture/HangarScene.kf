@@ -2,7 +2,7 @@ package sifuture
 
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.screens.*
+import sifuture.screens.Hangar
 
 class HangarCards {
     static final Int LEFT = 8

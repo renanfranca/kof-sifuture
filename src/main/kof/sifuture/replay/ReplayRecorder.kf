@@ -1,6 +1,8 @@
 package sifuture.replay
 
-import sifuture.game.*
+import sifuture.game.Game
+import sifuture.game.ShipDrag
+import sifuture.game.State
 import sifuture.replay.ReplayFormat
 
 class ReplayRecorder {
@@ -60,8 +62,8 @@ class ReplayRecorder {
 
     dragTo(Game game, Double x, Double y) {
         if (!dragHeld || game.phase != MatchPhase.Play) { return }
-        targetX = within(targetX + (x - fingerX) / Rules.SCREEN_SCALE, 0, Rules.SHIP_RIGHT_BOUND)
-        targetY = within(targetY + (y - fingerY) / Rules.SCREEN_SCALE, Rules.HEADER_HEIGHT, Rules.SHIP_BOTTOM_BOUND)
+        targetX = draggedX(targetX, x - fingerX)
+        targetY = draggedY(targetY, y - fingerY)
         fingerX = x
         fingerY = y
     }

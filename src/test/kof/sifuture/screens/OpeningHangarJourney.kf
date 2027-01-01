@@ -1,6 +1,9 @@
 package sifuture.screens
 
-import sifuture.game.*
+import sifuture.game.Game
+import sifuture.game.State
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "the Kof opening lasts eighty steps and gives way to the credits" {

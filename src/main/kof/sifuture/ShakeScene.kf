@@ -1,9 +1,9 @@
 package sifuture
 
 import sifuture.ScreenPresentation
-import sifuture.game.*
-import sifuture.screens.*
 import sifuture.game.Scatter
+import sifuture.screens.Hangar
+import sifuture.screens.ScreenFlow
 
 class Flash {
     static final Int SHADES = 16

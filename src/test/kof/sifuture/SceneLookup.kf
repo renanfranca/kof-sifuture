@@ -1,7 +1,9 @@
 package sifuture
+
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Effect
+import sifuture.game.Game
 
 String assetOf(Sprite sprite) {
     var frames = sheetPaths()[sprite.art]

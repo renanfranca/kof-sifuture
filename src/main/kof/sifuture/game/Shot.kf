@@ -1,6 +1,9 @@
 package sifuture.game
+
 import sifuture.game.Effect
+import sifuture.game.Meteor
 import sifuture.game.Overlap
+import sifuture.game.Rules
 
 class Shot {
     Int x = 0

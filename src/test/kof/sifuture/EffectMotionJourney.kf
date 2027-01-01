@@ -1,12 +1,16 @@
 package sifuture
+
 import sifuture.EffectScene
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.ShakeScene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Effect
 import sifuture.game.EffectKinds
-import sifuture.screens.*
+import sifuture.game.Effects
+import sifuture.game.Game
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "an evolution draws its particles from the item into the ship, pink first and small at the end" {

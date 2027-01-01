@@ -5,7 +5,7 @@ import sifuture.GameView
 import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
-import sifuture.screens.*
+import sifuture.screens.ScreenFlow
 
 class Playback {
     ScreenFlow flow

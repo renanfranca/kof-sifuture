@@ -5,7 +5,7 @@ import sifuture.GameVersion
 import sifuture.ResultTexts
 import sifuture.RivalCaption
 import sifuture.ScreenPresentation
-import sifuture.screens.*
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class ScreenTexts {

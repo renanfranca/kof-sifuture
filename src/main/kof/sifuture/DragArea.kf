@@ -3,7 +3,7 @@ package sifuture
 import sifuture.ControlStyles
 import sifuture.DragPointers
 import sifuture.ScreenPresentation
-import sifuture.screens.*
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class DragArea {

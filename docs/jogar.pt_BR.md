@@ -185,7 +185,7 @@ Esses casos preservam o contrato da [especificação do recorte entregue](https:
 O direcional dessa especificação foi substituído pelo arrasto. Pressionar a
 área do jogo com o ponteiro limpa a memória das setas do teclado. A limpeza
 vale para as setas; a trava compartilhada de Enter depende da sua própria soltura.
-O modelo implementa a limpeza em [DirectionInput.rearmKeyboard](../src/main/kof/sifuture/game/DirectionInput.kf#L16):
+O modelo implementa a limpeza em [DirectionInput.rearmKeyboard](../src/main/kof/sifuture/game/DirectionInput.kf#L19):
 
 ```kof
 releaseKeyboard(Ship ship) {

@@ -284,7 +284,7 @@ npm run lint:sensor
 npm run sensors:debt
 ```
 
-Limits: file 150 lines (1000 in test code), function 25, complexity 10,
+Limits: file 300 lines (1000 in test code), function 25, complexity 10,
 parameters 4, depth 2, statements 17; CPD 50 tokens and 5 lines, not applied
 to test code. [SENSORS.md](../SENSORS.md) lists
 every command and rule.

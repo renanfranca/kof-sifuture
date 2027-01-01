@@ -2,7 +2,7 @@ package sifuture
 
 import sifuture.LessonScene
 import sifuture.SpriteBoard
-import sifuture.screens.*
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class LessonBoards {

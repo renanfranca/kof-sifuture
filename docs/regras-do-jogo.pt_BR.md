@@ -43,7 +43,7 @@ Combate e explosão desses
 inimigos suspendem o avanço da trilha. Fora deles, a miniatura avança uma
 posição a cada dez passos. A duração total depende do combate.
 
-A posição é derivada em [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L113):
+A posição é derivada em [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L122):
 
 ```kof
 stagePosition(): Int {
@@ -78,16 +78,16 @@ animação. A explosão da nave dura dez quadros de três passos; o reinício te
 A ordem da atualização considera o estado antes e depois de avançar a nave:
 o estado anterior decide a tentativa de disparo; o estado depois decide as
 colisões. No 45º passo de reinício a nave já pode colidir, mas só volta a
-tentar o tiro normal no passo seguinte. Veja [advancePlay](../src/main/kof/sifuture/game/Match.kf#L36):
+tentar o tiro normal no passo seguinte. Veja [advancePlay](../src/main/kof/sifuture/game/Match.kf#L44):
 
 ```kof
 var normalBefore = g.ship.phase == ShipPhase.Normal
 var livesBefore = g.ship.lives
 g.ship.advance()
-if (g.ship.lives < livesBefore) { loseEquipment(g) }
+if (g.ship.lives < livesBefore) { payForDeath(g) }
 ```
 
-Mais adiante, na [mesma atualização](../src/main/kof/sifuture/game/Match.kf#L48):
+Mais adiante, na [mesma atualização](../src/main/kof/sifuture/game/Match.kf#L56):
 
 ```kof
 if (normalBefore) { g.weapons.attemptFire(g.ship) }
@@ -114,7 +114,7 @@ O piscar inicial e a explosão não permitem coleta. Vidas podem ultrapassar tr�
 | Terceira | Mantém o laser e aumenta a frequência do blaster. |
 | Seguintes | Guardam cargas de especial, mantendo a terceira evolução. |
 
-A regra está em [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L4):
+A regra está em [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf#L15):
 
 ```kof
 if (item.collect(g.ship)) {
@@ -153,7 +153,7 @@ na terceira, sua frequência aumenta. `Weapons` concentra nível, cargas,
 cadência e projéteis.
 
 Na morte, perde-se uma carga guardada ou, sem carga, um nível de tiro, até o
-básico. Em [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L27):
+básico. Em [Weapons.loseOnDeath](../src/main/kof/sifuture/game/Weapons.kf#L37):
 
 ```kof
 loseOnDeath() {
@@ -182,7 +182,7 @@ As colisões conservam a ordem nave → laser → blaster → especial, com prê
 dele e o coração de estrela do meteoro duram mais e nunca machucam. Meteoros
 horizontais atingidos continuam avançando uma unidade por passo
 durante três quadros de dois passos. Consulte a ordem em
-[resolveContacts](../src/main/kof/sifuture/game/Match.kf#L85) e os percursos
+[resolveContacts](../src/main/kof/sifuture/game/Match.kf#L96) e os percursos
 [browser-meteor.ts](../test/journeys/browser-meteor.ts) e
 [browser-stage.ts](../test/journeys/browser-stage.ts).
 
@@ -208,7 +208,7 @@ avança a cada 36 passos normais e não representa segundos. O golpe fatal dá
 explosão duram três passos cada. Os itens recorrentes não são duplicados nem
 reposicionados pelo prêmio.
 
-[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L55) expressa as faixas:
+[Subchief.reward](../src/main/kof/sifuture/game/Subchief.kf#L60) expressa as faixas:
 
 ```kof
 reward(): Int {
@@ -240,7 +240,7 @@ inicia a explosão: quadro 0 por um passo, demais por três, término no passo 2
 Meteoros absorvidos não causam dano nem pontos. Reinício invulnerável não
 causa contato corporal, exceção aprovada ao original.
 
-[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L67) define esses prêmios:
+[Boss.reward](../src/main/kof/sifuture/game/Boss.kf#L73) define esses prêmios:
 
 ```kof
 reward(): Int {
@@ -307,7 +307,7 @@ A avaliação aparece apenas ao terminar:
 | 2500 a 3799 | 2 | Mandou bem! |
 | 3800 ou mais | 3 | Não acredito! |
 
-Em [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L8):
+Em [verdictOf](../src/main/kof/sifuture/game/Verdict.kf#L11):
 
 ```kof
 Int verdictOf(Int score) {

@@ -1,5 +1,11 @@
 package sifuture.game
+
+import sifuture.game.Boss
+import sifuture.game.Meteor
 import sifuture.game.Overlap
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.Subchief
 
 class Blaster {
     static final Int HEIGHT = 21

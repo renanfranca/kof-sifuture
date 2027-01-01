@@ -113,9 +113,9 @@ class FindingsTest {
         assertEquals(1, withRule(report, "high-complexity").size(), report.toPrettyString());
     }
 
-    @Test void longFileIsReportedAboveOneHundredFiftyLinesAndNotAtOneHundredFifty() throws Exception {
-        var atLimit = aCheckedSource("src/main/kof/AtLimit.kf", oneLiners("at", 150));
-        var aboveLimit = aCheckedSource("src/main/kof/AboveLimit.kf", oneLiners("above", 151));
+    @Test void longFileIsReportedAboveThreeHundredLinesAndNotAtThreeHundred() throws Exception {
+        var atLimit = aCheckedSource("src/main/kof/AtLimit.kf", oneLiners("at", 300));
+        var aboveLimit = aCheckedSource("src/main/kof/AboveLimit.kf", oneLiners("above", 301));
 
         var report = findingsFor(0, atLimit, aboveLimit);
 
@@ -123,8 +123,8 @@ class FindingsTest {
         assertEquals(1, big.size(), report.toPrettyString());
         assertEquals("src/main/kof/AboveLimit.kf", big.getFirst().get("file").asText());
         assertEquals(1, big.getFirst().get("line").asInt());
-        assertEquals(151, big.getFirst().get("value").asInt());
-        assertEquals(150, big.getFirst().get("limit").asInt());
+        assertEquals(301, big.getFirst().get("value").asInt());
+        assertEquals(300, big.getFirst().get("limit").asInt());
     }
 
     @Test void testCodeLongFileIsReportedAboveOneThousandLinesAndNotAtOneThousand() throws Exception {
@@ -139,6 +139,28 @@ class FindingsTest {
                 big.stream().map(f -> f.get("file").asText()).sorted().toList(), report.toPrettyString());
         assertEquals(List.of(1001, 1001), big.stream().map(f -> f.get("value").asInt()).toList());
         assertEquals(List.of(1000, 1000), big.stream().map(f -> f.get("limit").asInt()).toList());
+    }
+
+    @Test void wildcardImportIsReportedForPackagesOfTheProjectAndNotForNamedOrLibraryImports() throws Exception {
+        aSource("src/main/kof/demo/game/Rules.kf", "package demo.game\n\nInt rules() { return 1 }\n");
+        var file = aSource("src/main/kof/demo/Play.kf", """
+            package demo
+
+            import demo.game.Rules
+            import kof.ui.*
+            import demo.game.*
+
+            Int play() { return rules() }
+            """);
+        aCheckedSource("src/main/kof/Main.kf", "import demo.Play\n\nmain() { println(play()) }\n");
+
+        var report = findingsFor(0, file);
+
+        var wildcards = withRule(report, "wildcard-import");
+        assertEquals(1, wildcards.size(), report.toPrettyString());
+        assertEquals("demo.game.*", wildcards.getFirst().get("name").asText());
+        assertEquals(5, wildcards.getFirst().get("line").asInt());
+        assertEquals(1, wildcards.getFirst().get("column").asInt());
     }
 
     @Test void duplicationReportsAFiftyTokenFiveLineCloneWithRelativeLocations() throws Exception {
@@ -167,6 +189,18 @@ class FindingsTest {
         clone.get("locations").forEach(location -> files.add(location.get("file").asText()));
         assertEquals(List.of("src/main/kof/First.kf", "src/main/kof/Second.kf"), files.stream().sorted().toList());
         assertEquals(1, clone.get("locations").get(0).get("line").asInt());
+    }
+
+    @Test void duplicationIgnoresTheSameListOfImportsInTwoFiles() throws Exception {
+        var imports = new StringBuilder("package demo\n\n");
+        for (int number = 1; number <= 15; number++) imports.append("import demo.parts.Part%d\n".formatted(number));
+        var first = aSource("src/main/kof/demo/First.kf", imports + "\nInt first() { return 1 }\n");
+        var second = aSource("src/main/kof/demo/Second.kf", imports + "\nInt second() { return 2 }\n");
+
+        var duplication = findingsFor(0, first, second).get("duplication");
+
+        assertEquals(0, duplication.get("clones").size(), duplication.toPrettyString());
+        assertEquals(List.of("src/main/kof/demo/First.kf", "src/main/kof/demo/Second.kf"), texts(duplication.get("tokenized")));
     }
 
     @Test void duplicationLeavesTestCodeOutAndStillReportsProductionClones() throws Exception {
@@ -470,10 +504,15 @@ class FindingsTest {
     }
 
     Path aCheckedSource(String relative, String source) throws Exception {
+        var file = aSource(relative, source);
+        for (var target : List.of("jvm", "js")) assertOfficialCheckPasses(file, target);
+        return file;
+    }
+
+    Path aSource(String relative, String source) throws Exception {
         var file = root.resolve(relative);
         Files.createDirectories(file.getParent());
         Files.writeString(file, source);
-        for (var target : List.of("jvm", "js")) assertOfficialCheckPasses(file, target);
         return file;
     }
 

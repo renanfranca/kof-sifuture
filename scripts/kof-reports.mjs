@@ -19,6 +19,7 @@ const describe = {
     f.name.includes('/')
       ? `\`${f.name}\` does not exist. The comment points at a file that is gone.`
       : `\`${f.name}\` is not in this file. Either the comment outlived the code, or it belongs somewhere else.`,
+  'wildcard-import': (f) => `\`import ${f.name}\` brings every file of the package, tests included.`,
   'mystery-guest': (f) => `\`${f.name}\` is filled in by a hook, so the tests cannot be read from their own body.`,
 };
 

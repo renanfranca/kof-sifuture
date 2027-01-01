@@ -7,7 +7,10 @@ import sifuture.ParticleScene
 import sifuture.Scene
 import sifuture.ScoreScene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Effect
+import sifuture.game.Effects
+import sifuture.game.Game
+import sifuture.game.Ship
 
 portalSprites(List<Sprite> world, Effects effects) {
     for (var effect in effects.live) {

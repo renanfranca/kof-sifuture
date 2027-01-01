@@ -3,10 +3,13 @@ package sifuture
 import sifuture.RankingEntry
 import sifuture.RankingSetting
 import sifuture.SeedPool
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.game.Rules
 import sifuture.replay.ReplayFormat
 import sifuture.replay.ReplayRecorder
+import sifuture.screens.Hangar
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 
 enum ConnectionOrigin { None, Hangar, Pause }
 

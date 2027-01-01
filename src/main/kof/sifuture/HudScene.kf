@@ -7,8 +7,11 @@ import sifuture.RivalSparks
 import sifuture.Scene
 import sifuture.ScoreScene
 import sifuture.Sheet
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Effect
+import sifuture.game.Game
+import sifuture.game.Rules
+import sifuture.game.Subchief
+import sifuture.screens.ScreenFlow
 
 class Header {
     static final Int TRACK_TOP = 7

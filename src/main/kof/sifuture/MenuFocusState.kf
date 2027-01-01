@@ -1,6 +1,6 @@
 package sifuture
 
-import sifuture.screens.*
+import sifuture.screens.Screen
 
 class MenuFocusState {
     Screen lastScreen = Screen.Credits

@@ -1,9 +1,10 @@
 package sifuture
+
+import sifuture.EffectMotionJourney
 import sifuture.Scene
+import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.Sheet
-import sifuture.SceneLookup
-import sifuture.EffectMotionJourney
 import sifuture.game.Background
 import sifuture.game.Blaster
 import sifuture.game.Boss
@@ -22,7 +23,8 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
-import sifuture.screens.*
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 ScreenFlow givenPlayScene() {

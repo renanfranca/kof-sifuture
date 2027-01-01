@@ -1,5 +1,8 @@
 package sifuture.game
+
+import sifuture.game.Ship
 import sifuture.game.ShipContact
+import sifuture.game.State
 
 class SubchiefShot {
     Int x = 0

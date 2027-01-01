@@ -1,5 +1,5 @@
 package sifuture.game
-import sifuture.game.JourneyScenarios
+
 import sifuture.game.Background
 import sifuture.game.Blaster
 import sifuture.game.Boss
@@ -8,6 +8,7 @@ import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
 import sifuture.game.Game
 import sifuture.game.Item
+import sifuture.game.JourneyScenarios
 import sifuture.game.Lasers
 import sifuture.game.Meteor
 import sifuture.game.Rules
@@ -18,7 +19,8 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
-import sifuture.screens.*
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 
 test "vertical bottom exit uses full historical range and waits inactive with clean animation" {
     var g = givenCollidedVerticalMeteorLeavingAtBottom(904, 71)

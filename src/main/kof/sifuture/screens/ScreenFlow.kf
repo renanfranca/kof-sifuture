@@ -1,6 +1,8 @@
 package sifuture.screens
 
-import sifuture.game.*
+import sifuture.game.Game
+import sifuture.game.Rules
+import sifuture.game.State
 import sifuture.screens.Credits
 import sifuture.screens.Hangar
 import sifuture.screens.MenuEntrance

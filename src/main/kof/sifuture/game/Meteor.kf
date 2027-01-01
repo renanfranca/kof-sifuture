@@ -1,6 +1,10 @@
 package sifuture.game
+
 import sifuture.game.Effect
+import sifuture.game.Overlap
+import sifuture.game.Rules
 import sifuture.game.ShipContact
+import sifuture.game.State
 
 class Meteor {
     MeteorMotion motion = MeteorMotion.Horizontal

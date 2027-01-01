@@ -91,6 +91,21 @@ test('lint sensor during a merge with the merge head leaves out a finding that o
   assert.doesNotMatch(merging.out, /Old\.kf/);
 });
 
+test('lint sensor reports a wildcard import of the project and teaches to name the files', () => {
+  const root = aProject({
+    'src/main/kof/demo/game/Rules.kf': 'package demo.game\n\nInt rules() { return 1 }\n',
+    'src/main/kof/demo/Play.kf': 'package demo\n\nimport demo.game.*\n\nInt play() { return rules() }\n',
+    'src/main/kof/Main.kf': 'import demo.Play\n\nmain() { println(play()) }\n',
+  });
+  assertKofChecks(root, 'src/main/kof/Main.kf');
+
+  const report = runSensor('lint-sensor.mjs', root, 'src/main/kof/demo/Play.kf');
+
+  assert.equal(report.code, 1, report.err);
+  assert.match(report.out, /demo\/Play\.kf:3:1 ERROR wildcard-import\n {2}`import demo\.game\.\*` brings every file of the package, tests included\./);
+  assert.match(report.out, /WILDCARD-IMPORT\n {2}Import each file by name/);
+});
+
 const careless = `class Fixture {
     static Int shared = 0
 }

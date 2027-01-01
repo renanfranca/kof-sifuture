@@ -1,5 +1,8 @@
 package sifuture.game
+
 import sifuture.game.Overlap
+import sifuture.game.Rules
+import sifuture.game.Ship
 
 Bool edgeTouchesShip(Int x, Int y, Int height, Ship ship) {
     return bodyTouchesShip(Box(x, y, 0, height), ship)

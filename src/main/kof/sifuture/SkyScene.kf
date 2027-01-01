@@ -2,7 +2,8 @@ package sifuture
 
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Reactor
+import sifuture.game.Rules
 
 class Sky {
     static final Int STARS = 46

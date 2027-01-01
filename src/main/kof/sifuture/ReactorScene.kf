@@ -3,8 +3,9 @@ package sifuture
 import sifuture.FlightScene
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Bounds
+import sifuture.game.Reactor
+import sifuture.screens.ScreenFlow
 
 class ReactorPanel {
     static final Int WIDTH = 96

@@ -1,4 +1,5 @@
 package sifuture
+
 import sifuture.ControlKeys
 import sifuture.ControlsGuide
 import sifuture.GuideDisclosure
@@ -23,7 +24,8 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
-import sifuture.screens.*
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 ControlKeys keysOn(Screen screen) {

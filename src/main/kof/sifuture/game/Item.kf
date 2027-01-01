@@ -1,5 +1,9 @@
 package sifuture.game
+
+import sifuture.game.Rules
+import sifuture.game.Ship
 import sifuture.game.ShipContact
+import sifuture.game.State
 
 enum ItemKind { Evolution, Life }
 
