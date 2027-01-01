@@ -1,4 +1,4 @@
-package sifuture.game
+package sifuture.screens
 
 enum MenuEntrancePhase { Entry, Braking, Ready }
 

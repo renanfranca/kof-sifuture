@@ -1,10 +1,10 @@
 package sifuture.screens
 
 import sifuture.game.*
-import sifuture.game.Credits
-import sifuture.game.Hangar
-import sifuture.game.MenuEntrance
-import sifuture.game.Opening
+import sifuture.screens.Credits
+import sifuture.screens.Hangar
+import sifuture.screens.MenuEntrance
+import sifuture.screens.Opening
 import sifuture.screens.Screen
 
 class ScreenFlow {

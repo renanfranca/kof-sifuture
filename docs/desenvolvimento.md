@@ -813,7 +813,7 @@ backward by three to `x = 18`. The normal sprite begins during braking.
 Remaining in the menu or redrawing does not restart the sequence; selecting
 and confirming remain possible during entry. Returning from Controls keeps the
 selection; pause and results return with New Game selected. In
-[MenuEntrance.advance](../src/main/kof/sifuture/game/MenuEntrance.kf#L15):
+[MenuEntrance.advance](../src/main/kof/sifuture/screens/MenuEntrance.kf#L15):
 
 ```kof
 if (phase == MenuEntrancePhase.Entry) {

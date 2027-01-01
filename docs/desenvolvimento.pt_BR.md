@@ -775,7 +775,7 @@ três até `x = 18`. A troca para o sprite normal acontece na frenagem.
 Permanecer no menu ou redesenhar não reinicia a sequência; selecionar e
 confirmar continua possível durante a entrada. Voltar de Controles conserva
 a seleção; pausa e resultado retornam com Novo Jogo selecionado.
-Em [MenuEntrance.advance](../src/main/kof/sifuture/game/MenuEntrance.kf#L15):
+Em [MenuEntrance.advance](../src/main/kof/sifuture/screens/MenuEntrance.kf#L15):
 
 ```kof
 if (phase == MenuEntrancePhase.Entry) {
