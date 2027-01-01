@@ -32,6 +32,11 @@ jq -e --arg sha "$sha" --arg kof_sha "$kof_sha" '.release.id == 4 and .version =
 cmp "$FIXTURE_ROOT/downloads/$archive" "$work/bundle/$archive"
 printf 'PASS selection follows release and asset pages, publication time and flags\n'
 
+asset_requests=$(grep -o 'releases/[0-9]*/assets' "$FIXTURE_ROOT/requests" | sort -u)
+
+[[ "$asset_requests" == releases/4/assets ]] || { printf 'Assets requested from: %s\n' "$asset_requests" >&2; exit 1; }
+printf 'PASS only the release with the pinned archive has its assets requested\n'
+
 printf '{"object":{"type":"tag","sha":"3333333333333333333333333333333333333333"}}\n' > "$FIXTURE_ROOT/ref.json"
 printf '{"object":{"type":"commit","sha":"%s"}}\n' "$kof_sha" > "$FIXTURE_ROOT/tag.json"
 
@@ -278,7 +283,7 @@ expect_failure 'pinned Kof release not found' bash "$project/scripts/kof_ci.sh" 
 printf 'PASS draft release is excluded even when pinned\n'
 
 cp "$work/valid-releases" "$FIXTURE_ROOT/releases-2.json"
-jq '. + [{"id":6,"tag_name":"kof-0.5.0-beta-linux-x86_64-dup","published_at":"2026-09-29T00:00:00Z","draft":false,"prerelease":false}]' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json"
+jq '. + [{"id":6,"tag_name":"kof-0.5.0-beta-linux-x86_64-dup","published_at":"2026-09-29T00:00:00Z","draft":false,"prerelease":false,"assets":.[0].assets}]' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json"
 cp "$FIXTURE_ROOT/assets-4-1.json" "$FIXTURE_ROOT/assets-6-1.json"
 cp "$FIXTURE_ROOT/assets-4-2.json" "$FIXTURE_ROOT/assets-6-2.json"
 expect_failure 'ambiguous Linux distribution' bash "$project/scripts/kof_ci.sh" resolve "$work/duplicate-pinned" "$sha"
@@ -380,7 +385,7 @@ cp "$project/scripts/kof-project.ts" "$project/scripts/game-version.ts" "$projec
 cp -r "$project/src" "$fixture_project/src"
 cp -r "$project/assets" "$fixture_project/assets"
 mkdir -p "$fixture_project/src/test/kof/nested/deeper"
-cp "$project/src/test/kof/sifuture/game/MenuJourney.kf" "$fixture_project/src/test/kof/nested/deeper/Additional.kf"
+cp "$project/src/test/kof/sifuture/screens/MenuJourney.kf" "$fixture_project/src/test/kof/nested/deeper/Additional.kf"
 cat > "$work/bin/kof-fixture" <<'COMPILER'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -421,7 +426,7 @@ for failing in jvm js; do
         fi
 
         rg -q "^$target import nested.deeper.Additional$" "$WRAPPER_LOG"
-        rg -q "^$target import sifuture.game.MenuJourney$" "$WRAPPER_LOG"
+        rg -q "^$target import sifuture.screens.MenuJourney$" "$WRAPPER_LOG"
     done
     [[ "$failures" == 1 ]]
 done
@@ -448,7 +453,7 @@ unset FAIL_BUILD MISSING_BUILD
 
 output=$(sed -n 's/^path=//p' "$GITHUB_OUTPUT")
 [[ -f "$output/index.html" && -f "$output/Default.mjs" && -f "$output/nested/runtime/engine.mjs" ]]
-diff -r "$EMITTED_TREE" "$output" > "$work/tree.diff" || [[ $(cat "$work/tree.diff") == 'Only in '*': assets' ]]
+diff -r "$EMITTED_TREE" "$output" > "$work/tree.diff" || [[ $(cat "$work/tree.diff") == "Only in $output: assets"$'\n'"Only in $output: pictures.pack" ]]
 diff -r "$fixture_project/assets" "$output/assets"
 tar --dereference --hard-dereference --directory "$output" -cf "$work/pages.tar" --exclude=.git --exclude=.github --exclude='.[^/]*' .
 mkdir "$work/packaged"
