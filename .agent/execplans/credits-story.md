@@ -8,7 +8,7 @@ Success: a player who opens the game and waits sees the eleven scenes in order, 
 
 ## Context and limits
 
-This work starts after [Keep only match rules in game/](match-rules-only.md) is merged. That pull request moves the screens, credits included, to `src/main/kof/sifuture/screens/`, so nothing here touches `src/main/kof/sifuture/game/`. The names below are the ones after that move.
+This work starts after the pull request of the branch `refactor/match-rules-only-in-game` is merged. It moves the screens, credits included, to `src/main/kof/sifuture/screens/`, so nothing here touches `src/main/kof/sifuture/game/`. The names below are the ones after that move.
 
 The approved reference is the [prototype](https://claude.ai/artifact/2TT1LivEYHGuXe2gm3bYuH), private to the maintainer. Its source, `modelo.html`, is in the maintainer's local `.agent/tmp/historia/` and, as `fonte-prototipo.html`, in the zip attached to the Notion item "SiFuture: personagens da história como inimigos aleatórios do Desafio Diário". Without them, the scene table below is enough to rebuild the story, but not the exact pixels.
 
