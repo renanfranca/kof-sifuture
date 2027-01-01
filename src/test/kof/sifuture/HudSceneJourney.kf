@@ -9,11 +9,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -23,40 +21,42 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
-Game givenScreen(Screen screen) {
-    var g = Game()
-    g.screen = screen
-    return g
+ScreenFlow givenScreen(Screen screen) {
+    var flow = ScreenFlow(Game())
+    showScreen(flow, screen)
+    return flow
 }
 
 test "a new match hud shows the energy of the stage, the marker, zero score and three lives" {
-    var g = givenScreen(Screen.Play)
+    var flow = givenScreen(Screen.Play)
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(assetsOf(scene.hud) == "assets/track-energy.png@-46,7 assets/track-rest.png@11,7 assets/StageBeginer.png@0,1 assets/damage-heavy-0.png@-4,-1 assets/0.png@4,17 assets/3.png@128,17 assets/x.png@138,17 assets/2lives.png@146,14 ")
     assert(scene.top.size == 0)
 }
 
 test "the energy of the stage flows towards the marker without a jump" {
-    var g = givenScreen(Screen.Play)
+    var flow = givenScreen(Screen.Play)
 
-    g.steps = 10
-    var flowing = spritesOf(sceneOf(g).hud, "assets/track-energy.png")[0].x
-    g.steps = 20
-    var repeated = spritesOf(sceneOf(g).hud, "assets/track-energy.png")[0].x
+    flow.game.steps = 10
+    var flowing = spritesOf(sceneOf(flow).hud, "assets/track-energy.png")[0].x
+    flow.game.steps = 20
+    var repeated = spritesOf(sceneOf(flow).hud, "assets/track-energy.png")[0].x
 
     assert(flowing == -21.0 && repeated == -42.0)
 }
 
 test "the badge of an enemy appears on the stage only after it is defeated" {
-    var g = givenScreen(Screen.Play)
-    g.stageSteps = 1100
-    g.subchief.phase = SubchiefPhase.Normal
-    var fighting = sceneOf(g).hud
-    g.subchief.phase = SubchiefPhase.Inactive
-    var defeated = sceneOf(g).hud
+    var flow = givenScreen(Screen.Play)
+    flow.game.stageSteps = 1100
+    flow.game.subchief.phase = SubchiefPhase.Normal
+    var fighting = sceneOf(flow).hud
+    flow.game.subchief.phase = SubchiefPhase.Inactive
+    var defeated = sceneOf(flow).hud
 
     assert(assetsOf(fighting).indexOf("assets/badge-") < 0)
     assert(assetsOf(spritesOf(defeated, "assets/badge-subchief.png")) == "assets/badge-subchief.png@100,1 ")
@@ -78,17 +78,17 @@ test "the score hops for three steps when its mote lands and shines a little lon
 }
 
 String badgesAfter(Int stageSteps) {
-    var g = givenScreen(Screen.Play)
-    g.stageSteps = stageSteps
-    return namedLike(sceneOf(g).hud, "assets/badge-")
+    var flow = givenScreen(Screen.Play)
+    flow.game.stageSteps = stageSteps
+    return namedLike(sceneOf(flow).hud, "assets/badge-")
 }
 
 String scoreAfterMote(Int steps) {
-    var g = givenScreen(Screen.Play)
+    var flow = givenScreen(Screen.Play)
     var effect = mote(Heat.GOLD, 100, 80)
     effect.steps = steps
-    g.effects.add(effect)
-    return namedLike(sceneOf(g).hud, "assets/0.png") + namedLike(sceneOf(g).hud, "assets/score-shine")
+    flow.game.effects.add(effect)
+    return namedLike(sceneOf(flow).hud, "assets/0.png") + namedLike(sceneOf(flow).hud, "assets/score-shine")
 }
 
 test "the stage marker burns whole, fails with two lives and flies broken on the last one" {
@@ -100,48 +100,48 @@ test "the stage marker burns whole, fails with two lives and flies broken on the
 }
 
 String markerWith(Int lives, Int fighter, Int steps) {
-    var g = givenScreen(Screen.Play)
-    g.ship.lives = lives
-    g.hangar.selection = fighter
-    g.steps = steps
-    return namedLike(sceneOf(g).hud, "assets/damage-")
+    var flow = givenScreen(Screen.Play)
+    flow.game.ship.lives = lives
+    flow.hangar.selection = fighter
+    flow.game.steps = steps
+    return namedLike(sceneOf(flow).hud, "assets/damage-")
 }
 
 test "the stage marker advances along the track with the stage" {
-    var g = givenScreen(Screen.Play)
-    g.stageSteps = 100
+    var flow = givenScreen(Screen.Play)
+    flow.game.stageSteps = 100
 
-    var hud = sceneOf(g).hud
+    var hud = sceneOf(flow).hud
 
     assert(assetAt(hud, 6, -1) == "assets/damage-heavy-0.png")
 }
 
 test "the score starts at the left edge without a label" {
-    var g = givenScreen(Screen.Play)
-    g.effects.board.shown = 1050
+    var flow = givenScreen(Screen.Play)
+    flow.game.effects.board.shown = 1050
 
-    var hud = sceneOf(g).hud
+    var hud = sceneOf(flow).hud
 
     assert(assetAt(hud, 4, 17) == "assets/1.png" && assetAt(hud, 13, 17) == "assets/0.png")
     assert(assetAt(hud, 22, 17) == "assets/5.png" && assetAt(hud, 31, 17) == "assets/0.png")
 }
 
 test "a two digit lives count ends just left of the times sign" {
-    var g = givenScreen(Screen.Play)
-    g.ship.lives = 12
+    var flow = givenScreen(Screen.Play)
+    flow.game.ship.lives = 12
 
-    var hud = sceneOf(g).hud
+    var hud = sceneOf(flow).hud
 
     assert(assetAt(hud, 119, 17) == "assets/1.png")
     assert(assetAt(hud, 128, 17) == "assets/2.png")
 }
 
 test "a running result count centers the final score over a bright match" {
-    var g = givenScreen(Screen.Result)
-    g.score = 500
-    g.displayedScore = 120
+    var flow = givenScreen(Screen.Result)
+    flow.game.score = 500
+    flow.game.displayedScore = 120
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(scene.world.size > 0 && spritesOf(scene.world, "assets/shade.png").size == 0)
     assert(assetAt(scene.hud, 74, 47) == "assets/1.png")
@@ -156,16 +156,16 @@ test "the match darkens in six steps behind a finished result" {
 }
 
 Double shadeAfter(Int steps) {
-    var g = givenScreen(Screen.Result)
-    g.settledSteps = steps
-    return spritesOf(sceneOf(g).world, "assets/shade.png")[0].alpha
+    var flow = givenScreen(Screen.Result)
+    flow.game.settledSteps = steps
+    return spritesOf(sceneOf(flow).world, "assets/shade.png")[0].alpha
 }
 
 test "the pause scene keeps the match and lists its options with the selector ship" {
-    var g = givenScreen(Screen.Pause)
-    g.pauseSelection = 2
+    var flow = givenScreen(Screen.Pause)
+    flow.game.pauseSelection = 2
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(scene.world.size > 0)
     assert(assetAt(scene.hud, 4, 17) == "assets/0.png")

@@ -231,34 +231,34 @@ assertConnectionScenesAndRivalSuppression() {
     var flow = ScreenFlow(Game())
     showScreen(flow, Screen.Connection)
     flow.game.pauseSelection = 2
-    assert(navigating(flow.game))
-    assert(pageSky(flow.game, true) == "sky-paused" && pageSky(flow.game, false) == "sky-drift")
+    assert(navigating(flow))
+    assert(pageSky(flow, true) == "sky-paused" && pageSky(flow, false) == "sky-drift")
     var session = MatchSession(true)
-    var fromHangar = sceneOf(flow.game, session)
-    var defaultConn = sceneOf(flow.game)
+    var fromHangar = sceneOf(flow, session)
+    var defaultConn = sceneOf(flow)
     assert(!fromHangar.headed && fromHangar.top.size == 1 && fromHangar.world.size > 0)
     assert(fromHangar.top[0].y == 180.0 && defaultConn.top[0].y == 180.0)
 
     flow.reconnect()
     flow.game.start(44)
     flow.game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
-    var withRival = sceneOf(flow.game, session)
+    var withRival = sceneOf(flow, session)
     session.unranked = true
-    var withoutRival = sceneOf(flow.game, session)
+    var withoutRival = sceneOf(flow, session)
     var defaultScene = Scene(Screen.Play)
-    matchScene(defaultScene, flow.game)
+    matchScene(defaultScene, flow)
     assert(withoutRival.hud.size < withRival.hud.size && defaultScene.hud.size == withRival.hud.size)
     showScreen(flow, Screen.Connection)
     session.origin = ConnectionOrigin.Pause
-    var fromPause = sceneOf(flow.game, session)
+    var fromPause = sceneOf(flow, session)
     assert(fromPause.headed && fromPause.top.size == 2)
     flow.reconnect()
     flow.game.start(44)
     flow.game.effects.board.meet(listOf(Contender("Ana", 400, 4)))
     var directHud = listOf<Sprite>()
-    hudScene(directHud, flow.game)
+    hudScene(directHud, flow)
     var noRivalHud = listOf<Sprite>()
-    hudScene(noRivalHud, flow.game, false)
+    hudScene(noRivalHud, flow, false)
     assert(directHud.size > noRivalHud.size)
 }
 
@@ -278,7 +278,7 @@ String selectorWhile(Bool waiting, Screen screen, Int selection) {
     flow.game.pauseSelection = selection
     var session = MatchSession(true)
     session.waiting = waiting
-    return onlyAt(sceneOf(flow.game, session).top, "assets/2lives.png")
+    return onlyAt(sceneOf(flow, session).top, "assets/2lives.png")
 }
 
 assertControlsAndDragRecording() {

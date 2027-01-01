@@ -114,7 +114,7 @@ class GameControls {
         if (outcome.updateSpecial) { drawing.renderReactor(flow) }
     }
 
-    Scene scene() { return sceneOf(flow.game, session) }
+    Scene scene() { return sceneOf(flow, session) }
 
     stepGame() { session.beforeStep(flow); flow.step(); session.afterStep(flow) }
 
@@ -122,16 +122,16 @@ class GameControls {
 
     update() {
         if (session.update(flow, time.now())) { drawing.show(scene()) }
-        if (matchLayout(flow.game)) { drawing.renderReactor(flow) }
+        if (matchLayout(flow)) { drawing.renderReactor(flow) }
         options.show(keys, styles)
         action.show()
         drag.show(styles)
-        sky.show(flow.game, session.connectionFromPause(flow))
-        overlay.setAccessibleName(surfaceName(flow.game))
-        texts.show(flow.game, session.failures, session.showRival())
-        root.setStyle(if (matchLayout(flow.game)) styles.matchRoot else styles.root)
-        if (guideLayout(flow.game)) { showGuideLayout() }
-        else if (rankingLayout(flow.game)) { showRankingLayout() }
+        sky.show(flow, session.connectionFromPause(flow))
+        overlay.setAccessibleName(surfaceName(flow))
+        texts.show(flow, session.failures, session.showRival())
+        root.setStyle(if (matchLayout(flow)) styles.matchRoot else styles.root)
+        if (guideLayout(flow)) { showGuideLayout() }
+        else if (rankingLayout(flow)) { showRankingLayout() }
         else { showGameLayout() }
         ranking.update(flow)
     }
@@ -155,13 +155,13 @@ class GameControls {
 
     private showGameLayout() {
         guide.close()
-        showSurfaceParts(styles.canvas, styles.hidden, if (touchedAnywhere(flow.game)) styles.wholePage else styles.keyboard)
+        showSurfaceParts(styles.canvas, styles.hidden, if (touchedAnywhere(flow)) styles.wholePage else styles.keyboard)
         surface.setStyle(styles.surface)
-        actionStrip.setStyle(if (matchLayout(flow.game)) styles.strip else styles.centeredStrip)
+        actionStrip.setStyle(if (matchLayout(flow)) styles.strip else styles.centeredStrip)
         special.root.setStyle(specialPlace())
     }
 
-    private specialPlace(): Style = if (matchLayout(flow.game)) styles.reactor else hiddenSpecial()
+    private specialPlace(): Style = if (matchLayout(flow)) styles.reactor else hiddenSpecial()
     private hiddenSpecial(): Style = if (keys.specialRetained()) styles.retainedOption else styles.hidden
     private showSurfaceParts(Style canvas, Style heading, Style keyboard) { bitmap.setStyle(canvas); controlsHeading.setStyle(heading); overlay.setStyle(keyboard) }
 }

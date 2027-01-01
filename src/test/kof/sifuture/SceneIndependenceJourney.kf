@@ -3,6 +3,8 @@ package sifuture
 import sifuture.Motion
 import sifuture.Scenes
 import sifuture.game.*
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 test "drawing every picture of a match does not change the match" {
     var drawn = givenMatchWithCharge()
@@ -12,39 +14,39 @@ test "drawing every picture of a match does not change the match" {
     var plainStates = statesOfTwelveHundredSteps(plain, false)
 
     assert(drawnStates == plainStates)
-    assert(drawn.score > 0 && drawn.weapons.charges == 0)
+    assert(drawn.game.score > 0 && drawn.game.weapons.charges == 0)
 }
 
-Game givenMatchWithCharge() {
-    var g = Game()
-    g.start(4242)
-    g.weapons.level = 3
-    g.weapons.charges = 1
-    return g
+ScreenFlow givenMatchWithCharge() {
+    var flow = ScreenFlow(Game())
+    flow.game.start(4242)
+    flow.game.weapons.level = 3
+    flow.game.weapons.charges = 1
+    return flow
 }
 
-String statesOfTwelveHundredSteps(Game g, Bool drawing) {
+String statesOfTwelveHundredSteps(ScreenFlow flow, Bool drawing) {
     rng.seed(4242)
     var states = ""
-    var last = sceneOf(g)
+    var last = sceneOf(flow)
     for (var step = 0; step < 1200; step++) {
-        steerAndFire(g, step)
-        g.step()
-        if (drawing) { last = halfwayScene(last, sceneOf(g)) }
-        if (step % 100 == 99) { states = states + matchState(g) }
+        steerAndFire(flow, step)
+        flow.step()
+        if (drawing) { last = halfwayScene(last, sceneOf(flow)) }
+        if (step % 100 == 99) { states = states + matchState(flow) }
     }
     return states
 }
 
-steerAndFire(Game g, Int step) {
-    if (step % 60 == 0) { g.keyboard(Direction.Down, true) }
-    if (step % 60 == 30) { g.keyboard(Direction.Down, false); g.keyboard(Direction.Up, true) }
-    if (step % 60 == 59) { g.keyboard(Direction.Up, false) }
-    if (step == 20) { g.trySpecial() }
+steerAndFire(ScreenFlow flow, Int step) {
+    if (step % 60 == 0) { flow.keyboard(Direction.Down, true) }
+    if (step % 60 == 30) { flow.keyboard(Direction.Down, false); flow.keyboard(Direction.Up, true) }
+    if (step % 60 == 59) { flow.keyboard(Direction.Up, false) }
+    if (step == 20) { flow.game.trySpecial() }
 }
 
-String matchState(Game g) {
-    var state = "" + g.score + "/" + g.ship.lives + "/" + g.stageSteps + "/" + g.ship.x + "/" + g.ship.y
-    for (var meteor in g.meteors) { state = state + " " + meteor.x + "," + meteor.y }
+String matchState(ScreenFlow flow) {
+    var state = "" + flow.game.score + "/" + flow.game.ship.lives + "/" + flow.game.stageSteps + "/" + flow.game.ship.x + "/" + flow.game.ship.y
+    for (var meteor in flow.game.meteors) { state = state + " " + meteor.x + "," + meteor.y }
     return state
 }

@@ -79,6 +79,6 @@ class RankingControls {
 
     private panelPlace(ScreenFlow flow): Style {
         if (!model.shown) { return styles.hidden }
-        return if (settled(flow.game)) styles.rankingOverField else styles.rankingPanel
+        return if (settled(flow)) styles.rankingOverField else styles.rankingPanel
     }
 }

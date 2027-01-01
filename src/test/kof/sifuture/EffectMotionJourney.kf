@@ -6,6 +6,8 @@ import sifuture.ShakeScene
 import sifuture.Sheet
 import sifuture.game.*
 import sifuture.game.EffectKinds
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 test "an evolution draws its particles from the item into the ship, pink first and small at the end" {
     assert(tracesOf(first(6, evolution(0))) == "")
@@ -124,24 +126,24 @@ test "the shake follows the strength left and the light fades with it" {
 }
 
 Scene drawnWith(Effect effect, Int steps) {
-    var g = Game()
-    g.ship.x = 40
-    g.ship.y = 100
-    g.hangar.selection = 1
+    var flow = ScreenFlow(Game())
+    flow.game.ship.x = 40
+    flow.game.ship.y = 100
+    flow.hangar.selection = 1
     effect.steps = steps
-    g.effects.add(effect)
+    flow.game.effects.add(effect)
     var scene = Scene(Screen.Play)
-    effectSprites(scene, g)
+    effectSprites(scene, flow.game, flow.hangar.selection)
     return scene
 }
 
 String shakeAt(Effect effect, Int steps) {
-    var g = Game()
-    g.steps = 3 + steps
+    var flow = ScreenFlow(Game())
+    flow.game.steps = 3 + steps
     effect.steps = steps
-    g.effects.add(effect)
-    g.screen = Screen.Play
-    return (shakeAcross(g) as Int) + "," + (shakeDown(g) as Int) + " " + pageFlash(g)
+    flow.game.effects.add(effect)
+    showScreen(flow, Screen.Play)
+    return (shakeAcross(flow) as Int) + "," + (shakeDown(flow) as Int) + " " + pageFlash(flow)
 }
 
 List<Sprite> flying(Effect effect, Int steps) { return drawnWith(effect, steps).top }

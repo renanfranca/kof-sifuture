@@ -3,7 +3,7 @@ package sifuture
 import sifuture.RivalPursuit
 import sifuture.RivalWords
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.screens.*
 import sifuture.game.Rivalry
 import kof.ui.*
 
@@ -19,7 +19,7 @@ class RivalCaption {
         surface.bind(root)
     }
 
-    show(Game game, Bool showRival) {
+    show(ScreenFlow flow, Bool showRival) {
         if (!showRival) {
             root.setId("rival-none")
             ship.setId("rival-ship-none")
@@ -28,9 +28,9 @@ class RivalCaption {
             tail.text = ""
             return
         }
-        var words = rivalWords(game)
+        var words = rivalWords(flow)
         root.setId("rival-" + words.look())
-        ship.setId("rival-ship-" + dockedShip(game))
+        ship.setId("rival-ship-" + dockedShip(flow.game))
         lead.text = words.lead()
         name.text = words.name()
         tail.text = words.tail()

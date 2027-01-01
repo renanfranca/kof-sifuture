@@ -15,70 +15,67 @@ import sifuture.OpeningScene
 import sifuture.SkyScene
 import sifuture.game.*
 import sifuture.screens.*
-import sifuture.screens.*
-import sifuture.screens.*
-import sifuture.screens.*
 import sifuture.game.Verdict
 
-Scene sceneOf(Game game) {
-    return sceneOf(game, MatchSession())
+Scene sceneOf(ScreenFlow flow) {
+    return sceneOf(flow, MatchSession())
 }
 
-Scene sceneOf(Game game, MatchSession session) {
-    var scene = Scene(game.screen)
-    switch (game.screen) {
+Scene sceneOf(ScreenFlow flow, MatchSession session) {
+    var scene = Scene(flow.screen())
+    switch (flow.screen()) {
         case Screen.Controls: return scene
         case Screen.Ranking: restingLogo(scene.hud)
-        case Screen.Opening: skyScene(scene, game); openingScene(scene.hud, game.opening.steps)
-        case Screen.Credits: skyScene(scene, game)
-        case Screen.Menu: skyScene(scene, game); menuScene(scene, game)
-        case Screen.Hangar: skyScene(scene, game); hangarScene(scene, game.hangar)
-        case Screen.Connection: connectionScene(scene, game, session)
-        case Screen.Pause: matchScene(scene, game, session.showRival()); pauseScene(scene, game, session.waiting)
-        default: matchScene(scene, game, session.showRival())
+        case Screen.Opening: skyScene(scene, flow); openingScene(scene.hud, flow.game.opening.steps)
+        case Screen.Credits: skyScene(scene, flow)
+        case Screen.Menu: skyScene(scene, flow); menuScene(scene, flow)
+        case Screen.Hangar: skyScene(scene, flow); hangarScene(scene, flow.hangar)
+        case Screen.Connection: connectionScene(scene, flow, session)
+        case Screen.Pause: matchScene(scene, flow, session.showRival()); pauseScene(scene, flow, session.waiting)
+        default: matchScene(scene, flow, session.showRival())
     }
     return scene
 }
 
-connectionScene(Scene scene, Game game, MatchSession session) {
-    if (session.connectionFromPause(ScreenFlow(game))) {
-        matchScene(scene, game, session.showRival())
+connectionScene(Scene scene, ScreenFlow flow, MatchSession session) {
+    if (session.connectionFromPause(flow)) {
+        matchScene(scene, flow, session.showRival())
         scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
     } else {
-        skyScene(scene, game)
+        skyScene(scene, flow)
     }
-    scene.top.add(lifeShip(1, game.hangar.selection, connectionSelectorColumn(game.pauseSelection, session.waiting), 136 + game.pauseSelection * MenuRows.HEIGHT))
+    scene.top.add(lifeShip(1, flow.hangar.selection, connectionSelectorColumn(flow.game.pauseSelection, session.waiting), 136 + flow.game.pauseSelection * MenuRows.HEIGHT))
 }
 
-skyScene(Scene scene, Game game) { skySprites(scene.world, game.skySteps, game.hangar.takingOff() && game.screen == Screen.Hangar) }
+skyScene(Scene scene, ScreenFlow flow) { skySprites(scene.world, flow.game.skySteps, flow.hangar.takingOff() && flow.screen() == Screen.Hangar) }
 
-matchScene(Scene scene, Game game) {
-    matchScene(scene, game, true)
+matchScene(Scene scene, ScreenFlow flow) {
+    matchScene(scene, flow, true)
 }
 
-matchScene(Scene scene, Game game, Bool showRival) {
+matchScene(Scene scene, ScreenFlow flow, Bool showRival) {
     scene.headed = true
-    worldScene(scene.world, game)
-    if (settled(game)) { scene.world.add(Sprite(Art.SHADE, 0, 0, 0).faded(math.min(game.settledSteps, Verdict.LANDING_STEPS) / 10.0)) }
-    effectSprites(scene, game)
-    scene.shakeX = shakeAcross(game)
-    scene.shakeY = shakeDown(game)
-    hudScene(scene.hud, game, showRival)
-    if (game.screen == Screen.Result) { resultScene(scene.hud, game) }
+    worldScene(scene.world, flow.game, flow.hangar.selection)
+    if (settled(flow)) { scene.world.add(Sprite(Art.SHADE, 0, 0, 0).faded(math.min(flow.game.settledSteps, Verdict.LANDING_STEPS) / 10.0)) }
+    effectSprites(scene, flow.game, flow.hangar.selection)
+    scene.shakeX = shakeAcross(flow)
+    scene.shakeY = shakeDown(flow)
+    hudScene(scene.hud, flow, showRival)
+    if (flow.screen() == Screen.Result) { resultScene(scene.hud, flow.game) }
 }
 
-menuScene(Scene scene, Game game) {
-    logoScene(scene.hud, game.menuEntrance.steps, game.hangar.selection)
-    var x = selectorPlace(game)
-    var y = MenuRows.MENU_TOP + game.menuSelection * MenuRows.HEIGHT
-    scene.top.add(Sprite(Art.SELECTOR_FLAME, game.menuEntrance.steps % 4, x - 15, y + 6).followed(Art.SELECTOR_FLAME, game.menuSelection))
-    scene.top.add(lifeShip(selectorFrame(game.menuEntrance), game.hangar.selection, x, y).followed(Art.LIFE_SHIP, game.menuSelection))
+menuScene(Scene scene, ScreenFlow flow) {
+    logoScene(scene.hud, flow.game.menuEntrance.steps, flow.hangar.selection)
+    var x = selectorPlace(flow)
+    var y = MenuRows.MENU_TOP + flow.game.menuSelection * MenuRows.HEIGHT
+    scene.top.add(Sprite(Art.SELECTOR_FLAME, flow.game.menuEntrance.steps % 4, x - 15, y + 6).followed(Art.SELECTOR_FLAME, flow.game.menuSelection))
+    scene.top.add(lifeShip(selectorFrame(flow.game.menuEntrance), flow.hangar.selection, x, y).followed(Art.LIFE_SHIP, flow.game.menuSelection))
 }
 
-Int selectorPlace(Game game) {
-    var entrance = game.menuEntrance
+Int selectorPlace(ScreenFlow flow) {
+    var entrance = flow.game.menuEntrance
     if (entrance.phase == MenuEntrancePhase.Entry) { return entrance.x }
-    return math.max(entrance.x, menuSelectorColumn(game.menuSelection))
+    return math.max(entrance.x, menuSelectorColumn(flow.game.menuSelection))
 }
 
 selectorFrame(MenuEntrance entrance): Int = if (entrance.phase == MenuEntrancePhase.Entry) 2 else 1

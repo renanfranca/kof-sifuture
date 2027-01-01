@@ -2,7 +2,7 @@ package sifuture
 
 import sifuture.ScreenPresentation
 import sifuture.ShakeScene
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class PageSky {
@@ -18,11 +18,11 @@ class PageSky {
         across.bind(down)
     }
 
-    show(Game game, Bool connectionFromPause) {
-        stars.setId(pageSky(game, connectionFromPause))
-        streaks.setId(pageRush(game))
-        across.setId(pageShakeAcross(game))
-        down.setId(pageShakeDown(game))
-        flash.setId(pageFlash(game))
+    show(ScreenFlow flow, Bool connectionFromPause) {
+        stars.setId(pageSky(flow, connectionFromPause))
+        streaks.setId(pageRush(flow))
+        across.setId(pageShakeAcross(flow))
+        down.setId(pageShakeDown(flow))
+        flash.setId(pageFlash(flow))
     }
 }

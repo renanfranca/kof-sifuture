@@ -63,7 +63,7 @@ Bool confirmHeld(ControlKeys keys, Bool space) {
 confirmFresh(ControlKeys keys, Bool space, String target, KeyOutcome outcome) {
     var flow = keys.flow
     if (target == "game-details" && flow.screen() == Screen.Controls) { keys.guide.toggle(); return }
-    if (target == "game-special" && matchLayout(flow.game)) { keys.triggerSpecial(); outcome.refresh(); return }
+    if (target == "game-special" && matchLayout(flow)) { keys.triggerSpecial(); outcome.refresh(); return }
     if (target == "game-action" || (!space && keys.keyboardReceiver(target)) || keys.optionAvailable(target)) {
         keys.confirm()
         outcome.refresh()

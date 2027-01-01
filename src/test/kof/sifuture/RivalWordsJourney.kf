@@ -4,22 +4,24 @@ import sifuture.RivalPursuit
 import sifuture.RivalWords
 import sifuture.game.*
 import sifuture.game.Rivalry
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
-Game givenChase(Int shown) {
-    var g = Game()
-    g.effects.board.meet(listOf(Contender("Ana", 400, 4), Contender("Duda", 1650, 1)))
-    g.start(9)
-    g.effects.board.shown = shown
-    g.effects.board.rivalry.advance(shown)
-    return g
+ScreenFlow givenChase(Int shown) {
+    var flow = ScreenFlow(Game())
+    flow.game.effects.board.meet(listOf(Contender("Ana", 400, 4), Contender("Duda", 1650, 1)))
+    flow.game.start(9)
+    flow.game.effects.board.shown = shown
+    flow.game.effects.board.rivalry.advance(shown)
+    return flow
 }
 
-givenNewsOver(Game g) {
-    for (var step = 0; step < Rivalry.NEWS_STEPS; step++) { g.effects.board.rivalry.advance(g.effects.board.shown) }
+givenNewsOver(ScreenFlow flow) {
+    for (var step = 0; step < Rivalry.NEWS_STEPS; step++) { flow.game.effects.board.rivalry.advance(flow.game.effects.board.shown) }
 }
 
-String wordsOf(Game g) {
-    var words = rivalWords(g)
+String wordsOf(ScreenFlow flow) {
+    var words = rivalWords(flow)
     return words.look() + "|" + words.lead() + "|" + words.name() + "|" + words.tail()
 }
 
@@ -38,28 +40,28 @@ test "a distant rival is quiet and lights up at fifty points" {
 }
 
 test "winning a place, the first place and losing it have their own words" {
-    var g = givenChase(401)
-    assert(wordsOf(g) == "passed|Você é o 4°!||")
-    g.effects.board.rivalry.advance(1651)
-    assert(wordsOf(g) == "first|Você é o 1°!||")
-    g.effects.board.rivalry.advance(1601)
-    assert(wordsOf(g) == "news-1||Duda|passou você!")
+    var flow = givenChase(401)
+    assert(wordsOf(flow) == "passed|Você é o 4°!||")
+    flow.game.effects.board.rivalry.advance(1651)
+    assert(wordsOf(flow) == "first|Você é o 1°!||")
+    flow.game.effects.board.rivalry.advance(1601)
+    assert(wordsOf(flow) == "news-1||Duda|passou você!")
 }
 
 test "close to the end of the stage the words also carry the missing points" {
-    var g = givenChase(1000)
-    givenNewsOver(g)
-    g.stageSteps = 1229
-    assert(wordsOf(g) == "quiet|1°|Duda|")
-    g.stageSteps = 1230
-    assert(wordsOf(g) == "quiet|1°|Duda|651")
+    var flow = givenChase(1000)
+    givenNewsOver(flow)
+    flow.game.stageSteps = 1229
+    assert(wordsOf(flow) == "quiet|1°|Duda|")
+    flow.game.stageSteps = 1230
+    assert(wordsOf(flow) == "quiet|1°|Duda|651")
 }
 
 test "the first place has no words after the news" {
-    var g = givenChase(1651)
-    givenNewsOver(g)
+    var flow = givenChase(1651)
+    givenNewsOver(flow)
 
-    assert(wordsOf(g) == "none|||")
+    assert(wordsOf(flow) == "none|||")
 }
 
 test "the rival has words only in the match and its pause" {
@@ -68,19 +70,19 @@ test "the rival has words only in the match and its pause" {
 }
 
 String lookOn(Screen screen) {
-    var g = givenChase(0)
-    g.screen = screen
-    return rivalWords(g).look()
+    var flow = givenChase(0)
+    showScreen(flow, screen)
+    return rivalWords(flow).look()
 }
 
 test "the ship stands beside the name only near the end of the stage and without news" {
-    var g = givenChase(0)
-    g.stageSteps = 1230
-    assert(dockedShip(g) == "none")
-    givenNewsOver(g)
-    assert(dockedShip(g) == "5")
-    g.effects.board.shown = 381
-    assert(dockedShip(g) == "4")
-    g.stageSteps = 1229
-    assert(dockedShip(g) == "none")
+    var flow = givenChase(0)
+    flow.game.stageSteps = 1230
+    assert(dockedShip(flow.game) == "none")
+    givenNewsOver(flow)
+    assert(dockedShip(flow.game) == "5")
+    flow.game.effects.board.shown = 381
+    assert(dockedShip(flow.game) == "4")
+    flow.game.stageSteps = 1229
+    assert(dockedShip(flow.game) == "none")
 }

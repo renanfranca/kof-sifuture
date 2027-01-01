@@ -24,7 +24,7 @@ class GameView {
         canvas = field.canvas
     }
 
-    render(ScreenFlow flow) { show(sceneOf(flow.game)) }
+    render(ScreenFlow flow) { show(sceneOf(flow)) }
 
     show(Scene scene) {
         field.clear()
@@ -38,6 +38,6 @@ class GameView {
     }
 
     renderReactor(ScreenFlow flow) {
-        reactor.show(reactorScene(flow.game))
+        reactor.show(reactorScene(flow))
     }
 }

@@ -2,21 +2,22 @@ package sifuture
 
 import sifuture.RivalPursuit
 import sifuture.game.*
+import sifuture.screens.*
 import sifuture.game.Rivalry
 
 record RivalWords(String look, String lead, String name, String tail)
 
-RivalWords rivalWords(Game game) {
-    var rivalry = game.effects.board.rivalry
+RivalWords rivalWords(ScreenFlow flow) {
+    var rivalry = flow.game.effects.board.rivalry
     var rival = rivalry.rival()
-    if (!rivalShown(game)) { return silence() }
+    if (!rivalShown(flow)) { return silence() }
     if (rivalry.news == RivalNews.First) { return RivalWords("first", "Você é o 1°!", "", "") }
     if (rivalry.news == RivalNews.Passed) { return RivalWords("passed", "Você é o " + rivalry.won().place() + "°!", "", "") }
     if (rival == null) { return silence() }
     return switch (rivalry.news) {
         case RivalNews.Chase -> RivalWords("news-" + rivalTone(rival), "Alcance o " + rival.place() + "°:", rival.name(), "")
         case RivalNews.Lost -> RivalWords("news-" + rivalTone(rival), "", rival.name(), "passou você!")
-        default -> pursuit(game, rival)
+        default -> pursuit(flow.game, rival)
     }
 }
 

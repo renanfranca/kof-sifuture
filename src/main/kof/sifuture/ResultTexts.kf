@@ -2,7 +2,7 @@ package sifuture
 
 import sifuture.ControlStyles
 import sifuture.ScreenPresentation
-import sifuture.game.*
+import sifuture.screens.*
 import kof.ui.*
 
 class ResultTexts {
@@ -22,11 +22,11 @@ class ResultTexts {
         surface.bind(verdict)
     }
 
-    show(Game game) {
-        heading.setStyle(if (resultLayout(game)) styles.surfaceText else styles.hidden)
-        seal.setStyle(if (resultLayout(game)) styles.surfaceLink else styles.hidden)
-        emoticon.setId("emoticon-" + game.resultIndex())
-        phrase.text = verdictPhrase(game)
-        verdict.setStyle(if (settled(game)) styles.surfaceText else styles.hidden)
+    show(ScreenFlow flow) {
+        heading.setStyle(if (resultLayout(flow)) styles.surfaceText else styles.hidden)
+        seal.setStyle(if (resultLayout(flow)) styles.surfaceLink else styles.hidden)
+        emoticon.setId("emoticon-" + flow.game.resultIndex())
+        phrase.text = verdictPhrase(flow.game)
+        verdict.setStyle(if (settled(flow)) styles.surfaceText else styles.hidden)
     }
 }

@@ -7,7 +7,7 @@ import sifuture.Sheet
 import sifuture.SkyScene
 import sifuture.game.*
 
-worldScene(List<Sprite> world, Game game) {
+worldScene(List<Sprite> world, Game game, Int fighter) {
     backgroundTiles(world, game.background.offset)
     rushSprites(world, game.effects.reactor)
     itemSprites(world, game.items)
@@ -21,7 +21,7 @@ worldScene(List<Sprite> world, Game game) {
     portalSprites(world, game.effects)
     lanceSprites(world, game.boss.weapons.special, game.steps)
     weaponSprites(world, game.weapons)
-    shipSprites(world, game)
+    shipSprites(world, game, fighter)
 }
 
 backgroundTiles(List<Sprite> world, Int offset) {
@@ -74,10 +74,9 @@ fallenSprites(List<Sprite> world, List<Meteor> meteors) {
     }
 }
 
-shipSprites(List<Sprite> world, Game game) {
+shipSprites(List<Sprite> world, Game game, Int fighter) {
     var ship = game.ship
     if (!shipVisible(ship)) { return }
-    var fighter = game.hangar.selection
     world.add(Sprite(Art.FLAME, fighter * 4 + flameFrame(ship, game.steps), ship.exactX() - 20, ship.exactY() - 1).followed(Art.FLAME, 0))
     world.add(Sprite(Art.SHIP, fighter, ship.exactX(), ship.exactY()).followed(Art.SHIP, 0))
 }

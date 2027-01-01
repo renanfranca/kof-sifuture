@@ -6,35 +6,37 @@ import sifuture.SceneLookup
 import sifuture.Scenes
 import sifuture.Sheet
 import sifuture.game.*
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 String withoutSky(Scene scene) { return assetsOf(scene.hud) + assetsOf(scene.top) }
 
 List<Sprite> openingAt(Int steps) {
-    var g = Game()
-    g.opening.steps = steps
-    return sceneOf(g).hud
+    var flow = ScreenFlow(Game())
+    flow.game.opening.steps = steps
+    return sceneOf(flow).hud
 }
 
 List<Sprite> menuAt(Int steps) {
-    var g = givenMenu()
-    g.menuEntrance.steps = steps
-    return sceneOf(g).hud
+    var flow = ScreenFlow(givenMenu())
+    flow.game.menuEntrance.steps = steps
+    return sceneOf(flow).hud
 }
 
 Scene takeOffAt(Int steps) {
-    var g = givenHangar()
-    g.navigate(Direction.Down)
-    g.confirm(1)
-    g.hangar.steps = 40
-    g.hangar.takeOffSteps = steps
-    return sceneOf(g)
+    var flow = ScreenFlow(givenHangar())
+    flow.navigate(Direction.Down)
+    flow.confirm(1)
+    flow.hangar.steps = 40
+    flow.hangar.takeOffSteps = steps
+    return sceneOf(flow)
 }
 
 test "the credits leave only the moving stars on the picture" {
-    var g = Game()
-    g.confirm()
+    var flow = ScreenFlow(Game())
+    flow.confirm()
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(withoutSky(scene) == "" && scene.world.size == 46 && !scene.headed)
 }
@@ -65,10 +67,10 @@ test "the opening underline grows and the light crosses the symbol once" {
 }
 
 test "stars drift at three speeds and come back on the other side" {
-    var g = givenMenu()
-    var start = sceneOf(g).world
-    g.skySteps = 10
-    var later = sceneOf(g).world
+    var flow = ScreenFlow(givenMenu())
+    var start = sceneOf(flow).world
+    flow.game.skySteps = 10
+    var later = sceneOf(flow).world
 
     assert(start[0].x == -2 && start[1].x == 65 && start[2].x == 132 && start[2].y == 94)
     assert(later[0].x == 173 && later[1].x == 55 && later[2].x == 117)
@@ -76,11 +78,11 @@ test "stars drift at three speeds and come back on the other side" {
 }
 
 test "a star leaving on one side is not dragged across the picture" {
-    var g = givenMenu()
-    var before = sceneOf(g)
-    g.skySteps = 1
+    var flow = ScreenFlow(givenMenu())
+    var before = sceneOf(flow)
+    flow.game.skySteps = 1
 
-    var halfway = halfwayScene(before, sceneOf(g))
+    var halfway = halfwayScene(before, sceneOf(flow))
 
     assert(halfway.world[0].x == -2.25 && halfway.world[1].x == 64.5)
 }
@@ -145,78 +147,78 @@ test "the light on the line rests between two crossings" {
 }
 
 test "the entering selector ship flies in front of its flame" {
-    var g = givenMenu()
-    g.menuEntrance.x = 33
-    g.menuEntrance.steps = 6
+    var flow = ScreenFlow(givenMenu())
+    flow.game.menuEntrance.x = 33
+    flow.game.menuEntrance.steps = 6
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(scene.world.size == 46 && !scene.headed)
     assert(assetsOf(scene.top) == "assets/selector-flame-2.png@18,126 assets/3lives.png@33,120 ")
 }
 
 test "the ready menu selector stays beside the selected option" {
-    var g = givenMenu()
-    g.menuEntrance.finish()
-    g.menuSelection = 1
+    var flow = ScreenFlow(givenMenu())
+    flow.game.menuEntrance.finish()
+    flow.game.menuSelection = 1
 
-    assert(assetsOf(sceneOf(g).top) == "assets/selector-flame-0.png@18,148 assets/2lives.png@33,142 ")
+    assert(assetsOf(sceneOf(flow).top) == "assets/selector-flame-0.png@18,148 assets/2lives.png@33,142 ")
 }
 
 test "the menu flies the fighter chosen in the hangar" {
-    var g = givenMenu()
-    g.hangar.selection = 1
-    g.menuEntrance.steps = 30
+    var flow = ScreenFlow(givenMenu())
+    flow.hangar.selection = 1
+    flow.game.menuEntrance.steps = 30
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(onlyAt(scene.top, "assets/stealth-icon-3.png") == "assets/stealth-icon-3.png@-30,120 ")
     assert(spritesOf(scene.hud, "assets/stealth.png").size == 1)
 }
 
 test "the enabled ranking option appears below controls and accepts the selector" {
-    var g = givenMenu()
-    g.rankingOffered = true
-    g.navigate(Direction.Down)
-    g.navigate(Direction.Down)
-    g.menuEntrance.finish()
+    var flow = ScreenFlow(givenMenu())
+    flow.game.rankingOffered = true
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    flow.game.menuEntrance.finish()
 
-    assert(onlyAt(sceneOf(g).top, "assets/2lives.png") == "assets/2lives.png@38,164 ")
+    assert(onlyAt(sceneOf(flow).top, "assets/2lives.png") == "assets/2lives.png@38,164 ")
 }
 
 test "the ranking screen keeps only the resting logo on the game canvas" {
-    var g = givenMenu()
-    g.rankingOffered = true
-    g.navigate(Direction.Down)
-    g.navigate(Direction.Down)
-    g.confirm()
+    var flow = ScreenFlow(givenMenu())
+    flow.game.rankingOffered = true
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    flow.confirm()
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(withoutSky(scene) == "assets/logo-glow.png@-15,4 assets/swoosh.png@5,24 assets/logo.png@5,24 ")
     assert(scene.world.size == 0)
 }
 
 test "the controls screen draws nothing on the game canvas" {
-    var g = givenMenu()
-    g.navigate(Direction.Down)
-    g.confirm()
+    var flow = ScreenFlow(givenMenu())
+    flow.navigate(Direction.Down)
+    flow.confirm()
 
-    var scene = sceneOf(g)
+    var scene = sceneOf(flow)
 
     assert(withoutSky(scene) == "" && scene.world.size == 0)
 }
 
 test "the hangar turns the selected fighter and dims the other one" {
-    var g = givenHangar()
-    g.hangar.steps = 131
+    var flow = ScreenFlow(givenHangar())
+    flow.hangar.steps = 131
 
-    var cards = sceneOf(g).hud
+    var cards = sceneOf(flow).hud
 
     assert(assetsOf(cards) == "assets/hangar-lit.png@8,34 assets/hangar-heavy-0.png@32,22 assets/hangar-dark.png@8,126 assets/hangar-stealth-0.png@32,114 ")
     assert(cards[1].alpha == 1.0 && cards[3].alpha == 0.45)
-    g.hangar.steps = 9
-    assert(spritesOf(sceneOf(g).hud, "assets/hangar-heavy-2.png").size == 1)
+    flow.hangar.steps = 9
+    assert(spritesOf(sceneOf(flow).hud, "assets/hangar-heavy-2.png").size == 1)
 }
 
 test "the chosen fighter steps back and then rushes out on a growing flame" {
@@ -238,36 +240,36 @@ test "the chosen fighter is back in its place when it starts to rush" {
 }
 
 test "stars rush only during the take off" {
-    var g = givenHangar()
-    var waiting = assetOf(sceneOf(g).world[0])
-    launchFromMenu(g, 1)
-    g.pause()
-    g.abandon()
+    var flow = ScreenFlow(givenHangar())
+    var waiting = assetOf(sceneOf(flow).world[0])
+    launchFromMenu(flow.game, 1)
+    flow.pause()
+    flow.game.abandon()
 
-    assert(waiting == "assets/star-0.png" && assetOf(sceneOf(g).world[0]) == "assets/star-0.png")
-    assert(g.skySteps == 26)
+    assert(waiting == "assets/star-0.png" && assetOf(sceneOf(flow).world[0]) == "assets/star-0.png")
+    assert(flow.game.skySteps == 26)
 }
 
 test "the flash starts after sixteen steps of the take off" {
-    var g = givenHangar()
-    g.confirm(1)
-    g.hangar.takeOffSteps = 16
+    var flow = ScreenFlow(givenHangar())
+    flow.confirm(1)
+    flow.hangar.takeOffSteps = 16
 
-    assert(sceneOf(g).top.size == 0)
+    assert(sceneOf(flow).top.size == 0)
 }
 
 test "the match flies the chosen fighter and shows its lives" {
-    var g = givenHangar()
-    g.navigate(Direction.Down)
-    launchFromMenu(g, 1)
-    var level = sceneOf(g)
-    g.ship.phase = ShipPhase.Normal
-    g.ship.rightFrame = true
-    var thrusting = sceneOf(g)
+    var flow = ScreenFlow(givenHangar())
+    flow.navigate(Direction.Down)
+    launchFromMenu(flow.game, 1)
+    var level = sceneOf(flow)
+    flow.game.ship.phase = ShipPhase.Normal
+    flow.game.ship.rightFrame = true
+    var thrusting = sceneOf(flow)
 
     assert(level.headed && spritesOf(level.world, "assets/Middle.png").size == 0)
     assert(spritesOf(thrusting.world, "assets/stealth.png").size == 1)
     assert(spritesOf(thrusting.hud, "assets/stealth-icon-2.png").size == 1)
-    g.pause()
-    assert(spritesOf(sceneOf(g).top, "assets/stealth-icon-2.png").size == 1)
+    flow.pause()
+    assert(spritesOf(sceneOf(flow).top, "assets/stealth-icon-2.png").size == 1)
 }

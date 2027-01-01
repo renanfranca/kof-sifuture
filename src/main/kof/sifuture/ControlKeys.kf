@@ -69,7 +69,7 @@ class ControlKeys {
     }
 
     keyboardReceiver(String id): Bool {
-        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && !matchLayout(flow.game)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
+        return id == "game-keyboard" || id == "game-action" || (id == "game-special" && !matchLayout(flow)) || optionAvailable(id) || (optionTarget(id) && focusedOption == id)
     }
 
     focusKeyboard() { keyboardFocused = true }
@@ -101,7 +101,7 @@ class ControlKeys {
 
     surfacePointerDown() {
         discardSurfaceClick = false
-        pressedWhileCounting = counting(flow.game)
+        pressedWhileCounting = counting(flow)
         session.recorder.rearmKeyboard(flow.game)
         flow.game.rearmKeyboard()
     }
@@ -115,7 +115,7 @@ class ControlKeys {
         return true
     }
 
-    private surfaceConfirms(): Bool { return skippable(flow.game) || (pressedWhileCounting && counting(flow.game)) }
+    private surfaceConfirms(): Bool { return skippable(flow) || (pressedWhileCounting && counting(flow)) }
 
     focusSpecial() { specialFocused = true }
 
@@ -181,5 +181,5 @@ class ControlKeys {
 
     optionRetained(MenuChoice choice): Bool { return !optionShown(choice) && focusedOption == choice.id }
 
-    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || !matchLayout(flow.game)) }
+    specialRetained(): Bool { return specialFocused && (oneHeld || enterHeld || spaceHeld || !matchLayout(flow)) }
 }

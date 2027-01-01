@@ -4,6 +4,7 @@ import sifuture.FlightScene
 import sifuture.Scene
 import sifuture.Sheet
 import sifuture.game.*
+import sifuture.screens.*
 
 class ReactorPanel {
     static final Int WIDTH = 96
@@ -60,7 +61,7 @@ class ReactorLook {
     }
 }
 
-List<Sprite> reactorScene(Game game) { return reactorSprites(ReactorLook(game.effects.reactor, game.weapons.charges, game.skySteps)) }
+List<Sprite> reactorScene(ScreenFlow flow) { return reactorSprites(ReactorLook(flow.game.effects.reactor, flow.game.weapons.charges, flow.game.skySteps)) }
 
 List<Sprite> reactorSprites(ReactorLook look) {
     var sprites = listOf<Sprite>()

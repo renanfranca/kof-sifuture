@@ -10,11 +10,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -24,28 +22,30 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
-Game givenPlayScene() {
-    var g = Game()
-    g.screen = Screen.Play
-    return g
+ScreenFlow givenPlayScene() {
+    var flow = ScreenFlow(Game())
+    showScreen(flow, Screen.Play)
+    return flow
 }
 
 test "the play background is a four by four tile grid shifted left by the scroll offset" {
-    var g = givenPlayScene()
-    g.background.offset = 15
+    var flow = givenPlayScene()
+    flow.game.background.offset = 15
 
-    var tiles = spritesOf(sceneOf(g).world, "assets/background.png")
+    var tiles = spritesOf(sceneOf(flow).world, "assets/background.png")
 
     assert(assetsOf(tiles) == "assets/background.png@-15,30 assets/background.png@45,30 assets/background.png@105,30 assets/background.png@165,30 assets/background.png@-15,90 assets/background.png@45,90 assets/background.png@105,90 assets/background.png@165,90 assets/background.png@-15,150 assets/background.png@45,150 assets/background.png@105,150 assets/background.png@165,150 assets/background.png@-15,210 assets/background.png@45,210 assets/background.png@105,210 assets/background.png@165,210 ")
 }
 
 test "items show their animation frame until they are collected" {
-    var g = givenItemsInFlight()
+    var flow = givenItemsInFlight()
 
-    var flying = sceneOf(g).world
-    g.items[1].collected = true
-    var collected = sceneOf(g).world
+    var flying = sceneOf(flow).world
+    flow.game.items[1].collected = true
+    var collected = sceneOf(flow).world
 
     assert(assetsOf(spritesOf(flying, "assets/iten3.png")) == "assets/iten3.png@20,40 ")
     assert(assetsOf(spritesOf(flying, "assets/life7.png")) == "assets/life7.png@60,70 ")
@@ -53,11 +53,11 @@ test "items show their animation frame until they are collected" {
 }
 
 test "only active subchief and boss shots are drawn, the evolved boss shot with its growth and spin" {
-    var g = givenEnemyShotsInFlight()
+    var flow = givenEnemyShotsInFlight()
 
-    var world = sceneOf(g).world
-    g.steps = 3
-    var spinning = sceneOf(g).world
+    var world = sceneOf(flow).world
+    flow.game.steps = 3
+    var spinning = sceneOf(flow).world
 
     assert(assetsOf(spritesOf(world, "assets/laser0.png")) == "assets/laser0.png@90,100 ")
     assert(assetsOf(spritesOf(world, "assets/urchin-grown-4.png")) == "assets/urchin-grown-4.png@106,114 ")
@@ -66,69 +66,69 @@ test "only active subchief and boss shots are drawn, the evolved boss shot with 
 }
 
 test "a basic boss shot leaves from behind the body of the boss" {
-    var g = givenPlayScene()
-    g.boss.phase = BossPhase.Normal
-    g.boss.weapons.shots[0].fire(100, 60)
+    var flow = givenPlayScene()
+    flow.game.boss.phase = BossPhase.Normal
+    flow.game.boss.weapons.shots[0].fire(100, 60)
 
-    assert(urchinAfter(g, 0) == "assets/urchin-0.png@114,62 ")
-    assert(urchinAfter(g, 2) == "assets/urchin-0.png@106,62 ")
-    assert(urchinAfter(g, 6) == "assets/urchin-0.png@90,62 ")
-    var world = assetsOf(sceneOf(g).world)
+    assert(urchinAfter(flow, 0) == "assets/urchin-0.png@114,62 ")
+    assert(urchinAfter(flow, 2) == "assets/urchin-0.png@106,62 ")
+    assert(urchinAfter(flow, 6) == "assets/urchin-0.png@90,62 ")
+    var world = assetsOf(sceneOf(flow).world)
     assert(world.indexOf("assets/urchin-0.png") < world.indexOf("assets/bos.png"))
 }
 
 test "the boss lance leaves its portal by stages and then flies whole" {
-    var g = givenPlayScene()
-    g.boss.weapons.special.fire(103, 50)
+    var flow = givenPlayScene()
+    flow.game.boss.weapons.special.fire(103, 50)
 
-    assert(lanceAfter(g, 11, 100) == "")
-    assert(lanceAfter(g, 12, 100) == "assets/lance-out-0.png@110,84 ")
-    assert(lanceAfter(g, 14, 100) == "assets/lance-out-1.png@105,84 ")
-    assert(lanceAfter(g, 18, 80) == "assets/lance-out-5.png@78,84 ")
-    assert(lanceAfter(g, 18, 50) == "assets/lance-0.png@48,84 ")
+    assert(lanceAfter(flow, 11, 100) == "")
+    assert(lanceAfter(flow, 12, 100) == "assets/lance-out-0.png@110,84 ")
+    assert(lanceAfter(flow, 14, 100) == "assets/lance-out-1.png@105,84 ")
+    assert(lanceAfter(flow, 18, 80) == "assets/lance-out-5.png@78,84 ")
+    assert(lanceAfter(flow, 18, 50) == "assets/lance-0.png@48,84 ")
 }
 
 test "a furious boss shows its furious body and an exploding boss leaves the picture" {
-    var g = givenPlayScene()
-    g.boss.x = 120
-    g.boss.y = 60
-    g.boss.phase = BossPhase.Fury
+    var flow = givenPlayScene()
+    flow.game.boss.x = 120
+    flow.game.boss.y = 60
+    flow.game.boss.phase = BossPhase.Fury
 
-    var furious = sceneOf(g).world
-    g.boss.phase = BossPhase.Explosion
-    var exploding = sceneOf(g).world
+    var furious = sceneOf(flow).world
+    flow.game.boss.phase = BossPhase.Explosion
+    var exploding = sceneOf(flow).world
 
     assert(assetsOf(spritesOf(furious, "assets/bos1.png")) == "assets/bos1.png@120,60 ")
     assert(assetsOf(exploding).indexOf("assets/bos") < 0)
 }
 
 test "an inactive boss is not drawn" {
-    var g = givenPlayScene()
+    var flow = givenPlayScene()
 
-    var world = sceneOf(g).world
+    var world = sceneOf(flow).world
 
     assert(spritesOf(world, "assets/bos.png").size == 0)
     assert(spritesOf(world, "assets/explosion0.png").size == 0)
 }
 
 test "a normal subchief shows its body and an exploding one leaves the picture" {
-    var g = givenPlayScene()
-    g.subchief.x = 130
-    g.subchief.y = 80
-    g.subchief.phase = SubchiefPhase.Normal
+    var flow = givenPlayScene()
+    flow.game.subchief.x = 130
+    flow.game.subchief.y = 80
+    flow.game.subchief.phase = SubchiefPhase.Normal
 
-    var normal = sceneOf(g).world
-    g.subchief.phase = SubchiefPhase.Explosion
-    var exploding = sceneOf(g).world
+    var normal = sceneOf(flow).world
+    flow.game.subchief.phase = SubchiefPhase.Explosion
+    var exploding = sceneOf(flow).world
 
     assert(assetsOf(spritesOf(normal, "assets/subchief.png")) == "assets/subchief.png@130,80 ")
     assert(spritesOf(exploding, "assets/subchief.png").size == 0)
 }
 
 test "active meteors show their rotation frame until something hits them" {
-    var g = givenMeteorsInFlight()
+    var flow = givenMeteorsInFlight()
 
-    var world = sceneOf(g).world
+    var world = sceneOf(flow).world
 
     assert(assetsOf(spritesOf(world, "assets/meteor004.png")) == "assets/meteor004.png@70,90 ")
     assert(spritesOf(world, "assets/meteor002.png").size == 0)
@@ -136,62 +136,62 @@ test "active meteors show their rotation frame until something hits them" {
 }
 
 test "each weapon level draws its own laser until it hits" {
-    var g = givenPlayScene()
+    var flow = givenPlayScene()
 
-    assert(laserAt(g, 0) == "assets/laser-3.png@40,58 ")
-    assert(laserAt(g, 1) == "assets/laser-7.png@40,58 ")
-    assert(laserAt(g, 2) == "assets/laser-11.png@40,57 ")
-    assert(laserAt(g, 3) == "assets/laser-15.png@36,54 ")
-    g.weapons.lasers.shots[0].impact = true
-    assert(assetsOf(sceneOf(g).world).indexOf("assets/laser-") < 0)
+    assert(laserAt(flow, 0) == "assets/laser-3.png@40,58 ")
+    assert(laserAt(flow, 1) == "assets/laser-7.png@40,58 ")
+    assert(laserAt(flow, 2) == "assets/laser-11.png@40,57 ")
+    assert(laserAt(flow, 3) == "assets/laser-15.png@36,54 ")
+    flow.game.weapons.lasers.shots[0].impact = true
+    assert(assetsOf(sceneOf(flow).world).indexOf("assets/laser-") < 0)
 }
 
 test "a fireball forms at the nose of the ship and then flies with the look of its level" {
-    var g = givenPlayScene()
+    var flow = givenPlayScene()
 
-    assert(fireballAfter(g, 3, 2) == "assets/fireball-birth-3.png@60,96 ")
-    assert(fireballAfter(g, 6, 2) == "assets/fireball-2.png@30,96 ")
-    assert(fireballAfter(g, 6, 3) == "assets/fireball-6.png@20,90 ")
-    g.weapons.blaster.active = false
-    assert(namedLike(sceneOf(g).world, "assets/fireball") == "")
+    assert(fireballAfter(flow, 3, 2) == "assets/fireball-birth-3.png@60,96 ")
+    assert(fireballAfter(flow, 6, 2) == "assets/fireball-2.png@30,96 ")
+    assert(fireballAfter(flow, 6, 3) == "assets/fireball-6.png@20,90 ")
+    flow.game.weapons.blaster.active = false
+    assert(namedLike(sceneOf(flow).world, "assets/fireball") == "")
 }
 
 test "a spent fireball leaves the picture" {
-    var g = givenPlayScene()
-    var blaster = givenBlasterAt(g, 8)
+    var flow = givenPlayScene()
+    var blaster = givenBlasterAt(flow, 8)
     blaster.active = true
     blaster.lives = 0
 
-    assert(assetsOf(sceneOf(g).world).indexOf("assets/fireball") < 0)
+    assert(assetsOf(sceneOf(flow).world).indexOf("assets/fireball") < 0)
 }
 
 test "an active special beam uses its color row of the sheet" {
-    var g = givenPlayScene()
-    var beam = g.weapons.beams[1]
+    var flow = givenPlayScene()
+    var beam = flow.game.weapons.beams[1]
     beam.x = 20
     beam.y = 70
     beam.hitSteps = 5
 
-    var idle = sceneOf(g).world
+    var idle = sceneOf(flow).world
     beam.active = true
-    var firing = sceneOf(g).world
+    var firing = sceneOf(flow).world
 
     assert(spritesOf(idle, "assets/e4.png").size == 0)
     assert(assetsOf(spritesOf(firing, "assets/e4.png")) == "assets/e4.png@20,70 ")
 }
 
 test "the engine of a normal ship burns longer only while it moves forward" {
-    var g = givenNormalShip()
+    var flow = givenNormalShip()
 
-    var idle = sceneOf(g).world
-    g.ship.rightFrame = true
-    var thrusting = sceneOf(g).world
-    g.steps = 2
+    var idle = sceneOf(flow).world
+    flow.game.ship.rightFrame = true
+    var thrusting = sceneOf(flow).world
+    flow.game.steps = 2
 
     assert(onlyAt(idle, "assets/Middle.png") == "assets/Middle.png@40,110 ")
     assert(namedLike(idle, "assets/flame-") == "assets/flame-heavy-0.png@20,109 ")
     assert(namedLike(thrusting, "assets/flame-") == "assets/flame-heavy-2.png@20,109 ")
-    assert(namedLike(sceneOf(g).world, "assets/flame-") == "assets/flame-heavy-3.png@20,109 ")
+    assert(namedLike(sceneOf(flow).world, "assets/flame-") == "assets/flame-heavy-3.png@20,109 ")
 }
 
 test "the flame belongs to the flying fighter and flickers, whatever its weapon level" {
@@ -200,59 +200,59 @@ test "the flame belongs to the flying fighter and flickers, whatever its weapon 
 }
 
 String burningAt(Int steps) {
-    var g = givenNormalShip()
-    g.hangar.selection = 1
-    g.weapons.level = 2
-    g.steps = steps
-    return tracesOf(sceneOf(g).world.filter((sprite: Sprite) -> sprite.art == Art.FLAME || sprite.art == Art.DOT))
+    var flow = givenNormalShip()
+    flow.hangar.selection = 1
+    flow.game.weapons.level = 2
+    flow.game.steps = steps
+    return tracesOf(sceneOf(flow).world.filter((sprite: Sprite) -> sprite.art == Art.FLAME || sprite.art == Art.DOT))
 }
 
 test "the ship is drawn between two game units while the finger moves slowly" {
-    var g = givenShipDraggedByAQuarterOfAUnit()
+    var flow = givenShipDraggedByAQuarterOfAUnit()
 
-    var ship = spritesOf(sceneOf(g).world, "assets/Middle.png")[0]
+    var ship = spritesOf(sceneOf(flow).world, "assets/Middle.png")[0]
 
     assert(ship.x == 40.25)
     assert(ship.y == 109.75)
 }
 
 test "lifting the finger keeps the ship drawn where it stopped" {
-    var g = givenShipDraggedByAQuarterOfAUnit()
+    var flow = givenShipDraggedByAQuarterOfAUnit()
 
-    g.dragEnd()
-    g.ship.advance()
-    var ship = spritesOf(sceneOf(g).world, "assets/Middle.png")[0]
+    flow.game.dragEnd()
+    flow.game.ship.advance()
+    var ship = spritesOf(sceneOf(flow).world, "assets/Middle.png")[0]
 
     assert(ship.x == 40.25 && ship.y == 109.75)
 }
 
-Game givenShipDraggedByAQuarterOfAUnit() {
-    var g = givenPlayScene()
-    g.ship.phase = ShipPhase.Normal
-    g.ship.x = 40
-    g.ship.y = 110
-    g.dragStart(200, 300)
-    g.dragTo(200.5, 299.5)
-    g.ship.advance()
-    return g
+ScreenFlow givenShipDraggedByAQuarterOfAUnit() {
+    var flow = givenPlayScene()
+    flow.game.ship.phase = ShipPhase.Normal
+    flow.game.ship.x = 40
+    flow.game.ship.y = 110
+    flow.game.dragStart(200, 300)
+    flow.game.dragTo(200.5, 299.5)
+    flow.game.ship.advance()
+    return flow
 }
 
 test "an exploding ship leaves the picture" {
-    var g = givenPlayScene()
-    g.ship.phase = ShipPhase.Explosion
+    var flow = givenPlayScene()
+    flow.game.ship.phase = ShipPhase.Explosion
 
-    assert(assetsOf(sceneOf(g).world).indexOf("assets/Middle.png") < 0)
+    assert(assetsOf(sceneOf(flow).world).indexOf("assets/Middle.png") < 0)
 }
 
 test "a restarting ship blinks every three frames with its engine idle" {
-    var g = givenPlayScene()
-    g.ship.phase = ShipPhase.Restart
-    g.ship.rightFrame = true
+    var flow = givenPlayScene()
+    flow.game.ship.phase = ShipPhase.Restart
+    flow.game.ship.rightFrame = true
 
-    g.ship.restartFrame = 1
-    var shown = sceneOf(g).world
-    g.ship.restartFrame = 4
-    var hidden = sceneOf(g).world
+    flow.game.ship.restartFrame = 1
+    var shown = sceneOf(flow).world
+    flow.game.ship.restartFrame = 4
+    var hidden = sceneOf(flow).world
 
     assert(spritesOf(shown, "assets/Middle.png").size == 1)
     assert(spritesOf(shown, "assets/flame-heavy-0.png").size == 1)
@@ -260,53 +260,53 @@ test "a restarting ship blinks every three frames with its engine idle" {
 }
 
 test "a hidden ship is not drawn" {
-    var g = givenPlayScene()
-    g.ship.phase = ShipPhase.Hidden
+    var flow = givenPlayScene()
+    flow.game.ship.phase = ShipPhase.Hidden
 
-    var world = sceneOf(g).world
+    var world = sceneOf(flow).world
 
     assert(spritesOf(world, "assets/Middle.png").size == 0)
 }
 
-Game givenItemsInFlight() {
-    var g = givenPlayScene()
-    g.items[0].x = 20
-    g.items[0].y = 40
-    g.items[0].frame = 3
-    g.items[1].x = 60
-    g.items[1].y = 70
-    g.items[1].frame = 7
-    return g
+ScreenFlow givenItemsInFlight() {
+    var flow = givenPlayScene()
+    flow.game.items[0].x = 20
+    flow.game.items[0].y = 40
+    flow.game.items[0].frame = 3
+    flow.game.items[1].x = 60
+    flow.game.items[1].y = 70
+    flow.game.items[1].frame = 7
+    return flow
 }
 
-Game givenEnemyShotsInFlight() {
-    var g = givenPlayScene()
-    g.subchief.shots[1].active = true
-    g.subchief.shots[1].x = 90
-    g.subchief.shots[1].y = 100
-    var shot = g.boss.weapons.shots[0]
+ScreenFlow givenEnemyShotsInFlight() {
+    var flow = givenPlayScene()
+    flow.game.subchief.shots[1].active = true
+    flow.game.subchief.shots[1].x = 90
+    flow.game.subchief.shots[1].y = 100
+    var shot = flow.game.boss.weapons.shots[0]
     shot.active = true
     shot.animated = true
     shot.animationSteps = 6
     shot.flightSteps = 6
     shot.x = 110
     shot.y = 120
-    return g
+    return flow
 }
 
-Game givenMeteorsInFlight() {
-    var g = givenPlayScene()
-    for (var m in g.meteors) { m.active = false }
-    givenMeteor(g.meteors[0], 70, 90)
-    g.meteors[0].active = true
-    g.meteors[0].frame = 4
-    givenMeteor(g.meteors[1], 10, 20)
-    g.meteors[1].frame = 2
-    givenMeteor(g.meteors[2], 50, 60)
-    g.meteors[2].active = true
-    g.meteors[2].collided = true
-    g.meteors[2].collisionSteps = 4
-    return g
+ScreenFlow givenMeteorsInFlight() {
+    var flow = givenPlayScene()
+    for (var m in flow.game.meteors) { m.active = false }
+    givenMeteor(flow.game.meteors[0], 70, 90)
+    flow.game.meteors[0].active = true
+    flow.game.meteors[0].frame = 4
+    givenMeteor(flow.game.meteors[1], 10, 20)
+    flow.game.meteors[1].frame = 2
+    givenMeteor(flow.game.meteors[2], 50, 60)
+    flow.game.meteors[2].active = true
+    flow.game.meteors[2].collided = true
+    flow.game.meteors[2].collisionSteps = 4
+    return flow
 }
 
 givenMeteor(Meteor m, Int x, Int y) {
@@ -314,54 +314,54 @@ givenMeteor(Meteor m, Int x, Int y) {
     m.y = y
 }
 
-String laserAt(Game g, Int level) {
-    var shot = g.weapons.lasers.shots[0]
+String laserAt(ScreenFlow flow, Int level) {
+    var shot = flow.game.weapons.lasers.shots[0]
     shot.active = true
     shot.level = level
     shot.flightSteps = 3
     shot.x = 40
     shot.y = 60
-    return onlyAt(sceneOf(g).world, "assets/laser-" + (level * 4 + 3) + ".png")
+    return onlyAt(sceneOf(flow).world, "assets/laser-" + (level * 4 + 3) + ".png")
 }
 
-Blaster givenBlasterAt(Game g, Int flightSteps) {
-    var blaster = g.weapons.blaster
+Blaster givenBlasterAt(ScreenFlow flow, Int flightSteps) {
+    var blaster = flow.game.weapons.blaster
     blaster.x = 30
     blaster.y = 100
     blaster.flightSteps = flightSteps
     return blaster
 }
 
-Game givenNormalShip() {
-    var g = givenPlayScene()
-    g.ship.phase = ShipPhase.Normal
-    g.ship.x = 40
-    g.ship.y = 110
-    return g
+ScreenFlow givenNormalShip() {
+    var flow = givenPlayScene()
+    flow.game.ship.phase = ShipPhase.Normal
+    flow.game.ship.x = 40
+    flow.game.ship.y = 110
+    return flow
 }
 
-String urchinAfter(Game g, Int flightSteps) {
-    g.boss.weapons.shots[0].flightSteps = flightSteps
-    return namedLike(sceneOf(g).world, "assets/urchin-")
+String urchinAfter(ScreenFlow flow, Int flightSteps) {
+    flow.game.boss.weapons.shots[0].flightSteps = flightSteps
+    return namedLike(sceneOf(flow).world, "assets/urchin-")
 }
 
-String lanceAfter(Game g, Int preparationSteps, Int x) {
-    g.boss.weapons.special.preparationSteps = preparationSteps
-    g.boss.weapons.special.x = x
-    return namedLike(sceneOf(g).world, "assets/lance-")
+String lanceAfter(ScreenFlow flow, Int preparationSteps, Int x) {
+    flow.game.boss.weapons.special.preparationSteps = preparationSteps
+    flow.game.boss.weapons.special.x = x
+    return namedLike(sceneOf(flow).world, "assets/lance-")
 }
 
-String fireballAfter(Game g, Int flightSteps, Int level) {
-    var blaster = givenBlasterAt(g, flightSteps)
+String fireballAfter(ScreenFlow flow, Int flightSteps, Int level) {
+    var blaster = givenBlasterAt(flow, flightSteps)
     blaster.active = true
     blaster.launchX = 24
     blaster.level = level
-    return namedLike(sceneOf(g).world, "assets/fireball")
+    return namedLike(sceneOf(flow).world, "assets/fireball")
 }
 
 test "a special pulls streaks of stars that slow down and fade until its beams leave" {
     var fired = givenPlayScene()
-    fired.effects.reactor.fire()
+    fired.game.effects.reactor.fire()
 
     assert(streaksOf(fired).size == 24)
     assert(streaksAfter(0) == "3@-2,30 4@65,150 5@132,154 3@19,42 ")
@@ -371,10 +371,10 @@ test "a special pulls streaks of stars that slow down and fade until its beams l
     assert(streaksAfter(163) == "")
 }
 
-List<Sprite> streaksOf(Game g) { return sceneOf(g).world.filter((sprite: Sprite) -> sprite.art == Art.STAR) }
+List<Sprite> streaksOf(ScreenFlow flow) { return sceneOf(flow).world.filter((sprite: Sprite) -> sprite.art == Art.STAR) }
 
 String streaksAfter(Int steps) {
-    var g = givenPlayScene()
-    g.effects.reactor.sinceFired = steps
-    return tracesOf(first(4, streaksOf(g)))
+    var flow = givenPlayScene()
+    flow.game.effects.reactor.sinceFired = steps
+    return tracesOf(first(4, streaksOf(flow)))
 }

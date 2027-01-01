@@ -7,6 +7,7 @@ import sifuture.Sheet
 import sifuture.game.*
 import sifuture.game.EffectKinds
 import sifuture.game.JourneyScenarios
+import sifuture.screens.*
 
 test "the score counts the points of a light only when it arrives" {
     var g = givenQuietScore(100)
@@ -166,11 +167,11 @@ String numbersAfter(Effect effect, Int steps) {
 }
 
 String numbersOf(Game g) {
-    var hud = sceneOf(g).hud
+    var hud = sceneOf(ScreenFlow(g)).hud
     return namedLike(hud, "assets/7.png") + namedLike(hud, "assets/digit-") + namedLike(hud, "assets/score-shine")
 }
 
-List<Sprite> artOf(Game g, Int art) { return sceneOf(g).top.filter((sprite: Sprite) -> sprite.art == art) }
+List<Sprite> artOf(Game g, Int art) { return sceneOf(ScreenFlow(g)).top.filter((sprite: Sprite) -> sprite.art == art) }
 
 String framesOf(List<Sprite> sprites) {
     var frames = ""

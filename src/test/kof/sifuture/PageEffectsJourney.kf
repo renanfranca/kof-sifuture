@@ -8,78 +8,80 @@ import sifuture.ShakeScene
 import sifuture.Sheet
 import sifuture.game.*
 import sifuture.game.EffectKinds
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 test "the whole page lights up with a blast and fades with it" {
-    var g = givenBlastOf(4, 20)
+    var flow = givenBlastOf(4, 20)
 
-    var brightest = pageFlash(g)
-    g.effects.live[0].steps = 3
-    var fading = pageFlash(g)
-    g.effects.live[0].steps = 4
-    var over = pageFlash(g)
+    var brightest = pageFlash(flow)
+    flow.game.effects.live[0].steps = 3
+    var fading = pageFlash(flow)
+    flow.game.effects.live[0].steps = 4
+    var over = pageFlash(flow)
 
     assert(brightest == "flash-4" && fading == "flash-1" && over == "flash-0")
 }
 
 test "the light of the greatest blast stops at half" {
-    var g = givenBlastOf(16, 28)
+    var flow = givenBlastOf(16, 28)
 
-    assert(pageFlash(g) == "flash-8")
-    g.effects.live[0].steps = 9
-    assert(pageFlash(g) == "flash-7")
+    assert(pageFlash(flow) == "flash-8")
+    flow.game.effects.live[0].steps = 9
+    assert(pageFlash(flow) == "flash-7")
 }
 
 test "the light shows on the result and rests on pause and in the menu" {
-    var g = givenBlastOf(4, 20)
+    var flow = givenBlastOf(4, 20)
 
-    assert(flashOn(g, Screen.Result) == "flash-4")
-    assert(flashOn(g, Screen.Pause) == "flash-0" && flashOn(g, Screen.Menu) == "flash-0")
+    assert(flashOn(flow, Screen.Result) == "flash-4")
+    assert(flashOn(flow, Screen.Pause) == "flash-0" && flashOn(flow, Screen.Menu) == "flash-0")
 }
 
 test "the page whitens while the chosen fighter leaves the hangar" {
-    var g = Game()
-    g.screen = Screen.Hangar
+    var flow = ScreenFlow(Game())
+    showScreen(flow, Screen.Hangar)
 
-    assert(takeOffFlash(g, 16) == "flash-0" && takeOffFlash(g, 17) == "flash-1")
-    assert(takeOffFlash(g, 21) == "flash-8" && takeOffFlash(g, 26) == "flash-16")
+    assert(takeOffFlash(flow, 16) == "flash-0" && takeOffFlash(flow, 17) == "flash-1")
+    assert(takeOffFlash(flow, 21) == "flash-8" && takeOffFlash(flow, 26) == "flash-16")
 }
 
 test "the stars around the field shake as much as the field" {
-    var g = givenBlastOf(4, 20)
-    g.steps = 3
-    var scene = sceneOf(g)
+    var flow = givenBlastOf(4, 20)
+    flow.game.steps = 3
+    var scene = sceneOf(flow)
 
     assert(scene.shakeX != 0.0 && scene.shakeY != 0.0)
-    assert(pageShakeAcross(g) == "shake-x-" + (scene.shakeX as Int))
-    assert(pageShakeDown(g) == "shake-y-" + (scene.shakeY as Int))
+    assert(pageShakeAcross(flow) == "shake-x-" + (scene.shakeX as Int))
+    assert(pageShakeDown(flow) == "shake-y-" + (scene.shakeY as Int))
 }
 
 test "the page and the field stay where the shake left them on pause and keep shaking on the result" {
-    var g = givenBlastOf(4, 20)
-    g.steps = 3
-    var playing = pageShakeAcross(g)
+    var flow = givenBlastOf(4, 20)
+    flow.game.steps = 3
+    var playing = pageShakeAcross(flow)
 
-    g.screen = Screen.Pause
-    var paused = pageShakeAcross(g)
-    g.screen = Screen.Result
-    var ended = pageShakeAcross(g)
+    showScreen(flow, Screen.Pause)
+    var paused = pageShakeAcross(flow)
+    showScreen(flow, Screen.Result)
+    var ended = pageShakeAcross(flow)
 
     assert(playing != "shake-x-0" && paused == playing && ended == playing)
 }
 
 test "a blast left from the match does not shake the menu" {
-    var g = givenBlastOf(4, 20)
-    g.steps = 3
-    g.screen = Screen.Menu
+    var flow = givenBlastOf(4, 20)
+    flow.game.steps = 3
+    showScreen(flow, Screen.Menu)
 
-    assert(pageShakeAcross(g) == "shake-x-0" && pageShakeDown(g) == "shake-y-0")
+    assert(pageShakeAcross(flow) == "shake-x-0" && pageShakeDown(flow) == "shake-y-0")
 }
 
 test "only the space behind the match ends at the lower edge of the field" {
-    var g = givenBlastOf(4, 20)
-    givenMeteorIn(g, 0, 210)
+    var flow = givenBlastOf(4, 20)
+    givenMeteorIn(flow, 0, 210)
 
-    var world = sceneOf(g).world
+    var world = sceneOf(flow).world
     var whole = crossingTheEdge(world)
 
     assert(spritesOf(endingAtTheEdge(world), "assets/background.png").size == 16 && endingAtTheEdge(world).size == 16)
@@ -98,28 +100,28 @@ test "a picture that ends at the edge still ends there halfway and while the mat
     assert(tracesOf(endingAtTheEdge(drawn)) == "0@10,204 " && crossingTheEdge(drawn).size == 1)
 }
 
-Game givenBlastOf(Int light, Int jolt) {
-    var g = Game()
-    g.screen = Screen.Play
-    g.effects.add(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(jolt).flashing(light))
-    for (var meteor in g.meteors) { meteor.active = false }
-    return g
+ScreenFlow givenBlastOf(Int light, Int jolt) {
+    var flow = ScreenFlow(Game())
+    showScreen(flow, Screen.Play)
+    flow.game.effects.add(blast(BlastLook.GREAT_FIRE, 100, 80).shaking(jolt).flashing(light))
+    for (var meteor in flow.game.meteors) { meteor.active = false }
+    return flow
 }
 
-Meteor givenMeteorIn(Game g, Int slot, Int y) {
-    var meteor = g.meteors[slot]
+Meteor givenMeteorIn(ScreenFlow flow, Int slot, Int y) {
+    var meteor = flow.game.meteors[slot]
     meteor.active = true
     meteor.collided = false
     meteor.y = y
     return meteor
 }
 
-String flashOn(Game g, Screen screen) {
-    g.screen = screen
-    return pageFlash(g)
+String flashOn(ScreenFlow flow, Screen screen) {
+    showScreen(flow, screen)
+    return pageFlash(flow)
 }
 
-String takeOffFlash(Game g, Int steps) {
-    g.hangar.takeOffSteps = steps
-    return pageFlash(g)
+String takeOffFlash(ScreenFlow flow, Int steps) {
+    flow.hangar.takeOffSteps = steps
+    return pageFlash(flow)
 }
