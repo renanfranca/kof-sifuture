@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
@@ -25,6 +26,10 @@ type FakeWorkerState = {
   pendingStatus?: number;
   verdictStatus?: number;
 };
+
+function workerWith(pending: PendingReplay[], failures: Pick<FakeWorkerState, 'pendingStatus'> = {}): FakeWorkerState {
+  return { pending, verdicts: [], authorizations: [], ...failures };
+}
 
 function makeFakeFetch(state: FakeWorkerState): typeof fetch {
   return async (input, init) => {
@@ -90,34 +95,45 @@ function pendingItem(
   };
 }
 
+function git(cwd: string, ...args: string[]): void {
+  const identity = ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false'];
+  const result = spawnSync('git', [...identity, ...args], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+}
+
+function commitVersion(repo: string, version: string): void {
+  writeFileSync(path.join(repo, 'version'), version);
+  git(repo, 'add', 'version');
+  git(repo, 'commit', '-q', '--no-verify', '-m', version);
+}
+
 function makeTempDir(prefix: string): string {
   return mkdtempSync(path.join(tmpdir(), prefix));
 }
 
-test('ranking verifier validates real matches, classifies invalid replays, handles rulesVersion updates and rotates archives', async (t) => {
-  const engineDir = makeTempDir('sifuture-verifier-engine-');
-  const stateDir = makeTempDir('sifuture-verifier-state-');
-  t.after(() => {
-    rmSync(engineDir, { recursive: true, force: true });
-    rmSync(stateDir, { recursive: true, force: true });
-  });
+const engineDir = makeTempDir('sifuture-verifier-engine-');
+after(() => rmSync(engineDir, { recursive: true, force: true }));
+assert.equal(buildReplayModule({ output: engineDir }), 0);
+const replay = (await import(pathToFileURL(path.join(engineDir, 'Default.mjs')).href)) as ReplayModule;
+const match = recordMatch(replay, 42);
 
-  assert.equal(buildReplayModule({ output: engineDir }), 0);
-  const replay = (await import(pathToFileURL(path.join(engineDir, 'Default.mjs')).href)) as ReplayModule;
-  const match = recordMatch(replay, 42);
+function temporaryDir(t: TestContext, prefix: string): string {
+  const directory = makeTempDir(prefix);
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+test('ranking verifier validates real matches and classifies and archives invalid replays', async (t) => {
+  const stateDir = temporaryDir(t, 'sifuture-verifier-state-');
   const activeVersion = rulesVersion();
 
   const shortPayload = JSON.stringify({ steps: 2, events: [] });
-  const worker: FakeWorkerState = {
-    pending: [
-      pendingItem(1, activeVersion, match, { name: 'FAIR' }),
-      pendingItem(2, activeVersion, match, { name: 'FORGED', declaredScore: match.score + 500 }),
-      pendingItem(3, activeVersion, match, { name: 'CUT', steps: 2, inputsJson: shortPayload }),
-      pendingItem(4, activeVersion, match, { name: 'BROKEN', inputsJson: '{' }),
-    ],
-    verdicts: [],
-    authorizations: [],
-  };
+  const worker = workerWith([
+    pendingItem(1, activeVersion, match, { name: 'FAIR' }),
+    pendingItem(2, activeVersion, match, { name: 'FORGED', declaredScore: match.score + 500 }),
+    pendingItem(3, activeVersion, match, { name: 'CUT', steps: 2, inputsJson: shortPayload }),
+    pendingItem(4, activeVersion, match, { name: 'BROKEN', inputsJson: '{' }),
+  ]);
   const notices: string[] = [];
 
   const code = await runVerifier({
@@ -167,79 +183,102 @@ test('ranking verifier validates real matches, classifies invalid replays, handl
   ]);
 });
 
-test('ranking verifier auto-updates on rulesVersion mismatch and leaves entries pending when parity cannot be established', async (t) => {
-  const stateDir = makeTempDir('sifuture-verifier-sync-');
-  const engineDir = makeTempDir('sifuture-verifier-sync-engine-');
-  t.after(() => {
-    rmSync(stateDir, { recursive: true, force: true });
-    rmSync(engineDir, { recursive: true, force: true });
-  });
-
-  assert.equal(buildReplayModule({ output: engineDir }), 0);
-  const replay = (await import(pathToFileURL(path.join(engineDir, 'Default.mjs')).href)) as ReplayModule;
-  const match = recordMatch(replay, 42);
-
-  let currentVersion = 'old-version';
-  let updateCalls = 0;
+test('ranking verifier leaves entries pending when the update fails', async (t) => {
+  const stateDir = temporaryDir(t, 'sifuture-verifier-state-');
+  const worker = workerWith([pendingItem(11, 'unreachable-version', match)]);
   const notices: string[] = [];
-  const worker: FakeWorkerState = {
-    pending: [pendingItem(10, 'new-version', match)],
-    verdicts: [],
-    authorizations: [],
-  };
 
-  const okCode = await runVerifier({
-    rankingUrl: 'https://worker.example/ranking',
-    token: 't',
-    stateDir,
-    fetchImpl: makeFakeFetch(worker),
-    getLocalVersion: () => currentVersion,
-    updateRepo: () => {
-      updateCalls += 1;
-      currentVersion = 'new-version';
-      return { ok: true };
-    },
-    loadEngine: async () => replay,
-    notify: (title, body) => { notices.push(`${title}: ${body}`); },
-  });
-
-  assert.equal(okCode, 0);
-  assert.equal(updateCalls, 1);
-  assert.deepEqual(worker.verdicts, [{ entryId: 10, verdict: 'valid' }]);
-  assert.equal(notices.length, 0);
-
-  const workerFail: FakeWorkerState = {
-    pending: [pendingItem(11, 'unreachable-version', match)],
-    verdicts: [],
-    authorizations: [],
-  };
-  const failNotices: string[] = [];
-  const failCode = await runVerifier({
+  const code = await runVerifier({
     rankingUrl: 'https://worker.example',
     token: 't',
     stateDir,
-    fetchImpl: makeFakeFetch(workerFail),
+    fetchImpl: makeFakeFetch(worker),
     getLocalVersion: () => 'still-old',
     updateRepo: () => ({ ok: false, error: 'git pull failed' }),
     loadEngine: async () => replay,
-    notify: (title, body) => { failNotices.push(`${title}: ${body}`); },
+    notify: (title, body) => { notices.push(`${title}: ${body}`); },
+    printError: () => undefined,
   });
 
-  assert.equal(failCode, 0);
-  assert.deepEqual(workerFail.verdicts, []);
-  assert.equal(failNotices.length, 1);
+  assert.equal(code, 0);
+  assert.deepEqual(worker.verdicts, []);
+  assert.equal(notices.length, 1);
   assert.equal(existsSync(path.join(stateDir, 'rejected', '11.json.gz')), false);
+});
+
+test('ranking verifier that pulls new code judges only on the next run, without waiting for retired versions', async (t) => {
+  const stateDir = temporaryDir(t, 'sifuture-verifier-state-');
+  const published = temporaryDir(t, 'sifuture-verifier-published-');
+  const clone = path.join(temporaryDir(t, 'sifuture-verifier-clone-'), 'repo');
+  git(published, 'init', '-q', '-b', 'main');
+  commitVersion(published, 'old-version');
+  git(published, 'clone', '-q', published, clone);
+  commitVersion(published, 'new-version');
+  const worker = workerWith([pendingItem(20, 'retired-version', match), pendingItem(21, 'new-version', match)]);
+  const enginesLoaded: string[] = [];
+  const notices: string[] = [];
+  const run = (): Promise<number> => runVerifier({
+    rankingUrl: 'https://worker.example',
+    token: 't',
+    stateDir,
+    repoDir: clone,
+    fetchImpl: makeFakeFetch(worker),
+    getLocalVersion: (repoDir) => readFileSync(path.join(repoDir, 'version'), 'utf8'),
+    loadEngine: async (version) => {
+      enginesLoaded.push(version);
+      return replay;
+    },
+    notify: (title, body) => { notices.push(`${title}: ${body}`); },
+    print: () => undefined,
+  });
+
+  assert.equal(await run(), 0);
+  assert.equal(readFileSync(path.join(clone, 'version'), 'utf8'), 'new-version');
+  assert.deepEqual(enginesLoaded, []);
+  assert.deepEqual(worker.verdicts, []);
+  assert.deepEqual(notices, []);
+
+  assert.equal(await run(), 0);
+  assert.deepEqual(worker.verdicts, [{ entryId: 21, verdict: 'valid' }]);
+  assert.deepEqual(enginesLoaded, ['new-version']);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /pending retired-version/);
+});
+
+test('ranking verifier rebuilds a saved engine that does not load', async (t) => {
+  const stateDir = temporaryDir(t, 'sifuture-verifier-state-');
+  const savedEngine = path.join(stateDir, 'engine', 'current-version');
+  mkdirSync(savedEngine, { recursive: true });
+  writeFileSync(path.join(savedEngine, 'Default.mjs'), 'export { sifuture_game_Screen };\n');
+  writeFileSync(path.join(savedEngine, 'leftover.mjs'), '');
+  const worker = workerWith([pendingItem(30, 'current-version', match)]);
+  const errors: string[] = [];
+
+  const code = await runVerifier({
+    rankingUrl: 'https://worker.example',
+    token: 't',
+    stateDir,
+    fetchImpl: makeFakeFetch(worker),
+    getLocalVersion: () => 'current-version',
+    buildEngine: ({ output }) => {
+      cpSync(engineDir, output, { recursive: true });
+      return 0;
+    },
+    notify: () => undefined,
+    print: () => undefined,
+    printError: (line) => { errors.push(line); },
+  });
+
+  assert.deepEqual(worker.verdicts, [{ entryId: 30, verdict: 'valid' }]);
+  assert.equal(code, 0);
+  assert.equal(existsSync(path.join(savedEngine, 'leftover.mjs')), false);
+  assert.match(errors.join('\n'), /saved replay engine.*sifuture_game_Screen/);
 });
 
 test('ranking verifier returns non-zero on unauthorized worker response without archiving', async (t) => {
   const stateDir = makeTempDir('sifuture-verifier-auth-');
   t.after(() => rmSync(stateDir, { recursive: true, force: true }));
-  const worker: FakeWorkerState = {
-    pending: [],
-    verdicts: [],
-    authorizations: [],
-    pendingStatus: 401,
-  };
+  const worker = workerWith([], { pendingStatus: 401 });
   const errors: string[] = [];
 
   const code = await runVerifier({

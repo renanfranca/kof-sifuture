@@ -248,7 +248,12 @@ enabled user units running after boot without logging in, run
 `sudo loginctl enable-linger "$USER"` (check what is enabled first with
 `systemctl --user list-unit-files --state=enabled`, and revert with
 `sudo loginctl disable-linger "$USER"`).
-When `rulesVersion` still differs after auto-update (or the update fails),
+When the pull brings new commits, the run ends there and the next one judges
+the remaining entries, so the replay engine is always built by the same
+version of the scripts and the game. The engine is saved under
+`engine/<rulesVersion>/` in the state directory; a saved engine that does not
+load is discarded and rebuilt in the same run.
+When `rulesVersion` still differs with nothing new to pull (or the update fails),
 the verifier leaves the entry pending and sends a desktop notification via
 `notify-send`.
 
