@@ -3,6 +3,7 @@ import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync
 import { homedir } from 'node:os';
 import path from 'node:path';
 
+import { checkKofVersion } from './kof-version.ts';
 import { sensorArguments } from './sensor-arguments.mjs';
 import { HOOK_EVENTS, lastSeen, lastSeenAgent } from './sensor-liveness.mjs';
 
@@ -20,32 +21,52 @@ function located(command) {
   return directories.map((directory) => path.join(directory, command)).find(executable) ?? null;
 }
 
-function firstLine(command, args, pattern = /./) {
+function probeCommand(command, args, pattern = /./) {
   const run = spawnSync(command, args, { encoding: 'utf8' });
-  if (run.error) return null;
-  return `${run.stdout}\n${run.stderr}`.split('\n').find((line) => pattern.test(line))?.trim() ?? null;
+  if (run.error) return { ok: false, line: run.error.message };
+  const line = `${run.stdout ?? ''}\n${run.stderr ?? ''}`.split('\n').map((entry) => entry.trim()).find((entry) => entry && pattern.test(entry)) ?? null;
+  return { ok: run.status === 0, line };
 }
 
-function kofMutVersion(executable) {
-  const version = firstLine(executable, ['--version']);
+function kofMutState(executable) {
+  const probe = probeCommand(executable, ['--version']);
   const image = path.join(path.dirname(realpathSync(executable)), 'image.json');
   const id = existsSync(image) ? JSON.parse(readFileSync(image, 'utf8')).id?.slice(0, 12) : null;
-  return version && `${version} image ${id ?? 'MISSING'}`;
+  const suffix = `image ${id ?? 'MISSING'}`;
+  if (!probe.ok) return { label: 'kof-mut', detail: `${probe.line ?? 'failed'} ${suffix}`, where: executable, ok: false, state: 'FAIL' };
+  return { label: 'kof-mut', detail: probe.line ? `${probe.line} ${suffix}` : '—', where: executable, ok: Boolean(probe.line) };
+}
+
+function kofState(executable, root) {
+  const probe = probeCommand(executable, ['version']);
+  if (!probe.ok) return { label: 'kof', detail: probe.line ?? 'failed', where: executable, ok: false, state: 'FAIL' };
+  const checked = checkKofVersion(root, executable);
+  if (!checked.ok) {
+    const suffix = checked.expected ? `expected ${checked.expected}` : checked.detail;
+    return { label: 'kof', detail: `${probe.line ?? '—'} (${suffix})`, where: executable, ok: false, state: 'MISMATCH' };
+  }
+  return { label: 'kof', detail: probe.line, where: executable, ok: true };
+}
+
+function standardToolState(name, executable, args, pattern = /./) {
+  const probe = probeCommand(executable, args, pattern);
+  if (!probe.ok) return { label: name, detail: probe.line ?? 'failed', where: executable, ok: false, state: 'FAIL' };
+  return { label: name, detail: probe.line ?? '—', where: executable, ok: Boolean(probe.line) };
 }
 
 const tools = [
-  { name: 'kof', version: (bin) => firstLine(bin, ['version']) },
-  { name: 'kof-mut', version: kofMutVersion },
-  { name: 'node', version: (bin) => firstLine(bin, ['--version']) },
-  { name: 'mvn', version: (bin) => firstLine(bin, ['-v'], /Apache Maven/) },
-  { name: 'java', version: (bin) => firstLine(bin, ['-version'], /version/) },
-  { name: 'gitleaks', version: (bin) => firstLine(bin, ['version']) },
+  { name: 'kof', examine: kofState },
+  { name: 'kof-mut', examine: kofMutState },
+  { name: 'node', examine: (bin) => standardToolState('node', bin, ['--version']) },
+  { name: 'mvn', examine: (bin) => standardToolState('mvn', bin, ['-v'], /Apache Maven/) },
+  { name: 'java', examine: (bin) => standardToolState('java', bin, ['-version'], /version/) },
+  { name: 'gitleaks', examine: (bin) => standardToolState('gitleaks', bin, ['version']) },
 ];
 
-function examineTool(tool) {
+function examineTool(tool, root) {
   const executable = located(tool.name);
-  const version = executable && tool.version(executable);
-  return { label: tool.name, detail: version ?? '—', where: executable ?? '—', ok: Boolean(version) };
+  if (!executable) return { label: tool.name, detail: '—', where: '—', ok: false };
+  return tool.examine(executable, root);
 }
 
 function scriptFile(command) {
@@ -94,8 +115,10 @@ function lastFiredAgent(root, agent) {
 
 function hookNode() {
   const appNode = path.join(homedir(), '.local', 'bin', 'node');
-  const version = executable(appNode) && firstLine(appNode, ['--version']);
-  return { label: 'hook node', detail: version || '—', where: appNode, ok: Boolean(version) };
+  if (!executable(appNode)) return { label: 'hook node', detail: '—', where: appNode, ok: false };
+  const probe = probeCommand(appNode, ['--version']);
+  if (!probe.ok) return { label: 'hook node', detail: probe.line ?? 'failed', where: appNode, ok: false, state: 'FAIL' };
+  return { label: 'hook node', detail: probe.line ?? '—', where: appNode, ok: Boolean(probe.line) };
 }
 
 function examineHooks(root, file) {
@@ -155,7 +178,7 @@ function section(title, entries) {
 }
 
 const { root } = sensorArguments();
-const toolStates = tools.map(examineTool);
+const toolStates = tools.map((tool) => examineTool(tool, root));
 const commandStates = examineCommands(root);
 const codexStates = [...examineHooks(root, CODEX_MANIFEST), hookNode(), lastFiredAgent(root, 'codex')];
 const claudeCodeStates = [...examineHooks(root, CLAUDE_CODE_MANIFEST), lastFiredAgent(root, 'claude')];

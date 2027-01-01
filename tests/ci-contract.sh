@@ -12,6 +12,8 @@ export PATH="$work/bin:$PATH"
 sha=1111111111111111111111111111111111111111
 kof_sha=2222222222222222222222222222222222222222
 archive=kof-0.5.0-beta-linux-x86_64.tar.gz
+printf '0.5.0-beta\n' > "$FIXTURE_ROOT/kof-version"
+export KOF_VERSION_FILE="$FIXTURE_ROOT/kof-version"
 printf 'fixture archive\n' > "$FIXTURE_ROOT/downloads/$archive"
 digest=$(sha256sum "$FIXTURE_ROOT/downloads/$archive")
 printf '%s\n' "$digest" | sed "s|$FIXTURE_ROOT/downloads/||" > "$FIXTURE_ROOT/downloads/SHA256SUMS"
@@ -251,20 +253,50 @@ cp "$work/valid-sums" "$FIXTURE_ROOT/downloads/SHA256SUMS"
 printf 'PASS malformed duplicate checksum cannot hide beside a valid entry\n'
 
 cp "$FIXTURE_ROOT/releases-2.json" "$work/valid-releases"
-for problem in duplicate-id tied-date invalid-date no-linux; do
+for problem in duplicate-id invalid-date no-linux; do
     case "$problem" in
         duplicate-id) jq '. + [.[0]]' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json" ;;
-        tied-date) jq '.[1].published_at = .[0].published_at' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json" ;;
         invalid-date) jq '.[0].published_at = "yesterday"' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json" ;;
         no-linux) printf '[]\n' > "$FIXTURE_ROOT/releases-2.json" ;;
     esac
 
-    expect_failure 'metadata|ambiguous|time|eligible' bash "$project/scripts/kof_ci.sh" resolve "$work/release-$problem" "$sha"
+    expect_failure 'metadata|time|pinned Kof release not found' bash "$project/scripts/kof_ci.sh" resolve "$work/release-$problem" "$sha"
 
     [[ ! -e "$work/release-$problem" ]]
 done
 cp "$work/valid-releases" "$FIXTURE_ROOT/releases-2.json"
-printf 'PASS duplicate releases, tied publication, invalid time and no Linux fail closed\n'
+printf 'PASS duplicate releases, invalid time and missing pinned version fail closed\n'
+
+jq '.[0].prerelease = true' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json"
+bash "$project/scripts/kof_ci.sh" resolve "$work/pinned-prerelease" "$sha" > "$work/pinned-prerelease.json" 2> "$work/pinned-prerelease.log"
+jq -e '.release.id == 4 and .version == "0.5.0-beta"' "$work/pinned-prerelease/manifest.json" >/dev/null
+printf 'PASS explicitly pinned prerelease is accepted\n'
+
+jq '.[0].draft = true' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json"
+expect_failure 'pinned Kof release not found' bash "$project/scripts/kof_ci.sh" resolve "$work/pinned-draft" "$sha"
+[[ ! -e "$work/pinned-draft" ]]
+printf 'PASS draft release is excluded even when pinned\n'
+
+cp "$work/valid-releases" "$FIXTURE_ROOT/releases-2.json"
+jq '. + [{"id":6,"tag_name":"kof-0.5.0-beta-linux-x86_64-dup","published_at":"2026-09-29T00:00:00Z","draft":false,"prerelease":false}]' "$work/valid-releases" > "$FIXTURE_ROOT/releases-2.json"
+cp "$FIXTURE_ROOT/assets-4-1.json" "$FIXTURE_ROOT/assets-6-1.json"
+cp "$FIXTURE_ROOT/assets-4-2.json" "$FIXTURE_ROOT/assets-6-2.json"
+expect_failure 'ambiguous Linux distribution' bash "$project/scripts/kof_ci.sh" resolve "$work/duplicate-pinned" "$sha"
+[[ ! -e "$work/duplicate-pinned" ]]
+rm -f "$FIXTURE_ROOT/assets-6-1.json" "$FIXTURE_ROOT/assets-6-2.json"
+cp "$work/valid-releases" "$FIXTURE_ROOT/releases-2.json"
+printf 'PASS duplicate pinned releases fail closed\n'
+
+for problem in missing empty invalid; do
+    case "$problem" in
+        missing) rm -f "$work/bad-kof-version" ;;
+        empty) printf '\n' > "$work/bad-kof-version" ;;
+        invalid) printf '0.5.0\n0.8.1\n' > "$work/bad-kof-version" ;;
+    esac
+    expect_failure 'invalid or missing .kof-version' bash "$project/scripts/kof_ci.sh" resolve "$work/version-$problem" "$sha" "$work/bad-kof-version"
+    [[ ! -e "$work/version-$problem" ]]
+done
+printf 'PASS missing, empty and invalid .kof-version fail closed\n'
 
 cp "$FIXTURE_ROOT/tag.json" "$work/valid-tag"
 printf '{"object":{"type":"tag","sha":"3333333333333333333333333333333333333333"}}\n' > "$FIXTURE_ROOT/tag.json"

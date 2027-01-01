@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { chmodSync, rmSync } from 'node:fs';
 import { test } from 'node:test';
 
 import path from 'node:path';
 
 import { stamp, stampAgent } from '../../scripts/sensor-liveness.mjs';
-import { aProject, git, runSensor, runSensorWith } from './project.mjs';
+import { aProject, git, runSensor, runSensorWith, writeInto } from './project.mjs';
 
 const healthy = JSON.stringify({ scripts: { 'docs:sensor': 'node scripts/docs-sensor.mjs' } });
 
@@ -43,6 +43,7 @@ function withHuskyInstalled(root) {
 }
 
 const healthyFiles = {
+  '.kof-version': '0.8.1\n',
   'package.json': healthy,
   'scripts/docs-sensor.mjs': '',
   '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'),
@@ -191,4 +192,33 @@ test('sensors doctor fails when the project has no Antigravity manifest', () => 
 
   assert.equal(report.code, 1, report.err);
   assert.match(report.out, /\n {4}manifest +\.agents\/hooks\.json +MISSING\n/);
+});
+
+function withStubTool(root, name, script) {
+  writeInto(root, `stub-bin/${name}`, `#!/usr/bin/env bash\n${script}\n`);
+  chmodSync(path.join(root, 'stub-bin', name), 0o755);
+  return path.join(root, 'stub-bin');
+}
+
+test('sensors doctor reports MISMATCH when kof version differs from .kof-version', () => {
+  const root = aHealthyProject();
+  const bin = withStubTool(root, 'kof', "printf 'kof 9.9.9\\n'");
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+
+  const report = runSensorWith(env, 'sensors-doctor.mjs', root);
+
+  assert.equal(report.code, 1, report.out + report.err);
+  assert.match(report.out, /\n {4}kof +kof 9\.9\.9 \(expected 0\.8\.1\) +.+ +MISMATCH\n/);
+});
+
+test('sensors doctor reports FAIL when kof-mut exits non-zero even after printing a diagnostic line', () => {
+  const root = aHealthyProject();
+  const bin = withStubTool(root, 'kof-mut', "printf 'kof-mut: incoherent versions\\n' >&2\nexit 2");
+  writeInto(root, 'stub-bin/image.json', JSON.stringify({ id: '00d83340b5d4abcdef' }));
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+
+  const report = runSensorWith(env, 'sensors-doctor.mjs', root);
+
+  assert.equal(report.code, 1, report.out + report.err);
+  assert.match(report.out, /\n {4}kof-mut +kof-mut: incoherent versions image 00d83340b5d4 +.+ +FAIL\n/);
 });
