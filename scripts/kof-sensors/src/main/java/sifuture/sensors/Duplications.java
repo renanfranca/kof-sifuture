@@ -1,5 +1,6 @@
 package sifuture.sensors;
 
+import dev.kof.compiler.Token;
 import dev.kof.compiler.TokenType;
 import net.sourceforge.pmd.cpd.*;
 import net.sourceforge.pmd.lang.*;
@@ -20,8 +21,9 @@ public final class Duplications {
             return (document, sink) -> {
                 String text = document.getText().toString();
                 var tokens = Analyzer.tokens(document.getFileId().getAbsolutePath(), text);
+                int lastImport = lineOfLastImport(tokens);
                 for (var token : tokens) {
-                    if (token.type() == TokenType.EOF) continue;
+                    if (token.type() == TokenType.EOF || token.line() <= lastImport) continue;
                     String raw = text.substring(token.offset(), token.offset() + token.length());
                     int endLine = token.line();
                     int endColumn = token.column();
@@ -33,6 +35,10 @@ public final class Duplications {
                 }
             };
         }
+    }
+
+    static int lineOfLastImport(List<Token> tokens) {
+        return tokens.stream().filter(token -> token.is(TokenType.IMPORT)).mapToInt(Token::line).max().orElse(0);
     }
 
     public static Result analyze(List<Path> paths) throws Exception {

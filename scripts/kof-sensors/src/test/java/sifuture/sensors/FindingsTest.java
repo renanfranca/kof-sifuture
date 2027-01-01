@@ -191,6 +191,18 @@ class FindingsTest {
         assertEquals(1, clone.get("locations").get(0).get("line").asInt());
     }
 
+    @Test void duplicationIgnoresTheSameListOfImportsInTwoFiles() throws Exception {
+        var imports = new StringBuilder("package demo\n\n");
+        for (int number = 1; number <= 15; number++) imports.append("import demo.parts.Part%d\n".formatted(number));
+        var first = aSource("src/main/kof/demo/First.kf", imports + "\nInt first() { return 1 }\n");
+        var second = aSource("src/main/kof/demo/Second.kf", imports + "\nInt second() { return 2 }\n");
+
+        var duplication = findingsFor(0, first, second).get("duplication");
+
+        assertEquals(0, duplication.get("clones").size(), duplication.toPrettyString());
+        assertEquals(List.of("src/main/kof/demo/First.kf", "src/main/kof/demo/Second.kf"), texts(duplication.get("tokenized")));
+    }
+
     @Test void duplicationLeavesTestCodeOutAndStillReportsProductionClones() throws Exception {
         var source = """
             main() {

@@ -256,7 +256,7 @@ events, how to trust and approve them, and their limits.
 | `too-many-parameters` | more than 4 parameters |
 | `deep-nesting` | nesting deeper than 2 |
 | `too-many-statements` | more than 17 statements (not in `src/test/kof/`) |
-| `duplicated-code` | a CPD clone of at least 50 tokens and 5 lines (test code is not analysed) |
+| `duplicated-code` | a CPD clone of at least 50 tokens and 5 lines (test code and lists of imports are not analysed) |
 | `assertion-free-test` | a `test` block with no `assert` or assertion call |
 | `branching-test` | `if`, if-expression or `switch` inside a test |
 | `looping-test` | a loop inside a test; use `testRows` for case tables |
