@@ -1,6 +1,8 @@
 package sifuture.screens
 
-import sifuture.game.*
+import sifuture.game.Game
+import sifuture.game.State
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "a keyboard up press in pause moves the selection up one entry" {

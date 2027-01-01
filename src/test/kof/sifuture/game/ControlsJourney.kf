@@ -1,13 +1,15 @@
 package sifuture.game
-import sifuture.game.JourneyScenarios
+
 import sifuture.game.Background
 import sifuture.game.Blaster
 import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
+import sifuture.game.DragJourney
 import sifuture.game.Game
 import sifuture.game.Item
+import sifuture.game.JourneyScenarios
 import sifuture.game.Lasers
 import sifuture.game.Meteor
 import sifuture.game.Rules
@@ -18,7 +20,7 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
-import sifuture.screens.*
+import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 test "lost keyboard focus clears right image without changing opposing direction priority" {

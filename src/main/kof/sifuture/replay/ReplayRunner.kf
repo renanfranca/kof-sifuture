@@ -1,6 +1,8 @@
 package sifuture.replay
 
-import sifuture.game.*
+import sifuture.game.Game
+import sifuture.game.Rules
+import sifuture.game.State
 import sifuture.replay.ReplayFormat
 
 class ReplayCursor {

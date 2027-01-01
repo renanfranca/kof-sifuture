@@ -1,6 +1,10 @@
 package sifuture.game
+
+import sifuture.game.Boss
 import sifuture.game.Game
 import sifuture.game.JourneyScenarios
+import sifuture.game.State
+import sifuture.game.Subchief
 
 test "a life taken during a fight helps the ship and gives no points" {
     assert(pointsForLife(SubchiefPhase.Inactive, BossPhase.Inactive) == 50)

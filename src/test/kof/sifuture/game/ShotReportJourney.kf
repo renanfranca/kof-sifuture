@@ -1,9 +1,11 @@
 package sifuture.game
+
 import sifuture.game.Effect
 import sifuture.game.JourneyScenarios
 import sifuture.game.Meteor
-import sifuture.game.Shot
 import sifuture.game.Ship
+import sifuture.game.Shot
+import sifuture.game.SpecialBeam
 import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.Weapons
