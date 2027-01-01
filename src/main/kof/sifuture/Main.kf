@@ -9,7 +9,7 @@ import kof.ui.*
 
 main() {
     var flow = ScreenFlow(Game())
-    flow.game.rankingOffered = RankingSetting.ON
+    flow.rankingOffered = RankingSetting.ON
     var drawing = GameView()
     var controls = GameControls(flow, drawing)
     var window = Window("SiFuture em Kof")

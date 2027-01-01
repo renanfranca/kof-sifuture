@@ -163,7 +163,7 @@ Double shadeAfter(Int steps) {
 
 test "the pause scene keeps the match and lists its options with the selector ship" {
     var flow = givenScreen(Screen.Pause)
-    flow.game.pauseSelection = 2
+    flow.pauseSelection = 2
 
     var scene = sceneOf(flow)
 

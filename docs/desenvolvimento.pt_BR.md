@@ -73,9 +73,11 @@ separadas.
 
 Uma **suíte** é um arquivo com casos de teste que exercitam comportamento.
 As suítes Kof canônicas ficam em `src/test/kof/sifuture/game/`, um arquivo por
-assunto (menu, controles, meteoros, armas, itens, fase, resultado, subchefe e
+assunto (controles, meteoros, armas, itens, fase, resultado, subchefe e
 chefe), e usam a implementação real de `src/main/kof`. O `JourneyScenarios.kf`
-guarda funções de preparação compartilhadas e não tem testes.
+guarda funções de preparação compartilhadas e não tem testes. As suítes do menu, da
+abertura, do hangar e da pausa ficam em `src/test/kof/sifuture/screens/`, com o
+`ScreenScenarios.kf`.
 
 ```bash
 node scripts/kof-tests.mjs --target jvm
@@ -745,12 +747,13 @@ janela gráfica nesses outros alvos.
 | Caminho | Responsabilidade |
 | --- | --- |
 | [Main.kf](../src/main/kof/sifuture/Main.kf) | Cria a janela e agenda o relógio. |
-| [Game.kf](../src/main/kof/sifuture/game/Game.kf) | Coordena cada passo, telas, colisões, fase e pontuação. |
+| [Game.kf](../src/main/kof/sifuture/game/Game.kf) | Coordena cada passo de uma partida: seu estado, colisões, fase e pontuação. |
 | [Ship.kf](../src/main/kof/sifuture/game/Ship.kf) | Movimento, explosão, reinício e quadro da nave. |
 | [Weapons.kf](../src/main/kof/sifuture/game/Weapons.kf) | Nível, cargas, cadência e projéteis; Lasers, Shot e demais classes cuidam de seus estados. |
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Posições, contadores, movimentos e quadros dos meteoros. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limites, durações, intervalos e limite do sorteio inicial. |
-| [State.kf](../src/main/kof/sifuture/game/State.kf) | Tipos das telas, estados e direções. |
+| [State.kf](../src/main/kof/sifuture/game/State.kf) | Estados da partida e da nave, e direções. |
+| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) e o resto de `screens/` | A tela aberta, as seleções e as passagens entre a abertura do Kof, os créditos, o menu, o hangar e a partida. |
 | [Match.kf](../src/main/kof/sifuture/game/Match.kf) e [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf) | Um passo da partida e do resultado, e a ordem dos contatos. |
 | [Effects.kf](../src/main/kof/sifuture/game/Effects.kf) | Explosões, faíscas, tremor e clarão da partida. Nunca tocam uma regra nem o sorteio da partida. |
 | [Scenes.kf](../src/main/kof/sifuture/Scenes.kf) e os arquivos `*Scene.kf` | Decidem quais desenhos cada tela mostra e onde, como listas simples de [sprites](../src/main/kof/sifuture/Scene.kf) que os testes leem. |
@@ -758,6 +761,11 @@ janela gráfica nesses outros alvos.
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) e [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Montam controles, foco e guia dentro do jogo. |
 | [DragArea.kf](../src/main/kof/sifuture/DragArea.kf) | Escuta os arrastos e mostra a dica. Seu fundo fixo leva a área de arrasto até o rodapé sem aumentar a página; uma altura mínima em `vh` causava rolagem porque o Android ignora nessa unidade a barra de endereço visível. |
 | [UprightNotice.kf](../src/main/kof/sifuture/UprightNotice.kf) | Cobre a página com o aparelho deitado. O Kof não tem evento de rotação; por isso, o aviso muda de tamanho por CSS, e o `transitionrun` disparado por essa mudança pausa a partida. O tamanho fica em `flex` porque o compilador do Kof recusa em `height` valores calculados com espaços. |
+
+`game/` guarda só o que decide uma partida. O `rulesVersion` é um hash de todos os
+arquivos dessa pasta, e o ranking recusa a pontuação de uma partida iniciada em outra
+versão. Uma tela ou um texto guardado em `game/` custaria pontuações aos jogadores sem
+mudar nenhuma regra.
 
 ### Entrada no menu e apresentação do guia
 
@@ -827,7 +835,7 @@ comparar valores do mesmo tipo. [State.kf](../src/main/kof/sifuture/game/State.k
 usa, por exemplo:
 
 ```kof
-enum Screen { Opening, Credits, Menu, Hangar, Controls, Ranking, Play, Pause, Result }
+enum MatchPhase { Idle, Play, Pause, Result }
 enum ShipPhase { Normal, Explosion, Restart, Hidden }
 enum Direction { Left, Right, Up, Down }
 ```

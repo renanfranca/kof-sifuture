@@ -32,7 +32,7 @@ ControlKeys keysInMatch() {
     return keys
 }
 
-ControlKeys keysOnMenu() { return ControlKeys(ScreenFlow(givenMenu()), ControlsGuide()) }
+ControlKeys keysOnMenu() { return ControlKeys(givenMenu(), ControlsGuide()) }
 
 ControlKeys keysOnControls() {
     var keys = keysOnMenu()
@@ -93,7 +93,7 @@ test "enter on the main action confirms once per press and marks the coming clic
 
 ControlKeys keysWithMenuOnPlayChoice() {
     var keys = keysOnMenu()
-    keys.flow.game.menuSelection = 0
+    keys.flow.menuSelection = 0
     return keys
 }
 
@@ -193,7 +193,7 @@ test "enter on an unrelated control neither confirms nor marks discards" {
 
 test "space on a shown option confirms it and marks that option click for discard" {
     var keys = keysOnMenu()
-    keys.flow.game.menuSelection = 1
+    keys.flow.menuSelection = 1
 
     keys.keyDown(" ", "game-controls")
 
@@ -308,7 +308,7 @@ test "arrows from a shown option move the menu selection" {
 
     keys.keyDown("ArrowDown", "game-new")
 
-    assert(keys.flow.game.menuSelection == 1)
+    assert(keys.flow.menuSelection == 1)
 }
 
 test "releasing space over an option does not mark its click for discard" {
@@ -397,7 +397,7 @@ test "enter and arrows on the special button drive the pause" {
     keys.focusSpecial()
 
     keys.keyDown("ArrowDown", "game-special")
-    assert(keys.flow.game.pauseSelection == 1 && keys.specialRetained())
+    assert(keys.flow.pauseSelection == 1 && keys.specialRetained())
     keys.keyDown("ArrowUp", "game-special")
     keys.keyDown("Enter", "game-special")
 

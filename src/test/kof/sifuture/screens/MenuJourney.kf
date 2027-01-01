@@ -1,0 +1,352 @@
+package sifuture.screens
+
+import sifuture.game.*
+import sifuture.screens.ScreenScenarios
+
+test "pause main menu ends attempt clears contacts and selects a clean new game" {
+    var flow = ScreenFlow(Game())
+    flow.game.start(55)
+    flow.step()
+    flow.game.dragStart(200, 300)
+    flow.game.dragTo(240, 260)
+    flow.keyboard(Direction.Down, true)
+    flow.pause()
+    flow.navigate(Direction.Up)
+    assert(flow.pauseSelection == 0)
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    assert(flow.pauseSelection == 2)
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu && flow.menuSelection == 0 && !flow.game.ship.drag.held)
+    var steps = flow.game.steps
+    var projectileX = flow.game.weapons.lasers.shots[0].x
+    flow.step()
+    flow.game.resume()
+    assert(flow.screen() == Screen.Menu && flow.game.steps == steps && flow.game.weapons.lasers.shots[0].x == projectileX)
+    launchFromMenu(flow, 55)
+    assert(flow.screen() == Screen.Play && flow.game.steps == 0 && flow.game.ship.x == 0 && flow.game.score == 0)
+    flow.keyboard(Direction.Down, true)
+    flow.step()
+    assert(flow.game.ship.y == 100 && flow.game.steps == 1)
+    flow.pause()
+    flow.abandon()
+    assert(flow.screen() == Screen.Menu && flow.menuSelection == 0)
+}
+
+test "pause restart clears evolved combat and replays an injected seed" {
+    var flow = givenPausedEvolvedCombatWithHeldControls(314)
+    assert(flow.pauseSelection == 0)
+    flow.navigate(Direction.Down)
+    assert(flow.pauseSelection == 1)
+    flow.confirm(314)
+    assert(flow.screen() == Screen.Play)
+    assert(flow.game.steps == 0)
+    assert(flow.game.stagePosition() == 5)
+    assert(flow.game.ship.x == 0)
+    assert(flow.game.ship.y == 100)
+    assert(flow.game.ship.lives == 3)
+    assert(flow.game.score == 0)
+    assert(flow.game.displayedScore == 0)
+    assert(flow.game.ship.restartFrame == 0)
+    assert(flow.game.weapons.level == 0)
+    assert(flow.game.weapons.charges == 0)
+    assert(flow.game.weapons.fireSteps == 0)
+    assert(flow.game.subchief.phase == SubchiefPhase.Inactive)
+    assert(flow.game.boss.phase == BossPhase.Inactive)
+    assert(!flow.game.ship.drag.held)
+    assert(!flow.game.ship.right)
+    assert(!flow.game.ship.up)
+    var meteorX = flow.game.meteors[0].x
+    var meteorY = flow.game.meteors[0].y
+    var bossX = flow.game.boss.x
+    flow.keyboard(Direction.Right, true)
+    flow.step()
+    assert(flow.game.steps == 1)
+    assert(flow.game.ship.x == 0)
+    assert(flow.game.ship.restartFrame == 1)
+    flow.pause()
+    flow.game.restart(314)
+    assert(flow.game.meteors[0].x == meteorX)
+    assert(flow.game.meteors[0].y == meteorY)
+    assert(flow.game.boss.x == bossX)
+}
+
+test "menu navigation clamps repeats and controls return preserves selection" {
+    var flow = givenMenu()
+    assert(flow.menuSelection == 0)
+    flow.keyboard(Direction.Up, true)
+    assert(flow.menuSelection == 0)
+    flow.keyboard(Direction.Up, false)
+    flow.keyboard(Direction.Down, true)
+    flow.keyboard(Direction.Down, false)
+    flow.keyboard(Direction.Down, true)
+    flow.keyboard(Direction.Down, false)
+    flow.keyboard(Direction.Down, true)
+    assert(flow.menuSelection == 1)
+    flow.confirm()
+    assert(flow.screen() == Screen.Controls)
+    flow.step()
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu && flow.menuSelection == 1)
+    flow.keyboard(Direction.Down, true)
+    assert(flow.menuSelection == 1)
+    flow.keyboard(Direction.Down, false)
+    flow.keyboard(Direction.Up, true)
+    assert(flow.menuSelection == 0)
+    flow.confirm(123)
+    assert(flow.screen() == Screen.Hangar)
+}
+
+test "enabled third menu option is reachable and navigation clamps at both ends" {
+    var flow = givenMenu()
+    flow.rankingOffered = true
+
+    assert(flow.menuSelection == 0)
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    assert(flow.menuSelection == 2)
+    flow.navigate(Direction.Down)
+    assert(flow.menuSelection == 2)
+    flow.navigate(Direction.Up)
+    flow.navigate(Direction.Up)
+    flow.navigate(Direction.Up)
+    assert(flow.menuSelection == 0)
+}
+
+test "default main menu keeps two choices and clamps on controls" {
+    var flow = givenMenu()
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+
+    assert(flow.menuSelection == 1)
+}
+
+test "ranking screen cannot open with the default two-option menu" {
+    var flow = givenMenu()
+    flow.menuSelection = 2
+    flow.confirm()
+
+    assert(flow.screen() == Screen.Menu)
+}
+
+test "confirming the third menu option enters the ranking screen" {
+    var flow = givenMenu()
+    flow.rankingOffered = true
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    flow.confirm(123)
+
+    assert(flow.screen() == Screen.Ranking)
+    assert(flow.menuSelection == 2)
+}
+
+test "confirming the ranking screen returns to its selection without replaying credits" {
+    var flow = givenMenu()
+    flow.rankingOffered = true
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    flow.confirm(123)
+    var creditsX = flow.credits.x
+    flow.confirm(123)
+
+    assert(flow.screen() == Screen.Menu && flow.menuSelection == 2)
+    flow.step()
+    assert(flow.menuEntrance.x == -20 && flow.credits.x == creditsX)
+}
+
+test "stepping the ranking screen does not advance another game screen" {
+    var flow = givenMenu()
+    flow.rankingOffered = true
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+    flow.confirm(123)
+    assert(flow.screen() == Screen.Ranking)
+    var steps = flow.game.steps
+    var creditsX = flow.credits.x
+
+    flow.step()
+
+    assert(flow.screen() == Screen.Ranking && flow.game.steps == steps && flow.credits.x == creditsX)
+}
+
+test "credits enter exactly at twelve wait six seconds and leave one empty frame" {
+    var flow = ScreenFlow(Game())
+    flow.confirm()
+    assert(flow.credits.x == -262)
+    assert(flow.credits.firstY == 40)
+    assert(flow.credits.secondY == 136)
+    flow.step()
+    assert(flow.credits.x == -257)
+    assert(flow.credits.waitSteps == 0)
+    advanceScreens(flow, 53)
+    assert(flow.credits.x == 8)
+    assert(flow.credits.waitSteps == 0)
+    flow.step()
+    assert(flow.credits.x == 12)
+    assert(flow.credits.waitSteps == 0)
+    advanceScreens(flow, 199)
+    assert(flow.credits.waitSteps == 199)
+    assert(flow.credits.firstY == 40)
+    assert(flow.credits.secondY == 136)
+    flow.step()
+    assert(flow.credits.waitSteps == 200)
+    assert(flow.credits.firstY == 40)
+    assert(flow.credits.secondY == 136)
+    flow.step()
+    assert(flow.credits.firstY == 41)
+    assert(flow.credits.secondY == 135)
+    advanceScreens(flow, 206)
+    assert(flow.credits.firstY == 247)
+    assert(flow.credits.secondY == -71)
+    assert(!flow.credits.exitComplete)
+    flow.step()
+    assert(flow.credits.firstY == 248)
+    assert(flow.credits.secondY == -72)
+    assert(!flow.credits.exitComplete)
+    advanceScreens(flow, 11)
+    assert(flow.credits.firstY == 259)
+    assert(flow.credits.secondY == -83)
+    assert(!flow.credits.exitComplete)
+    flow.step()
+    assert(flow.screen() == Screen.Credits)
+    assert(flow.credits.firstY == 260)
+    assert(flow.credits.secondY == -84)
+    flow.step()
+    assert(flow.screen() == Screen.Credits)
+    assert(flow.credits.exitComplete)
+    assert(flow.credits.firstY == 260)
+    assert(flow.credits.secondY == -84)
+    flow.step()
+    assert(flow.screen() == Screen.Menu)
+    assert(flow.menuEntrance.x == -30)
+    flow.step()
+    assert(flow.credits.x == 12)
+    assert(flow.credits.firstY == 260)
+}
+
+test "confirmation on the credits skips only to menu once" {
+    var flow = ScreenFlow(Game())
+    flow.confirm()
+    assert(flow.screen() == Screen.Credits)
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu)
+    flow.game.start(123)
+    flow.pause()
+    flow.game.resume()
+    assert(flow.screen() == Screen.Play)
+    showScreen(flow, Screen.Result)
+    flow.game.score = 5
+    flow.confirm()
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu)
+}
+
+test "each main menu arrival restarts its selector while staying does not" {
+    var flow = givenMenu()
+    assert(flow.menuEntrance.x == -30)
+    assert(flow.menuEntrance.phase == MenuEntrancePhase.Entry)
+    flow.step()
+    assert(flow.menuEntrance.x == -20)
+    assert(flow.game.steps == 0)
+    assert(flow.game.stageSteps == 0)
+    advanceScreens(flow, 10)
+    assert(flow.menuEntrance.x == 80)
+    assert(flow.menuEntrance.phase == MenuEntrancePhase.Entry)
+    flow.navigate(Direction.Down)
+    assert(flow.menuSelection == 1)
+    flow.step()
+    assert(flow.menuEntrance.x == 87)
+    assert(flow.menuEntrance.phase == MenuEntrancePhase.Braking)
+    flow.step()
+    assert(flow.menuEntrance.x == 84)
+    advanceScreens(flow, 22)
+    assert(flow.menuEntrance.x == 18)
+    assert(flow.menuEntrance.phase == MenuEntrancePhase.Ready)
+    flow.step()
+    assert(flow.menuEntrance.x == 18)
+    assert(flow.game.steps == 0)
+    assert(flow.game.stageSteps == 0)
+
+    var immediate = givenMenu()
+    immediate.navigate(Direction.Down)
+    immediate.confirm()
+    assert(immediate.screen() == Screen.Controls)
+    assert(immediate.menuEntrance.x == 18)
+    immediate.confirm()
+    assert(immediate.screen() == Screen.Menu)
+    assert(immediate.menuSelection == 1)
+    assert(immediate.menuEntrance.x == -30)
+    assert(immediate.menuEntrance.phase == MenuEntrancePhase.Entry)
+    immediate.step()
+    assert(immediate.menuEntrance.x == -20)
+    immediate.navigate(Direction.Up)
+    launchFromMenu(immediate, 99)
+    assert(immediate.screen() == Screen.Play)
+    assert(immediate.game.steps == 0)
+    immediate.pause()
+    immediate.navigate(Direction.Down)
+    immediate.navigate(Direction.Down)
+    immediate.confirm()
+    assert(immediate.screen() == Screen.Menu)
+    assert(immediate.menuSelection == 0)
+    assert(immediate.menuEntrance.x == -30)
+    immediate.step()
+    assert(immediate.menuEntrance.x == -20)
+    launchFromMenu(immediate, 99)
+    showScreen(immediate, Screen.Result)
+    immediate.confirm()
+    assert(immediate.screen() == Screen.Menu)
+    assert(immediate.menuSelection == 0)
+    assert(immediate.menuEntrance.x == -30)
+    immediate.step()
+    assert(immediate.menuEntrance.x == -20)
+}
+
+test "repeated controls returns start entry and can leave before braking" {
+    var flow = givenMenu()
+    assert(controlsReturnReplaysEntryUntilReady(flow))
+    assert(controlsReturnReplaysEntryUntilReady(flow))
+    assert(controlsReturnReplaysEntryUntilReady(flow))
+    flow.confirm()
+    flow.confirm()
+    assert(flow.menuEntrance.x == -30)
+    flow.navigate(Direction.Up)
+    launchFromMenu(flow, 99)
+    assert(flow.screen() == Screen.Play && flow.game.steps == 0)
+}
+
+ScreenFlow givenPausedEvolvedCombatWithHeldControls(Int seed) {
+    var flow = ScreenFlow(Game())
+    flow.game.start(seed)
+    advanceScreens(flow, 45)
+    flow.game.ship.x = 60
+    flow.game.ship.lives = 1
+    flow.game.score = 90
+    flow.game.weapons.level = 3
+    flow.game.weapons.charges = 2
+    flow.game.boss.phase = BossPhase.Fury
+    flow.game.subchief.phase = SubchiefPhase.Normal
+    flow.keyboard(Direction.Right, true)
+    flow.game.dragStart(200, 300)
+    flow.game.dragTo(240, 260)
+    flow.pause()
+    return flow
+}
+
+Bool controlsReturnReplaysEntryUntilReady(ScreenFlow flow) {
+    flow.navigate(Direction.Down)
+    flow.confirm()
+    var opened = flow.screen() == Screen.Controls
+    flow.confirm()
+    var restarted = flow.menuSelection == 1 && flow.menuEntrance.x == -30
+    flow.step()
+    var entering = flow.menuEntrance.x == -20
+    advanceScreens(flow, 11)
+    var braking = flow.menuEntrance.x == 87 && flow.menuEntrance.phase == MenuEntrancePhase.Braking
+    advanceScreens(flow, 23)
+    var ready = flow.menuEntrance.x == 18 && flow.menuEntrance.phase == MenuEntrancePhase.Ready
+    flow.step()
+    return opened && restarted && entering && braking && ready && flow.menuEntrance.x == 18
+}

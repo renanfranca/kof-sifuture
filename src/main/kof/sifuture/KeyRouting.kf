@@ -98,7 +98,7 @@ confirmThrough(ControlKeys keys) {
 }
 
 confirmPauseThrough(ScreenFlow flow, MatchSession session) {
-    if (flow.game.pauseSelection == 1) { session.startFromPause(flow, time.now()); return }
+    if (flow.pauseSelection == 1) { session.startFromPause(flow, time.now()); return }
     session.cancelWait()
     flow.confirm()
 }

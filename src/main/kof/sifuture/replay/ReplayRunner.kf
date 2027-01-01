@@ -111,7 +111,7 @@ ReplayResult verifyPayload(Int seed, Int declaredScore, ReplayPayload payload) {
     game.start(seed)
     var cursor = ReplayCursor(payload.events, payload.steps)
     for (var tick = 0; tick < payload.steps; tick++) {
-        if (game.screen != Screen.Play) { break }
+        if (game.phase != MatchPhase.Play) { break }
         if (!cursor.applyDue(game)) { return malformedOf(game) }
         game.step()
     }
@@ -119,7 +119,7 @@ ReplayResult verifyPayload(Int seed, Int declaredScore, ReplayPayload payload) {
 }
 
 private ReplayResult classifyResult(Game game, Int declaredSteps, Int declaredScore, ReplayCursor cursor) {
-    if (game.screen != Screen.Result) {
+    if (game.phase != MatchPhase.Result) {
         return resultOf(ReplayVerdict.DidNotFinish, game)
     }
     if (game.steps != declaredSteps || !cursor.finished()) {
@@ -142,7 +142,7 @@ private ReplayResult resultOf(ReplayVerdict verdict, Game game) {
     result.verdict = verdict
     result.computedScore = game.score
     result.simulatedSteps = game.steps
-    result.finalScreen = game.screen
+    result.finalScreen = game.phase
     result.finalLives = game.ship.lives
     return result
 }
@@ -150,7 +150,7 @@ private ReplayResult resultOf(ReplayVerdict verdict, Game game) {
 private ReplayResult malformedOf(Game game) {
     var result = ReplayResult()
     result.simulatedSteps = game.steps
-    result.finalScreen = game.screen
+    result.finalScreen = game.phase
     result.finalLives = game.ship.lives
     return result
 }

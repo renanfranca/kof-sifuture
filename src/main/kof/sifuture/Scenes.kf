@@ -26,7 +26,7 @@ Scene sceneOf(ScreenFlow flow, MatchSession session) {
     switch (flow.screen()) {
         case Screen.Controls: return scene
         case Screen.Ranking: restingLogo(scene.hud)
-        case Screen.Opening: skyScene(scene, flow); openingScene(scene.hud, flow.game.opening.steps)
+        case Screen.Opening: skyScene(scene, flow); openingScene(scene.hud, flow.opening.steps)
         case Screen.Credits: skyScene(scene, flow)
         case Screen.Menu: skyScene(scene, flow); menuScene(scene, flow)
         case Screen.Hangar: skyScene(scene, flow); hangarScene(scene, flow.hangar)
@@ -44,10 +44,10 @@ connectionScene(Scene scene, ScreenFlow flow, MatchSession session) {
     } else {
         skyScene(scene, flow)
     }
-    scene.top.add(lifeShip(1, flow.hangar.selection, connectionSelectorColumn(flow.game.pauseSelection, session.waiting), 136 + flow.game.pauseSelection * MenuRows.HEIGHT))
+    scene.top.add(lifeShip(1, flow.hangar.selection, connectionSelectorColumn(flow.pauseSelection, session.waiting), 136 + flow.pauseSelection * MenuRows.HEIGHT))
 }
 
-skyScene(Scene scene, ScreenFlow flow) { skySprites(scene.world, flow.game.skySteps, flow.hangar.takingOff() && flow.screen() == Screen.Hangar) }
+skyScene(Scene scene, ScreenFlow flow) { skySprites(scene.world, flow.skySteps, flow.hangar.takingOff() && flow.screen() == Screen.Hangar) }
 
 matchScene(Scene scene, ScreenFlow flow) {
     matchScene(scene, flow, true)
@@ -65,17 +65,17 @@ matchScene(Scene scene, ScreenFlow flow, Bool showRival) {
 }
 
 menuScene(Scene scene, ScreenFlow flow) {
-    logoScene(scene.hud, flow.game.menuEntrance.steps, flow.hangar.selection)
+    logoScene(scene.hud, flow.menuEntrance.steps, flow.hangar.selection)
     var x = selectorPlace(flow)
-    var y = MenuRows.MENU_TOP + flow.game.menuSelection * MenuRows.HEIGHT
-    scene.top.add(Sprite(Art.SELECTOR_FLAME, flow.game.menuEntrance.steps % 4, x - 15, y + 6).followed(Art.SELECTOR_FLAME, flow.game.menuSelection))
-    scene.top.add(lifeShip(selectorFrame(flow.game.menuEntrance), flow.hangar.selection, x, y).followed(Art.LIFE_SHIP, flow.game.menuSelection))
+    var y = MenuRows.MENU_TOP + flow.menuSelection * MenuRows.HEIGHT
+    scene.top.add(Sprite(Art.SELECTOR_FLAME, flow.menuEntrance.steps % 4, x - 15, y + 6).followed(Art.SELECTOR_FLAME, flow.menuSelection))
+    scene.top.add(lifeShip(selectorFrame(flow.menuEntrance), flow.hangar.selection, x, y).followed(Art.LIFE_SHIP, flow.menuSelection))
 }
 
 Int selectorPlace(ScreenFlow flow) {
-    var entrance = flow.game.menuEntrance
+    var entrance = flow.menuEntrance
     if (entrance.phase == MenuEntrancePhase.Entry) { return entrance.x }
-    return math.max(entrance.x, menuSelectorColumn(flow.game.menuSelection))
+    return math.max(entrance.x, menuSelectorColumn(flow.menuSelection))
 }
 
 selectorFrame(MenuEntrance entrance): Int = if (entrance.phase == MenuEntrancePhase.Entry) 2 else 1

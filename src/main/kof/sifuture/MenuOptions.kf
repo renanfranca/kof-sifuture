@@ -13,9 +13,9 @@ class MenuOptions {
     MenuFocusState focus = MenuFocusState()
 
     public constructor(GameControls controls) {
-        var rankingAvailable = controls.flow.game.rankingOffered || RankingSetting.ON
+        var rankingAvailable = controls.flow.rankingOffered || RankingSetting.ON
         for (var choice in controls.keys.choices) {
-            if (shouldInclude(choice, controls.flow.game.rankingOffered, rankingAvailable)) { items.add(MenuOption(controls, choice)) }
+            if (shouldInclude(choice, controls.flow.rankingOffered, rankingAvailable)) { items.add(MenuOption(controls, choice)) }
         }
     }
 

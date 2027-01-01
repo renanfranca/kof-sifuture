@@ -5,12 +5,10 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.JourneyScenarios
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -45,9 +43,9 @@ test "full stage completes both combat explosions and resumed track without seco
     g.start(902)
     g.ship.lives = 1000
     advanceSteps(g, 1710)
-    assert(g.screen == Screen.Play && g.stagePosition() == 89)
+    assert(g.phase == MatchPhase.Play && g.stagePosition() == 89)
     advanceWhilePlaying(g, 30000)
-    assert(g.screen == Screen.Result && g.stagePosition() == 176 && g.steps > 1710)
+    assert(g.phase == MatchPhase.Result && g.stagePosition() == 176 && g.steps > 1710)
     assert(g.subchief.phase == SubchiefPhase.Inactive)
     var score = g.score
     var lives = g.ship.lives
@@ -169,7 +167,7 @@ test "same seed replays entire stage including both bosses vertical relaunch and
     g.ship.lives = 1000
     advanceWhilePlaying(g, 30000)
     var steps = g.steps
-    assert(g.screen == Screen.Result && g.stagePosition() == 176)
+    assert(g.phase == MatchPhase.Result && g.stagePosition() == 176)
     var positions = meteorPositions(g)
     var itemX = g.items[0].x
     var score = g.score
@@ -177,7 +175,7 @@ test "same seed replays entire stage including both bosses vertical relaunch and
     g.start(909)
     g.ship.lives = 1000
     advanceSteps(g, steps)
-    assert(g.screen == Screen.Result && g.displayedScore == 0 && g.steps == steps)
+    assert(g.phase == MatchPhase.Result && g.displayedScore == 0 && g.steps == steps)
     assert(meteorPositions(g) == positions)
     assert(g.items[0].x == itemX && g.score == score && g.ship.lives == lives)
 }

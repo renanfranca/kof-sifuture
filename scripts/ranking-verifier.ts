@@ -39,9 +39,9 @@ export type ReplayResult = {
 };
 
 export type ReplayModule = {
-  Game: new () => { start(seed: number): void; step(): void; screen: unknown; steps: number; score: number };
+  Game: new () => { start(seed: number): void; step(): void; phase: unknown; steps: number; score: number };
   ReplayRecorder: new () => { start(): void; beforeStep(game: unknown): void; afterStep(game: unknown): void; encode(game: unknown): string };
-  Screen: { Play: unknown; Result: unknown };
+  MatchPhase: { Play: unknown; Result: unknown };
   verifyReplay(seed: number, declaredScore: number, payloadJson: string): ReplayResult;
 };
 

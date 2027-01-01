@@ -23,6 +23,7 @@ test('rulesVersion is deterministic and changes only when engine files under gam
   const root = temporaryProject(t, {
     'src/main/kof/sifuture/game/Rules.kf': 'package sifuture.game\nclass Rules { static final Int STEP_MS = 30 }\n',
     'src/main/kof/sifuture/ScreenTexts.kf': 'package sifuture\nclass ScreenTexts {}\n',
+    'src/main/kof/sifuture/screens/Credits.kf': 'package sifuture.screens\nclass Credits {}\n',
     'web/page.css': 'body { color: white; }\n',
   });
 
@@ -34,6 +35,7 @@ test('rulesVersion is deterministic and changes only when engine files under gam
 
   writeFileSync(path.join(root, 'web/page.css'), 'body { color: black; }\n');
   writeFileSync(path.join(root, 'src/main/kof/sifuture/ScreenTexts.kf'), 'package sifuture\nclass ScreenTexts { String title = "hi" }\n');
+  writeFileSync(path.join(root, 'src/main/kof/sifuture/screens/Credits.kf'), 'package sifuture.screens\nclass Credits { Int steps = 0 }\n');
   assert.equal(rulesVersion(root), initial);
 
   writeFileSync(path.join(root, 'src/main/kof/sifuture/game/Rules.kf'), 'package sifuture.game\nclass Rules { static final Int STEP_MS = 31 }\n');

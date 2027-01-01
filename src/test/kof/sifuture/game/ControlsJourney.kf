@@ -6,11 +6,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -20,6 +18,8 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
+import sifuture.screens.*
+import sifuture.screens.ScreenScenarios
 
 test "lost keyboard focus clears right image without changing opposing direction priority" {
     var g = givenNormalShipMovingRightWithLeftAlsoHeld(909)
@@ -67,12 +67,12 @@ test "pause freezes ship lasers meteors and counters then resumes without moveme
     var score = g.score
     var lives = g.ship.lives
     advanceSteps(g, 50)
-    assert(g.screen == Screen.Pause && g.ship.x == x)
+    assert(g.phase == MatchPhase.Pause && g.ship.x == x)
     assert(g.meteors[0].x == meteorX && g.steps == steps)
     assert(g.weapons.fireSteps == fireSteps && g.score == score && g.ship.lives == lives)
-    g.confirm()
+    g.resume()
     g.step()
-    assert(g.screen == Screen.Play && g.ship.x == x && g.steps == steps + 1)
+    assert(g.phase == MatchPhase.Play && g.ship.x == x && g.steps == steps + 1)
 }
 
 test "held arrow cannot restart movement after resume without a release" {
@@ -138,7 +138,8 @@ test "pause holds restart frames without consuming a life" {
 }
 
 test "pausing and returning from result leave no directional movement" {
-    var g = Game()
+    var flow = ScreenFlow(Game())
+    var g = flow.game
     g.start(106)
     g.ship.x = 60
     g.dragStart(200, 300)
@@ -150,11 +151,11 @@ test "pausing and returning from result leave no directional movement" {
     assert(g.ship.x == 60)
     g.ship.lives = 0
     g.step()
-    assert(g.screen == Screen.Result && !g.ship.drag.held)
-    g.confirm()
-    launchFromMenu(g, 9)
+    assert(g.phase == MatchPhase.Result && !g.ship.drag.held)
+    flow.confirm()
+    launchFromMenu(flow, 9)
     g.step()
-    assert(g.screen == Screen.Play && !g.ship.drag.held && !g.ship.right)
+    assert(g.phase == MatchPhase.Play && !g.ship.drag.held && !g.ship.right)
 }
 
 test "last pressed opposite direction wins until released" {

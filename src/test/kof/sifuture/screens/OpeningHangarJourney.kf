@@ -1,0 +1,110 @@
+package sifuture.screens
+
+import sifuture.game.*
+import sifuture.screens.ScreenScenarios
+
+test "the Kof opening lasts eighty steps and gives way to the credits" {
+    var flow = ScreenFlow(Game())
+    assert(flow.screen() == Screen.Opening)
+
+    advanceScreens(flow, 79)
+    assert(flow.screen() == Screen.Opening)
+    flow.step()
+
+    assert(flow.screen() == Screen.Credits && flow.credits.x == -262)
+}
+
+test "one confirmation on the opening shows the credits and a second one shows the menu" {
+    var flow = ScreenFlow(Game())
+
+    flow.confirm()
+    assert(flow.screen() == Screen.Credits)
+    flow.confirm()
+
+    assert(flow.screen() == Screen.Menu)
+}
+
+test "new game opens the hangar on the heavy fighter and no match step runs" {
+    var flow = givenMenu()
+
+    flow.confirm(55)
+    advanceScreens(flow, 200)
+
+    assert(flow.screen() == Screen.Hangar && flow.game.steps == 0)
+    assert(flow.hangar.selection == 0 && !flow.hangar.takingOff())
+}
+
+test "the match starts after the twenty six steps of the take off" {
+    var flow = givenHangar()
+
+    flow.confirm(55)
+    advanceScreens(flow, 25)
+    assert(flow.screen() == Screen.Hangar && flow.hangar.takingOff())
+    flow.step()
+
+    assert(flow.screen() == Screen.Play && flow.game.steps == 0)
+}
+
+test "the seed given when choosing the fighter decides the match" {
+    var chosen = givenHangar()
+    var direct = Game()
+
+    chosen.confirm(314)
+    advanceScreens(chosen, 26)
+    direct.start(314)
+
+    assert(chosen.game.meteors[0].x == direct.meteors[0].x && chosen.game.meteors[0].y == direct.meteors[0].y)
+    assert(chosen.game.meteors[3].x == direct.meteors[3].x)
+}
+
+test "nothing changes the fighter or the seed during the take off" {
+    var flow = givenStealthTakingOff(314)
+    var direct = Game()
+    direct.start(314)
+
+    flow.navigate(Direction.Up)
+    flow.hangar.select(0)
+    flow.confirm(99)
+    advanceScreens(flow, 26)
+
+    assert(flow.screen() == Screen.Play && flow.hangar.selection == 1)
+    assert(flow.game.meteors[0].x == direct.meteors[0].x)
+}
+
+test "hangar navigation stops at both fighters" {
+    var flow = givenHangar()
+
+    flow.navigate(Direction.Up)
+    assert(flow.hangar.selection == 0)
+    flow.navigate(Direction.Down)
+    flow.navigate(Direction.Down)
+
+    assert(flow.hangar.selection == 1)
+}
+
+test "restarting flies the same fighter at once and the hangar remembers it" {
+    var flow = givenStealthTakingOff(55)
+    advanceScreens(flow, 26)
+
+    flow.pause()
+    flow.game.restart(56)
+    assert(flow.screen() == Screen.Play && flow.hangar.selection == 1)
+    flow.pause()
+    flow.abandon()
+    flow.confirm(57)
+
+    assert(flow.screen() == Screen.Hangar && flow.hangar.selection == 1 && !flow.hangar.takingOff())
+    advanceScreens(flow, 30)
+    assert(flow.screen() == Screen.Hangar)
+}
+
+test "a fresh game selects the heavy fighter" {
+    assert(ScreenFlow(Game()).hangar.selection == 0)
+}
+
+ScreenFlow givenStealthTakingOff(Int seed) {
+    var flow = givenHangar()
+    flow.navigate(Direction.Down)
+    flow.confirm(seed)
+    return flow
+}

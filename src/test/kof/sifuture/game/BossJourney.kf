@@ -5,11 +5,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -454,9 +452,9 @@ test "boss explosion ends at 28 steps and the stage resumes for 290 steps" {
     assert(g.boss.phase == BossPhase.Inactive && g.stagePosition() == 147)
     assert(!g.boss.weapons.shots[0].active && !g.boss.weapons.special.active)
     advanceSteps(g, 289)
-    assert(g.screen == Screen.Play && g.stagePosition() == 175)
+    assert(g.phase == MatchPhase.Play && g.stagePosition() == 175)
     g.step()
-    assert(g.screen == Screen.Result && g.stagePosition() == 176 && g.score == 1650)
+    assert(g.phase == MatchPhase.Result && g.stagePosition() == 176 && g.score == 1650)
 }
 
 test "boss enemy contacts use previous positions new reused and special preparation shots wait a step" {
@@ -715,7 +713,7 @@ test "defeat during boss fight animates without contacts score changes or new pl
     var g = Game()
     givenShipLosingLastLifeDuringBoss(g)
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.lives == 0)
     assert(g.score == 17)
     var x = g.boss.x

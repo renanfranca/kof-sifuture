@@ -37,7 +37,7 @@ test "recorder ignores inputs outside play resets on reuse and enforces drag cle
     verifyRearmAndClearMovement()
 }
 
-record RecordedMatch(Int score, Int steps, Screen screen, Int lives, Int stagePosition, Int pauses, Int specials, Bool lostLifeWhileDragging, String encoded)
+record RecordedMatch(Int score, Int steps, MatchPhase phase, Int lives, Int stagePosition, Int pauses, Int specials, Bool lostLifeWhileDragging, String encoded)
 
 record PilotPoint(Int x, Int y)
 
@@ -50,9 +50,9 @@ assertBossVictoryAndIsolation() {
     var otherResult = verifyReplay(777, other.score, other.encoded)
     var repeated = verifyReplay(7, match.score, match.encoded)
     assert(match.pauses == 2 && match.specials > 0 && match.lives > 0, "expected surviving boss victory with pauses and specials")
-    assert(match.stagePosition == Rules.WORLD_WIDTH && match.screen == Screen.Result && match.score > 0, "expected positive victory result")
+    assert(match.stagePosition == Rules.WORLD_WIDTH && match.phase == MatchPhase.Result && match.score > 0, "expected positive victory result")
     assert(first.verdict == ReplayVerdict.Valid && first.computedScore == match.score && first.simulatedSteps == match.steps, "expected exact boss victory replay")
-    assert(first.finalScreen == Screen.Result && first.finalLives == match.lives, "expected matching screen and lives")
+    assert(first.finalScreen == MatchPhase.Result && first.finalLives == match.lives, "expected matching screen and lives")
     assert(otherResult.verdict == ReplayVerdict.Valid && repeated.verdict == ReplayVerdict.Valid, "expected valid isolated replays")
     assert(repeated.computedScore == first.computedScore && repeated.simulatedSteps == first.simulatedSteps, "expected identical repeated replay")
 }
@@ -61,7 +61,7 @@ assertRawDragReplayWithDeath() {
     var match = givenDragMatchWithDeath(404)
     var verified = verifyReplay(404, match.score, match.encoded)
     var payload = json.decode<ReplayPayload>(match.encoded)
-    assert(match.screen == Screen.Result && match.lostLifeWhileDragging, "expected result after death while dragging")
+    assert(match.phase == MatchPhase.Result && match.lostLifeWhileDragging, "expected result after death while dragging")
     assert(verified.verdict == ReplayVerdict.Valid && verified.computedScore == match.score && verified.simulatedSteps == match.steps && verified.finalLives == match.lives, "expected exact drag replay")
     assert(dragTargetCount(payload.events) <= match.steps, "expected at most one drag target per step")
 }
@@ -77,7 +77,7 @@ assertForgedAndMutatedRejected() {
 assertTruncatedDidNotFinish() {
     var match = givenOtherMatch(42)
     var result = verifyPayload(42, match.score, payloadWith(10, listOf<Double>()))
-    assert(result.verdict == ReplayVerdict.DidNotFinish && result.finalScreen == Screen.Play && result.simulatedSteps == 10, "expected did not finish at step 10")
+    assert(result.verdict == ReplayVerdict.DidNotFinish && result.finalScreen == MatchPhase.Play && result.simulatedSteps == 10, "expected did not finish at step 10")
 }
 
 verifyInvalidStepBounds() {
@@ -85,7 +85,7 @@ verifyInvalidStepBounds() {
     var zeroSteps = verifyPayload(42, 0, payloadWith(0, listOf<Double>()))
     var tooMany = verifyPayload(42, 0, payloadWith(ReplayEvent.MAX_STEPS + 1, listOf<Double>()))
     assert(zeroSteps.verdict == ReplayVerdict.MalformedReplay && zeroSteps.simulatedSteps == 0, "expected zero steps malformed")
-    assert(tooMany.verdict == ReplayVerdict.MalformedReplay && tooMany.simulatedSteps == 0 && tooMany.finalScreen == Screen.Opening, "expected over max steps malformed")
+    assert(tooMany.verdict == ReplayVerdict.MalformedReplay && tooMany.simulatedSteps == 0 && tooMany.finalScreen == MatchPhase.Idle, "expected over max steps malformed")
 }
 
 verifyInvalidEventStreams() {
@@ -298,7 +298,7 @@ RecordedMatch givenBossVictoryMatch(Int seed) {
     recorder.start()
     var pauses = 0
     var specials = 0
-    while (game.screen == Screen.Play && game.steps < 8000) {
+    while (game.phase == MatchPhase.Play && game.steps < 8000) {
         if (game.steps == 120 || game.steps == 260) {
             recorder.pause(game)
             game.pause()
@@ -322,7 +322,7 @@ RecordedMatch givenBossVictoryMatch(Int seed) {
         game.step()
         recorder.afterStep(game)
     }
-    return RecordedMatch(game.score, game.steps, game.screen, game.ship.lives, game.stagePosition(), pauses, specials, false, recorder.encode(game))
+    return RecordedMatch(game.score, game.steps, game.phase, game.ship.lives, game.stagePosition(), pauses, specials, false, recorder.encode(game))
 }
 
 RecordedMatch givenDragMatchWithDeath(Int seed) {
@@ -333,7 +333,7 @@ RecordedMatch givenDragMatchWithDeath(Int seed) {
     var lostWhileDragging = false
     recorder.dragStart(game, 200.25, 300.25)
     game.dragStart(200.25, 300.25)
-    while (game.screen == Screen.Play && game.steps < 5000) {
+    while (game.phase == MatchPhase.Play && game.steps < 5000) {
         var livesBefore = game.ship.lives
         if (game.steps == 120) {
             recorder.dragEnd(game)
@@ -347,7 +347,7 @@ RecordedMatch givenDragMatchWithDeath(Int seed) {
         recorder.afterStep(game)
         if (game.ship.lives < livesBefore && game.ship.drag.held) { lostWhileDragging = true }
     }
-    return RecordedMatch(game.score, game.steps, game.screen, game.ship.lives, game.stagePosition(), 0, 0, lostWhileDragging, recorder.encode(game))
+    return RecordedMatch(game.score, game.steps, game.phase, game.ship.lives, game.stagePosition(), 0, 0, lostWhileDragging, recorder.encode(game))
 }
 
 driveFractionalDrag(Game game, ReplayRecorder recorder) {
@@ -371,14 +371,14 @@ RecordedMatch givenOtherMatch(Int seed) {
     var game = Game()
     game.start(seed)
     recorder.start()
-    while (game.screen == Screen.Play && game.steps < 15000) {
+    while (game.phase == MatchPhase.Play && game.steps < 15000) {
         if (game.steps % 40 == 0) { setKey(game, recorder, Direction.Right, true) }
         if (game.steps % 40 == 20) { setKey(game, recorder, Direction.Right, false) }
         recorder.beforeStep(game)
         game.step()
         recorder.afterStep(game)
     }
-    return RecordedMatch(game.score, game.steps, game.screen, game.ship.lives, game.stagePosition(), 0, 0, false, recorder.encode(game))
+    return RecordedMatch(game.score, game.steps, game.phase, game.ship.lives, game.stagePosition(), 0, 0, false, recorder.encode(game))
 }
 
 steerPilot(Game game, ReplayRecorder recorder) {

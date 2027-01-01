@@ -1,0 +1,3 @@
+package sifuture.screens
+
+enum Screen { Opening, Credits, Menu, Hangar, Controls, Ranking, Connection, Play, Pause, Result }

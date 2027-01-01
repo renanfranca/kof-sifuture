@@ -2,6 +2,7 @@ package sifuture
 
 import sifuture.SeedPool
 import sifuture.game.*
+import sifuture.screens.*
 
 test "seed pool requests once on opening, serves fifo, refills at two or two hours, expires at four and rejects invalid payloads" {
     assertOpeningFetchWithoutSpam()

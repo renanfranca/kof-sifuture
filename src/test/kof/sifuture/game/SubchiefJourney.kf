@@ -5,11 +5,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -393,7 +391,7 @@ test "defeat during subchief encounter animates without contacts rewards or life
     var g = Game()
     givenShipLosingLastLifeDuringSubchief(g)
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.lives == 0)
     assert(g.score == 17)
     var x = g.subchief.x

@@ -192,9 +192,9 @@ test "the result screen finishes the count first and then goes back to the menu"
 
 test "only the option chosen on its own screen looks selected" {
     var menu = keysOn(Screen.Menu)
-    menu.flow.game.menuSelection = 1
+    menu.flow.menuSelection = 1
     var pause = keysOn(Screen.Pause)
-    pause.flow.game.pauseSelection = 2
+    pause.flow.pauseSelection = 2
 
     assert(selectedChoices(menu) == "game-controls ")
     assert(selectedChoices(pause) == "game-menu ")

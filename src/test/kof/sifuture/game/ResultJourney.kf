@@ -6,11 +6,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -20,6 +18,7 @@ import sifuture.game.State
 import sifuture.game.Subchief
 import sifuture.game.SubchiefShot
 import sifuture.game.Weapons
+import sifuture.screens.*
 
 test "finishing with right held restores normal ship while score counts and position freezes" {
     var g = givenNormalShipTwoStepsBeforeTheEnd(908)
@@ -28,7 +27,7 @@ test "finishing with right held restores normal ship while score counts and posi
     assert(g.ship.rightFrame && g.ship.x == 45)
 
     g.step()
-    assert(g.screen == Screen.Result && !g.ship.rightFrame)
+    assert(g.phase == MatchPhase.Result && !g.ship.rightFrame)
     assert(!g.ship.right && g.ship.x == 50 && g.ship.y == 150)
     g.keyboard(Direction.Right, false)
     advanceSteps(g, 4)
@@ -53,12 +52,13 @@ test "all result boundaries select a message" {
 }
 
 test "result counts by five to exact total then confirms in two stages" {
-    var g = Game()
+    var flow = ScreenFlow(Game())
+    var g = flow.game
     g.start(905)
     g.score = 17
     g.ship.lives = 0
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.displayedScore == 0)
     assert(!g.countComplete())
     g.step()
@@ -73,33 +73,33 @@ test "result counts by five to exact total then confirms in two stages" {
     assert(g.countComplete())
     g.step()
     assert(g.displayedScore == 17)
-    assert(g.screen == Screen.Result)
-    g.confirm()
-    assert(g.screen == Screen.Menu)
+    assert(g.phase == MatchPhase.Result)
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu)
     g.start(905)
     g.score = 17
     g.ship.lives = 0
     g.step()
-    g.confirm()
-    assert(g.screen == Screen.Result)
+    flow.confirm()
+    assert(g.phase == MatchPhase.Result)
     assert(g.displayedScore == 17)
     assert(g.countComplete())
-    g.confirm()
-    assert(g.screen == Screen.Menu)
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu)
     g.start(905)
     g.ship.lives = 0
     g.step()
     assert(g.score == 0)
     assert(g.displayedScore == 0)
     assert(g.countComplete())
-    g.confirm()
-    assert(g.screen == Screen.Menu)
+    flow.confirm()
+    assert(flow.screen() == Screen.Menu)
 }
 
 test "result keeps scenery and pending effects moving with frozen gameplay" {
     var g = givenEvolvedShipExplodingOneStepBeforeTheEnd(906)
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.explosionSteps == 29)
     var background = g.background.offset
     var meteorX = g.meteors[0].x
@@ -125,14 +125,14 @@ test "result keeps scenery and pending effects moving with frozen gameplay" {
     assert(g.displayedScore == 37)
     assert(g.weapons.level == 3)
     assert(g.weapons.charges == 2)
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.explosionSteps == 30)
 }
 
 test "defeat at weapon level 0 ends explosion without new projectiles or another loss" {
     var g = givenLastLifeExplodingWithWeaponsReady(910, 0)
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.phase == ShipPhase.Hidden)
     assert(g.ship.explosionSteps == 30)
     assert(g.ship.lives == 0)
@@ -146,13 +146,13 @@ test "defeat at weapon level 0 ends explosion without new projectiles or another
     assert(g.score == 5)
     assert(g.weapons.level == 0)
     assert(g.displayedScore == 5)
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
 }
 
 test "defeat at weapon level 1 ends explosion without new projectiles or another loss" {
     var g = givenLastLifeExplodingWithWeaponsReady(910, 1)
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.phase == ShipPhase.Hidden)
     assert(g.ship.explosionSteps == 30)
     assert(g.ship.lives == 0)
@@ -166,13 +166,13 @@ test "defeat at weapon level 1 ends explosion without new projectiles or another
     assert(g.score == 5)
     assert(g.weapons.level == 1)
     assert(g.displayedScore == 5)
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
 }
 
 test "defeat at weapon level 2 ends explosion without new projectiles or another loss" {
     var g = givenLastLifeExplodingWithWeaponsReady(910, 2)
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.phase == ShipPhase.Hidden)
     assert(g.ship.explosionSteps == 30)
     assert(g.ship.lives == 0)
@@ -186,13 +186,13 @@ test "defeat at weapon level 2 ends explosion without new projectiles or another
     assert(g.score == 5)
     assert(g.weapons.level == 2)
     assert(g.displayedScore == 5)
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
 }
 
 test "defeat at weapon level 3 ends explosion without new projectiles or another loss" {
     var g = givenLastLifeExplodingWithWeaponsReady(910, 3)
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.phase == ShipPhase.Hidden)
     assert(g.ship.explosionSteps == 30)
     assert(g.ship.lives == 0)
@@ -206,7 +206,7 @@ test "defeat at weapon level 3 ends explosion without new projectiles or another
     assert(g.score == 5)
     assert(g.weapons.level == 3)
     assert(g.displayedScore == 5)
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
 }
 
 test "projectiles launched before defeat keep moving until all finish and stay absent" {
@@ -222,7 +222,7 @@ test "projectiles launched before defeat keep moving until all finish and stay a
     var lowerX = g.weapons.beams[2].x
 
     g.step()
-    assert(g.screen == Screen.Result && g.ship.lives == 0)
+    assert(g.phase == MatchPhase.Result && g.ship.lives == 0)
     assert(everyLaserActiveAt(g, laserX))
     assert(g.weapons.blaster.active && g.weapons.blaster.x == blasterX)
     assert(everyBeamActive(g))
@@ -239,7 +239,7 @@ test "laser impact pending at defeat finishes after one result step" {
     var g = givenLaserBlasterAndSpecialImpactsPendingAtDefeat(912)
     var shot = g.weapons.lasers.shots[0]
     g.step()
-    assert(g.screen == Screen.Result && g.ship.lives == 0)
+    assert(g.phase == MatchPhase.Result && g.ship.lives == 0)
     assert(shot.active && shot.impact)
     assert(laserImpactStaysFinishedDuring(g, 6))
 }
@@ -248,7 +248,7 @@ test "blaster impact pending at defeat finishes after four result steps" {
     var g = givenLaserBlasterAndSpecialImpactsPendingAtDefeat(912)
     var blaster = g.weapons.blaster
     g.step()
-    assert(g.screen == Screen.Result && g.ship.lives == 0)
+    assert(g.phase == MatchPhase.Result && g.ship.lives == 0)
     assert(blaster.active && blaster.lives == 0 && blaster.impactSteps == 0)
     g.step()
     assert(blaster.active && blaster.impactSteps == 1)
@@ -268,7 +268,7 @@ test "special impact pending at defeat changes sprite at three and finishes afte
     var g = givenLaserBlasterAndSpecialImpactsPendingAtDefeat(912)
     var beam = g.weapons.beams[1]
     g.step()
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.ship.lives == 0)
     assert(beam.active)
     assert(beam.lives == 0)

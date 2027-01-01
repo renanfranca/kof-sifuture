@@ -61,7 +61,7 @@ class ReactorLook {
     }
 }
 
-List<Sprite> reactorScene(ScreenFlow flow) { return reactorSprites(ReactorLook(flow.game.effects.reactor, flow.game.weapons.charges, flow.game.skySteps)) }
+List<Sprite> reactorScene(ScreenFlow flow) { return reactorSprites(ReactorLook(flow.game.effects.reactor, flow.game.weapons.charges, flow.skySteps)) }
 
 List<Sprite> reactorSprites(ReactorLook look) {
     var sprites = listOf<Sprite>()

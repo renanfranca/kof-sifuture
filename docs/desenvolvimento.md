@@ -83,10 +83,12 @@ separate checks.
 ## Run the rules tests
 
 A **suite** is a file containing test cases that exercise behavior. Canonical
-Kof suites live in `src/test/kof/sifuture/game/`, one file per subject (menu,
-controls, meteors, weapons, items, stage, result, subchief and boss), and use
+Kof suites live in `src/test/kof/sifuture/game/`, one file per subject
+(controls, meteors, weapons, items, stage, result, subchief and boss), and use
 the real implementation in `src/main/kof`. `JourneyScenarios.kf` holds shared
-preparation functions and has no tests.
+preparation functions and has no tests. The suites of the menu, the opening, the
+hangar, and the pause live in `src/test/kof/sifuture/screens/`, with
+`ScreenScenarios.kf`.
 
 ```bash
 node scripts/kof-tests.mjs --target jvm
@@ -782,12 +784,13 @@ a graphical window on the other targets.
 | Path | Responsibility |
 | --- | --- |
 | [Main.kf](../src/main/kof/sifuture/Main.kf) | Creates the window and schedules the clock. |
-| [Game.kf](../src/main/kof/sifuture/game/Game.kf) | Coordinates each logical step, screens, collisions, stage, and score. |
+| [Game.kf](../src/main/kof/sifuture/game/Game.kf) | Coordinates each logical step of a match: its phase, collisions, stage, and score. |
 | [Ship.kf](../src/main/kof/sifuture/game/Ship.kf) | Movement, explosion, restart, and ship frame. |
 | [Weapons.kf](../src/main/kof/sifuture/game/Weapons.kf) | Level, charges, rate, and projectiles; Lasers, Shot, and other classes own their states. |
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Meteor positions, counters, movement, and frames. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limits, durations, intervals, and initial random range. |
-| [State.kf](../src/main/kof/sifuture/game/State.kf) | Screen types, states, and directions. |
+| [State.kf](../src/main/kof/sifuture/game/State.kf) | Match phases, ship states, and directions. |
+| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) and the rest of `screens/` | The open screen, the selections, and the passages between the Kof opening, the credits, the menu, the hangar, and a match. |
 | [Match.kf](../src/main/kof/sifuture/game/Match.kf) and [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf) | A step of a match and of its result, and the order of the contacts. |
 | [Effects.kf](../src/main/kof/sifuture/game/Effects.kf) | Explosions, sparks, shake and flash of a match. They never touch a rule nor the random sequence of the match. |
 | [Scenes.kf](../src/main/kof/sifuture/Scenes.kf) and the `*Scene.kf` files | Decide which pictures each screen shows and where, as plain lists of [sprites](../src/main/kof/sifuture/Scene.kf) that tests can read. |
@@ -795,6 +798,10 @@ a graphical window on the other targets.
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) and [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Build controls, focus, and the in-game guide. |
 | [DragArea.kf](../src/main/kof/sifuture/DragArea.kf) | Listens to drags and shows the hint. Its fixed backdrop extends the drag area to the footer without adding page height; a minimum height in `vh` caused scrolling because Android ignores the visible address bar in that unit. |
 | [UprightNotice.kf](../src/main/kof/sifuture/UprightNotice.kf) | Covers the page when the phone is sideways. Kof has no rotation event, so the notice changes size by CSS and `transitionrun`, fired by that change, pauses the match. The size goes in `flex` because the Kof compiler rejects calculated values with spaces in `height`. |
+
+`game/` holds only what decides a match. `rulesVersion` is a hash of every file there,
+and the ranking refuses the score of a match started on another version, so a screen
+or a text kept in `game/` would cost players their scores without changing any rule.
 
 <a id="entrada-no-menu-e-apresentação-do-guia"></a>
 
@@ -869,7 +876,7 @@ a closed set of states or directions, allowing values of the same type to be
 compared. [State.kf](../src/main/kof/sifuture/game/State.kf#L3) uses, for example:
 
 ```kof
-enum Screen { Opening, Credits, Menu, Hangar, Controls, Ranking, Play, Pause, Result }
+enum MatchPhase { Idle, Play, Pause, Result }
 enum ShipPhase { Normal, Explosion, Restart, Hidden }
 enum Direction { Left, Right, Up, Down }
 ```

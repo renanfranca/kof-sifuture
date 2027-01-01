@@ -1,0 +1,37 @@
+package sifuture.screens
+
+import sifuture.game.*
+import sifuture.screens.ScreenScenarios
+
+test "a keyboard up press in pause moves the selection up one entry" {
+    var flow = givenPausedAt(311, 2)
+
+    flow.keyboard(Direction.Up, true)
+
+    assert(flow.pauseSelection == 1)
+}
+
+test "a repeated keyboard up press in pause moves the selection once" {
+    var flow = givenPausedAt(312, 2)
+
+    flow.keyboard(Direction.Up, true)
+    flow.keyboard(Direction.Up, true)
+
+    assert(flow.pauseSelection == 1)
+}
+
+test "an arrow pressed outside the game in pause leaves the selection" {
+    var flow = givenPausedAt(313, 0)
+
+    flow.keyboard(Direction.Down, true, false)
+
+    assert(flow.pauseSelection == 0)
+}
+
+ScreenFlow givenPausedAt(Int seed, Int selection) {
+    var flow = ScreenFlow(Game())
+    flow.game.start(seed)
+    flow.pause()
+    flow.pauseSelection = selection
+    return flow
+}

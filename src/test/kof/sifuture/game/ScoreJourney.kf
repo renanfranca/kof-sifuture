@@ -31,7 +31,7 @@ test "the last death takes its points before the result" {
 
     advanceThroughExplosion(g)
 
-    assert(g.screen == Screen.Result && g.score == 150)
+    assert(g.phase == MatchPhase.Result && g.score == 150)
 }
 
 Int pointsForLife(SubchiefPhase subchief, BossPhase boss) {

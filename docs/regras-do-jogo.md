@@ -49,7 +49,7 @@ of these enemies suspend route progress. Outside those encounters, the marker
 advances one position every ten logical steps. Total duration depends on
 combat.
 
-The position is derived in [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L170):
+The position is derived in [Game.stagePosition](../src/main/kof/sifuture/game/Game.kf#L113):
 
 ```kof
 stagePosition(): Int {

@@ -4,7 +4,7 @@ import sifuture.RankingEntry
 import sifuture.RankingEntryRule
 import sifuture.RankingLine
 import sifuture.RankingLines
-import sifuture.game.*
+import sifuture.screens.*
 
 class RankingError {
     String error = ""

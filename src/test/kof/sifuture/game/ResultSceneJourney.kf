@@ -6,11 +6,9 @@ import sifuture.game.Boss
 import sifuture.game.BossShot
 import sifuture.game.BossSpecial
 import sifuture.game.BossWeapons
-import sifuture.game.Credits
 import sifuture.game.Game
 import sifuture.game.Item
 import sifuture.game.Lasers
-import sifuture.game.MenuEntrance
 import sifuture.game.Meteor
 import sifuture.game.Rules
 import sifuture.game.Ship
@@ -26,7 +24,7 @@ test "a normal ship with lives keeps firing lasers on the result screen" {
 
     advanceSteps(g, 15)
 
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(!noProjectileActive(g))
 }
 
@@ -37,7 +35,7 @@ test "the result screen releases a dormant vertical meteor pair" {
 
     g.step()
 
-    assert(g.screen == Screen.Result)
+    assert(g.phase == MatchPhase.Result)
     assert(g.meteors[6].active && g.meteors[7].active)
 }
 

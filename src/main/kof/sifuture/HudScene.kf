@@ -70,7 +70,7 @@ resultScene(List<Sprite> hud, Game game) {
 
 pauseScene(Scene scene, ScreenFlow flow, Bool connecting) {
     scene.top.add(Sprite(Art.SHADE, 0, 0, 0).faded(0.6))
-    scene.top.add(lifeShip(1, flow.hangar.selection, pauseSelectorColumn(flow.game.pauseSelection, connecting), MenuRows.PAUSE_TOP + flow.game.pauseSelection * MenuRows.HEIGHT))
+    scene.top.add(lifeShip(1, flow.hangar.selection, pauseSelectorColumn(flow.pauseSelection, connecting), MenuRows.PAUSE_TOP + flow.pauseSelection * MenuRows.HEIGHT))
 }
 
 Sprite lifeShip(Int frame, Int fighter, Int x, Int y) { return Sprite(Art.LIFE_SHIP, fighter * 3 + frame, x, y) }

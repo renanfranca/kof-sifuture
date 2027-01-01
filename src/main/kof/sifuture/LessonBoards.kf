@@ -17,8 +17,8 @@ class LessonBoards {
     }
 
     render(ScreenFlow flow) {
-        drag.show(dragLesson(flow.game.skySteps, flow.hangar.selection))
-        special.show(specialLesson(flow.game.skySteps, flow.hangar.selection))
-        crystal.show(crystalLesson(flow.game.skySteps))
+        drag.show(dragLesson(flow.skySteps, flow.hangar.selection))
+        special.show(specialLesson(flow.skySteps, flow.hangar.selection))
+        crystal.show(crystalLesson(flow.skySteps))
     }
 }

@@ -15,7 +15,7 @@ test "an empty reactor shows dark tubes and no charge" {
 
 test "a ready reactor glows with its three comets and one dash for each charge" {
     var flow = givenReactor(2)
-    flow.game.skySteps = 9
+    flow.skySteps = 9
 
     var sprites = reactorScene(flow)
 

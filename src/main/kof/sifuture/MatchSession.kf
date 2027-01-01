@@ -57,15 +57,15 @@ class MatchSession {
     }
 
     confirmConnection(ScreenFlow flow, Long now) {
-        if (flow.game.pauseSelection == 0) { retryConnection(flow, now); return }
-        if (flow.game.pauseSelection == 1) { waiting = false; launchWith(flow, random.int(Rules.RANDOM_SEED_BOUND), "", true); return }
+        if (flow.pauseSelection == 0) { retryConnection(flow, now); return }
+        if (flow.pauseSelection == 1) { waiting = false; launchWith(flow, random.int(Rules.RANDOM_SEED_BOUND), "", true); return }
         back(flow)
     }
 
     back(ScreenFlow flow) {
         waiting = false
         flow.reconnect()
-        if (origin == ConnectionOrigin.Pause) { flow.game.pauseSelection = 1 }
+        if (origin == ConnectionOrigin.Pause) { flow.pauseSelection = 1 }
         origin = ConnectionOrigin.None
     }
 

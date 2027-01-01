@@ -13,7 +13,7 @@ test "the menu adds a ranking choice only when the ranking is offered" {
     var controls = GameControls(flow, GameView())
 
     assert(controls.options.items.size == 7)
-    flow.game.rankingOffered = true
+    flow.rankingOffered = true
     var rankingOptions = MenuOptions(controls)
 
     assert(rankingOptions.items.size == 11)

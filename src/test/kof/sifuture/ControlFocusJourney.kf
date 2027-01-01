@@ -137,7 +137,7 @@ test "focusing an option on its own screen selects it and asks for a redraw" {
 
     assert(redraw)
     assert(keys.focusedOption == "game-controls")
-    assert(keys.flow.game.menuSelection == 1)
+    assert(keys.flow.menuSelection == 1)
 }
 
 test "focusing a pause option selects it in the pause list" {
@@ -146,7 +146,7 @@ test "focusing a pause option selects it in the pause list" {
 
     keys.optionFocused(keys.choices[4])
 
-    assert(keys.flow.game.pauseSelection == 2 && keys.flow.game.menuSelection == 0)
+    assert(keys.flow.pauseSelection == 2 && keys.flow.menuSelection == 0)
 }
 
 test "focusing an option outside its screen only records the focus" {
@@ -157,16 +157,16 @@ test "focusing an option outside its screen only records the focus" {
 
     assert(!redraw)
     assert(keys.focusedOption == "game-restart")
-    assert(keys.flow.game.pauseSelection == 0)
+    assert(keys.flow.pauseSelection == 0)
 }
 
 test "the ranking option is available only when the menu has three choices" {
     var keys = keysOn(Screen.Menu)
 
     assert(!keys.optionAvailable("game-ranking"))
-    keys.flow.game.rankingOffered = true
+    keys.flow.rankingOffered = true
     assert(keys.optionAvailable("game-ranking"))
-    keys.flow.game.rankingOffered = false
+    keys.flow.rankingOffered = false
 
     assert(!keys.optionAvailable("game-ranking"))
 }
@@ -209,7 +209,7 @@ test "clicking an option outside its screen does nothing" {
     var acted = keys.optionClicked(keys.choices[4])
 
     assert(!acted)
-    assert(keys.flow.screen() == Screen.Menu && keys.flow.game.pauseSelection == 0)
+    assert(keys.flow.screen() == Screen.Menu && keys.flow.pauseSelection == 0)
 }
 
 test "an option click marked for discard is swallowed once" {

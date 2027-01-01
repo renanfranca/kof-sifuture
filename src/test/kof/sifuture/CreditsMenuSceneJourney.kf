@@ -13,18 +13,18 @@ String withoutSky(Scene scene) { return assetsOf(scene.hud) + assetsOf(scene.top
 
 List<Sprite> openingAt(Int steps) {
     var flow = ScreenFlow(Game())
-    flow.game.opening.steps = steps
+    flow.opening.steps = steps
     return sceneOf(flow).hud
 }
 
 List<Sprite> menuAt(Int steps) {
-    var flow = ScreenFlow(givenMenu())
-    flow.game.menuEntrance.steps = steps
+    var flow = givenMenu()
+    flow.menuEntrance.steps = steps
     return sceneOf(flow).hud
 }
 
 Scene takeOffAt(Int steps) {
-    var flow = ScreenFlow(givenHangar())
+    var flow = givenHangar()
     flow.navigate(Direction.Down)
     flow.confirm(1)
     flow.hangar.steps = 40
@@ -67,9 +67,9 @@ test "the opening underline grows and the light crosses the symbol once" {
 }
 
 test "stars drift at three speeds and come back on the other side" {
-    var flow = ScreenFlow(givenMenu())
+    var flow = givenMenu()
     var start = sceneOf(flow).world
-    flow.game.skySteps = 10
+    flow.skySteps = 10
     var later = sceneOf(flow).world
 
     assert(start[0].x == -2 && start[1].x == 65 && start[2].x == 132 && start[2].y == 94)
@@ -78,9 +78,9 @@ test "stars drift at three speeds and come back on the other side" {
 }
 
 test "a star leaving on one side is not dragged across the picture" {
-    var flow = ScreenFlow(givenMenu())
+    var flow = givenMenu()
     var before = sceneOf(flow)
-    flow.game.skySteps = 1
+    flow.skySteps = 1
 
     var halfway = halfwayScene(before, sceneOf(flow))
 
@@ -147,9 +147,9 @@ test "the light on the line rests between two crossings" {
 }
 
 test "the entering selector ship flies in front of its flame" {
-    var flow = ScreenFlow(givenMenu())
-    flow.game.menuEntrance.x = 33
-    flow.game.menuEntrance.steps = 6
+    var flow = givenMenu()
+    flow.menuEntrance.x = 33
+    flow.menuEntrance.steps = 6
 
     var scene = sceneOf(flow)
 
@@ -158,17 +158,17 @@ test "the entering selector ship flies in front of its flame" {
 }
 
 test "the ready menu selector stays beside the selected option" {
-    var flow = ScreenFlow(givenMenu())
-    flow.game.menuEntrance.finish()
-    flow.game.menuSelection = 1
+    var flow = givenMenu()
+    flow.menuEntrance.finish()
+    flow.menuSelection = 1
 
     assert(assetsOf(sceneOf(flow).top) == "assets/selector-flame-0.png@18,148 assets/2lives.png@33,142 ")
 }
 
 test "the menu flies the fighter chosen in the hangar" {
-    var flow = ScreenFlow(givenMenu())
+    var flow = givenMenu()
     flow.hangar.selection = 1
-    flow.game.menuEntrance.steps = 30
+    flow.menuEntrance.steps = 30
 
     var scene = sceneOf(flow)
 
@@ -177,18 +177,18 @@ test "the menu flies the fighter chosen in the hangar" {
 }
 
 test "the enabled ranking option appears below controls and accepts the selector" {
-    var flow = ScreenFlow(givenMenu())
-    flow.game.rankingOffered = true
+    var flow = givenMenu()
+    flow.rankingOffered = true
     flow.navigate(Direction.Down)
     flow.navigate(Direction.Down)
-    flow.game.menuEntrance.finish()
+    flow.menuEntrance.finish()
 
     assert(onlyAt(sceneOf(flow).top, "assets/2lives.png") == "assets/2lives.png@38,164 ")
 }
 
 test "the ranking screen keeps only the resting logo on the game canvas" {
-    var flow = ScreenFlow(givenMenu())
-    flow.game.rankingOffered = true
+    var flow = givenMenu()
+    flow.rankingOffered = true
     flow.navigate(Direction.Down)
     flow.navigate(Direction.Down)
     flow.confirm()
@@ -200,7 +200,7 @@ test "the ranking screen keeps only the resting logo on the game canvas" {
 }
 
 test "the controls screen draws nothing on the game canvas" {
-    var flow = ScreenFlow(givenMenu())
+    var flow = givenMenu()
     flow.navigate(Direction.Down)
     flow.confirm()
 
@@ -210,7 +210,7 @@ test "the controls screen draws nothing on the game canvas" {
 }
 
 test "the hangar turns the selected fighter and dims the other one" {
-    var flow = ScreenFlow(givenHangar())
+    var flow = givenHangar()
     flow.hangar.steps = 131
 
     var cards = sceneOf(flow).hud
@@ -240,18 +240,18 @@ test "the chosen fighter is back in its place when it starts to rush" {
 }
 
 test "stars rush only during the take off" {
-    var flow = ScreenFlow(givenHangar())
+    var flow = givenHangar()
     var waiting = assetOf(sceneOf(flow).world[0])
-    launchFromMenu(flow.game, 1)
+    launchFromMenu(flow, 1)
     flow.pause()
-    flow.game.abandon()
+    flow.abandon()
 
     assert(waiting == "assets/star-0.png" && assetOf(sceneOf(flow).world[0]) == "assets/star-0.png")
-    assert(flow.game.skySteps == 26)
+    assert(flow.skySteps == 26)
 }
 
 test "the flash starts after sixteen steps of the take off" {
-    var flow = ScreenFlow(givenHangar())
+    var flow = givenHangar()
     flow.confirm(1)
     flow.hangar.takeOffSteps = 16
 
@@ -259,9 +259,9 @@ test "the flash starts after sixteen steps of the take off" {
 }
 
 test "the match flies the chosen fighter and shows its lives" {
-    var flow = ScreenFlow(givenHangar())
+    var flow = givenHangar()
     flow.navigate(Direction.Down)
-    launchFromMenu(flow.game, 1)
+    launchFromMenu(flow, 1)
     var level = sceneOf(flow)
     flow.game.ship.phase = ShipPhase.Normal
     flow.game.ship.rightFrame = true

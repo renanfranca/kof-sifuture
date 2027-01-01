@@ -52,12 +52,12 @@ function recordMatch(replay: ReplayModule, seed: number): RecordedMatch {
   const recorder = new replay.ReplayRecorder();
   game.start(seed);
   recorder.start();
-  while (game.screen === replay.Screen.Play && game.steps < 5000) {
+  while (game.phase === replay.MatchPhase.Play && game.steps < 5000) {
     recorder.beforeStep(game);
     game.step();
     recorder.afterStep(game);
   }
-  assert.equal(game.screen, replay.Screen.Result);
+  assert.equal(game.phase, replay.MatchPhase.Result);
   return {
     seed,
     score: game.score,
