@@ -113,9 +113,9 @@ class FindingsTest {
         assertEquals(1, withRule(report, "high-complexity").size(), report.toPrettyString());
     }
 
-    @Test void longFileIsReportedAboveOneHundredFiftyLinesAndNotAtOneHundredFifty() throws Exception {
-        var atLimit = aCheckedSource("src/main/kof/AtLimit.kf", oneLiners("at", 150));
-        var aboveLimit = aCheckedSource("src/main/kof/AboveLimit.kf", oneLiners("above", 151));
+    @Test void longFileIsReportedAboveThreeHundredLinesAndNotAtThreeHundred() throws Exception {
+        var atLimit = aCheckedSource("src/main/kof/AtLimit.kf", oneLiners("at", 300));
+        var aboveLimit = aCheckedSource("src/main/kof/AboveLimit.kf", oneLiners("above", 301));
 
         var report = findingsFor(0, atLimit, aboveLimit);
 
@@ -123,8 +123,8 @@ class FindingsTest {
         assertEquals(1, big.size(), report.toPrettyString());
         assertEquals("src/main/kof/AboveLimit.kf", big.getFirst().get("file").asText());
         assertEquals(1, big.getFirst().get("line").asInt());
-        assertEquals(151, big.getFirst().get("value").asInt());
-        assertEquals(150, big.getFirst().get("limit").asInt());
+        assertEquals(301, big.getFirst().get("value").asInt());
+        assertEquals(300, big.getFirst().get("limit").asInt());
     }
 
     @Test void testCodeLongFileIsReportedAboveOneThousandLinesAndNotAtOneThousand() throws Exception {

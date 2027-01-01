@@ -250,7 +250,7 @@ events, how to trust and approve them, and their limits.
 
 | Rule | Finding |
 | --- | --- |
-| `long-file` | more than 150 non-blank lines; more than 1000 in test code (`src/test/kof/` and `tests/`) |
+| `long-file` | more than 300 non-blank lines; more than 1000 in test code (`src/test/kof/` and `tests/`) |
 | `long-function` | more than 25 lines (not in `src/test/kof/`) |
 | `high-complexity` | complexity above 10 |
 | `too-many-parameters` | more than 4 parameters |
@@ -273,6 +273,9 @@ events, how to trust and approve them, and their limits.
 The limits and their calibration are recorded in
 [sensor-calibration.md](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/validation/sensor-calibration.md). The test code
 limits were decided on 07/11/2026: tests favour readable repetition, so CPD
-skips them and their file limit only warns about giant files. The comment
+skips them and their file limit only warns about giant files. The game file
+limit went from 150 to 300 on 01/01/2027: 150 came from a TypeScript project,
+and here it kept `ControlKeys.kf` and `KeyRouting.kf`, one responsibility,
+in two files. Kof also spends one line per imported file. The comment
 rules do not relax [AGENTS.md](AGENTS.md), which allows no explanatory comments
 in source code at all.

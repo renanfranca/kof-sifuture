@@ -20,7 +20,7 @@ public final class Findings {
             new FunctionLimit("deep-nesting", 2, false, Analyzer.FunctionMetrics::depth),
             new FunctionLimit("too-many-statements", 17, true, Analyzer.FunctionMetrics::statements));
 
-    static final int FILE_LINES = 150;
+    static final int FILE_LINES = 300;
     static final int TEST_CODE_FILE_LINES = 1000;
     static final List<String> TEST_CODE = List.of(Main.SUITE_SOURCES, "tests/");
 
