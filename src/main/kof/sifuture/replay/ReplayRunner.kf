@@ -44,25 +44,25 @@ class ReplayCursor {
     }
 
     private Bool applyCurrent(Game game) {
-        if (index >= events.size || !isWholeIn(events[index], 1, 8)) { return false }
+        if (index >= events.size || !isWholeIn(events[index], ReplayEvent.DRAG_TARGET, ReplayEvent.REARM_KEYBOARD)) { return false }
         var kind = events[index] as Int
         index = index + 1
-        if (kind >= 6) { return applyResetEvent(game, kind) }
+        if (kind >= ReplayEvent.CLEAR_MOVEMENT) { return applyResetEvent(game, kind) }
         return applyInputEvent(game, kind)
     }
 
     private Bool applyInputEvent(Game game, Int kind) {
-        if (kind == 1) { return applyDragTarget(game) }
-        if (kind == 2) { return applyKey(game) }
-        if (kind == 3) { game.trySpecial() }
-        else if (kind == 4) { game.dragStart(0.0, 0.0) }
+        if (kind == ReplayEvent.DRAG_TARGET) { return applyDragTarget(game) }
+        if (kind == ReplayEvent.KEY) { return applyKey(game) }
+        if (kind == ReplayEvent.SPECIAL) { game.trySpecial() }
+        else if (kind == ReplayEvent.DRAG_START) { game.dragStart(0.0, 0.0) }
         else { game.dragEnd() }
         return true
     }
 
     private Bool applyResetEvent(Game game, Int kind) {
-        if (kind == 6) { game.clearMovement() }
-        else if (kind == 7) { game.clearKeyboard() }
+        if (kind == ReplayEvent.CLEAR_MOVEMENT) { game.clearMovement() }
+        else if (kind == ReplayEvent.CLEAR_KEYBOARD) { game.clearKeyboard() }
         else { game.rearmKeyboard() }
         return true
     }
