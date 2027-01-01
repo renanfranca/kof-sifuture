@@ -76,6 +76,7 @@ public final class Findings {
                 var parsed = Analyzer.parse(relative, source);
                 findings.addAll(structural(Analyzer.measure(relative, source, parsed)));
                 findings.addAll(TestRules.findings(relative, parsed));
+                findings.addAll(ImportRules.findings(relative, parsed));
                 findings.addAll(CommentRules.findings(root, relative, source, parsed));
             } catch (Exception exc) {
                 failures.add(relative + ": " + exc.getMessage());

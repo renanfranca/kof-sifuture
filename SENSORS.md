@@ -266,6 +266,7 @@ events, how to trust and approve them, and their limits.
 | `stale-comment` | a backticked name or path that is not there |
 | `commented-out-code` | a comment the Kof parser accepts as code |
 | `deferred-work` | `todo`, `fixme`, `xxx` or `hack` in a comment |
+| `wildcard-import` | `import <package>.*` of a package of the project; `import kof.ui.*` is allowed |
 | `leaked-secret` | any Gitleaks rule |
 | `stale-doc` | `missing-script` or `broken-link` in tracked Markdown |
 | `machine-bound-link` | `outside-repo`: an absolute link, or a relative link that leaves the repository |

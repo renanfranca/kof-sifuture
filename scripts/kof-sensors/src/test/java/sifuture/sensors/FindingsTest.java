@@ -141,6 +141,28 @@ class FindingsTest {
         assertEquals(List.of(1000, 1000), big.stream().map(f -> f.get("limit").asInt()).toList());
     }
 
+    @Test void wildcardImportIsReportedForPackagesOfTheProjectAndNotForNamedOrLibraryImports() throws Exception {
+        aSource("src/main/kof/demo/game/Rules.kf", "package demo.game\n\nInt rules() { return 1 }\n");
+        var file = aSource("src/main/kof/demo/Play.kf", """
+            package demo
+
+            import demo.game.Rules
+            import kof.ui.*
+            import demo.game.*
+
+            Int play() { return rules() }
+            """);
+        aCheckedSource("src/main/kof/Main.kf", "import demo.Play\n\nmain() { println(play()) }\n");
+
+        var report = findingsFor(0, file);
+
+        var wildcards = withRule(report, "wildcard-import");
+        assertEquals(1, wildcards.size(), report.toPrettyString());
+        assertEquals("demo.game.*", wildcards.getFirst().get("name").asText());
+        assertEquals(5, wildcards.getFirst().get("line").asInt());
+        assertEquals(1, wildcards.getFirst().get("column").asInt());
+    }
+
     @Test void duplicationReportsAFiftyTokenFiveLineCloneWithRelativeLocations() throws Exception {
         var source = """
             main() {
@@ -470,10 +492,15 @@ class FindingsTest {
     }
 
     Path aCheckedSource(String relative, String source) throws Exception {
+        var file = aSource(relative, source);
+        for (var target : List.of("jvm", "js")) assertOfficialCheckPasses(file, target);
+        return file;
+    }
+
+    Path aSource(String relative, String source) throws Exception {
         var file = root.resolve(relative);
         Files.createDirectories(file.getParent());
         Files.writeString(file, source);
-        for (var target : List.of("jvm", "js")) assertOfficialCheckPasses(file, target);
         return file;
     }
 
