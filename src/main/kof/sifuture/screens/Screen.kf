@@ -1,7 +1,3 @@
 package sifuture.screens
 
-import sifuture.screens.Credits
-import sifuture.screens.Hangar
-import sifuture.screens.Opening
-
 enum Screen { Opening, Credits, Menu, Hangar, Controls, Ranking, Connection, Play, Pause, Result }
