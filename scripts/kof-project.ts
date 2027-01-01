@@ -85,6 +85,7 @@ function copySources(main: string, files: string[], source: string): void {
 
 const MODEL = 'sifuture/game';
 const REPLAY = 'sifuture/replay';
+const GAME_ENTRY = 'sifuture/Main.kf';
 const LOCAL_RANKING_ADDRESS = 'http://127.0.0.1:8787/ranking';
 const DEFAULT_RULES_VERSION = 'static final String RULES_VERSION = "dev"';
 const DEFAULT_GAME_VERSION = 'static final String NUMBER = "1.0.0"';
@@ -121,6 +122,11 @@ function turnRankingOn(setting: string, address: string | undefined, root: strin
   });
 }
 
+function replaceGameEntry(source: string, fixture: string): void {
+  rmSync(path.join(source, GAME_ENTRY), { force: true });
+  copyFileSync(fixture, path.join(source, 'Main.kf'));
+}
+
 type Preparation = RankingOptions & { root: string; entry: Entry; fixture: string | undefined; modelOnly?: boolean; replayOnly?: boolean; version?: string };
 
 function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, replayOnly = false, ranking = false, rankingAddress, version }: Preparation, use: (source: string) => T): T {
@@ -148,7 +154,7 @@ function withPreparedSources<T>({ root, entry, fixture, modelOnly = false, repla
       else if (existsSync(versionFile)) setGameVersion(versionFile, gameVersion(root));
     }
     if (fixture === undefined) writeFileSync(path.join(source, 'Main.kf'), entry(main, files));
-    else copyFileSync(fixture, path.join(source, 'Main.kf'));
+    else replaceGameEntry(source, fixture);
     return use(source);
   });
 }

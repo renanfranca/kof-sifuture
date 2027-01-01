@@ -28,18 +28,19 @@ test('a real compile failure exits non-zero and publishes nothing', (t) => {
   assert.equal(existsSync(output), false);
 });
 
-test('a fixture check reports an import missing from what the fixture uses, while the wildcard check of the same sources passes', (t) => {
+test('a fixture check reports a package that nothing the fixture uses imports, while the wildcard check of the same sources passes', (t) => {
   const space = aSpace(t);
   const root = aCopyOfTheGame(space);
   const fixture = writeInto(space, 'guide.kf', 'import sifuture.ControlsGuide\nimport kof.ui.*\n\nmain() {\n    var guide = ControlsGuide()\n    println(guide.discardClick)\n}\n');
   const guide = path.join(root, 'src/main/kof/sifuture/ControlsGuide.kf');
-  writeFileSync(guide, readFileSync(guide, 'utf8').replace('import sifuture.GuideDisclosure\n', ''));
+  writeInto(root, 'src/main/kof/sifuture/lessons/Hint.kf', 'package sifuture.lessons\n\nclass Hint {\n    public constructor() { }\n}\n');
+  writeFileSync(guide, `${readFileSync(guide, 'utf8')}\nHint firstHint() { return Hint() }\n`);
 
   const withFixture = runKofProject(root, ['check', '--target', 'js', '--json', '--fixture', fixture]);
   const wildcard = runKofProject(root, ['check', '--target', 'js', '--json']);
 
   assert.notEqual(withFixture.code, 0);
-  assert.ok(errorsOf(withFixture.out).some((item) => item.message.includes('GuideDisclosure')), withFixture.out);
+  assert.ok(errorsOf(withFixture.out).some((item) => item.message.includes('Hint')), withFixture.out);
   assert.equal(wildcard.code, 0, wildcard.out + wildcard.err);
 });
 

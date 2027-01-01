@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, rmSync } from 'node:fs';
+import { chmodSync, readFileSync, rmSync } from 'node:fs';
 import { test } from 'node:test';
 
 import path from 'node:path';
@@ -42,8 +42,10 @@ function withHuskyInstalled(root) {
   return root;
 }
 
+const pinnedKofVersion = readFileSync(path.join(import.meta.dirname, '../../.kof-version'), 'utf8');
+
 const healthyFiles = {
-  '.kof-version': '0.8.1\n',
+  '.kof-version': pinnedKofVersion,
   'package.json': healthy,
   'scripts/docs-sensor.mjs': '',
   '.codex/hooks.json': manifest('scripts/stop-sensor.mjs'),
@@ -201,7 +203,7 @@ function withStubTool(root, name, script) {
 }
 
 test('sensors doctor reports MISMATCH when kof version differs from .kof-version', () => {
-  const root = aHealthyProject();
+  const root = aHealthyProject({ '.kof-version': '0.8.1\n' });
   const bin = withStubTool(root, 'kof', "printf 'kof 9.9.9\\n'");
   const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
 

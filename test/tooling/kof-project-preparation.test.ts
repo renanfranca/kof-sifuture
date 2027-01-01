@@ -165,7 +165,7 @@ test('a source directory the system refuses to list never reaches Kof', { skip: 
   assert.equal(existsSync(recordOf(space)), false);
 });
 
-test('check with --fixture hands Kof the fixture as the root entry, next to the production sources', (t) => {
+test('check with --fixture hands Kof the fixture as the only entry, next to the production sources', (t) => {
   const space = aSpace(t);
   const root = aKofProject(space, nestedSources);
   const fixture = writeInto(space, 'fixtures/guide.kf', 'import sifuture.game.*\n\nmain() {\n    println(rules())\n}\n');
@@ -175,7 +175,7 @@ test('check with --fixture hands Kof the fixture as the root entry, next to the 
   assert.equal(run.code, 0, run.err);
   const tree = path.join(recordOf(space), 'tree');
   assert.deepEqual(readFileSync(path.join(tree, 'Main.kf')), readFileSync(fixture));
-  assert.deepEqual(treeFiles(tree), ['Main.kf', 'sifuture/Main.kf', 'sifuture/game/Rules.kf', 'sifuture/ui/screen/Screen.kf']);
+  assert.deepEqual(treeFiles(tree), ['Main.kf', 'sifuture/game/Rules.kf', 'sifuture/ui/screen/Screen.kf']);
   assert.deepEqual(JSON.parse(readFileSync(path.join(recordOf(space), 'argv.json'), 'utf8')).slice(2), ['--target', 'js', '--json']);
 });
 
