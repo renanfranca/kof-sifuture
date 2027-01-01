@@ -3,8 +3,11 @@ package sifuture
 import sifuture.ParticleScene
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Bounds
+import sifuture.game.Effect
 import sifuture.game.EffectKinds
+import sifuture.game.Rules
+import sifuture.game.Ship
 
 class Flight {
     Double fromX

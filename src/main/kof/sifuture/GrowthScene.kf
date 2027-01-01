@@ -4,8 +4,10 @@ import sifuture.FlightScene
 import sifuture.ParticleScene
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Bounds
+import sifuture.game.Effect
 import sifuture.game.Scatter
+import sifuture.game.Ship
 
 class Growth {
     static final Int MOTES = 26

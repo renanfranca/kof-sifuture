@@ -1,6 +1,6 @@
 package sifuture
 
-import sifuture.game.*
+import sifuture.game.Game
 import sifuture.replay.ReplayRecorder
 
 class DragPointers {

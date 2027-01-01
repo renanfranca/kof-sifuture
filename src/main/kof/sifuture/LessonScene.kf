@@ -5,7 +5,8 @@ import sifuture.ReactorScene
 import sifuture.Scene
 import sifuture.Sheet
 import sifuture.WorldScene
-import sifuture.game.*
+import sifuture.game.Bounds
+import sifuture.game.Reactor
 import sifuture.game.SpecialBeam
 
 class Lesson {

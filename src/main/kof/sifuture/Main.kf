@@ -1,10 +1,12 @@
 package sifuture
 
+import sifuture.GameControls
+import sifuture.GameView
 import sifuture.Motion
 import sifuture.Playback
 import sifuture.RankingSetting
-import sifuture.game.*
-import sifuture.screens.*
+import sifuture.game.Game
+import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 main() {

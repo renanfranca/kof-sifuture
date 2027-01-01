@@ -2,7 +2,7 @@ package sifuture
 
 import sifuture.Scene
 import sifuture.Sheet
-import sifuture.game.*
+import sifuture.game.Effect
 
 class Film {
     Int art
