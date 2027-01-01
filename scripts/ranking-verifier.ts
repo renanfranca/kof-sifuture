@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -45,7 +45,7 @@ export type ReplayModule = {
   verifyReplay(seed: number, declaredScore: number, payloadJson: string): ReplayResult;
 };
 
-export type UpdateResult = { ok: true } | { ok: false; error: string };
+export type UpdateResult = { ok: true; changed: boolean } | { ok: false; error: string };
 
 export type VerifierOptions = {
   rankingUrl: string;
@@ -75,7 +75,12 @@ function sendDesktopNotification(title: string, body: string): void {
   spawnSync('notify-send', [title, body], { stdio: 'ignore' });
 }
 
+function currentCommit(repoDir: string): string {
+  return spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoDir, encoding: 'utf8' }).stdout;
+}
+
 function gitPullFastForward(repoDir: string): UpdateResult {
+  const before = currentCommit(repoDir);
   const fetched = spawnSync('git', ['fetch', 'origin', 'main'], { cwd: repoDir, encoding: 'utf8' });
   if (fetched.status !== 0) {
     return { ok: false, error: (fetched.stderr || fetched.stdout || 'git fetch failed').trim() };
@@ -84,23 +89,33 @@ function gitPullFastForward(repoDir: string): UpdateResult {
   if (pulled.status !== 0) {
     return { ok: false, error: (pulled.stderr || pulled.stdout || 'git pull failed').trim() };
   }
-  return { ok: true };
+  return { ok: true, changed: currentCommit(repoDir) !== before };
 }
 
-async function defaultLoadEngine(
-  version: string,
-  stateDir: string,
-  repoDir: string,
-  kof: string | undefined,
-  buildEngine: (params: { output: string; root: string; kof?: string }) => number,
-): Promise<ReplayModule> {
-  const engineDir = path.join(stateDir, 'engine', version);
-  const entryFile = path.join(engineDir, 'Default.mjs');
-  if (!existsSync(entryFile)) {
-    const status = buildEngine({ output: engineDir, root: repoDir, kof });
-    if (status !== 0) throw new Error(`replay module build failed with exit ${status}`);
+type EngineSource = {
+  engineDir: string;
+  build: () => number;
+  printError: (line: string) => void;
+};
+
+async function importEngine(engineDir: string, origin: 'saved' | 'built'): Promise<ReplayModule> {
+  const entry = pathToFileURL(path.join(engineDir, 'Default.mjs'));
+  entry.searchParams.set('origin', origin);
+  return (await import(entry.href)) as ReplayModule;
+}
+
+async function savedOrBuiltEngine({ engineDir, build, printError }: EngineSource): Promise<ReplayModule> {
+  if (existsSync(path.join(engineDir, 'Default.mjs'))) {
+    try {
+      return await importEngine(engineDir, 'saved');
+    } catch (error) {
+      printError(`error: saved replay engine did not load and will be rebuilt: ${(error as Error).message}`);
+      rmSync(engineDir, { recursive: true, force: true });
+    }
   }
-  return (await import(pathToFileURL(entryFile).href)) as ReplayModule;
+  const status = build();
+  if (status !== 0) throw new Error(`replay module build failed with exit ${status}`);
+  return importEngine(engineDir, 'built');
 }
 
 function screenName(screen: unknown): string {
@@ -160,11 +175,14 @@ export async function runVerifier(options: VerifierOptions): Promise<number> {
   const getLocalVersion = options.getLocalVersion ?? rulesVersion;
   const updateRepo = options.updateRepo ?? gitPullFastForward;
   const buildEngine = options.buildEngine ?? buildReplayModule;
-  const loadEngine = options.loadEngine ?? ((version, dir, repo, kof) => defaultLoadEngine(version, dir, repo, kof, buildEngine));
   const notify = options.notify ?? sendDesktopNotification;
   const now = options.now ?? Date.now;
   const print = options.print ?? ((line) => { process.stdout.write(`${line}\n`); });
   const printError = options.printError ?? ((line) => { process.stderr.write(`${line}\n`); });
+  const loadEngine = options.loadEngine ?? ((version, dir, root, kof) => {
+    const engineDir = path.join(dir, 'engine', version);
+    return savedOrBuiltEngine({ engineDir, build: () => buildEngine({ output: engineDir, root, kof }), printError });
+  });
 
   const base = baseEndpoint(options.rankingUrl);
   const authHeaders = { Authorization: `Bearer ${options.token}` };
@@ -183,10 +201,9 @@ export async function runVerifier(options: VerifierOptions): Promise<number> {
   const pending = (await pendingResponse.json()) as PendingReplay[];
   if (pending.length === 0) return 0;
 
-  let localVersion = getLocalVersion(repoDir);
+  const localVersion = getLocalVersion(repoDir);
   let attemptedUpdate = false;
   let notifiedMismatch = false;
-  let loadedVersion: string | undefined;
   let engine: ReplayModule | undefined;
   let hadError = false;
 
@@ -195,25 +212,23 @@ export async function runVerifier(options: VerifierOptions): Promise<number> {
       if (autoUpdate && !attemptedUpdate) {
         attemptedUpdate = true;
         const updated = updateRepo(repoDir);
-        if (updated.ok) {
-          localVersion = getLocalVersion(repoDir);
-        } else {
+        if (!updated.ok) {
           printError(`error: auto-update failed: ${updated.error}`);
+        } else if (updated.changed) {
+          print('Repository updated. Remaining entries wait for the next run.');
+          return hadError ? 1 : 0;
         }
       }
-      if (item.rulesVersion !== localVersion) {
-        if (!notifiedMismatch) {
-          notifiedMismatch = true;
-          notify('SiFuture Ranking', `rulesVersion mismatch: local ${localVersion}, pending ${item.rulesVersion}. Entry left pending.`);
-        }
-        continue;
+      if (!notifiedMismatch) {
+        notifiedMismatch = true;
+        notify('SiFuture Ranking', `rulesVersion mismatch: local ${localVersion}, pending ${item.rulesVersion}. Entry left pending.`);
       }
+      continue;
     }
 
-    if (engine === undefined || loadedVersion !== localVersion) {
+    if (engine === undefined) {
       try {
         engine = await loadEngine(localVersion, stateDir, repoDir, options.kof);
-        loadedVersion = localVersion;
       } catch (error) {
         printError(`error: failed to load replay engine: ${(error as Error).message}`);
         notify('SiFuture Ranking', 'Failed to build or load replay verification engine.');

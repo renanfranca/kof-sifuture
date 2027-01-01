@@ -238,9 +238,14 @@ padrão, timers do `systemd --user` só rodam enquanto a sua conta está logada
 manter units de usuário habilitadas rodando após o boot sem login, use
 `sudo loginctl enable-linger "$USER"` (confira antes o que está habilitado com
 `systemctl --user list-unit-files --state=enabled`, e reverta com
-`sudo loginctl disable-linger "$USER"`). Se
-`rulesVersion` continuar diferente após a atualização automática (ou se ela
-falhar), o verificador mantém a entrada pendente e envia uma notificação
+`sudo loginctl disable-linger "$USER"`).
+Quando o pull traz commits novos, a execução termina ali e a seguinte confere
+as entradas restantes, para que o motor de replay seja sempre montado pela
+mesma versão dos scripts e do jogo. O motor fica salvo em
+`engine/<rulesVersion>/`, no diretório de estado; um motor salvo que não
+carrega é descartado e refeito na mesma execução.
+Se `rulesVersion` continuar diferente sem nada novo para baixar (ou se a
+atualização falhar), o verificador mantém a entrada pendente e envia uma notificação
 discreta via `notify-send`.
 
 <a id="sensores-de-qualidade"></a>
