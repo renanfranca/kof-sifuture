@@ -1,5 +1,9 @@
 package sifuture.game
+
+import sifuture.game.Bounds
+import sifuture.game.Rules
 import sifuture.game.ShipDrag
+import sifuture.game.State
 
 class Ship {
     Int x = 0
