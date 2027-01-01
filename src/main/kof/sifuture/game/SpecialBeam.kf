@@ -1,5 +1,11 @@
 package sifuture.game
+
+import sifuture.game.Boss
 import sifuture.game.Effect
+import sifuture.game.Meteor
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.Subchief
 
 class SpecialBeam {
     static final Int MIDDLE = 1

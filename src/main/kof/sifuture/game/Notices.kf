@@ -1,9 +1,21 @@
 package sifuture.game
+
+import sifuture.game.Blaster
+import sifuture.game.Boss
+import sifuture.game.BossSpecial
 import sifuture.game.Effect
-import sifuture.game.Effects
 import sifuture.game.EffectKinds
+import sifuture.game.Effects
 import sifuture.game.Explosions
+import sifuture.game.Game
+import sifuture.game.Item
 import sifuture.game.Match
+import sifuture.game.Meteor
+import sifuture.game.Rules
+import sifuture.game.SpecialBeam
+import sifuture.game.State
+import sifuture.game.Subchief
+import sifuture.game.Weapons
 
 noticeContacts(Game g) {
     noticeMeteors(g.effects, g.meteors)

@@ -1,7 +1,13 @@
 package sifuture.game
+
+import sifuture.game.BossWeapons
 import sifuture.game.Course
+import sifuture.game.Meteor
 import sifuture.game.Overlap
+import sifuture.game.Rules
+import sifuture.game.Ship
 import sifuture.game.ShipContact
+import sifuture.game.State
 
 enum BossPhase { Inactive, Normal, Fury, Frenzy, Explosion }
 

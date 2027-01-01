@@ -1,6 +1,8 @@
 package sifuture.game
+
 import sifuture.game.Effect
 import sifuture.game.Effects
+import sifuture.game.Rules
 
 class ScoreLight {
     static final Int FLIGHT = 16

@@ -1,8 +1,12 @@
 package sifuture.game
+
+import sifuture.game.Boss
 import sifuture.game.Effect
-import sifuture.game.Effects
 import sifuture.game.EffectKinds
+import sifuture.game.Effects
 import sifuture.game.Scatter
+import sifuture.game.Ship
+import sifuture.game.Subchief
 
 fighterExplodes(Effects effects, Ship ship) {
     var x = ship.x + 18

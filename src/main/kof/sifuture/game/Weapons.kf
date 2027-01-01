@@ -1,5 +1,15 @@
 package sifuture.game
 
+import sifuture.game.Blaster
+import sifuture.game.Boss
+import sifuture.game.Lasers
+import sifuture.game.Meteor
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.Shot
+import sifuture.game.SpecialBeam
+import sifuture.game.Subchief
+
 class Weapons {
     Int level = 0
     Int charges = 0

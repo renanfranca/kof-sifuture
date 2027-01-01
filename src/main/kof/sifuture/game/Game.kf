@@ -1,11 +1,20 @@
 package sifuture.game
 
+import sifuture.game.Background
+import sifuture.game.Boss
 import sifuture.game.DirectionInput
-import sifuture.game.Match
 import sifuture.game.Effects
 import sifuture.game.FallenMeteors
+import sifuture.game.Item
+import sifuture.game.Match
+import sifuture.game.Meteor
 import sifuture.game.Notices
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.State
+import sifuture.game.Subchief
 import sifuture.game.Verdict
+import sifuture.game.Weapons
 
 class Game {
     MatchPhase phase = MatchPhase.Idle

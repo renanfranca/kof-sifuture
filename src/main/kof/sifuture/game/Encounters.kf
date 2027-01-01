@@ -1,6 +1,16 @@
 package sifuture.game
+
+import sifuture.game.Boss
+import sifuture.game.Game
+import sifuture.game.Item
 import sifuture.game.Match
+import sifuture.game.Meteor
 import sifuture.game.Notices
+import sifuture.game.Rules
+import sifuture.game.Ship
+import sifuture.game.State
+import sifuture.game.Subchief
+import sifuture.game.Weapons
 
 Int collectItems(Game g) {
     var points = 0

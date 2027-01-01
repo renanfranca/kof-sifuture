@@ -1,6 +1,11 @@
 package sifuture.game
+
 import sifuture.game.Course
+import sifuture.game.Overlap
+import sifuture.game.Ship
 import sifuture.game.ShipContact
+import sifuture.game.State
+import sifuture.game.SubchiefShot
 
 enum SubchiefPhase { Inactive, Normal, Explosion }
 

@@ -1,5 +1,8 @@
 package sifuture.game
+
 import sifuture.game.DirectionFlags
+import sifuture.game.Ship
+import sifuture.game.State
 
 class DirectionInput {
     DirectionFlags keys = DirectionFlags()
