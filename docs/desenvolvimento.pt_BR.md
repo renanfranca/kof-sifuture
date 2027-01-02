@@ -764,7 +764,7 @@ janela gráfica nesses outros alvos.
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Posições, contadores, movimentos e quadros dos meteoros. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limites, durações, intervalos e limite do sorteio inicial. |
 | [State.kf](../src/main/kof/sifuture/game/State.kf) | Estados da partida e da nave, e direções. |
-| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) e o resto de `screens/` | A tela aberta, as seleções e as passagens entre a abertura do Kof, a história, os créditos, o menu, o hangar e a partida. |
+| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) e o resto de `screens/` | A tela aberta, as seleções e as passagens entre a abertura do Kof, a história, o menu, o hangar e a partida. |
 | [Match.kf](../src/main/kof/sifuture/game/Match.kf) e [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf) | Um passo da partida e do resultado, e a ordem dos contatos. |
 | [Effects.kf](../src/main/kof/sifuture/game/Effects.kf) | Explosões, faíscas, tremor e clarão da partida. Nunca tocam uma regra nem o sorteio da partida. |
 | [Scenes.kf](../src/main/kof/sifuture/Scenes.kf) e os arquivos `*Scene.kf` | Decidem quais desenhos cada tela mostra e onde, como listas simples de [sprites](../src/main/kof/sifuture/Scene.kf) que os testes leem. |
@@ -823,6 +823,12 @@ node scripts/art/generate.ts
 O gerador grava as imagens, mas não apaga as que saíram da folha. Um teste de
 ferramentas falha quando `assets/` e a folha diferem, e outro quando uma imagem
 que o jogo cita não existe.
+
+O mesmo comando grava [StoryLetters.kf](../src/main/kof/sifuture/StoryLetters.kf),
+os lugares das peças que formam os créditos, a partir de
+[credits.txt](../scripts/art/shapes/credits.txt). Para mudar o texto, a fonte ou o
+tamanho dos créditos, mude também esse arquivo: `browser-story.ts` falha quando as
+peças e as letras reais diferem.
 
 O build também grava todas as imagens em um arquivo só, `pictures.pack`, com a
 abertura e a logo primeiro ([picture-pack.ts](../scripts/picture-pack.ts)). Um único
@@ -934,15 +940,15 @@ que aceitam `--kof CAMINHO` são `browser.ts`, `browser-controls.ts`,
 
 | Percurso | Observações |
 | --- | --- |
-| `browser.ts` | Aplicação normal em 360/1200 px: créditos, espera/saída/quadro vazio, entrada no menu, textos, guia fechado/aberto, foco, teclado, clique/toque e pausa; capturas em densidades 1/2. Para derrota, resultado e nova partida usa fixture com três colisões determinísticas. |
+| `browser.ts` | Aplicação normal em 360/1200 px: créditos dentro da imagem, duração da história, entrada no menu, textos, guia fechado/aberto, foco, teclado, clique/toque e pausa; capturas em densidades 1/2. Para derrota, resultado e nova partida usa fixture com três colisões determinísticas. |
 | `browser-controls.ts` | Contextos novos com ciclos de 30 ms: posição, sprites, arrasto por toque e mouse, dedo acima do teclado, pausa, segundo dedo no Especial, nenhuma seleção de texto, layout em 360 × 640 e 1200, nenhuma rolagem com a barra do navegador, aviso com o aparelho deitado e pausa automática, foco, clique/Tab e soltura. |
 | `browser-meteor.ts` | Fixture do modelo real com um passo por clique: posição e quadros do meteoro atingido. |
 | `browser-weapons.ts` | Pixels de itens, efeitos, lasers, blaster e nove quadros do especial; vida 4, indicador, pausa, teclas mantidas, recusas, cancelamento e ordens de soltura. Também abre a aplicação normal. |
 | `browser-stage.ts` | Trilha, indicadores, sprites, percurso completo, resultado e redesenhos sem avanço. |
 | `browser-subchief.ts` | Encontro, tiros, especial, explosão, pausa/retomada e repetição. |
 | `browser-boss.ts` | Entrada, níveis, tiros, contatos, explosão, resultado e repetição. |
-| `browser-opening.ts` | Abertura do Kof, créditos e links, toque em qualquer lugar que pula, imagens prontas antes da primeira. |
-| `browser-story.ts` | Cenas da história: passos, frases digitadas, layout em 352 × 440, 360 × 640 e 1200, toques, teclas seguradas e pular de qualquer cena. |
+| `browser-opening.ts` | Abertura do Kof, links da abertura e dos créditos, toque em qualquer lugar que pula, imagens prontas antes da primeira. |
+| `browser-story.ts` | As onze cenas da história: passos, frases digitadas, peças dos créditos iguais às letras reais, layout em 352 × 440, 360 × 640 e 1200, toques, teclas seguradas e pular de qualquer cena. |
 | `browser-ranking.ts` | Tela Ranking, formulário e lista no resultado, links e respostas de um Worker local real. |
 | `browser-rival.ts` | Rival de pontos: perseguição, cor, ultrapassagem, perda, chefe, primeiro lugar, nome longo e sem ranking. |
 

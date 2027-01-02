@@ -8,7 +8,7 @@ Success: a player chooses "Sobre" in the menu, sees the fighter destroy three ma
 
 ## Context and limits
 
-This is a separate pull request, after the one of [credits-story.md](credits-story.md) is merged, because it reuses scene 10, its pieces, its machines, and its buttons. Remove this file in the pull request that completes it.
+This is a separate pull request, after the one of the story ([#98](https://github.com/renanfranca/kof-sifuture/pull/98)) is merged, because it reuses scene 10, its pieces, its machines, and its buttons. Remove this file in the pull request that completes it.
 
 The approved reference is the [prototype](https://claude.ai/artifact/SYWESV97KcjUWntEeiXQc7), private to the maintainer; add `#sobre` to open it on this screen. Its source is in the maintainer's local `.agent/tmp/sobre/`. The look of the forming credits is the one of scene 10 in the game.
 
