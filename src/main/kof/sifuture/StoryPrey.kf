@@ -1,0 +1,98 @@
+package sifuture
+
+import sifuture.Sheet
+import sifuture.StoryArt
+import sifuture.StoryEnergy
+import sifuture.StoryGuests
+import sifuture.StoryMiners
+import sifuture.StoryStage
+import sifuture.game.Bounds
+
+class Prey {
+    static final Int FISH = 1
+    static final Double SWALLOWED = 4.5
+    static final Double TRANSFORMED = 4.75
+    static final Double RELEASED = 5.0
+    static final Int MOTES = 12
+}
+
+class Hunter {
+    Int index
+    StoryPlace place
+    Bool holding
+    private Double now
+    private Double pulled
+    private Int drained
+
+    public constructor(StoryStage stage, Int index) {
+        this.index = index
+        now = stage.now
+        pulled = pullIn(stage)
+        drained = whole(pulled * 100.0)
+        holding = now < (if (index == Prey.FISH) Prey.SWALLOWED else Prey.RELEASED)
+        var arrived = settling(stage.part(index * 0.15, index * 0.15 + 1.1))
+        place = StoryPlace(36.0 + index * 52.0, math.lerp(-30.0, 58.0, arrived) + math.sin(now * 2.2 + index) * 2.0)
+    }
+
+    transformed(): Bool = index == Prey.FISH && now >= Prey.TRANSFORMED
+
+    eye(): Int = if (drained >= 50) MinerEye.RED else MinerEye.GREEN
+
+    victimFrame(): Int = index * 2 + (if (drained >= (if (index == Prey.FISH) 90 else 75)) 1 else 0)
+
+    victimPlace(): StoryPlace {
+        return StoryPlace(place.x(), math.lerp(131.0, place.y() + 25.0, pulled) + math.sin(now * 9.0 + index) * swing())
+    }
+
+    private swing(): Double { return if (now >= 1.3) 1.2 else 0.0 }
+
+    light(StoryStage stage): Double {
+        var opened = stage.part(1.3, 1.7)
+        if (index == Prey.FISH) { return if (holding) opened else 0.0 }
+        return opened * stage.part(5.5, Prey.RELEASED)
+    }
+}
+
+livingBeingsHunted(StoryStage stage) {
+    var hunters = listOf(Hunter(stage, 0), Hunter(stage, 1), Hunter(stage, 2))
+    for (var hunter in hunters) { beam(stage, hunter) }
+    stage.sprites.add(Sprite(StoryArt.GROUND, if (whole(pullIn(stage) * 100.0) >= 40) 1 else 0, 0, 137))
+    for (var hunter in hunters) {
+        if (hunter.holding) { victim(stage, hunter) }
+        if (hunter.transformed()) { newSubchief(stage, hunter.place) } else { huntingMachine(stage, hunter) }
+    }
+    guestFilm(stage, MatchFilm.ELECTRIC, StoryFilm(4.4, 0.07, MatchFilm.LENGTH), StoryPlace(StoryStage.CENTER, 60.0))
+}
+
+private Double pullIn(StoryStage stage) { return eased(stage.part(1.8, 4.4)) }
+
+private beam(StoryStage stage, Hunter hunter) {
+    var light = hunter.light(stage)
+    if (light == 0.0) { return }
+    var frame = whole(cycled(stage.now * 16.0 / math.tau()) * 8.0)
+    stage.sprites.add(Sprite(StoryArt.BEAM, frame, hunter.place.x() - 17.0, rounded(hunter.place.y()) + 13.0).faded(light))
+}
+
+private victim(StoryStage stage, Hunter hunter) {
+    var place = hunter.victimPlace()
+    stage.put(StoryArt.VICTIM, hunter.victimFrame(), place.x(), if (hunter.index == 0) place.y() - 1.0 else place.y())
+    if (stage.now < 1.7) { return }
+    for (var mote in motesAt(Prey.MOTES, stage.now * 1.25)) {
+        var seed = mote.index() + mote.journey() * 31
+        var source = StoryPlace(place.x() + (chance(seed) - 0.5) * 8.0, place.y() + (chance(seed + 4) - 0.5) * 8.0)
+        var color = listOf(DotColor.SPROUT, DotColor.WHITE, DotColor.ROSE)[mote.index() % 3]
+        energyMote(stage, mote, color, StoryPath(source, StoryPlace(hunter.place.x(), hunter.place.y() + 4.0)))
+    }
+}
+
+private huntingMachine(StoryStage stage, Hunter hunter) {
+    var x = hunter.place.x() + math.sin(stage.now * 70.0) * choking(hunter, stage.now)
+    storyMiner(stage, StoryMachine.DRILLING_DOWN, hunter.eye(), StoryPlace(x, hunter.place.y()))
+}
+
+private Double choking(Hunter hunter, Double now) { return if (hunter.index == Prey.FISH && now >= 3.8) 1.5 else 0.0 }
+
+private newSubchief(StoryStage stage, StoryPlace place) {
+    var tremor = math.sin(stage.now * 50.0) * within(5.6 - stage.now, 0.0, 1.0) * 2.0
+    stage.sprites.add(guest(Art.SUBCHIEF, 0, StoryPlace(place.x() + tremor, place.y() + eased(stage.part(Prey.SWALLOWED, 5.5)) * 6.0)))
+}

@@ -7,7 +7,7 @@ import type { Page } from 'playwright';
 
 import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { sprite } from './browser-stage.ts';
-import { advance, button, exactButton, gamePicture, noMatchButtons, openLoaded, pausedClock, passStory, skipToMenu, startMatch, startMatchByTouch, TAKE_OFF_STEPS } from './fixture-page.ts';
+import { advance, button, exactButton, finishAnimations, gamePicture, noMatchButtons, openLoaded, pausedClock, reachTheCredits, skipToMenu, startMatch, startMatchByTouch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, pageFunction, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
@@ -89,15 +89,6 @@ async function creditsShown(page: Page): Promise<void> {
   }
 }
 
-const creditsAt = (page: Page, milliseconds: number): Promise<number[]> => page.evaluate((time) => ['credits-author', 'credits-contact'].map((id) => {
-  const block = document.getElementById(id)!;
-  for (const animation of block.getAnimations()) {
-    animation.pause();
-    animation.currentTime = time;
-  }
-  return Math.round(block.getBoundingClientRect().left - document.getElementById('credits')!.getBoundingClientRect().left);
-}), milliseconds);
-
 async function menuLines(page: Page, labels: string[], positions: number[]): Promise<void> {
   assert.deepEqual(await page.locator('#game-keyboard').locator('..').getByRole('button').allInnerTexts(), ['', ...labels]);
   const canvas = (await gamePicture(page).boundingBox())!;
@@ -168,7 +159,10 @@ async function menuPresentation(browser: JourneyBrowser, url: string): Promise<v
   }
 }
 
-async function creditsAnimation(browser: JourneyBrowser, url: string): Promise<void> {
+const UNTIL_THE_CREDITS = 1855;
+const STORY_STEPS = 2093;
+
+async function storyOnTime(browser: JourneyBrowser, url: string): Promise<void> {
   const evidence = CREDITS_EVIDENCE;
   mkdirSync(evidence, { recursive: true });
   for (const width of [360, 1200]) {
@@ -182,20 +176,15 @@ async function creditsAnimation(browser: JourneyBrowser, url: string): Promise<v
     assert.ok(await exactButton(page, 'Pular abertura').isVisible());
     await page.clock.runFor(30);
     assert.ok(await exactButton(page, 'Passar cena').isVisible());
-    await passStory(page);
-    assert.ok(await exactButton(page, 'Pular créditos').isVisible());
     assert.ok(!(await page.locator('#kof-opening').isVisible()));
     await noMatchButtons(page);
-    const [authorEnters, contactEnters] = await creditsAt(page, 0);
-    assert.ok(authorEnters! < -240 && contactEnters! < -240);
-    assert.deepEqual(await creditsAt(page, 1650), [28, 28]);
-    assert.deepEqual(await creditsAt(page, 7650), [28, 28]);
+    await advance(page, UNTIL_THE_CREDITS);
+    await finishAnimations(page, '#credits');
     await creditsShown(page);
     await page.screenshot({ path: path.join(evidence, `credits-arrived-${width}.png`), fullPage: true });
-    const [authorLeaves, contactLeaves] = await creditsAt(page, 13920);
-    assert.ok(authorLeaves! < -240 && contactLeaves! > 352);
-    await page.clock.runFor(476 * 30);
-    assert.ok(await exactButton(page, 'Pular créditos').isVisible());
+    await advance(page, STORY_STEPS - 1 - UNTIL_THE_CREDITS);
+    assert.ok(await exactButton(page, 'Passar cena').isVisible());
+    assert.equal(await page.locator('#credits:visible').count(), 0);
     await overlay.focus();
     await page.clock.runFor(30);
     assert.equal(await exactButton(page, 'Novo Jogo').count(), 1);
@@ -220,7 +209,7 @@ async function creditsAnimation(browser: JourneyBrowser, url: string): Promise<v
     await sprite(page, '2lives.png', 31, 120, { occluded: [[59, 118, 63, 141]] });
     await page.screenshot({ path: path.join(evidence, `menu-${width}.png`), fullPage: true });
     await page.close();
-    console.log(`PASS opening 80 steps, credits 477 steps with their texts inside the picture and entrance0/1/11/12/13/35/36 at ${width}px`);
+    console.log(`PASS opening 80 steps, story 2093 steps with the credits inside the picture and entrance0/1/11/12/13/35/36 at ${width}px`);
   }
 }
 
@@ -718,15 +707,14 @@ async function densityPresentation(browser: JourneyBrowser, url: string): Promis
       await openLoaded(page, url);
       await page.waitForFunction("Object.values(window.__kofNodes).filter(n => n.tagName === 'IMG').every(n => n.complete && n.naturalWidth > 0)");
       await button(page, 'Pular abertura');
-      await passStory(page);
-      await creditsAt(page, 1650);
+      await reachTheCredits(page);
       await creditsShown(page);
       assert.equal(await page.evaluate('devicePixelRatio'), density);
       assert.equal(await page.evaluate('visualViewport.scale'), 1);
       assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'));
       await page.screenshot({ path: path.join(evidence, `credits-${width}-d${density}.png`), fullPage: true });
       await gamePicture(page).screenshot({ path: path.join(evidence, `credits-canvas-${width}-d${density}.png`) });
-      await button(page, 'Pular créditos');
+      await button(page, 'Pular história');
       await page.clock.runFor(35 * 30);
       await menuLines(page, ['Novo Jogo', 'Controles'], [120, 142]);
       await page.screenshot({ path: path.join(evidence, `menu-${width}-d${density}.png`), fullPage: true });
@@ -933,7 +921,7 @@ async function main(): Promise<void> {
     const browser = await launch();
     try {
       const startupContext = await browser.newContext({ viewport: { width: 800, height: 600 } });
-      await creditsAnimation(browser, url);
+      await storyOnTime(browser, url);
       await menuPresentation(browser, url);
       await controlsGuide(browser, url);
       await retainedOptions(browser, url);

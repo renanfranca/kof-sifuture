@@ -27,7 +27,7 @@ import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 ControlKeys keysWithGame() {
-    return ControlKeys(givenCredits(), ControlsGuide())
+    return ControlKeys(givenStoryScene(11), ControlsGuide())
 }
 
 ControlKeys keysInMatchWithCharge() {
@@ -82,7 +82,7 @@ test "the main action losing focus clears the arrows and keeps its keyboard clic
     assert(!keys.actionFocused && keys.discardEnterClick && !keys.flow.game.ship.left)
 }
 
-test "clicking the game area skips the credits but does nothing on the menu" {
+test "clicking the game area passes the last scene but does nothing on the menu" {
     var keys = keysWithGame()
 
     var skipped = keys.overlayClicked()

@@ -1,10 +1,16 @@
 package sifuture
 
+import sifuture.StoryCredits
+import sifuture.StoryMistake
 import sifuture.StoryStage
+import sifuture.game.Bounds
 import sifuture.screens.Story
 
 class StoryLight {
     static final Double SHADES = 7.0
+    static final Int LANDING = 35
+    static final Int BRAKING = 74
+    static final Double SKY_TURNS = 1080.0
 }
 
 Double storySeconds(Story story) { return story.step * 0.03 }
@@ -15,15 +21,42 @@ Double storyJolt(Story story) {
         case 2 -> progress(now, 1.2, 1.6) * 0.8
         case 5 -> eased(progress(now, 1.8, 5.2)) * 1.6
         case 6 -> 3.4 - now * 0.5
+        case 7 -> if (story.step >= Mistake.HIT_STEP) progress(now, 5.5, 5.0) * 3.0 else 0.0
+        case 11 -> if (story.step >= StoryLight.LANDING) progress(now, 1.6, 1.1) * 3.5 else 0.0
         default -> 0.0
     }
 }
 
-Int storyFlash(Story story) {
-    var now = storySeconds(story)
-    return switch (story.number()) {
-        case 5 -> whole(progress(now, 5.1, 5.3) * StoryLight.SHADES)
-        case 6 -> whole(progress(now, 0.4, 0.0) * StoryLight.SHADES)
-        default -> 0
-    }
+Int storyFlash(Story story) { return whole(storyLight(story, storySeconds(story)) * StoryLight.SHADES) }
+
+private storyLight(Story story, Double now): Double = switch (story.number()) {
+    case 5 -> progress(now, 5.1, 5.3)
+    case 6 -> progress(now, 0.4, 0.0)
+    case 7 -> if (story.step >= Mistake.HIT_STEP) progress(now, 5.25, 5.0) else 0.0
+    case 8 -> progress(now, 4.4, 4.65) * progress(now, 4.9, 4.65)
+    case 10 -> blastLight(now)
+    case 11 -> if (story.step >= StoryLight.LANDING) progress(now, 1.38, 1.05) else 0.0
+    default -> 0.0
 }
+
+private Double blastLight(Double now) {
+    var light = 0.0
+    for (var kill = 0; kill < CreditsShow.KILLS; kill++) { light = light + killLight(kill, now) }
+    return within(light, 0.0, 1.0)
+}
+
+private Double killLight(Int kill, Double now) {
+    var since = killAt(kill).sinceAt(now)
+    if (whole(since) < 0) { return 0.0 }
+    return progress(since * 6.0, 1.0, 0.0) * (if (kill == 2) 1.0 else 0.35)
+}
+
+storyFlashColor(Story story): String = switch (story.number()) {
+    case 7 -> "red-"
+    case 8 -> "green-"
+    default -> ""
+}
+
+Bool storyRushing(Story story) { return story.number() == 11 && story.step < StoryLight.BRAKING }
+
+Double rushedSteps(Story story, Double now) { return if (story.number() == 11) progress(now, 0.0, 2.2) * StoryLight.SKY_TURNS else 0.0 }

@@ -1,5 +1,7 @@
 package sifuture
 
+import sifuture.StoryCaption
+import sifuture.StoryEffects
 import sifuture.game.Game
 import sifuture.screens.Screen
 import sifuture.screens.ScreenFlow
@@ -8,9 +10,13 @@ Bool guideLayout(ScreenFlow flow) { return flow.screen() == Screen.Controls }
 
 Bool rankingLayout(ScreenFlow flow) { return flow.screen() == Screen.Ranking }
 
-Bool storyLayout(ScreenFlow flow) { return flow.screen() == Screen.Credits && !flow.story.over() }
+Bool storyLayout(ScreenFlow flow) { return flow.screen() == Screen.Credits }
 
-Bool creditsLayout(ScreenFlow flow) { return flow.screen() == Screen.Credits && flow.story.over() }
+Bool creditsLayout(ScreenFlow flow) { return storyLayout(flow) && creditsWritten(flow.story) }
+
+Bool panelLayout(ScreenFlow flow) { return storyLayout(flow) && panelShown(flow.story) }
+
+Bool cryLayout(ScreenFlow flow) { return storyLayout(flow) && cryShown(flow.story) }
 
 Bool matchLayout(ScreenFlow flow) { return flow.screen() == Screen.Play }
 
@@ -38,7 +44,7 @@ String verdictPhrase(Game game) {
     return listOf("Deu ruim!", "Dá para melhorar!", "Mandou bem!", "Não acredito!")[game.resultIndex()]
 }
 
-Bool skippable(ScreenFlow flow) { return openingLayout(flow) || storyLayout(flow) || creditsLayout(flow) }
+Bool skippable(ScreenFlow flow) { return openingLayout(flow) || storyLayout(flow) }
 
 Bool touchedAnywhere(ScreenFlow flow) { return skippable(flow) || counting(flow) }
 
@@ -58,6 +64,7 @@ pageSky(ScreenFlow flow): String = switch (flow.screen()) {
 
 String pageRush(ScreenFlow flow) {
     if (hangarLayout(flow) && flow.hangar.takingOff()) { return "rush-take-off" }
+    if (storyLayout(flow) && storyRushing(flow.story)) { return "rush-story" }
     if (!flow.game.effects.reactor.refilling()) { return "rush-none" }
     if (matchLayout(flow)) { return "rush-special" }
     return if (pauseLayout(flow)) "rush-paused" else "rush-none"
@@ -66,7 +73,6 @@ String pageRush(ScreenFlow flow) {
 String surfaceName(ScreenFlow flow) {
     if (openingLayout(flow)) { return "Pular abertura" }
     if (storyLayout(flow)) { return "Passar cena" }
-    if (creditsLayout(flow)) { return "Pular créditos" }
     return "Área do jogo"
 }
 

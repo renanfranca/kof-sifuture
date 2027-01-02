@@ -38,7 +38,7 @@ energyOfVisited(StoryStage stage, Int color) {
     }
 }
 
-private energyMote(StoryStage stage, Mote mote, Int color, StoryPath path) {
+energyMote(StoryStage stage, Mote mote, Int color, StoryPath path) {
     var place = path.at(mote.part() * mote.part())
     var bend = math.sin(mote.index() * 9.0 + mote.journey()) * 16.0 * math.sin(mote.part() * math.pi())
     stage.put(StoryArt.DOT, color * 2, place.x() + bend, place.y())

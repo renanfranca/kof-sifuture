@@ -87,6 +87,10 @@ Measured on 2027-01-01, with the real `SpriteBoard` and one `Sprite` per point, 
 | Credits, 1,590 pieces | 59.8 | 7.1 ms |
 | Credits, 999 pieces, with fighter, machines, and explosions | 66.6 | 5.7 ms |
 
+The real game on the same phone, scenes 1 to 6: 66.7, 66.7, 66.6, 66.7, 61, and 66.7 pictures per second. The galaxy's longest pause was 23 ms, and its 95th percentile 7.7 ms.
+
+With the eleven scenes finished, Chrome slowed four times gives 58.3 in the galaxy and at least 66.5 in every other scene, including 10 and 11. Scenes 7 to 11 still need the phone.
+
 Chrome with the processor slowed four times predicted the same order: 62, 32, 56, and 67 pictures per second. Use it before asking for the phone.
 
 ## Risks
@@ -117,8 +121,8 @@ Accept when the focused tests pass, the captures at 360 and 1200 px match the pr
 
 ### Milestone 3: scenes 7 to 11 and the new credits (stage 2)
 
-- Add `scripts/art/story-victims.ts` and `scripts/art/shapes/credits.txt`, the pieces of the credits texts, captured once from the Jersey 10 font as described in "The two heavy scenes".
-- Add `StoryMachines.kf` for 7 to 9 and `StoryCredits.kf` for 10 and 11.
+- Add `scripts/art/story-victims.ts`, `scripts/art/story-letters.ts`, which also writes `StoryLetters.kf`, and `scripts/art/shapes/credits.txt`, the pieces of the credits texts, captured once from the Jersey 10 font as described in "The two heavy scenes".
+- Add `StoryMistake.kf` for 7, `StoryPrey.kf` for 8, `StoryRevolt.kf` for 9, `StoryCredits.kf` for 10 and 11, and `StoryTexts.kf` for the panel, the credits, and the last word.
 - In `ScreenTexts.kf` and `web/page.css`, replace the sliding blocks with the credits of scene 10, keeping the ids `credits` and `credits-github`. Add the panel and "Sobreviva.".
 - Remove `Credits.kf` with its constants, and the styles that only served them.
 - Replace the retired test in `MenuJourney.kf`, and update the credits checks of `browser.ts`, `browser-opening.ts`, `browser-ranking.ts`, and `fixture-page.ts`.
@@ -197,6 +201,7 @@ To undo, revert the merge commit and publish again. There is no other step.
 - [x] Milestone 1: picture budget met on the phone, looks approved (2027-01-01)
 - [x] Maintainer's go ahead for milestone 2 (2027-01-01)
 - [x] Milestone 2: scenes 1 to 6 implemented and tested
-- [ ] Milestone 2: phone link approved, with one picture rate reading per scene (A12)
-- [ ] Milestone 3: scenes 7 to 11 and credits, phone link approved
+- [x] Milestone 2: phone link approved, with one picture rate reading per scene (A12)
+- [x] Milestone 3: scenes 7 to 11 and the credits implemented and tested
+- [ ] Milestone 3: phone link approved, with one picture rate reading per scene (A12)
 - [ ] Milestone 4: documentation, full validation, pull request

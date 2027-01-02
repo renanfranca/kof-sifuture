@@ -15,10 +15,12 @@ test "the story starts when the Kof opening ends" {
     assert(flow.screen() == Screen.Credits && storyPlace(flow) == "1:0")
 }
 
-test "each scene of the story ends on its own step and the credits follow the sixth" {
+test "each scene of the story ends on its own step and the next one starts" {
     assert(aroundTheEndOf(1, 167) == "1:166 2:0" && aroundTheEndOf(2, 167) == "2:166 3:0")
     assert(aroundTheEndOf(3, 150) == "3:149 4:0" && aroundTheEndOf(4, 250) == "4:249 5:0")
     assert(aroundTheEndOf(5, 183) == "5:182 6:0" && aroundTheEndOf(6, 150) == "6:149 7:0")
+    assert(aroundTheEndOf(7, 267) == "7:266 8:0" && aroundTheEndOf(8, 233) == "8:232 9:0")
+    assert(aroundTheEndOf(9, 183) == "9:182 10:0" && aroundTheEndOf(10, 193) == "10:192 11:0")
 }
 
 String aroundTheEndOf(Int scene, Int length) {
@@ -29,22 +31,16 @@ String aroundTheEndOf(Int scene, Int length) {
     return last + " " + storyPlace(flow)
 }
 
-test "the credits start to move one step after the last scene" {
-    var flow = givenStoryScene(6)
+test "the story takes 2093 steps and the menu follows it" {
+    var flow = givenStoryScene(1)
 
-    advanceScreens(flow, 150)
-    assert(flow.story.over() && flow.screen() == Screen.Credits && flow.credits.x == -262)
+    advanceScreens(flow, 2092)
+    assert(storyPlace(flow) == "11:149" && flow.screen() == Screen.Credits)
     flow.step()
 
-    assert(flow.credits.x == -257)
-}
-
-test "the old credits stay still while the story plays" {
-    var flow = givenStoryScene(6)
-
-    advanceScreens(flow, 149)
-
-    assert(!flow.story.over() && flow.credits.x == -262)
+    assert(flow.screen() == Screen.Menu && flow.menuSelection == 0 && flow.menuEntrance.x == -30)
+    flow.step()
+    assert(flow.menuEntrance.x == -20)
 }
 
 test "passing a scene shows the first step of the next one" {
@@ -56,11 +52,11 @@ test "passing a scene shows the first step of the next one" {
     assert(storyPlace(flow) == "4:0" && flow.screen() == Screen.Credits)
 }
 
-test "passing the sixth scene shows the credits and passing them shows the menu" {
-    var flow = givenStoryScene(6)
+test "passing the credits shows the last scene and passing it shows the menu" {
+    var flow = givenCredits()
 
     flow.confirm()
-    assert(flow.story.over() && flow.screen() == Screen.Credits)
+    assert(storyPlace(flow) == "11:0" && flow.screen() == Screen.Credits)
     flow.confirm()
 
     assert(flow.screen() == Screen.Menu && flow.menuSelection == 0)
@@ -68,7 +64,8 @@ test "passing the sixth scene shows the credits and passing them shows the menu"
 
 test "skipping the story shows the menu from any of its scenes" {
     assert(menuAfterSkipping(1) && menuAfterSkipping(2) && menuAfterSkipping(3) && menuAfterSkipping(4))
-    assert(menuAfterSkipping(5) && menuAfterSkipping(6) && menuAfterSkipping(7))
+    assert(menuAfterSkipping(5) && menuAfterSkipping(6) && menuAfterSkipping(7) && menuAfterSkipping(8))
+    assert(menuAfterSkipping(9) && menuAfterSkipping(10) && menuAfterSkipping(11))
 }
 
 Bool menuAfterSkipping(Int scene) {

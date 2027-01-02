@@ -76,7 +76,7 @@ test "the opening and the credits are skipped by touching the picture" {
     var match = keysOn(Screen.Play).flow
 
     assert(surfaceName(opening) == "Pular abertura" && openingLayout(opening) && skippable(opening))
-    assert(surfaceName(credits) == "Pular créditos" && !openingLayout(credits) && skippable(credits))
+    assert(surfaceName(credits) == "Passar cena" && !openingLayout(credits) && skippable(credits))
     assert(surfaceName(story) == "Passar cena" && storyLayout(story) && !creditsLayout(story) && skippable(story))
     assert(surfaceName(match) == "Área do jogo" && !skippable(match))
 }
@@ -143,7 +143,7 @@ tapOption(ControlKeys keys, MenuChoice choice) {
 test "the credits screen uses the credits layout" {
     var keys = ControlKeys(givenCredits(), ControlsGuide())
 
-    assert(creditsLayout(keys.flow) && !storyLayout(keys.flow) && !guideLayout(keys.flow))
+    assert(creditsLayout(keys.flow) && storyLayout(keys.flow) && !guideLayout(keys.flow))
     assert(!matchLayout(keys.flow))
     assert(shownChoices(keys) == "")
 }

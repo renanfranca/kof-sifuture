@@ -3,10 +3,12 @@ package sifuture
 import sifuture.Scene
 import sifuture.SceneLookup
 import sifuture.Scenes
+import sifuture.ScreenPresentation
 import sifuture.ShakeScene
 import sifuture.Sheet
 import sifuture.StoryArt
 import sifuture.StoryScene
+import sifuture.screens.Screen
 import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
@@ -78,4 +80,79 @@ test "the picture between two steps is the story half a step before" {
 
 test "the first picture of a scene does not come from before it" {
     assert(picturesOf(halfwayStory(storyAt(6, 0)).top, StoryArt.ALARM) == "0@0,0*40 1@167,0*40 ")
+}
+
+test "a red light marks the mistake" {
+    assert(pageFlash(storyAt(7, 166)) == "flash-red-0" && pageFlash(storyAt(7, 167)) == "flash-red-6")
+    assert(pageFlash(storyAt(7, 170)) == "flash-red-4" && pageFlash(storyAt(7, 175)) == "flash-red-0")
+}
+
+test "a green light covers the transformation" {
+    assert(pageFlash(storyAt(8, 146)) == "flash-green-0" && pageFlash(storyAt(8, 151)) == "flash-green-3")
+    assert(pageFlash(storyAt(8, 155)) == "flash-green-6" && pageFlash(storyAt(8, 158)) == "flash-green-4" && pageFlash(storyAt(8, 164)) == "flash-green-0")
+}
+
+test "two weak lights and a strong one follow the three blasts" {
+    assert(pageFlash(storyAt(10, 21)) == "flash-0" && pageFlash(storyAt(10, 22)) == "flash-2" && pageFlash(storyAt(10, 30)) == "flash-2")
+    assert(pageFlash(storyAt(10, 38)) == "flash-0" && pageFlash(storyAt(10, 39)) == "flash-5" && pageFlash(storyAt(10, 44)) == "flash-0")
+}
+
+test "the last word lands with a light and a jolt" {
+    assert(pageFlash(storyAt(11, 34)) == "flash-0" && pageFlash(storyAt(11, 35)) == "flash-7" && pageFlash(storyAt(11, 40)) == "flash-3")
+    assert(storyShakeAt(11, 34) == "0,0" && storyShakeAt(11, 35) == "-3,3" && storyShakeAt(11, 54) == "0,0")
+}
+
+test "the mistake shakes the picture but not the panel" {
+    var flow = storyAt(7, 167)
+
+    assert(storyShakeAt(7, 166) == "0,0" && storyShakeAt(7, 167) == "-2,2" && storyShakeAt(7, 184) == "0,0")
+    assert(picturesOf(sceneOf(flow).top, StoryArt.PANEL) == "2@25,16 ")
+}
+
+test "the texts of a skipped scene do not stay on the menu" {
+    assert(panelLayout(storyAt(7, 10)) && creditsLayout(storyAt(10, 110)) && cryLayout(storyAt(11, 40)))
+    assert(!panelLayout(skippedAt(7, 10)) && !creditsLayout(skippedAt(10, 110)) && !cryLayout(skippedAt(11, 40)))
+    assert(!panelLayout(storyAt(8, 10)) && !cryLayout(storyAt(10, 40)))
+}
+
+ScreenFlow skippedAt(Int scene, Int step) {
+    var flow = storyAt(scene, step)
+    flow.skipStory()
+    return flow
+}
+
+test "the sky rushes past the fighter and comes back to its place" {
+    assert(pageRush(storyAt(11, 0)) == "rush-story" && pageRush(storyAt(11, 73)) == "rush-story" && pageRush(storyAt(11, 74)) == "rush-none")
+    assert(pageRush(storyAt(10, 0)) == "rush-none" && pageRush(givenMenu()) == "rush-none")
+    assert(firstStar(11, 0) == "3@174,0 " && firstStar(11, 1) == "3@167,0 " && firstStar(11, 74) == "0@174,0 " && firstStar(10, 74) == "0@174,0 ")
+}
+
+String firstStar(Int scene, Int step) { return tracesOf(sceneOf(storyAt(scene, step)).world.take(1)) }
+
+test "the story never lights the page more than three times in a second nor above half white" {
+    var flow = givenStoryScene(1)
+    var shades = listOf<Int>()
+    advanceRecording(flow, shades)
+
+    assert(shades.size == 2093 && shades.filter((shade: Int) -> shade > 8).size == 0)
+    assert(mostLightsInASecond(shades) == 3)
+}
+
+advanceRecording(ScreenFlow flow, List<Int> shades) {
+    while (flow.screen() == Screen.Credits) {
+        shades.add(flashShade(flow))
+        flow.step()
+    }
+}
+
+Int mostLightsInASecond(List<Int> shades) {
+    var starts = listOf<Int>()
+    var most = 0
+    var fading = true
+    for (var step = 1; step < shades.size; step++) {
+        if (fading && shades[step] > shades[step - 1]) { starts.add(step) }
+        if (shades[step] != shades[step - 1]) { fading = shades[step] < shades[step - 1] }
+        most = math.max(most, starts.filter((start: Int) -> start > step - 33).size)
+    }
+    return most
 }

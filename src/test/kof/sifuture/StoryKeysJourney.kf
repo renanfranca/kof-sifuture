@@ -92,7 +92,7 @@ test "space on a link does not pass the scene" {
 test "escape shows the menu from the story and from the credits" {
     var story = keysOnStory(4)
     var outcome = story.keyDown("Escape", "game-keyboard")
-    var credits = keysOnStory(7)
+    var credits = ControlKeys(givenCredits(), ControlsGuide())
     credits.keyDown("Escape", "game-keyboard")
 
     assert(outcome.render && outcome.update && story.flow.screen() == Screen.Menu)
@@ -152,8 +152,8 @@ test "the buttons of the story do nothing after it" {
     assert(keys.flow.screen() == Screen.Menu)
 }
 
-test "the right arrow on the credits shows the menu" {
-    var keys = keysOnStory(7)
+test "the right arrow on the last scene shows the menu" {
+    var keys = keysOnStory(11)
     keys.keyDown("ArrowRight", "game-keyboard")
 
     assert(keys.flow.screen() == Screen.Menu)
@@ -186,7 +186,7 @@ test "a key outside the buttons does not drop their click" {
 }
 
 test "the focus of a button is lost only when the story ends" {
-    var keys = keysOnStory(6)
+    var keys = keysOnStory(11)
     var unfocused = keys.story.focusLost()
     keys.story.focusButton()
     var playing = keys.story.focusLost()
@@ -198,5 +198,5 @@ test "the focus of a button is lost only when the story ends" {
 }
 
 test "the first focus belongs to nobody after the story" {
-    assert(!keysOnStory(7).story.focusLost())
+    assert(!ControlKeys(givenMenu(), ControlsGuide()).story.focusLost())
 }

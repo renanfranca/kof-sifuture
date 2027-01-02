@@ -38,4 +38,4 @@ String pageShakeAcross(ScreenFlow flow) { return "shake-x-" + (shakeAcross(flow)
 
 String pageShakeDown(ScreenFlow flow) { return "shake-y-" + (shakeDown(flow) as Int) }
 
-String pageFlash(ScreenFlow flow) { return "flash-" + flashShade(flow) }
+String pageFlash(ScreenFlow flow) { return "flash-" + (if (storyLayout(flow)) storyFlashColor(flow.story) else "") + flashShade(flow) }

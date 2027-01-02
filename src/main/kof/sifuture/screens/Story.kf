@@ -3,7 +3,7 @@ package sifuture.screens
 class Story {
     Int step = 0
     private Int passed = 0
-    private List<Int> lengths = listOf(167, 167, 150, 250, 183, 150)
+    private List<Int> lengths = listOf(167, 167, 150, 250, 183, 150, 267, 233, 183, 193, 150)
 
     public constructor() { }
 

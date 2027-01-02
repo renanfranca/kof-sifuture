@@ -5,11 +5,11 @@ import type { Page } from 'playwright';
 import { enterOwnCpuGroup } from '../../scripts/cpu-group.ts';
 import { gameVersion } from '../../scripts/game-version.ts';
 import { sprite } from './browser-stage.ts';
-import { advance, button, drift, exactButton, noMatchButtons, openLoaded, passStory, pausedClock, skipToMenu, startMatch, STORY_SCENES, TAKE_OFF_STEPS } from './fixture-page.ts';
+import { advance, button, drift, exactButton, noMatchButtons, openLoaded, pausedClock, reachTheCredits, skipToMenu, startMatch, TAKE_OFF_STEPS } from './fixture-page.ts';
 import { journeyArguments } from './journey-arguments.ts';
 import { launch, type JourneyBrowser } from './journey-browser.ts';
 import { servedBuild } from './served-build.ts';
-import { sceneIs } from './story-page.ts';
+import { sceneIs, STORY } from './story-page.ts';
 
 async function openedGame(browser: JourneyBrowser, url: string): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 393, height: 740 }, hasTouch: true });
@@ -98,19 +98,17 @@ async function touchAnywhereSkips(browser: JourneyBrowser, url: string): Promise
 
   await page.touchscreen.tap(200, 600);
   await sceneIs(page, 1);
-  for (let scene = 2; scene <= STORY_SCENES; scene++) {
+  for (let scene = 2; scene <= STORY.length; scene++) {
     await page.touchscreen.tap(200, 600);
     await sceneIs(page, scene);
   }
-  await page.touchscreen.tap(200, 600);
-  await exactButton(page, 'Pular créditos').waitFor();
   await page.touchscreen.tap(20, 730);
 
   await exactButton(page, 'Novo Jogo').waitFor();
   await page.touchscreen.tap(200, 700);
   await exactButton(page, 'Novo Jogo').waitFor();
   await page.close();
-  console.log('PASS a touch below the field skips the opening, one scene at a time and then the credits, and does nothing on the menu');
+  console.log('PASS a touch below the field skips the opening and then one scene at a time to the menu, and does nothing on the menu');
 }
 
 const UNTIL_THE_SHIP_BLINKS_BACK = 5;
@@ -196,13 +194,14 @@ async function linksOpenInAnotherTab(browser: JourneyBrowser, url: string): Prom
   const page = await openedGame(browser, url);
   await page.context().route('https://github.com/**', (route) => route.fulfill({ body: 'github' }));
   await button(page, 'Pular abertura');
-  await passStory(page);
+  await reachTheCredits(page);
   const profile = page.getByRole('link', { name: 'github.com/renanfranca', exact: true });
-  await profile.evaluate((link) => link.closest('#credits')!.getAnimations({ subtree: true }).forEach((animation) => { animation.pause(); animation.currentTime = 2000; }));
 
   assert.equal(await openedAddress(page, () => profile.tap()), 'https://github.com/renanfranca');
   assert.equal(await openedAddress(page, () => profile.press('Enter')), 'https://github.com/renanfranca');
-  assert.ok(await exactButton(page, 'Pular créditos').isVisible());
+  await sceneIs(page, 10);
+  await page.locator('#game-keyboard').tap({ position: { x: 176, y: 420 } });
+  await sceneIs(page, 11);
   await page.locator('#game-keyboard').tap({ position: { x: 176, y: 420 } });
   const kof = page.getByRole('link', { name: 'Feito em Kof', exact: true });
   assert.equal(await openedAddress(page, () => kof.tap()), 'https://github.com/KofLang/Kof4j');

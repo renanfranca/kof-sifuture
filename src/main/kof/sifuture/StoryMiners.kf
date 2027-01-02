@@ -6,6 +6,12 @@ import sifuture.StoryStage
 class MinerEye {
     static final Int GREEN = 0
     static final Int AMBER = 1
+    static final Int RED = 2
+}
+
+class StoryMachine {
+    static final Int DRILLING_DOWN = 8
+    static final Int DRILLING_LEFT = 9
 }
 
 record StoryPlace(Double x, Double y)

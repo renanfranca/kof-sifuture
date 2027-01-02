@@ -1,0 +1,113 @@
+package sifuture
+
+import sifuture.ArtPixels
+import sifuture.Sheet
+import sifuture.StoryArt
+import sifuture.StoryGuests
+import sifuture.StoryLetters
+import sifuture.StoryMiners
+import sifuture.StoryStage
+import sifuture.game.Bounds
+
+class CreditsShow {
+    static final Double PACE = 1.394
+    static final Double FIGHTER_Y = 205.0
+    static final Double LETTERS_GONE = 3.6
+    static final Int KILLS = 3
+    static final Int LAST_LETTER_LEFT = 180
+    static final List<CreditPiece> PIECES = creditPieces()
+}
+
+record Kill(Double moment, Double y) {
+    sinceAt(Double now): Double { return now * CreditsShow.PACE - moment }
+}
+
+Kill killAt(Int index) { return listOf(Kill(0.9, 175.0), Kill(1.25, 209.0), Kill(1.6, 189.0))[index] }
+
+class CreditPiece {
+    private Int index
+    private Int shape
+    private Int tint
+    private Double x
+    private Double y
+    private StoryPlace origin
+    private StoryPlace burst
+    private Double delay
+
+    public constructor(Int index, Int shape, Int tint, StoryPlace place) {
+        this.index = index
+        this.shape = shape
+        this.tint = tint
+        x = place.x()
+        y = place.y()
+        var kill = index % CreditsShow.KILLS
+        var angle = chance(index + 5) * math.tau()
+        var reach = 14.0 + chance(index + 8) * 36.0
+        origin = StoryPlace(122.0 + kill * 8.0, killAt(kill).y())
+        burst = StoryPlace(origin.x() + math.cos(angle) * reach, origin.y() + math.sin(angle) * reach)
+        delay = chance(index) * 0.35
+    }
+
+    gather(StoryStage stage) {
+        var since = killAt(index % CreditsShow.KILLS).sinceAt(stage.now) - delay
+        if (whole(since) < 0) { return }
+        var spread = StoryPath(origin, burst).at(settling(progress(since, 0.0, 0.6)))
+        var home = eased(progress(since - 0.45 - x / 251.0, 0.0, 1.15))
+        var place = StoryPath(spread, StoryPlace(x, y)).at(home)
+        if (whole(home * 100.0) >= 97) { letter(stage, place) }
+        else { stage.put(StoryArt.DOT, listOf(DotColor.SPROUT, DotColor.CYAN, DotColor.WHITE, DotColor.LILAC)[index % 4] * 2, place.x(), place.y()) }
+    }
+
+    sweep(StoryStage stage) {
+        var since = within(stage.now - 0.05 - chance(index) * 0.25, 0.0, 10.0)
+        var place = StoryPlace(x + since * since * 180.0 * (chance(index + 2) * 0.8 + 0.5), y + (chance(index + 6) - 0.5) * since * 50.0)
+        if (whole(place.x()) >= CreditsShow.LAST_LETTER_LEFT) { return }
+        if (whole(since * 100.0) >= 30) { stage.put(StoryArt.STREAK, tint, place.x(), place.y()) } else { letter(stage, place) }
+    }
+
+    private letter(StoryStage stage, StoryPlace place) {
+        stage.sprites.add(Sprite(StoryArt.LETTER, shape, place.x() + ArtPixels.MARGIN, place.y() + ArtPixels.MARGIN))
+    }
+}
+
+List<CreditPiece> creditPieces() {
+    var pieces = listOf<CreditPiece>()
+    for (var line in creditLines()) {
+        var numbers = line.pieces()
+        for (var start = 0; start < numbers.size; start = start + 3) {
+            var place = StoryPlace(numbers[start] / 4.0, numbers[start + 1] / 4.0)
+            pieces.add(CreditPiece(pieces.size, numbers[start + 2], line.tint(), place))
+        }
+    }
+    return pieces
+}
+
+creditsFormed(StoryStage stage) {
+    for (var kill = 0; kill < CreditsShow.KILLS; kill++) { killedMachine(stage, kill) }
+    var fighter = StoryPlace(-40.0 + 76.0 * settling(progress(stage.now * CreditsShow.PACE, 0.0, 0.8)), CreditsShow.FIGHTER_Y + math.sin(stage.now * 2.0) * 2.0)
+    stage.sprites.add(guest(Art.FLAME, whole(cycled(stage.now / 0.24) * 4.0), fighter))
+    stage.sprites.add(guest(Art.SHIP, 0, fighter))
+    if (stage.now >= CreditsShow.LETTERS_GONE) { return }
+    for (var piece in CreditsShow.PIECES) { piece.gather(stage) }
+}
+
+private killedMachine(StoryStage stage, Int index) {
+    var kill = killAt(index)
+    var entered = settling(progress(stage.now * CreditsShow.PACE, 0.0, 0.9))
+    var place = StoryPlace(math.lerp(206.0 + index * 10.0, 122.0 + index * 8.0, entered), kill.y())
+    var since = whole(kill.sinceAt(stage.now) * 100.0)
+    if (since >= 0) {
+        guestFilm(stage, MatchFilm.GREAT_BLAST, StoryFilm(kill.moment() / CreditsShow.PACE, 0.07 / CreditsShow.PACE, MatchFilm.LENGTH), place)
+        return
+    }
+    storyMiner(stage, StoryMachine.DRILLING_LEFT, MinerEye.RED, place)
+    if (since >= -30) { stage.sprites.add(guest(Art.LASER, 4, StoryPlace(56.0 + (place.x() - 64.0) * (kill.sinceAt(stage.now) + 0.3) / 0.3, place.y()))) }
+}
+
+creditsSwept(StoryStage stage) {
+    for (var piece in CreditsShow.PIECES) { piece.sweep(stage) }
+    var gone = stage.part(0.1, 1.6)
+    var fighter = StoryPlace(36.0 + gone * gone * gone * 228.0, CreditsShow.FIGHTER_Y + math.sin(stage.now * 2.0) * 2.0 * (1.0 - gone))
+    stage.sprites.add(guest(Art.TAKE_OFF_FLAME, 2 + whole(stage.now * 16.0) % 6, fighter))
+    stage.sprites.add(guest(Art.SHIP, 0, fighter))
+}

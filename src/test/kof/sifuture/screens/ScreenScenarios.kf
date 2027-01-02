@@ -2,7 +2,6 @@ package sifuture.screens
 
 import sifuture.game.Game
 import sifuture.game.State
-import sifuture.screens.Credits
 import sifuture.screens.Hangar
 import sifuture.screens.MenuEntrance
 import sifuture.screens.Opening
@@ -23,7 +22,11 @@ ScreenFlow givenStoryScene(Int scene) {
     return flow
 }
 
-ScreenFlow givenCredits() { return givenStoryScene(7) }
+ScreenFlow givenCredits() {
+    var flow = givenStoryScene(10)
+    advanceScreens(flow, 105)
+    return flow
+}
 
 ScreenFlow givenHangar() {
     var flow = givenMenu()

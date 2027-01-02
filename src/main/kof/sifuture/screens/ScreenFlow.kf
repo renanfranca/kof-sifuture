@@ -3,7 +3,6 @@ package sifuture.screens
 import sifuture.game.Game
 import sifuture.game.Rules
 import sifuture.game.State
-import sifuture.screens.Credits
 import sifuture.screens.Hangar
 import sifuture.screens.MenuEntrance
 import sifuture.screens.Opening
@@ -22,7 +21,6 @@ class ScreenFlow {
     Bool rankingOffered = false
     Opening opening = Opening()
     Story story = Story()
-    Credits credits = Credits()
     MenuEntrance menuEntrance = MenuEntrance()
     Hangar hangar = Hangar()
 
@@ -94,12 +92,13 @@ class ScreenFlow {
     }
 
     private passStory() {
-        if (story.over()) { enterMenu(0) } else { story.pass() }
+        story.pass()
+        if (story.over()) { enterMenu(0) }
     }
 
     private stepCredits() {
-        if (!story.over()) { story.advance() }
-        else if (credits.advance()) { enterMenu(0) }
+        story.advance()
+        if (story.over()) { enterMenu(0) }
     }
 
     pause() {

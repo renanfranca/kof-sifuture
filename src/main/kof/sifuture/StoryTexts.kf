@@ -1,0 +1,38 @@
+package sifuture
+
+import sifuture.ControlStyles
+import sifuture.ScreenPresentation
+import sifuture.StoryCaption
+import sifuture.screens.ScreenFlow
+import kof.ui.*
+
+class StoryTexts {
+    private View panel = View(Style("padding: 0"))
+    private View credits = View(Style("padding: 0"))
+    private Label cry = Label("Sobreviva.")
+    private ControlStyles styles
+
+    public constructor(View surface, ControlStyles styles) {
+        this.styles = styles
+        for (var text in listOf("Extrair energia de:", "minérios", "seres vivos")) { panel.bind(Label(text)) }
+        for (var text in listOf("Copyright (c) 2006-2007", "Renan Franca", "Contato:", "renan.andradefranca@gmail.com")) { credits.bind(Label(text)) }
+        var github = Link("github.com/renanfranca", "https://github.com/renanfranca")
+        github.setId("credits-github")
+        credits.bind(github)
+        credits.bind(Label("Todos os direitos reservados."))
+        credits.setId("credits")
+        cry.setId("story-cry")
+        surface.bind(panel)
+        surface.bind(credits)
+        surface.bind(cry)
+    }
+
+    show(ScreenFlow flow) {
+        panel.setId(panelName(flow.story))
+        panel.setStyle(shownWhen(panelLayout(flow)))
+        credits.setStyle(shownWhen(creditsLayout(flow)))
+        cry.setStyle(shownWhen(cryLayout(flow)))
+    }
+
+    private shownWhen(Bool shown): Style = if (shown) styles.storyCaption else styles.hidden
+}

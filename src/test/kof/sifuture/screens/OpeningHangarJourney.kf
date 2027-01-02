@@ -14,7 +14,7 @@ test "the Kof opening lasts eighty steps and gives way to the credits" {
     assert(flow.screen() == Screen.Opening)
     flow.step()
 
-    assert(flow.screen() == Screen.Credits && flow.credits.x == -262)
+    assert(flow.screen() == Screen.Credits)
 }
 
 test "one confirmation on the opening starts the story" {

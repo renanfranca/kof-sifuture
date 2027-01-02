@@ -57,8 +57,9 @@ private sparkInChaos(StoryStage stage, Int spark) {
     picture(stage, Sprite(Art.BLAST, 30 + frame, x - 26.0, 92.0 + (chance(spark + 70) - 0.5) * 90.0 - 23.0))
 }
 
-alarmInChaos(StoryStage stage) {
-    var light = math.sin(stage.now * 7.0) * 0.4 + 0.4
+alarmInChaos(StoryStage stage) { storyAlarm(stage, math.sin(stage.now * 7.0) * 0.4 + 0.4) }
+
+storyAlarm(StoryStage stage, Double light) {
     stage.sprites.add(Sprite(StoryArt.ALARM, 0, 0, 0).faded(light))
     stage.sprites.add(Sprite(StoryArt.ALARM, 1, 167, 0).faded(light))
 }
