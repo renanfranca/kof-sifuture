@@ -1,0 +1,52 @@
+package sifuture
+
+import sifuture.Sheet
+
+class StoryArt {
+    static final Int EARTH_BORN = 63
+    static final Int EARTH = 64
+    static final Int EARTH_DRYING = 65
+    static final Int EARTH_DEAD = 66
+    static final Int EARTH_HALF = 67
+    static final Int MARS = 68
+    static final Int RINGED = 69
+    static final Int ICE = 70
+    static final Int ICE_GONE = 71
+    static final Int EYE = 72
+    static final Int IRIS = 73
+    static final Int ORBIT_NEAR = 74
+    static final Int ORBIT_FAR = 75
+    static final Int SIGNAL = 76
+    static final Int MINER = 77
+    static final Int MINER_EYE = 78
+    static final Int COIN = 79
+    static final Int DOT = 80
+    static final Int CORE = 81
+    static final Int ALARM = 82
+}
+
+class DotColor {
+    static final Int CYAN = 2
+    static final Int GREEN = 8
+    static final Int LIME = 9
+    static final Int WHITE = 10
+    static final Int RED = 11
+    static final Int GOLD = 12
+    static final Int ICE = 13
+}
+
+record StoryPictures(String name, Int count, Int half)
+
+List<StoryPictures> storyPictures() {
+    return listOf(
+        StoryPictures("earth-born", 18, 36), StoryPictures("earth", 20, 36), StoryPictures("earth-drying", 20, 36),
+        StoryPictures("earth-dead", 18, 36), StoryPictures("earth-half", 2, 36), StoryPictures("mars", 15, 27),
+        StoryPictures("ringed", 14, 41), StoryPictures("ice", 11, 31), StoryPictures("ice-gone", 6, 31),
+        StoryPictures("eye", 12, 30), StoryPictures("iris", 31, 14), StoryPictures("orbit-near", 32, 40), StoryPictures("orbit-far", 32, 40),
+        StoryPictures("signal", 16, 29), StoryPictures("miner", 32, 18), StoryPictures("miner-eye", 3, 2), StoryPictures("coin", 3, 3),
+        StoryPictures("dot", 28, 0), StoryPictures("core", 2, 9), StoryPictures("alarm", 2, 0))
+}
+
+List<List<String>> storyArt() { return storyPictures().map((pictures: StoryPictures) -> frames("story-" + pictures.name() + "-", pictures.count())) }
+
+List<Int> storyHalves() { return storyPictures().map((pictures: StoryPictures) -> pictures.half()) }

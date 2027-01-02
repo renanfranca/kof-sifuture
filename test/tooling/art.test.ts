@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -28,6 +28,13 @@ test('every picture named by the game exists and is made of whole art pixels', (
     const picture = PNG.sync.read(assetBytes(name));
     assert.deepEqual([picture.width % 4, picture.height % 4], [0, 0], name);
   }
+});
+
+test('the game names every picture of the story, and no other', () => {
+  const families = [...readFileSync(path.join(ROOT, 'src/main/kof/sifuture/StoryArt.kf'), 'utf8').matchAll(/StoryPictures\("([^"]+)", (\d+)/g)];
+  const named = families.flatMap(([, family, count]) => Array.from({ length: Number(count) }, (_, index) => `story-${family}-${index}.png`));
+
+  assert.deepEqual(named.sort(), readdirSync(path.join(ROOT, 'assets')).filter((name) => name.startsWith('story-')).sort());
 });
 
 function starRows(name: string): number[] {

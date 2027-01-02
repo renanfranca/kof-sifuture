@@ -22,6 +22,8 @@ import { rivalDots, rivalShips, smallDigits } from './rivals.ts';
 import { medals, nightShade, pauseBars, pointingHand } from './signs.ts';
 import { explosion, meteor, skyStars, starLayer, starTile } from './space.ts';
 import { starHeart } from './star-heart.ts';
+import { storyMachines } from './story-machines.ts';
+import { storyPlanets } from './story-planets.ts';
 
 export type Sheet = Record<string, Sprite>;
 
@@ -176,6 +178,10 @@ function hangarSheet(): Sheet {
   };
 }
 
+function storySheet(): Sheet {
+  return Object.assign({}, ...Object.entries({ ...storyPlanets(), ...storyMachines() }).map(([family, pictures]) => numbered((index) => `story-${family}-${index}`, pictures)));
+}
+
 export function artSheet(): Sheet {
   return {
     ...shipSheet('heavy', { level: 'Middle', icon: (index) => `${index + 1}lives`, turning: 'hangar-heavy' }),
@@ -189,5 +195,6 @@ export function artSheet(): Sheet {
     ...hudSheet(),
     ...openingSheet(),
     ...hangarSheet(),
+    ...storySheet(),
   };
 }
