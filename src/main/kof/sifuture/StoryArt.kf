@@ -23,16 +23,26 @@ class StoryArt {
     static final Int DOT = 80
     static final Int CORE = 81
     static final Int ALARM = 82
+    static final Int PANEL = 83
+    static final Int VICTIM = 84
+    static final Int BEAM = 85
+    static final Int GROUND = 86
+    static final Int LETTER = 87
+    static final Int STREAK = 88
 }
 
 class DotColor {
     static final Int CYAN = 2
+    static final Int LILAC = 3
     static final Int GREEN = 8
     static final Int LIME = 9
     static final Int WHITE = 10
     static final Int RED = 11
     static final Int GOLD = 12
     static final Int ICE = 13
+    static final Int SPROUT = 14
+    static final Int ROSE = 15
+    static final Int BLUE = 16
 }
 
 record StoryPictures(String name, Int count, Int half)
@@ -43,8 +53,10 @@ List<StoryPictures> storyPictures() {
         StoryPictures("earth-dead", 18, 36), StoryPictures("earth-half", 2, 36), StoryPictures("mars", 15, 27),
         StoryPictures("ringed", 14, 41), StoryPictures("ice", 11, 31), StoryPictures("ice-gone", 6, 31),
         StoryPictures("eye", 12, 30), StoryPictures("iris", 31, 14), StoryPictures("orbit-near", 32, 40), StoryPictures("orbit-far", 32, 40),
-        StoryPictures("signal", 16, 29), StoryPictures("miner", 32, 18), StoryPictures("miner-eye", 3, 2), StoryPictures("coin", 3, 3),
-        StoryPictures("dot", 28, 0), StoryPictures("core", 2, 9), StoryPictures("alarm", 2, 0))
+        StoryPictures("signal", 16, 29), StoryPictures("miner", 40, 18), StoryPictures("miner-eye", 3, 2), StoryPictures("coin", 3, 3),
+        StoryPictures("dot", 34, 0), StoryPictures("core", 2, 9), StoryPictures("alarm", 2, 0),
+        StoryPictures("panel", 3, 0), StoryPictures("victim", 6, 13), StoryPictures("beam", 8, 0), StoryPictures("ground", 2, 0),
+        StoryPictures("letter", 42, 0), StoryPictures("streak", 3, 0))
 }
 
 List<List<String>> storyArt() { return storyPictures().map((pictures: StoryPictures) -> frames("story-" + pictures.name() + "-", pictures.count())) }

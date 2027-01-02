@@ -7,6 +7,7 @@ import { PNG } from 'pngjs';
 
 import { spriteFile } from '../../scripts/art/pixels.ts';
 import { artSheet } from '../../scripts/art/sheet.ts';
+import { lettersSource } from '../../scripts/art/story-letters.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const assetBytes = (name: string) => readFileSync(path.join(ROOT, 'assets', name));
@@ -18,6 +19,12 @@ test('drawing the art again gives the pictures the game ships', () => {
   });
 
   assert.deepEqual(changed.map(([name]) => name), []);
+});
+
+test('the places of the credits letters are the ones the game ships', () => {
+  const shipped = readFileSync(path.join(ROOT, 'src/main/kof/sifuture/StoryLetters.kf'), 'utf8');
+
+  assert.equal(shipped, lettersSource());
 });
 
 test('every picture named by the game exists and is made of whole art pixels', () => {

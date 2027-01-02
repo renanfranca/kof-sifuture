@@ -106,8 +106,11 @@ function minerColor(x: number, y: number, angle: number, frame: number): Color |
 const SPOTS = [0.15, 0.95, 1.75, 2.55, 3.5, 4.15, 5.28, 5.95];
 const ANGLES = 24;
 
-const miners = (): Pixels[] => SPOTS.flatMap((spot) => {
-  const angle = round((spot + PI / 2) / TURN * ANGLES) / ANGLES * TURN;
+const DRILL_DOWN = 0;
+const DRILL_LEFT = PI / 2;
+
+const miners = (): Pixels[] => [...SPOTS.map((spot) => spot + PI / 2), DRILL_DOWN, DRILL_LEFT].flatMap((aim) => {
+  const angle = round(aim / TURN * ANGLES) / ANGLES * TURN;
   return [0, 1, 2, 3].map((frame) => outlined(fromCenter(18, (x, y) => minerColor(x, y, angle, frame))));
 });
 
@@ -127,7 +130,7 @@ const coins = (): Pixels[] => [5, 3, 1].map((width) => {
   return picture;
 });
 
-const DOT_COLORS = ['#fff0d0', '#5a5cc8', '#7cc4ff', '#c79bff', '#3a3cc0', '#ff4a4a', '#ff8a2a', '#8c1228', '#54c860', '#c4f08a', '#ffffff', '#d8483a', '#e8a038', '#62c4e8'];
+const DOT_COLORS = ['#fff0d0', '#5a5cc8', '#7cc4ff', '#c79bff', '#3a3cc0', '#ff4a4a', '#ff8a2a', '#8c1228', '#54c860', '#c4f08a', '#ffffff', '#d8483a', '#e8a038', '#62c4e8', '#54ff90', '#ffb8d8', '#4fa8ff'];
 
 const dots = (): Pixels[] => DOT_COLORS.flatMap((color) => [1, 2].map((size) => Pixels.drawn(size, size, () => color)));
 
