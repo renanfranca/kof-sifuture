@@ -1,6 +1,7 @@
 package sifuture
 
 import sifuture.ScreenPresentation
+import sifuture.StoryEffects
 import sifuture.game.Scatter
 import sifuture.screens.Hangar
 import sifuture.screens.ScreenFlow
@@ -15,13 +16,16 @@ Double shakeAcross(ScreenFlow flow) { return jolted(flow, 1) }
 Double shakeDown(ScreenFlow flow) { return jolted(flow, 2) }
 
 private Double jolted(ScreenFlow flow, Int seed) {
+    if (storyLayout(flow)) { return joltOf(storyJolt(flow.story), scatter(seed, flow.skySteps)) }
     if (!inTheMatch(flow)) { return 0.0 }
-    var strength = math.min(flow.game.effects.shake(), 14) * 0.6
-    return math.floor((scatter(seed, flow.game.steps + flow.game.settledSteps) * 2.0 - 1.0) * strength + 0.5)
+    return joltOf(math.min(flow.game.effects.shake(), 14) * 0.6, scatter(seed, flow.game.steps + flow.game.settledSteps))
 }
+
+private Double joltOf(Double strength, Double direction) { return math.floor((direction * 2.0 - 1.0) * strength + 0.5) }
 
 Int flashShade(ScreenFlow flow) {
     if (hangarLayout(flow)) { return takeOffShade(flow.hangar) }
+    if (storyLayout(flow)) { return storyFlash(flow.story) }
     if (matchLayout(flow) || resultLayout(flow)) { return math.min(flow.game.effects.flash(), Flash.BRIGHTEST_BLAST) }
     return 0
 }
@@ -34,4 +38,4 @@ String pageShakeAcross(ScreenFlow flow) { return "shake-x-" + (shakeAcross(flow)
 
 String pageShakeDown(ScreenFlow flow) { return "shake-y-" + (shakeDown(flow) as Int) }
 
-String pageFlash(ScreenFlow flow) { return "flash-" + flashShade(flow) }
+String pageFlash(ScreenFlow flow) { return "flash-" + (if (storyLayout(flow)) storyFlashColor(flow.story) else "") + flashShade(flow) }

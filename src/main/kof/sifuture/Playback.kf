@@ -5,6 +5,8 @@ import sifuture.GameView
 import sifuture.Motion
 import sifuture.Scene
 import sifuture.Scenes
+import sifuture.ScreenPresentation
+import sifuture.StoryScene
 import sifuture.screens.ScreenFlow
 
 class Playback {
@@ -28,9 +30,13 @@ class Playback {
 
     private drawHalfway() {
         controls.stepGame()
+        if (storyLayout(flow)) { drawing.show(halfwayStory(flow)) } else { drawHalfwayFromLastStep() }
+        controls.update()
+    }
+
+    private drawHalfwayFromLastStep() {
         var scene = controls.scene()
         drawing.show(halfwayScene(lastStep, scene))
         lastStep = scene
-        controls.update()
     }
 }

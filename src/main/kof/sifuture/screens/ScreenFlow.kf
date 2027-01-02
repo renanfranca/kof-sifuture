@@ -3,11 +3,11 @@ package sifuture.screens
 import sifuture.game.Game
 import sifuture.game.Rules
 import sifuture.game.State
-import sifuture.screens.Credits
 import sifuture.screens.Hangar
 import sifuture.screens.MenuEntrance
 import sifuture.screens.Opening
 import sifuture.screens.Screen
+import sifuture.screens.Story
 
 class ScreenFlow {
     static final Int LAST_PAUSE_CHOICE = 2
@@ -20,7 +20,7 @@ class ScreenFlow {
     Int menuSelection = 0
     Bool rankingOffered = false
     Opening opening = Opening()
-    Credits credits = Credits()
+    Story story = Story()
     MenuEntrance menuEntrance = MenuEntrance()
     Hangar hangar = Hangar()
 
@@ -42,7 +42,7 @@ class ScreenFlow {
         skySteps = skySteps + 1
         switch (screen()) {
             case Screen.Opening: if (opening.advance()) { front = Screen.Credits }
-            case Screen.Credits: if (credits.advance()) { enterMenu(0) }
+            case Screen.Credits: stepCredits()
             case Screen.Menu: menuEntrance.advance()
             case Screen.Hangar: if (hangar.advance()) { game.start(hangar.seed) }
             default: game.step()
@@ -75,7 +75,7 @@ class ScreenFlow {
     confirm(Int seed) {
         switch (screen()) {
             case Screen.Opening: front = Screen.Credits
-            case Screen.Credits: enterMenu(0)
+            case Screen.Credits: passStory()
             case Screen.Menu: confirmMenu()
             case Screen.Hangar: hangar.choose(seed)
             case Screen.Controls: enterMenu(menuSelection)
@@ -85,6 +85,20 @@ class ScreenFlow {
             case Screen.Result: confirmResult()
             default: return
         }
+    }
+
+    skipStory() {
+        if (screen() == Screen.Credits) { enterMenu(0) }
+    }
+
+    private passStory() {
+        story.pass()
+        if (story.over()) { enterMenu(0) }
+    }
+
+    private stepCredits() {
+        story.advance()
+        if (story.over()) { enterMenu(0) }
     }
 
     pause() {

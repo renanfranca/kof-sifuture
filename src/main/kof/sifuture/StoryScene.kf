@@ -1,0 +1,63 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.ShakeScene
+import sifuture.SkyScene
+import sifuture.StoryChaos
+import sifuture.StoryCredits
+import sifuture.StoryEarth
+import sifuture.StoryEffects
+import sifuture.StoryGalaxy
+import sifuture.StoryMistake
+import sifuture.StoryPlanets
+import sifuture.StoryPrey
+import sifuture.StoryRevolt
+import sifuture.StoryStage
+import sifuture.game.Bounds
+import sifuture.screens.ScreenFlow
+
+Scene halfwayStory(ScreenFlow flow) {
+    var scene = Scene(flow.screen())
+    creditsScene(scene, flow, 0.5)
+    return scene
+}
+
+creditsScene(Scene scene, ScreenFlow flow, Double stepsBefore) {
+    scene.shakeX = shakeAcross(flow)
+    scene.shakeY = shakeDown(flow)
+    var now = within(storySeconds(flow.story) - stepsBefore * 0.03, 0.0, 10.0)
+    skySprites(scene.world, flow.skySteps - stepsBefore + rushedSteps(flow.story, now), storyRushing(flow.story))
+    playStory(flow.story.number(), StoryStage(scene.world, now))
+    playOverStory(flow.story.number(), StoryStage(scene.top, now))
+}
+
+playStory(Int number, StoryStage stage) {
+    switch (number) {
+        case 1: earthWatched(stage)
+        case 2: earthConsumed(stage)
+        case 3: earthSold(stage)
+        case 4: planetsConsumed(stage)
+        case 5: galaxyBroken(stage)
+        case 6: earthInChaos(stage)
+        default: playEnding(number, stage)
+    }
+}
+
+private playEnding(Int number, StoryStage stage) {
+    switch (number) {
+        case 7: machinesMisled(stage)
+        case 8: livingBeingsHunted(stage)
+        case 9: machinesRevolted(stage)
+        case 10: creditsFormed(stage)
+        default: creditsSwept(stage)
+    }
+}
+
+playOverStory(Int number, StoryStage stage) {
+    switch (number) {
+        case 6: alarmInChaos(stage)
+        case 7: mistakeMade(stage)
+        case 9: revoltAlarm(stage)
+        default: return
+    }
+}

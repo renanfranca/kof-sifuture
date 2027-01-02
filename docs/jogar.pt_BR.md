@@ -11,9 +11,10 @@
 
 **[Jogar SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-1. A abertura do Kof e os créditos terminam sozinhos. Um clique ou toque em
-   qualquer lugar da página pula um deles por vez; os links continuam links.
-   Pelo teclado, use Tab uma vez e depois Enter.
+1. A abertura do Kof e a história, com os créditos, terminam sozinhas. Um clique ou
+   toque em qualquer lugar da página pula a abertura e depois passa uma cena da
+   história por vez. **Pular história** vai direto para o menu, e Escape também.
+   Os links continuam links.
 2. No menu, clique ou toque em **Novo Jogo**. Pelo teclado, solte Enter e
    pressione novamente, com Novo Jogo selecionado.
    Cima/Baixo mudam a seleção; a nave indica a opção atual.
@@ -54,9 +55,12 @@ a intenção de abrir o menu da intenção seguinte de iniciar a partida.
 
 ## Créditos e menus
 
-Os créditos aparecem uma vez por instância da aplicação. É possível esperar
-a animação ou pulá-la com um toque em qualquer lugar da página. Segurar Enter
-pula apenas uma tela, sem iniciar uma partida. Voltar de Controles, da pausa ou do resultado não repete os créditos.
+A história tem onze cenas e dura cerca de 63 segundos. Os créditos do autor se
+formam na décima; quem pula a história antes dela não os vê. Ela aparece uma vez
+cada vez que a página é aberta. É possível esperar a animação ou passar uma cena com um toque em qualquer lugar da página,
+**Próxima cena**, Enter, Espaço ou a seta direita. **Pular história** e Escape vão
+para o menu. Segurar uma tecla passa apenas uma cena, sem iniciar uma partida.
+Voltar de Controles, da pausa ou do resultado não repete a história.
 
 Cima/Baixo selecionam uma opção por pressão, sem ultrapassar as extremidades.
 Enter executa a seleção atual. Clique ou toque

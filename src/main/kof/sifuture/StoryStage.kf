@@ -1,0 +1,53 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.StoryArt
+import sifuture.game.Bounds
+
+class StoryStage {
+    static final Double CENTER = 88.0
+    static final Double PLANET_Y = 104.0
+    static final Double EYE_Y = 22.0
+
+    List<Sprite> sprites
+    Double now
+    private List<Int> halves = storyHalves()
+
+    public constructor(List<Sprite> sprites, Double now) {
+        this.sprites = sprites
+        this.now = now
+    }
+
+    put(Int art, Int frame, Double x, Double y) {
+        var half = halves[art - StoryArt.EARTH_BORN]
+        sprites.add(Sprite(art, frame, rounded(x) - half, rounded(y) - half))
+    }
+
+    put(Int art, StoryFilm film, Double x, Double y) { this.put(art, film.frameAt(now), x, y) }
+
+    part(Double from, Double to): Double { return progress(now, from, to) }
+}
+
+record StoryFilm(Double start, Double pace, Int frames) {
+    frameAt(Double now): Int { return math.clamp(whole((now - start) / pace), 0, frames - 1) }
+}
+
+Double progress(Double now, Double from, Double to) { return within((now - from) / (to - from), 0.0, 1.0) }
+
+Int whole(Double value) { return math.floor(value) as Int }
+
+Double rounded(Double value) { return math.floor(value + 0.5) }
+
+Double chance(Int index) {
+    var wave = math.sin(index * 127.1 + 311.7) * 43758.5453
+    return wave - math.floor(wave)
+}
+
+Double eased(Double part) { return part * part * (3.0 - 2.0 * part) }
+
+Double settling(Double part) {
+    var left = 1.0 - part
+    return 1.0 - left * left * left
+}
+
+Double cycled(Double value) { return value - math.floor(value) }

@@ -6,6 +6,26 @@
 
 [English](README.md) | [Português (Brasil) — pt-BR](README.pt_BR.md)
 
+<a id="a-história"></a>
+
+## The story
+
+> With artificial intelligence as the excuse, all the resources of planet Earth
+> were consumed to feed greed and excessive profit.
+>
+> And it did not stop at Earth: the nearby planets were exploited too, which
+> ended up throwing the galaxy out of balance. We are in complete chaos.
+>
+> And the worst part: the machines used to mine the mineral resources were
+> programmed, by accident, to try to extract energy from living beings. And that
+> is how it happened, all by accident.
+>
+> **Survive.**
+
+The game tells this story in eleven scenes before the menu, in Portuguese. The
+author's credits form in the tenth, from the energy of the machines the fighter
+destroys.
+
 <a id="por-que-trazer-o-sifuture-para-kof"></a>
 
 ## Why bring SiFuture to Kof
@@ -41,9 +61,10 @@ be demonstrated separately in each environment.
 
 **[Play SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-Tap anywhere to skip the opening and the credits, choose **“Novo Jogo” (New
+Tap anywhere to skip the opening and pass the scenes of the story, or tap **“Pular
+história” (Skip story)**. Then choose **“Novo Jogo” (New
 Game)** and pick a fighter: the first tap selects it, the second takes off. With a
-keyboard, press Tab to focus the game and use Enter. Move the ship with
+keyboard, use Enter, and Escape to skip the story. Move the ship with
 the arrow keys or by dragging a finger anywhere on the screen. **Controles** (Controls)
 in the menu explains the keyboard, touch, and special attack; the [gameplay
 guide](docs/jogar.md) walks through the full session.
@@ -60,7 +81,7 @@ is skipped. See the [CI and publishing guide](docs/ci-e-publicacao.md#site-updat
 
 ## Project status
 
-The delivered slice includes credits, a menu with New Game and Controls, a
+The delivered slice includes the story with the credits, a menu with New Game and Controls, a
 game session, pause with Continue/Restart/Main Menu, background, items, weapon
 upgrades, meteors, miniboss, final boss, indicators, and results. Full v1 is
 still open. The [port specification](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md)
@@ -71,7 +92,7 @@ distinguishes those delivered features from the goal:
 | Environment | Demonstrated result and limit |
 | --- | --- |
 | Browser | The game is published at the URL above, and each merge into `main` updates it. The [CI and publishing guide](docs/ci-e-publicacao.md#published-revision-evidence) lists the publication records. |
-| JVM and JS model | Kof tests run on both targets in CI and locally; ten browser journeys run locally in Chromium. These are different kinds of evidence: model tests do not demonstrate graphical rendering or interaction on the JVM. See [verification results and limits](docs/desenvolvimento.md#what-the-checks-demonstrate). |
+| JVM and JS model | Kof tests run on both targets in CI and locally; eleven browser journeys run locally in Chromium. These are different kinds of evidence: model tests do not demonstrate graphical rendering or interaction on the JVM. See [verification results and limits](docs/desenvolvimento.md#what-the-checks-demonstrate). |
 | Android | A v1 goal, to run on an emulator or device. No APK has been produced yet; [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) describes the blockers in compilation and packaging. |
 | Graphical JVM and Native | Portability research targets. The specification does not require graphical ports on these targets for v1 acceptance, and there is no graphical acceptance of the game in these environments. |
 

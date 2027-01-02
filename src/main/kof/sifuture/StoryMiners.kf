@@ -1,0 +1,51 @@
+package sifuture
+
+import sifuture.StoryArt
+import sifuture.StoryStage
+
+class MinerEye {
+    static final Int GREEN = 0
+    static final Int AMBER = 1
+    static final Int RED = 2
+}
+
+class StoryMachine {
+    static final Int DRILLING_DOWN = 8
+    static final Int DRILLING_LEFT = 9
+}
+
+record StoryPlace(Double x, Double y)
+
+record StoryPath(StoryPlace from, StoryPlace to) {
+    at(Double part): StoryPlace { return StoryPlace(math.lerp(from.x(), to.x(), part), math.lerp(from.y(), to.y(), part)) }
+}
+
+StoryPlace drillingPlace(Int miner, Double reach, Double now) {
+    var angle = listOf(0.15, 0.95, 1.75, 2.55, 3.5, 4.15, 5.28, 5.95)[miner] + math.sin(now * 0.6 + miner) * 0.05
+    return StoryPlace(StoryStage.CENTER + math.cos(angle) * reach, StoryStage.PLANET_Y + math.sin(angle) * reach)
+}
+
+storyMiner(StoryStage stage, Int miner, Int eye, StoryPlace place) {
+    stage.put(StoryArt.MINER, miner * 4 + whole(cycled(stage.now * 3.5) * 4.0), place.x(), place.y())
+    stage.put(StoryArt.MINER_EYE, eye, place.x(), place.y())
+}
+
+launchedMiners(StoryStage stage) {
+    for (var miner = 0; miner < 8; miner++) {
+        var arrived = settling(stage.part(miner * 0.08, miner * 0.08 + 0.8))
+        var launch = StoryPath(StoryPlace(StoryStage.CENTER, StoryStage.EYE_Y), drillingPlace(miner, 41.0, stage.now))
+        storyMiner(stage, miner, MinerEye.GREEN, launch.at(arrived))
+    }
+}
+
+drillingMiners(StoryStage stage) {
+    for (var miner = 0; miner < 8; miner++) { storyMiner(stage, miner, MinerEye.AMBER, drillingPlace(miner, 41.0, stage.now + 5.0)) }
+}
+
+travellingMiners(StoryStage stage, Bool moving) {
+    var sway = if (moving) 3.0 else 0.0
+    for (var miner = 0; miner < 8; miner++) {
+        var place = drillingPlace(miner, 40.0, stage.now + 9.5)
+        storyMiner(stage, miner, MinerEye.AMBER, StoryPlace(place.x() + math.sin(stage.now * 9.0 + miner) * sway, place.y() + math.cos(stage.now * 8.0 + miner * 2) * sway))
+    }
+}

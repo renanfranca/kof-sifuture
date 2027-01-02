@@ -1,0 +1,85 @@
+package sifuture
+
+import sifuture.StoryCaption
+import sifuture.game.Game
+import sifuture.screens.ScreenFlow
+import sifuture.screens.ScreenScenarios
+
+String captionAt(Int scene, Int step) {
+    var flow = givenStoryScene(scene)
+    advanceScreens(flow, step)
+    return typedOf(storyCaption(flow.story))
+}
+
+String typedOf(List<CaptionPiece> pieces) { return pieces.map((piece: CaptionPiece) -> piece.typed()).reduce((text: String, next: String) -> text + next, "") }
+
+test "each scene tells its sentence whole before its last fifty steps" {
+    assert(captionAt(1, 117) == "Usando a inteligência\nartificial como desculpa,")
+    assert(captionAt(2, 117) == "todos os recursos do planeta\nTerra foram consumidos")
+    assert(captionAt(3, 100) == "para alimentar a ganância\ne o lucro excessivo.")
+    assert(captionAt(4, 200) == "E não parou na Terra:\nos planetas próximos\ntambém foram explorados,")
+    assert(captionAt(5, 133) == "o que acabou causando\num desequilíbrio na galáxia.")
+    assert(captionAt(6, 100) == "Estamos em completo caos.")
+    assert(captionAt(7, 217) == "E o pior: as máquinas usadas para\nexplorar os recursos minerais\nforam programadas, sem querer,")
+    assert(captionAt(8, 183) == "para tentar extrair\nenergia dos seres vivos.")
+    assert(captionAt(9, 133) == "E aconteceu assim,\ntudo sem querer.")
+}
+
+test "a sentence is typed eighteen letters every twenty five steps after a short wait" {
+    assert(captionAt(1, 0) == "" && captionAt(1, 6) == "" && captionAt(1, 7) == "U")
+    assert(captionAt(1, 30) == "Usando a inteligên")
+    assert(captionAt(1, 55) == "Usando a inteligência\nartificial com")
+}
+
+test "the sentence of the mistake is typed slowly and ends with the hit of the meteor" {
+    assert(captionAt(7, 30) == "E o pior: as má" && captionAt(7, 161).endsWith("sem querer") && captionAt(7, 162).endsWith("sem querer,"))
+}
+
+test "the letters still to come keep their place" {
+    var flow = givenStoryScene(1)
+    advanceScreens(flow, 30)
+
+    var pieces = storyCaption(flow.story)
+
+    assert(pieces.size == 3 && pieces[0].typed() == "Usando a " && pieces[0].coming() == "")
+    assert(pieces[1].typed() == "inteligên" && pieces[1].coming() == "cia\nartificial")
+    assert(pieces[2].typed() == "" && pieces[2].coming() == " como desculpa,")
+}
+
+test "the strong words of each scene have the color of what they say" {
+    assert(captionTone(givenStoryScene(1).story) == "story-caption-blue" && captionTone(givenStoryScene(5).story) == "story-caption-blue")
+    assert(captionTone(givenStoryScene(3).story) == "story-caption-gold")
+    assert(captionTone(givenStoryScene(7).story) == "story-caption-gold" && captionTone(givenStoryScene(9).story) == "story-caption-gold")
+    assert(captionTone(givenStoryScene(6).story) == "story-caption-red" && captionTone(givenStoryScene(8).story) == "story-caption-red")
+}
+
+test "the credits and the last scene have no sentence" {
+    assert(captionAt(10, 100) == "" && captionAt(11, 100) == "")
+}
+
+test "nothing is told after the story" {
+    var flow = givenStoryScene(11)
+    flow.confirm()
+
+    assert(storyCaption(flow.story).size == 0)
+}
+
+ScreenFlow textsAt(Int scene, Int step) {
+    var flow = givenStoryScene(scene)
+    flow.story.step = step
+    return flow
+}
+
+test "the panel shows in the scene of the mistake and turns wrong with the hit" {
+    assert(!panelShown(textsAt(6, 0).story) && panelShown(textsAt(7, 0).story) && !panelShown(textsAt(8, 0).story))
+    assert(panelName(textsAt(7, 166).story) == "story-panel" && panelName(textsAt(7, 167).story) == "story-panel-wrong")
+}
+
+test "the real credits appear when the letters are in place and stay to the end of their scene" {
+    assert(!creditsWritten(textsAt(9, 105).story) && !creditsWritten(textsAt(10, 104).story))
+    assert(creditsWritten(textsAt(10, 105).story) && creditsWritten(textsAt(10, 192).story) && !creditsWritten(textsAt(11, 105).story))
+}
+
+test "the last word lands in the last scene" {
+    assert(!cryShown(textsAt(10, 29).story) && !cryShown(textsAt(11, 28).story) && cryShown(textsAt(11, 29).story))
+}

@@ -4,6 +4,23 @@
 
 [English](README.md) | [Português (Brasil) — pt-BR](README.pt_BR.md)
 
+## A história
+
+> Usando a inteligência artificial como desculpa, todos os recursos do planeta
+> Terra foram consumidos para alimentar a ganância e o lucro excessivo.
+>
+> E não parou na Terra: os planetas próximos também foram explorados, o que
+> acabou causando um desequilíbrio na galáxia. Estamos em completo caos.
+>
+> E o pior: as máquinas usadas para explorar os recursos minerais foram
+> programadas, sem querer, para tentar extrair energia dos seres vivos. E
+> aconteceu assim, tudo sem querer.
+>
+> **Sobreviva.**
+
+O jogo conta essa história em onze cenas, antes do menu. Os créditos do autor se
+formam na décima, com a energia das máquinas que o caça destrói.
+
 ## Por que trazer o SiFuture para Kof
 
 Comecei a desenvolver o SiFuture no segundo semestre de 2006, quando estava
@@ -35,9 +52,9 @@ sendo um objetivo que precisa ser demonstrado em cada ambiente.
 
 **[Jogar SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-Toque em qualquer lugar para pular a abertura e os créditos, escolha **Novo
-Jogo** e o caça: o primeiro toque seleciona, o segundo decola. Pelo teclado, use
-Tab para obter foco e Enter para confirmar. Mova a nave com as setas ou arraste o
+Toque em qualquer lugar para pular a abertura e passar as cenas da história, ou
+toque em **Pular história**. Depois escolha **Novo Jogo** e o caça: o primeiro toque seleciona, o segundo decola. Pelo teclado, use
+Enter para confirmar e Escape para pular a história. Mova a nave com as setas ou arraste o
 dedo em qualquer lugar da tela. A opção **Controles** no menu explica teclado, toque e especial;
 o [guia de jogo](docs/jogar.pt_BR.md) acompanha o percurso completo.
 
@@ -51,7 +68,7 @@ superada por outro avanço de `main` pula a publicação. Os detalhes estão no
 
 ## Estado do projeto
 
-O recorte entregue inclui créditos, menu com Novo Jogo e Controles, partida,
+O recorte entregue inclui a história com os créditos, menu com Novo Jogo e Controles, partida,
 pausa com Continuar/Reiniciar/Menu principal, fundo, itens, evolução das armas,
 meteoros, subchefe, boss final, indicadores e resultado. A v1 completa ainda
 está aberta. A [especificação do port](https://github.com/renanfranca/kof-sifuture/blob/agent-records-2026-12/.agent/specifications/port-sifuture-to-kof.md)
@@ -62,7 +79,7 @@ distingue essas entregas da meta:
 | Ambiente | Resultado demonstrado e limite |
 | --- | --- |
 | Navegador | Jogo publicado na URL acima, atualizado a cada merge em `main`. O [guia de CI e publicação](docs/ci-e-publicacao.pt_BR.md#evidência-da-revisão-publicada) lista os registros de publicação. |
-| Modelo em JVM e JS | Os testes Kof rodam nos dois alvos no CI e localmente; nove percursos de navegador rodam localmente no Chromium. São provas diferentes: testes do modelo não demonstram desenho ou interação gráfica em JVM. Consulte os [resultados e limites](docs/desenvolvimento.pt_BR.md#o-que-as-verificações-demonstram). |
+| Modelo em JVM e JS | Os testes Kof rodam nos dois alvos no CI e localmente; onze percursos de navegador rodam localmente no Chromium. São provas diferentes: testes do modelo não demonstram desenho ou interação gráfica em JVM. Consulte os [resultados e limites](docs/desenvolvimento.pt_BR.md#o-que-as-verificações-demonstram). |
 | Android | Meta da v1, com execução em emulador ou aparelho. Nenhum APK foi gerado até agora; a [issue #15](https://github.com/renanfranca/kof-sifuture/issues/15) descreve os bloqueios na compilação e no empacotamento. |
 | JVM e Native gráficos | Alvos de pesquisa de portabilidade. A especificação não exige o port gráfico nesses alvos para aceitar a v1, e não há aceite gráfico do jogo nesses ambientes. |
 

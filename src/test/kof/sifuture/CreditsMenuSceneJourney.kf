@@ -34,15 +34,6 @@ Scene takeOffAt(Int steps) {
     return sceneOf(flow)
 }
 
-test "the credits leave only the moving stars on the picture" {
-    var flow = ScreenFlow(Game())
-    flow.confirm()
-
-    var scene = sceneOf(flow)
-
-    assert(withoutSky(scene) == "" && scene.world.size == 46 && !scene.headed)
-}
-
 test "the opening symbol slides in by slices and settles before its underline" {
     var first = openingAt(0)
     var arriving = openingAt(7)

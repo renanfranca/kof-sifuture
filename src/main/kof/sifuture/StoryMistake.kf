@@ -1,0 +1,62 @@
+package sifuture
+
+import sifuture.Sheet
+import sifuture.StoryArt
+import sifuture.StoryChaos
+import sifuture.StoryGuests
+import sifuture.StoryMiners
+import sifuture.StoryStage
+import sifuture.game.Bounds
+
+class Mistake {
+    static final Double HIT = 5.0
+    static final Int HIT_STEP = 167
+    static final StoryPlace CORNER = StoryPlace(134.0, 14.0)
+    static final StoryPlace SECOND_BOX = StoryPlace(41.0, 63.0)
+}
+
+machinesMisled(StoryStage stage) {
+    var mad = stage.now >= Mistake.HIT
+    var tremor = if (mad) within(6.2 - stage.now, 0.0, 2.0) else 0.0
+    for (var machine = 0; machine < 3; machine++) {
+        var x = 44.0 + machine * 44.0 + math.sin(stage.now * 60.0 + machine) * tremor
+        var y = 142.0 + math.sin(stage.now * 2.0 + machine) * 2.0
+        if (!mad && stage.now >= 1.0) { orders(stage, StoryPlace(x, y)) }
+        storyMiner(stage, StoryMachine.DRILLING_DOWN, if (mad) MinerEye.RED else MinerEye.GREEN, StoryPlace(x, y))
+    }
+}
+
+private orders(StoryStage stage, StoryPlace machine) {
+    for (var order = 0; order < 6; order++) {
+        var part = cycled(stage.now * 1.2 + order / 6.0)
+        stage.put(StoryArt.DOT, DotColor.BLUE * 2, machine.x(), math.lerp(80.0, machine.y() - 10.0, part))
+    }
+}
+
+mistakeMade(StoryStage stage) {
+    stage.sprites.add(Sprite(StoryArt.PANEL, checkedBoxes(stage.now), 25, 16))
+    if (stage.now >= 3.0) { stage.sprites.add(guest(Art.METEOR, whole(stage.now * 9.0) % 6, meteorPlace(stage))) }
+    if (stage.now < Mistake.HIT) { return }
+    storyAlarm(stage, 1.0 - stage.part(Mistake.HIT, 6.5) * 0.8)
+    guestFilm(stage, MatchFilm.EXPLOSION, StoryFilm(Mistake.HIT, 0.05, MatchFilm.LENGTH), Mistake.SECOND_BOX)
+}
+
+private Int checkedBoxes(Double now) {
+    if (now >= Mistake.HIT) { return 2 }
+    return if (now >= 1.5) 1 else 0
+}
+
+private StoryPlace meteorPlace(StoryStage stage) {
+    var coming = stage.part(3.0, 4.2)
+    var hopping = stage.part(4.2, Mistake.HIT)
+    var entry = StoryPath(StoryPlace(184.0, -43.0), Mistake.CORNER)
+    if (hopping == 1.0) { return bouncedOff(stage.now - Mistake.HIT) }
+    var hop = StoryPath(Mistake.CORNER, Mistake.SECOND_BOX).at(hopping)
+    if (hopping == 0.0) { return StoryPlace(entry.at(coming).x(), entry.at(coming * coming).y()) }
+    return StoryPlace(hop.x(), hop.y() - math.sin(hopping * math.pi()) * 34.0)
+}
+
+private StoryPlace bouncedOff(Double since) {
+    var jump = math.sin(progress(since * 1.5, 0.0, 1.0) * math.pi()) * 20.0
+    return StoryPlace(41.0 - since * 50.0, 63.0 - jump + within(since - 0.6, 0.0, 10.0) * 160.0)
+}

@@ -1,5 +1,7 @@
 package sifuture
 
+import sifuture.StoryArt
+
 class Art {
     static final Int TITLE = 0
     static final Int SHIP = 1
@@ -72,6 +74,7 @@ List<List<String>> sheetPaths() {
     paths.addAll(effectArt())
     paths.addAll(controlArt())
     paths.addAll(rivalArt())
+    paths.addAll(storyArt())
     return paths
 }
 

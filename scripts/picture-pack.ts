@@ -4,11 +4,14 @@ import path from 'node:path';
 export const PACK_NAME = 'pictures.pack';
 
 const SHOWN_FIRST = /^(kof-|star-\d|logo|swoosh|selector-flame|\dlives|stealth-icon)/;
-const SHOWN_NEXT = /^(hangar|take-off|Middle|stealth|flame-)/;
+const STORY_BEGINNING = /^story-(earth-born|earth-\d|eye|iris|orbit|signal)/;
+const HANGAR = /^(hangar|take-off|Middle|stealth|flame-)/;
+const MATCH = /^(?!story-)/;
+const TURNS = [SHOWN_FIRST, STORY_BEGINNING, HANGAR, MATCH];
 
 const turn = (name: string): number => {
-  if (SHOWN_FIRST.test(name)) return 0;
-  return SHOWN_NEXT.test(name) ? 1 : 2;
+  const shown = TURNS.findIndex((pictures) => pictures.test(name));
+  return shown < 0 ? TURNS.length : shown;
 };
 
 export function picturePack(files: string[]): Buffer {

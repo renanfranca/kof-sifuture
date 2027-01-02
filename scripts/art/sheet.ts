@@ -15,13 +15,17 @@ import { kofOpening } from './kof-symbol.ts';
 import { logo } from './logo.ts';
 import { AMBER, CYAN, GREEN, HEAT_TONES, PLASMA } from './palettes.ts';
 import { chunks, dots } from './particles.ts';
-import { mixed, Pixels, sprite, type Sprite } from './pixels.ts';
+import { MARGIN, mixed, Pixels, PIXELS_PER_UNIT, sprite, type Sprite } from './pixels.ts';
 import { spine } from './projectiles.ts';
 import { chargeDashes, DASHES, fillingTubes, glassBurst, liveTubes, reactorBodies, reactorHalo, readyGlint, refusal } from './reactor.ts';
 import { rivalDots, rivalShips, smallDigits } from './rivals.ts';
 import { medals, nightShade, pauseBars, pointingHand } from './signs.ts';
 import { explosion, meteor, skyStars, starLayer, starTile } from './space.ts';
 import { starHeart } from './star-heart.ts';
+import { letterPieces, letterStreaks } from './story-letters.ts';
+import { storyMachines } from './story-machines.ts';
+import { storyPlanets } from './story-planets.ts';
+import { storyVictims } from './story-victims.ts';
 
 export type Sheet = Record<string, Sprite>;
 
@@ -176,6 +180,14 @@ function hangarSheet(): Sheet {
   };
 }
 
+function storySheet(): Sheet {
+  const families = { ...storyPlanets(), ...storyMachines(), ...storyVictims(), streak: letterStreaks() };
+  return Object.assign(
+    Object.fromEntries(letterPieces().map((picture, index) => [`story-letter-${index}.png`, sprite(picture, -MARGIN, -MARGIN, PIXELS_PER_UNIT)])),
+    ...Object.entries(families).map(([family, pictures]) => numbered((index) => `story-${family}-${index}`, pictures)),
+  );
+}
+
 export function artSheet(): Sheet {
   return {
     ...shipSheet('heavy', { level: 'Middle', icon: (index) => `${index + 1}lives`, turning: 'hangar-heavy' }),
@@ -189,5 +201,6 @@ export function artSheet(): Sheet {
     ...hudSheet(),
     ...openingSheet(),
     ...hangarSheet(),
+    ...storySheet(),
   };
 }

@@ -5,12 +5,13 @@ import sifuture.GameVersion
 import sifuture.ResultTexts
 import sifuture.RivalCaption
 import sifuture.ScreenPresentation
+import sifuture.StoryTexts
 import sifuture.screens.ScreenFlow
 import kof.ui.*
 
 class ScreenTexts {
     Column opening
-    Column credits
+    private StoryTexts story
     Label hangarHeading = Label("Escolha seu caça")
     Label pauseHeading = Label("Pausa")
     Label connectionHeading = Label("Sem conexão")
@@ -26,13 +27,11 @@ class ScreenTexts {
         this.styles = styles
         opening = Column(listOf(Label("Feito em Kof"), Label("linguagem de programação")))
         opening.setId("kof-opening")
-        credits = Column(listOf(authorCredits(), contactCredits()))
-        credits.setId("credits")
         hangarHeading.setId("hangar-heading")
         pauseHeading.setId("pause-heading")
         madeInKof.setId("made-in-kof")
         surface.bind(opening)
-        surface.bind(credits)
+        story = StoryTexts(surface, styles)
         surface.bind(hangarHeading)
         surface.bind(pauseHeading)
         connectionNotice = bindConnectionTexts(surface, connectionHeading, connectionMessage)
@@ -55,23 +54,9 @@ class ScreenTexts {
         return notice
     }
 
-    private authorCredits(): Column {
-        var author = Column(listOf(Label("Copyright (c) 2006-2007"), Label("Renan Franca")))
-        author.setId("credits-author")
-        return author
-    }
-
-    private contactCredits(): Column {
-        var github = Link("github.com/renanfranca", "https://github.com/renanfranca")
-        github.setId("credits-github")
-        var contact = Column(listOf(Label("Contato:"), Label("renan.andradefranca@gmail.com"), github, Label("Todos os direitos reservados.")))
-        contact.setId("credits-contact")
-        return contact
-    }
-
     show(ScreenFlow flow, Int connectionFailures, Bool showRival) {
         opening.setStyle(if (openingLayout(flow)) styles.surfaceText else styles.hidden)
-        credits.setStyle(if (creditsLayout(flow)) styles.surfaceText else styles.hidden)
+        story.show(flow)
         hangarHeading.setStyle(if (hangarLayout(flow)) styles.surfaceText else styles.hidden)
         pauseHeading.setStyle(if (pauseLayout(flow)) styles.surfaceText else styles.hidden)
         connectionHeading.setStyle(if (connectionLayout(flow)) styles.surfaceText else styles.hidden)

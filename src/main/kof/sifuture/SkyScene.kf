@@ -13,7 +13,7 @@ class Sky {
     static final Double RUSH = 18.0
 }
 
-skySprites(List<Sprite> world, Int steps, Bool rushing) {
+skySprites(List<Sprite> world, Double steps, Bool rushing) {
     for (var star = 0; star < Sky.STARS; star++) {
         var depth = star % 3
         var x = (star * 67 % Sky.WIDTH + Sky.WIDTH - steps * (depth + 1) * 0.5 % Sky.WIDTH) % Sky.WIDTH

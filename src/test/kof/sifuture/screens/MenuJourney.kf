@@ -154,12 +154,11 @@ test "confirming the ranking screen returns to its selection without replaying c
     flow.navigate(Direction.Down)
     flow.navigate(Direction.Down)
     flow.confirm(123)
-    var creditsX = flow.credits.x
     flow.confirm(123)
 
     assert(flow.screen() == Screen.Menu && flow.menuSelection == 2)
     flow.step()
-    assert(flow.menuEntrance.x == -20 && flow.credits.x == creditsX)
+    assert(flow.menuEntrance.x == -20)
 }
 
 test "stepping the ranking screen does not advance another game screen" {
@@ -170,71 +169,14 @@ test "stepping the ranking screen does not advance another game screen" {
     flow.confirm(123)
     assert(flow.screen() == Screen.Ranking)
     var steps = flow.game.steps
-    var creditsX = flow.credits.x
 
     flow.step()
 
-    assert(flow.screen() == Screen.Ranking && flow.game.steps == steps && flow.credits.x == creditsX)
+    assert(flow.screen() == Screen.Ranking && flow.game.steps == steps)
 }
 
-test "credits enter exactly at twelve wait six seconds and leave one empty frame" {
-    var flow = ScreenFlow(Game())
-    flow.confirm()
-    assert(flow.credits.x == -262)
-    assert(flow.credits.firstY == 40)
-    assert(flow.credits.secondY == 136)
-    flow.step()
-    assert(flow.credits.x == -257)
-    assert(flow.credits.waitSteps == 0)
-    advanceScreens(flow, 53)
-    assert(flow.credits.x == 8)
-    assert(flow.credits.waitSteps == 0)
-    flow.step()
-    assert(flow.credits.x == 12)
-    assert(flow.credits.waitSteps == 0)
-    advanceScreens(flow, 199)
-    assert(flow.credits.waitSteps == 199)
-    assert(flow.credits.firstY == 40)
-    assert(flow.credits.secondY == 136)
-    flow.step()
-    assert(flow.credits.waitSteps == 200)
-    assert(flow.credits.firstY == 40)
-    assert(flow.credits.secondY == 136)
-    flow.step()
-    assert(flow.credits.firstY == 41)
-    assert(flow.credits.secondY == 135)
-    advanceScreens(flow, 206)
-    assert(flow.credits.firstY == 247)
-    assert(flow.credits.secondY == -71)
-    assert(!flow.credits.exitComplete)
-    flow.step()
-    assert(flow.credits.firstY == 248)
-    assert(flow.credits.secondY == -72)
-    assert(!flow.credits.exitComplete)
-    advanceScreens(flow, 11)
-    assert(flow.credits.firstY == 259)
-    assert(flow.credits.secondY == -83)
-    assert(!flow.credits.exitComplete)
-    flow.step()
-    assert(flow.screen() == Screen.Credits)
-    assert(flow.credits.firstY == 260)
-    assert(flow.credits.secondY == -84)
-    flow.step()
-    assert(flow.screen() == Screen.Credits)
-    assert(flow.credits.exitComplete)
-    assert(flow.credits.firstY == 260)
-    assert(flow.credits.secondY == -84)
-    flow.step()
-    assert(flow.screen() == Screen.Menu)
-    assert(flow.menuEntrance.x == -30)
-    flow.step()
-    assert(flow.credits.x == 12)
-    assert(flow.credits.firstY == 260)
-}
-
-test "confirmation on the credits skips only to menu once" {
-    var flow = ScreenFlow(Game())
-    flow.confirm()
+test "confirmation on the last scene of the story leads only to the menu, once" {
+    var flow = givenStoryScene(11)
     assert(flow.screen() == Screen.Credits)
     flow.confirm()
     assert(flow.screen() == Screen.Menu)

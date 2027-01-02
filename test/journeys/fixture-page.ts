@@ -57,7 +57,19 @@ export const TAKE_OFF_STEPS = 26;
 
 export async function skipToMenu(page: Page): Promise<void> {
   await button(page, 'Pular abertura');
-  await button(page, 'Pular créditos');
+  await button(page, 'Pular história');
+}
+
+const SCENES_BEFORE_THE_CREDITS = 9;
+const CREDITS_WRITTEN = 105;
+
+export const finishAnimations = (page: Page, selector: string): Promise<void> =>
+  page.locator(selector).evaluateAll((elements) => elements.flatMap((element) => element.getAnimations({ subtree: true })).forEach((animation) => animation.finish()));
+
+export async function reachTheCredits(page: Page): Promise<void> {
+  for (let scene = 0; scene < SCENES_BEFORE_THE_CREDITS; scene++) await button(page, 'Próxima cena');
+  await advance(page, CREDITS_WRITTEN);
+  await finishAnimations(page, '#credits');
 }
 
 export async function startMatch(page: Page, fighter = FIRST_FIGHTER): Promise<void> {

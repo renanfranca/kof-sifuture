@@ -5,6 +5,7 @@ import sifuture.KeyRouting
 import sifuture.MatchSession
 import sifuture.MenuChoice
 import sifuture.ScreenPresentation
+import sifuture.StoryKeys
 import sifuture.screens.Screen
 import sifuture.screens.ScreenFlow
 
@@ -12,6 +13,7 @@ class ControlKeys {
     ScreenFlow flow
     ControlsGuide guide
     MatchSession session = MatchSession()
+    StoryKeys story
     List<MenuChoice> choices = menuChoices()
     Bool keyboardFocused = false
     Bool actionFocused = false
@@ -31,6 +33,7 @@ class ControlKeys {
     public constructor(ScreenFlow flow, ControlsGuide guide) {
         this.flow = flow
         this.guide = guide
+        story = StoryKeys(flow)
     }
 
     Bool connecting() { return session.waiting }
@@ -53,6 +56,7 @@ class ControlKeys {
         if (key == " ") { return routeConfirming(this, true, target, pressed) }
         if (key == "Enter") { return routeConfirming(this, false, target, pressed) }
         routeArrow(this, key, pressed, keyboardReceiver(target))
+        if (key == "ArrowRight") { story.rightArrow(pressed) }
         return KeyOutcome().refresh()
     }
 

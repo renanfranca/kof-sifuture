@@ -1,0 +1,67 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.Sheet
+import sifuture.StoryArt
+import sifuture.StoryStage
+
+class Chaos {
+    static final Int CHUNKS = 22
+    static final Int METEORS = 9
+    static final Int BLASTS = 7
+    static final Int SPARKS = 3
+    static final Int FILM = 10
+}
+
+earthInChaos(StoryStage stage) {
+    halves(stage)
+    for (var chunk = 0; chunk < Chaos.CHUNKS; chunk++) { flyingChunk(stage, chunk) }
+    for (var meteor = 0; meteor < Chaos.METEORS; meteor++) { fallingMeteor(stage, meteor) }
+    for (var blast = 0; blast < Chaos.BLASTS; blast++) { blastInChaos(stage, blast) }
+    for (var spark = 0; spark < Chaos.SPARKS; spark++) { sparkInChaos(stage, spark) }
+}
+
+private halves(StoryStage stage) {
+    var gap = 3.0 + settling(stage.part(0.0, 3.0)) * 12.0
+    stage.put(StoryArt.EARTH_HALF, 0, StoryStage.CENTER - gap, 98.0 + gap * 0.25)
+    stage.put(StoryArt.EARTH_HALF, 1, StoryStage.CENTER + gap, 98.0 - gap * 0.25)
+}
+
+private flyingChunk(StoryStage stage, Int chunk) {
+    var angle = chance(chunk) * math.tau()
+    var reach = 9.6 + settling(stage.part(0.0, 4.0)) * (20.0 + chance(chunk + 4) * 80.0)
+    picture(stage, Sprite(Art.CHUNK, chunk % 16, StoryStage.CENTER + math.cos(angle) * reach, 98.0 + math.sin(angle) * reach))
+}
+
+private fallingMeteor(StoryStage stage, Int meteor) {
+    var part = (stage.now * (0.34 + chance(meteor) * 0.25) + chance(meteor + 20)) % 1.1
+    var frame = (whole(stage.now * 8.0) + meteor) % 6
+    picture(stage, Sprite(Art.METEOR, frame, 184.0 - part * 226.0, chance(meteor + 40) * 136.0 - 9.0 + part * 40.0))
+}
+
+private blastInChaos(StoryStage stage, Int blast) {
+    var frame = whole((stage.now - blast * 0.6 - 0.05) / 0.075)
+    if (frame < 0 || frame >= Chaos.FILM) { return }
+    var x = StoryStage.CENTER + (chance(blast + 3) - 0.5) * 130.0
+    var y = 92.0 + (chance(blast + 8) - 0.5) * 110.0
+    if (blast % 2 == 0) { picture(stage, Sprite(Art.BLAST, 20 + frame, x - 50.0, y - 44.0)) }
+    else { picture(stage, Sprite(Art.BLAST, frame, x - 26.0, y - 23.0)) }
+}
+
+private sparkInChaos(StoryStage stage, Int spark) {
+    var turn = (stage.now + spark * 0.5) / 1.5
+    var frame = whole(cycled(turn) * 25.0)
+    if (frame >= Chaos.FILM) { return }
+    var burst = whole(turn)
+    var x = StoryStage.CENTER + (chance(spark + burst * 3 + 60) - 0.5) * 120.0
+    picture(stage, Sprite(Art.BLAST, 30 + frame, x - 26.0, 92.0 + (chance(spark + 70) - 0.5) * 90.0 - 23.0))
+}
+
+alarmInChaos(StoryStage stage) { storyAlarm(stage, math.sin(stage.now * 7.0) * 0.4 + 0.4) }
+
+storyAlarm(StoryStage stage, Double light) {
+    stage.sprites.add(Sprite(StoryArt.ALARM, 0, 0, 0).faded(light))
+    stage.sprites.add(Sprite(StoryArt.ALARM, 1, 167, 0).faded(light))
+}
+
+private picture(StoryStage stage, Sprite sprite) { stage.sprites.add(sprite.movedTo(rounded(sprite.x), rounded(sprite.y))) }

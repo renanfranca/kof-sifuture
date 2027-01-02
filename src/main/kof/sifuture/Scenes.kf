@@ -12,6 +12,7 @@ import sifuture.ScreenPresentation
 import sifuture.ShakeScene
 import sifuture.Sheet
 import sifuture.SkyScene
+import sifuture.StoryScene
 import sifuture.WorldScene
 import sifuture.game.Verdict
 import sifuture.screens.MenuEntrance
@@ -28,7 +29,7 @@ Scene sceneOf(ScreenFlow flow, MatchSession session) {
         case Screen.Controls: return scene
         case Screen.Ranking: restingLogo(scene.hud)
         case Screen.Opening: skyScene(scene, flow); openingScene(scene.hud, flow.opening.steps)
-        case Screen.Credits: skyScene(scene, flow)
+        case Screen.Credits: creditsScene(scene, flow, 0.0)
         case Screen.Menu: skyScene(scene, flow); menuScene(scene, flow)
         case Screen.Hangar: skyScene(scene, flow); hangarScene(scene, flow.hangar)
         case Screen.Connection: connectionScene(scene, flow, session)

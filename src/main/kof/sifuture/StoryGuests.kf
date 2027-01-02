@@ -1,0 +1,39 @@
+package sifuture
+
+import sifuture.Sheet
+import sifuture.StoryMiners
+import sifuture.StoryStage
+
+class MatchFilm {
+    static final Int EXPLOSION = 0
+    static final Int GREAT_BLAST = 20
+    static final Int ELECTRIC = 30
+    static final Int LENGTH = 10
+}
+
+Sprite guest(Int art, Int frame, StoryPlace place) {
+    var center = centerOf(art, frame)
+    return Sprite(art, frame, rounded(place.x() - center.x()), rounded(place.y() - center.y()))
+}
+
+guestFilm(StoryStage stage, Int first, StoryFilm film, StoryPlace place) {
+    var frame = whole((stage.now - film.start()) / film.pace())
+    if (frame >= 0 && frame < film.frames()) { stage.sprites.add(guest(Art.BLAST, first + frame, place)) }
+}
+
+private centerOf(Int art, Int frame): StoryPlace = switch (art) {
+    case Art.METEOR -> StoryPlace(9.0, 8.0)
+    case Art.SUBCHIEF -> StoryPlace(13.0, 11.5)
+    case Art.BOSS -> StoryPlace(19.0, 24.5)
+    case Art.SHIP -> StoryPlace(17.5, 6.5)
+    case Art.FLAME -> StoryPlace(37.5, 7.5)
+    case Art.TAKE_OFF_FLAME -> StoryPlace(13.5 + frame * 7, 4.5)
+    case Art.LASER -> StoryPlace(15.0, 6.0)
+    default -> centerOfBlast(frame)
+}
+
+private centerOfBlast(Int frame): StoryPlace = switch (frame / MatchFilm.LENGTH) {
+    case 0 -> StoryPlace(23.5, 19.5)
+    case 2 -> StoryPlace(47.5, 41.5)
+    default -> StoryPlace(30.0, 28.0)
+}

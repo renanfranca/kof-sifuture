@@ -1,0 +1,23 @@
+package sifuture.screens
+
+class Story {
+    Int step = 0
+    private Int passed = 0
+    private List<Int> lengths = listOf(167, 167, 150, 250, 183, 150, 267, 233, 183, 193, 150)
+
+    public constructor() { }
+
+    number(): Int = passed + 1
+
+    over(): Bool = passed == lengths.size
+
+    advance() {
+        step = step + 1
+        if (step == lengths[passed]) { pass() }
+    }
+
+    pass() {
+        passed = passed + 1
+        step = 0
+    }
+}

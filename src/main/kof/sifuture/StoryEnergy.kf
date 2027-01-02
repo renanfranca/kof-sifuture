@@ -1,0 +1,45 @@
+package sifuture
+
+import sifuture.StoryArt
+import sifuture.StoryMiners
+import sifuture.StoryStage
+
+class StoryEnergy {
+    static final Int FROM_EARTH = 90
+    static final Int FROM_VISITED = 26
+}
+
+record Mote(Int index, Int journey, Double part)
+
+List<Mote> motesAt(Int count, Double journeys) {
+    var motes = listOf<Mote>()
+    for (var index = 0; index < count; index++) {
+        var travel = journeys - (index as Double) / count
+        if (travel >= 0.0) { motes.add(Mote(index, whole(travel), cycled(travel))) }
+    }
+    return motes
+}
+
+energyOfEarth(StoryStage stage) {
+    for (var mote in motesAt(StoryEnergy.FROM_EARTH, (stage.now - 1.3) * 0.6875)) {
+        var seed = mote.index() + mote.journey() * 31
+        var angle = chance(seed) * math.tau()
+        var reach = chance(seed + 50) * 32.0
+        var source = StoryPlace(StoryStage.CENTER + math.cos(angle) * reach, StoryStage.PLANET_Y + math.sin(angle) * reach)
+        energyMote(stage, mote, listOf(DotColor.GREEN, DotColor.CYAN, DotColor.LIME, DotColor.WHITE)[mote.index() % 4], StoryPath(source, StoryPlace(StoryStage.CENTER, StoryStage.EYE_Y)))
+    }
+}
+
+energyOfVisited(StoryStage stage, Int color) {
+    for (var mote in motesAt(StoryEnergy.FROM_VISITED, stage.now)) {
+        var seed = mote.index() + mote.journey() * 31
+        var source = StoryPlace(StoryStage.CENTER + (chance(seed) - 0.5) * 42.0, StoryStage.PLANET_Y + (chance(seed + 9) - 0.5) * 32.0)
+        energyMote(stage, mote, if (mote.index() % 2 == 0) color else DotColor.WHITE, StoryPath(source, drillingPlace(mote.index() % 8, 48.0, stage.now)))
+    }
+}
+
+energyMote(StoryStage stage, Mote mote, Int color, StoryPath path) {
+    var place = path.at(mote.part() * mote.part())
+    var bend = math.sin(mote.index() * 9.0 + mote.journey()) * 16.0 * math.sin(mote.part() * math.pi())
+    stage.put(StoryArt.DOT, color * 2, place.x() + bend, place.y())
+}

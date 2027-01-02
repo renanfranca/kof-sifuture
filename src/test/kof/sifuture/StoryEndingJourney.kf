@@ -1,0 +1,283 @@
+package sifuture
+
+import sifuture.ArtPixels
+import sifuture.SceneLookup
+import sifuture.Sheet
+import sifuture.StoryArt
+import sifuture.StoryScene
+import sifuture.StorySceneJourney
+import sifuture.StoryStage
+
+String programmed(Double now, Int art) { return tracesOf(playing(7, now, art)) }
+
+String hunted(Double now, Int art) { return tracesOf(playing(8, now, art)) }
+
+String revolted(Double now, Int art) { return tracesOf(playing(9, now, art)) }
+
+String credited(Double now, Int art) { return tracesOf(playing(10, now, art)) }
+
+String survived(Double now, Int art) { return tracesOf(playing(11, now, art)) }
+
+List<Sprite> playingOver(Int scene, Double now, Int art) {
+    var stage = StoryStage(listOf<Sprite>(), now)
+    playOverStory(scene, stage)
+    return stage.sprites.filter((sprite: Sprite) -> sprite.art == art)
+}
+
+String overProgrammed(Double now, Int art) { return tracesOf(playingOver(7, now, art)) }
+
+String overRevolted(Double now, Int art) { return tracesOf(playingOver(9, now, art)) }
+
+List<Sprite> creditsIn(Int scene, Double now, Int art) { return playing(scene, now, art) }
+
+String firstOf(List<Sprite> sprites) { return tracesOf(sprites.take(8)) }
+
+String placeOf(Sprite sprite) { return artOrigin(sprite.x) + "," + artOrigin(sprite.y) }
+
+test "three machines work under the panel until the meteor makes them mad" {
+    assert(programmed(0.0, StoryArt.MINER) == "32@26,124 32@70,126 32@114,126 ")
+    assert(programmed(2.0, StoryArt.MINER) == "32@26,122 32@70,122 32@114,123 ")
+    assert(programmed(5.0, StoryArt.MINER) == "34@25,123 34@69,122 34@114,123 ")
+    assert(programmed(5.01, StoryArt.MINER) == "34@25,123 34@70,122 34@115,123 ")
+    assert(programmed(6.5, StoryArt.MINER) == "35@26,125 35@70,126 35@114,125 ")
+    assert(programmed(4.99, StoryArt.MINER_EYE) == "0@42,139 0@86,138 0@130,139 ")
+    assert(programmed(5.0, StoryArt.MINER_EYE) == "2@41,139 2@85,138 2@130,139 ")
+}
+
+test "the orders go down from the panel to the machines only while they are right" {
+    assert(programmed(0.99, StoryArt.DOT) == "")
+    assert(programmed(1.0, StoryArt.DOT) == "32@44,91 32@44,100 32@44,109 32@44,118 32@44,127 32@44,82 32@88,90 32@88,99 32@88,108 32@88,117 32@88,125 32@88,82 32@132,90 32@132,99 32@132,107 32@132,115 32@132,124 32@132,82 ")
+    assert(programmed(4.99, StoryArt.DOT) == "32@44,130 32@44,88 32@44,96 32@44,105 32@44,113 32@44,122 32@88,129 32@88,88 32@88,96 32@88,104 32@88,113 32@88,121 32@132,130 32@132,88 32@132,96 32@132,105 32@132,113 32@132,122 ")
+    assert(programmed(5.0, StoryArt.DOT) == "")
+}
+
+test "the panel checks the minerals and the meteor checks the living beings" {
+    assert(overProgrammed(1.49, StoryArt.PANEL) == "0@25,16 ")
+    assert(overProgrammed(1.5, StoryArt.PANEL) == "1@25,16 ")
+    assert(overProgrammed(4.98, StoryArt.PANEL) == "1@25,16 ")
+    assert(overProgrammed(4.99, StoryArt.PANEL) == "1@25,16 ")
+    assert(overProgrammed(5.0, StoryArt.PANEL) == "2@25,16 ")
+    assert(overProgrammed(5.01, StoryArt.PANEL) == "2@25,16 ")
+    assert(overProgrammed(8.0, StoryArt.PANEL) == "2@25,16 ")
+}
+
+test "the meteor bounces on the panel, hits the second box and falls" {
+    assert(overProgrammed(2.99, Art.METEOR) == "")
+    assert(overProgrammed(3.0, Art.METEOR) == "3@175,-51 ")
+    assert(overProgrammed(3.6, Art.METEOR) == "2@150,-37 ")
+    assert(overProgrammed(4.2, Art.METEOR) == "1@125,6 ")
+    assert(overProgrammed(4.6, Art.METEOR) == "5@79,-4 ")
+    assert(overProgrammed(5.0, Art.METEOR) == "3@32,55 ")
+    assert(overProgrammed(5.3, Art.METEOR) == "5@17,35 ")
+    assert(overProgrammed(5.6, Art.METEOR) == "2@2,49 ")
+    assert(overProgrammed(6.0, Art.METEOR) == "0@-18,119 ")
+    assert(overProgrammed(6.5, Art.METEOR) == "4@-43,199 ")
+}
+
+test "the second box explodes when it is hit" {
+    assert(overProgrammed(4.99, Art.BLAST) == "")
+    assert(overProgrammed(5.0, Art.BLAST) == "0@18,44 ")
+    assert(overProgrammed(5.26, Art.BLAST) == "5@18,44 ")
+    assert(overProgrammed(5.49, Art.BLAST) == "9@18,44 ")
+    assert(overProgrammed(5.51, Art.BLAST) == "")
+}
+
+test "the alarm starts with the hit and weakens" {
+    assert(overProgrammed(4.99, StoryArt.ALARM) == "")
+    assert(overProgrammed(5.0, StoryArt.ALARM) == "0@0,0 1@167,0 ")
+    assert(overProgrammed(5.75, StoryArt.ALARM) == "0@0,0*60 1@167,0*60 ")
+    assert(overProgrammed(6.5, StoryArt.ALARM) == "0@0,0*20 1@167,0*20 ")
+}
+
+test "three machines come down over the living beings and turn mad" {
+    assert(hunted(0.0, StoryArt.MINER) == "32@18,-48 32@70,-46 32@122,-46 ")
+    assert(hunted(0.6, StoryArt.MINER) == "32@18,34 32@70,23 32@122,6 ")
+    assert(hunted(1.2, StoryArt.MINER) == "32@18,41 32@70,39 32@122,37 ")
+    assert(hunted(3.79, StoryArt.MINER) == "33@18,42 33@70,40 33@122,38 ")
+    assert(hunted(3.8, StoryArt.MINER) == "33@18,42 33@71,40 33@122,38 ")
+    assert(hunted(4.74, StoryArt.MINER) == "34@18,38 34@69,38 34@122,40 ")
+    assert(hunted(4.75, StoryArt.MINER) == "34@18,38 34@122,40 ")
+    assert(hunted(3.083, StoryArt.MINER_EYE) == "0@34,57 0@86,58 0@138,57 ")
+    assert(hunted(3.101, StoryArt.MINER_EYE) == "2@34,57 2@86,58 2@138,57 ")
+}
+
+test "the grass dies when the energy starts to leave" {
+    assert(hunted(0.0, StoryArt.GROUND) == "0@0,137 ")
+    assert(hunted(2.908, StoryArt.GROUND) == "0@0,137 ")
+    assert(hunted(2.926, StoryArt.GROUND) == "1@0,137 ")
+    assert(hunted(7.0, StoryArt.GROUND) == "1@0,137 ")
+}
+
+test "the beams appear together, the middle one ends first and the others fade" {
+    assert(hunted(1.29, StoryArt.BEAM) == "")
+    assert(hunted(1.3, StoryArt.BEAM) == "")
+    assert(hunted(1.5, StoryArt.BEAM) == "6@19,71*50 6@71,69*50 6@123,69*50 ")
+    assert(hunted(3.0, StoryArt.BEAM) == "5@19,72 5@71,73 5@123,72 ")
+    assert(hunted(4.49, StoryArt.BEAM) == "3@19,70 3@71,69 3@123,70 ")
+    assert(hunted(4.5, StoryArt.BEAM) == "3@19,70 3@123,70 ")
+    assert(hunted(5.25, StoryArt.BEAM) == "2@19,69*50 2@123,73*50 ")
+    assert(hunted(5.49, StoryArt.BEAM) == "7@19,70*2 7@123,73*2 ")
+    assert(hunted(5.5, StoryArt.BEAM) == "")
+}
+
+test "a tree, a fish and a little creature are lifted and lose their colors" {
+    assert(hunted(0.0, StoryArt.VICTIM) == "0@23,117 2@75,118 4@127,118 ")
+    assert(hunted(1.29, StoryArt.VICTIM) == "0@23,117 2@75,118 4@127,118 ")
+    assert(hunted(1.3, StoryArt.VICTIM) == "0@23,116 2@75,118 4@127,119 ")
+    assert(hunted(3.532, StoryArt.VICTIM) == "0@23,83 2@75,85 4@127,83 ")
+    assert(hunted(3.552, StoryArt.VICTIM) == "1@23,83 2@75,84 5@127,82 ")
+    assert(hunted(3.864, StoryArt.VICTIM) == "1@23,75 2@75,74 5@127,73 ")
+    assert(hunted(3.891, StoryArt.VICTIM) == "1@23,75 3@75,73 5@127,72 ")
+    assert(hunted(4.49, StoryArt.VICTIM) == "1@23,69 3@75,67 5@127,68 ")
+    assert(hunted(4.5, StoryArt.VICTIM) == "1@23,68 5@127,68 ")
+    assert(hunted(4.99, StoryArt.VICTIM) == "1@23,68 5@127,71 ")
+    assert(hunted(5.0, StoryArt.VICTIM) == "")
+}
+
+test "their energy climbs to the machines" {
+    assert(hunted(1.69, StoryArt.DOT) == "")
+    assert(hunted(1.7, StoryArt.DOT) == "28@39,134 20@36,133 30@36,66 28@38,77 20@28,88 30@49,95 28@19,104 20@50,110 30@28,117 28@38,121 20@38,127 30@29,129 28@91,132 20@88,131 30@88,65 28@90,76 20@80,87 30@101,94 28@71,103 20@102,109 30@80,116 28@90,120 20@90,126 30@81,128 28@143,132 20@140,131 30@140,66 28@142,77 20@132,88 30@153,94 28@123,103 20@154,108 30@132,116 28@142,120 20@142,126 30@133,128 ")
+    assert(hunted(4.6, StoryArt.DOT) == "28@24,68 20@49,70 30@24,75 28@44,74 20@30,78 30@30,78 28@45,77 20@27,78 30@41,78 28@35,83 20@35,64 30@42,66 28@128,68 20@153,71 30@128,76 28@148,75 20@134,79 30@134,78 28@149,77 20@131,78 30@145,78 28@139,83 20@139,64 30@146,66 ")
+    assert(hunted(5.0, StoryArt.DOT) == "")
+}
+
+test "the machine that swallows the fish becomes the subchief" {
+    assert(hunted(4.74, Art.SUBCHIEF) == "")
+    assert(hunted(4.75, Art.SUBCHIEF) == "0@73,46 ")
+    assert(hunted(5.2, Art.SUBCHIEF) == "0@76,51 ")
+    assert(hunted(5.6, Art.SUBCHIEF) == "0@75,54 ")
+    assert(hunted(6.9, Art.SUBCHIEF) == "0@75,52 ")
+}
+
+test "a spark covers the transformation" {
+    assert(hunted(4.39, Art.BLAST) == "")
+    assert(hunted(4.41, Art.BLAST) == "30@58,32 ")
+    assert(hunted(4.75, Art.BLAST) == "34@58,32 ")
+    assert(hunted(5.09, Art.BLAST) == "39@58,32 ")
+    assert(hunted(5.11, Art.BLAST) == "")
+}
+
+test "six mad machines arrive one after another" {
+    assert(revolted(1.0, StoryArt.MINER) == "34@188,38 34@188,122 34@188,28 34@188,118 34@188,15 34@188,137 ")
+    assert(revolted(1.6, StoryArt.MINER) == "34@18,36 34@45,120 34@150,28 34@167,120 34@188,18 34@188,138 ")
+    assert(revolted(3.0, StoryArt.MINER) == "34@6,35 34@16,123 34@130,32 34@134,121 34@36,15 34@112,134 ")
+    assert(revolted(5.0, StoryArt.MINER) == "34@6,35 34@16,120 34@130,29 34@134,121 34@36,18 34@112,137 ")
+    assert(revolted(3.0, StoryArt.MINER_EYE) == "2@22,51 2@32,139 2@146,48 2@150,137 2@52,31 2@128,150 ")
+}
+
+test "the first subchief fades and two others arrive" {
+    assert(revolted(0.0, Art.SUBCHIEF) == "0@75,55 0@203,69 0@203,113 ")
+    assert(revolted(0.5, Art.SUBCHIEF) == "0@75,75 0@203,71 0@203,113 ")
+    assert(revolted(0.65, Art.SUBCHIEF) == "0@75,82*50 0@203,71 0@203,112 ")
+    assert(revolted(0.79, Art.SUBCHIEF) == "0@75,84*3 0@203,71 0@203,111 ")
+    assert(revolted(0.8, Art.SUBCHIEF) == "0@203,71 0@203,111 ")
+    assert(revolted(2.0, Art.SUBCHIEF) == "0@71,66 0@171,109 ")
+    assert(revolted(4.0, Art.SUBCHIEF) == "0@31,68 0@121,108 ")
+}
+
+test "the boss arrives, shakes and turns red" {
+    assert(revolted(0.0, Art.BOSS) == "0@197,68 ")
+    assert(revolted(1.0, Art.BOSS) == "0@94,70 ")
+    assert(revolted(2.99, Art.BOSS) == "0@73,65 ")
+    assert(revolted(3.0, Art.BOSS) == "2@72,65 ")
+    assert(revolted(3.1, Art.BOSS) == "0@72,66 ")
+    assert(revolted(3.2, Art.BOSS) == "0@73,66 ")
+    assert(revolted(3.45, Art.BOSS) == "0@73,67 ")
+    assert(revolted(3.48, Art.BOSS) == "2@73,67 ")
+    assert(revolted(3.5, Art.BOSS) == "2@73,68 ")
+    assert(revolted(5.0, Art.BOSS) == "2@73,69 ")
+}
+
+test "the alarm breathes after the boss turns red" {
+    assert(overRevolted(2.99, StoryArt.ALARM) == "")
+    assert(overRevolted(3.0, StoryArt.ALARM) == "0@0,0*8 1@167,0*8 ")
+    assert(overRevolted(3.4, StoryArt.ALARM) == "0@0,0*59 1@167,0*59 ")
+    assert(overRevolted(5.0, StoryArt.ALARM) == "0@0,0*1 1@167,0*1 ")
+}
+
+test "the fighter enters and stays at the foot of the picture" {
+    assert(credited(0.0, Art.SHIP) == "0@-57,199 ")
+    assert(credited(0.0, Art.FLAME) == "0@-77,198 ")
+    assert(credited(0.3, Art.SHIP) == "0@10,200 ")
+    assert(credited(0.3, Art.FLAME) == "1@-10,199 ")
+    assert(credited(1.0, Art.SHIP) == "0@19,200 ")
+    assert(credited(1.0, Art.FLAME) == "0@-1,199 ")
+    assert(credited(6.0, Art.SHIP) == "0@19,197 ")
+    assert(credited(6.0, Art.FLAME) == "0@-1,196 ")
+}
+
+test "three machines come in front of it and are destroyed" {
+    assert(credited(0.0, StoryArt.MINER) == "36@188,157 36@198,191 36@208,171 ")
+    assert(credited(0.3, StoryArt.MINER) == "36@117,157 36@125,191 36@134,171 ")
+    assert(credited(0.64, StoryArt.MINER) == "36@104,157 36@112,191 36@120,171 ")
+    assert(credited(0.65, StoryArt.MINER) == "37@112,191 37@120,171 ")
+    assert(credited(0.89, StoryArt.MINER) == "36@112,191 36@120,171 ")
+    assert(credited(0.9, StoryArt.MINER) == "36@120,171 ")
+    assert(credited(1.14, StoryArt.MINER) == "39@120,171 ")
+    assert(credited(1.15, StoryArt.MINER) == "")
+    assert(credited(0.3, StoryArt.MINER_EYE) == "2@133,173 2@141,207 2@150,187 ")
+}
+
+test "one shot reaches each machine" {
+    assert(credited(0.423, Art.LASER) == "")
+    assert(credited(0.431, Art.LASER) == "4@41,169 ")
+    assert(credited(0.6, Art.LASER) == "4@87,169 ")
+    assert(credited(0.66, Art.LASER) == "")
+    assert(credited(0.7, Art.LASER) == "4@47,203 ")
+    assert(credited(0.9, Art.LASER) == "")
+    assert(credited(0.94, Art.LASER) == "4@44,183 ")
+    assert(credited(1.1, Art.LASER) == "4@99,183 ")
+    assert(credited(1.15, Art.LASER) == "")
+}
+
+test "each machine explodes where it was hit" {
+    assert(credited(0.64, Art.BLAST) == "")
+    assert(credited(0.65, Art.BLAST) == "20@75,134 ")
+    assert(credited(1.0, Art.BLAST) == "27@75,134 22@83,168 ")
+    assert(credited(1.16, Art.BLAST) == "25@83,168 20@91,148 ")
+    assert(credited(1.5, Art.BLAST) == "27@91,148 ")
+    assert(credited(1.64, Art.BLAST) == "29@91,148 ")
+    assert(credited(1.65, Art.BLAST) == "")
+}
+
+test "the energy of each machine bursts and flies to the letters" {
+    assert(creditsIn(10, 0.6, StoryArt.DOT).size == 0 && creditsIn(10, 0.6, StoryArt.LETTER).size == 0)
+    assert(creditsIn(10, 0.8, StoryArt.DOT).size == 198 && creditsIn(10, 0.8, StoryArt.LETTER).size == 0)
+    assert(creditsIn(10, 1.0, StoryArt.DOT).size == 484 && creditsIn(10, 1.0, StoryArt.LETTER).size == 0)
+    assert(creditsIn(10, 1.4, StoryArt.DOT).size == 999 && creditsIn(10, 1.4, StoryArt.LETTER).size == 0)
+    assert(creditsIn(10, 2.0, StoryArt.DOT).size == 900 && creditsIn(10, 2.0, StoryArt.LETTER).size == 99)
+    assert(firstOf(creditsIn(10, 0.8, StoryArt.DOT)) == "28@142,184 4@113,170 28@130,178 6@125,176 20@133,178 4@117,187 20@115,177 28@118,183 ")
+    assert(firstOf(creditsIn(10, 1.4, StoryArt.DOT)) == "28@78,150 4@176,201 20@149,183 6@136,139 28@150,202 4@138,161 20@111,160 6@141,249 ")
+    assert(firstOf(creditsIn(10, 2.0, StoryArt.DOT)) == "28@32,45 4@49,58 20@162,156 6@72,49 28@118,133 4@133,132 20@96,76 6@131,198 ")
+    assert(firstOf(creditsIn(10, 2.4, StoryArt.LETTER)) == "27@34,45 33@37,45 34@70,45 30@79,46 37@94,45 27@107,45 33@121,45 27@135,45 ")
+}
+
+test "the letters are all in place before the text appears and leave after it" {
+    assert(creditsIn(10, 3.12, StoryArt.LETTER).size == 999 && creditsIn(10, 3.12, StoryArt.DOT).size == 0)
+    assert(placeOf(creditsIn(10, 3.12, StoryArt.LETTER)[0]) == "123,164" && placeOf(creditsIn(10, 3.12, StoryArt.LETTER)[998]) == "617,627")
+    assert(creditsIn(10, 3.59, StoryArt.LETTER).size == 999 && creditsIn(10, 3.6, StoryArt.LETTER).size == 0)
+}
+
+test "the fighter takes off to the right on a strong flame" {
+    assert(survived(0.0, Art.SHIP) == "0@19,199 ")
+    assert(survived(0.0, Art.TAKE_OFF_FLAME) == "2@9,201 ")
+    assert(survived(0.1, Art.SHIP) == "0@19,199 ")
+    assert(survived(0.1, Art.TAKE_OFF_FLAME) == "3@2,201 ")
+    assert(survived(0.8, Art.SHIP) == "0@42,200 ")
+    assert(survived(0.8, Art.TAKE_OFF_FLAME) == "2@32,202 ")
+    assert(survived(1.2, Art.SHIP) == "0@108,199 ")
+    assert(survived(1.2, Art.TAKE_OFF_FLAME) == "3@91,201 ")
+    assert(survived(1.6, Art.SHIP) == "0@247,199 ")
+    assert(survived(1.6, Art.TAKE_OFF_FLAME) == "3@230,201 ")
+}
+
+test "its wind sweeps the letters off the picture" {
+    assert(creditsIn(11, 0.0, StoryArt.LETTER).size == 999 && creditsIn(11, 0.0, StoryArt.STREAK).size == 0)
+    assert(creditsIn(11, 0.3, StoryArt.LETTER).size == 999 && creditsIn(11, 0.3, StoryArt.STREAK).size == 0)
+    assert(creditsIn(11, 0.5, StoryArt.LETTER).size == 384 && creditsIn(11, 0.5, StoryArt.STREAK).size == 593)
+    assert(creditsIn(11, 0.9, StoryArt.LETTER).size == 0 && creditsIn(11, 0.9, StoryArt.STREAK).size == 541)
+    assert(creditsIn(11, 1.5, StoryArt.LETTER).size == 0 && creditsIn(11, 1.5, StoryArt.STREAK).size == 3)
+    assert(creditsIn(11, 1.9, StoryArt.LETTER).size == 0 && creditsIn(11, 1.9, StoryArt.STREAK).size == 0)
+    assert(firstOf(creditsIn(11, 0.3, StoryArt.LETTER)) == "27@35,46 33@46,49 38@63,45 34@72,47 30@78,45 37@88,45 37@94,44 27@101,45 ")
+    assert(firstOf(creditsIn(11, 0.9, StoryArt.STREAK)) == "0@116,57 0@156,58 0@144,51 0@149,57 0@174,49 0@166,32 0@172,51 0@161,30 ")
+}

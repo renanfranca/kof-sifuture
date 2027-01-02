@@ -1,0 +1,53 @@
+package sifuture
+
+import sifuture.StoryArt
+import sifuture.StoryEnergy
+import sifuture.StoryEye
+import sifuture.StoryMiners
+import sifuture.StoryStage
+
+class StorySignals {
+    static final Int COUNT = 5
+}
+
+earthWatched(StoryStage stage) {
+    if (stage.now < 1.08) { stage.put(StoryArt.EARTH_BORN, StoryFilm(0.0, 0.06, 18), StoryStage.CENTER, StoryStage.PLANET_Y) }
+    else { stage.put(StoryArt.EARTH, StoryFilm(0.0, 0.25, 20), StoryStage.CENTER, StoryStage.PLANET_Y) }
+    if (stage.now > 0.9) { storyEye(stage, math.lerp(-30.0, StoryStage.EYE_Y, settling(stage.part(0.9, 1.7))), 17.0, wakingIris(stage.now)) }
+    if (stage.now > 2.9) { signals(stage) }
+}
+
+private signals(StoryStage stage) {
+    for (var signal = 0; signal < StorySignals.COUNT; signal++) {
+        var part = cycled(stage.now * 0.7 + signal * 0.2)
+        stage.put(StoryArt.SIGNAL, whole(part * 8.0) * 2 + signal % 2, StoryStage.CENTER, 42.0 + part * 18.0)
+    }
+}
+
+earthConsumed(StoryStage stage) {
+    var drained = eased(stage.part(1.2, 4.8))
+    energyOfEarth(stage)
+    stage.put(StoryArt.EARTH_DRYING, StoryFilm(0.0, 0.25, 20), StoryStage.CENTER, StoryStage.PLANET_Y)
+    var radius = 17.0 + drained * 3.0
+    storyEye(stage, StoryStage.EYE_Y, radius, if (stage.now > 3.2) StoryIris.GOLD + whole(radius) - 18 else StoryIris.LOOKING_DOWN)
+    launchedMiners(stage)
+}
+
+earthSold(StoryStage stage) {
+    stage.put(StoryArt.EARTH_DEAD, StoryFilm(0.0, 0.25, 18), StoryStage.CENTER, StoryStage.PLANET_Y)
+    coins(stage)
+    drillingMiners(stage)
+    var beat = math.sin(stage.now * 6.0)
+    var radius = 20.0 + eased(stage.part(0.0, 4.0)) * 6.0 + beat * beat * 1.5
+    storyEye(stage, 26.0, radius, StoryIris.MONEY + whole(radius) - 20)
+}
+
+private coins(StoryStage stage) {
+    for (var coin = 0; coin < 34; coin++) {
+        var part = cycled(stage.now * 0.55 + (coin as Double) / 34.0)
+        var angle = coin * 2.4 + part * 5.0
+        var reach = (1.0 - part) * 108.0
+        var side = listOf(0, 1, 2, 1)[whole(cycled(stage.now * 2.5 + coin * 0.25) * 4.0)]
+        stage.put(StoryArt.COIN, side, StoryStage.CENTER + math.cos(angle) * reach * 0.95, math.lerp(132.0, 26.0, part) + math.sin(angle) * reach * 0.35)
+    }
+}
