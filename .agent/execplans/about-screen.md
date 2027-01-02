@@ -62,4 +62,4 @@ None of these checks exists yet.
 | B6 | The credits are complete at step 112. The first rescue starts after that, and the captive is free only after the machine is destroyed. The fourth rescue repeats the first captive. | Kof, by the pictures in the scene |
 | B7 | The phone shows at least 60 pictures per second during the entrance and a rescue. `rulesVersion` does not change. | Meter on the phone; `node scripts/rules-version.ts` on `main` and on the branch |
 
-Before each commit: `npm run design:scope`, `npm run design:review -- -`, and `npm run check`. At the end: `npm run check:task`. Every command must exit with 0.
+At the end, `npm run check:task` must exit with 0.

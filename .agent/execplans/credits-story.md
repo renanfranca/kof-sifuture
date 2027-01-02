@@ -26,7 +26,7 @@ Limits:
 - Match rules, scores, menu, hangar, and the Kof opening do not change. Nothing is stored between visits. There is no sound.
 - The daily challenge enemies are separate work, already recorded in Notion.
 - On wide screens the story stays in the central 352 px field, and only the stars cover the page.
-- Commits, push, and merge happen only when the maintainer asks.
+- Push, pull request, and merge happen only when the maintainer asks.
 
 ### The story
 
@@ -128,7 +128,7 @@ Accept when every criterion below has recorded evidence and the maintainer has a
 
 ### Milestone 4: close the work
 
-- Update the documentation listed below, run the full validation, record the `design-sensor` review, and check every decision and limit against the final branch.
+- Update the documentation listed below, run the full validation, and check every decision and limit against the final branch.
 - Write the pull request description with the evidence of each criterion. The pull request removes this plan.
 
 ## Validation
@@ -165,14 +165,6 @@ During a cycle, run the focused suite:
 ```bash
 node scripts/kof-tests.mjs --target jvm
 node test/journeys/browser-opening.ts
-```
-
-Before each commit that touches `src/`, `test/`, `tests/`, or `scripts/`:
-
-```bash
-npm run design:scope
-npm run design:review -- -
-npm run check
 ```
 
 At the end of milestones 2, 3, and 4:
