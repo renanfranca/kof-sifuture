@@ -412,7 +412,7 @@ async function run(): Promise<void> {
       await menu.locator('#game-ranking').waitFor({ state: 'visible' });
       await advance(menu);
       assert.equal(await menu.evaluate(() => document.activeElement?.id), 'game-ranking');
-      assert.equal(await exactButton(menu, 'Pular créditos').count(), 0);
+      assert.equal(await exactButton(menu, 'Passar cena').count(), 0);
       await menu.locator('#game-ranking').click();
       await waitForEntry(menu, '1. ANA', '3800');
       assert.equal(menuLoads.count(), 2);

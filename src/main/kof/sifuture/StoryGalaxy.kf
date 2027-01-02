@@ -1,0 +1,91 @@
+package sifuture
+
+import sifuture.StoryArt
+import sifuture.StoryStage
+
+class Galaxy {
+    static final Int POINTS = 1300
+    static final Int ARMS = 3
+    static final Int CENTER_Y = 102
+    static final Double RADIUS = 74.0
+    static final Int FIRST_RED = 18
+}
+
+class GalaxyPose {
+    Double now
+    Double grown
+    Double collapse
+    Double tilt
+    Double cosine
+    Double sine
+
+    public constructor(StoryStage stage) {
+        now = stage.now
+        grown = settling(stage.part(0.55, 2.0))
+        collapse = eased(stage.part(1.8, 5.2))
+        tilt = 0.36 + collapse * 0.2 * math.sin(now * 2.1)
+        var turned = collapse * 0.5 * math.sin(now * 1.5)
+        cosine = math.cos(turned)
+        sine = math.sin(turned)
+    }
+}
+
+class GalaxyPoint {
+    private Int index
+    private Double near
+    private Double radius
+    private Double angle
+    private Double pace
+    private Int looseness
+    private Int redness
+    private Double stray
+
+    public constructor(Int index) {
+        this.index = index
+        near = chance(index)
+        radius = (0.06 + math.pow(near, 0.8)) * Galaxy.RADIUS
+        pace = 0.9 - 0.5 * near
+        angle = index % Galaxy.ARMS * 2.0944 + near * 5.2 + (chance(index + 5000) - 0.5) * (0.9 - 0.3 * near)
+        looseness = whole(chance(index + 2000) * 100.0)
+        redness = whole(chance(index + 77) * 100.0)
+        stray = (chance(index + 9000) - 0.5) * 5.0
+    }
+
+    show(StoryStage stage, GalaxyPose pose) {
+        var turned = angle + pose.now * pace
+        var reach = reachIn(pose)
+        var across = math.cos(turned) * reach
+        var down = math.sin(turned) * reach * pose.tilt
+        var size = if (index % 17 == 0) 1 else 0
+        stage.put(StoryArt.DOT, colorIn(pose.collapse) * 2 + size, StoryStage.CENTER + across * pose.cosine - down * pose.sine, Galaxy.CENTER_Y + across * pose.sine + down * pose.cosine)
+    }
+
+    private reachIn(GalaxyPose pose): Double {
+        var reach = radius * pose.grown + stray
+        if (looseness < whole(pose.collapse * 55.0)) { reach = reach * (1.0 + pose.collapse * looseness * 0.022) }
+        return if (index % Galaxy.ARMS == 1) reach + pose.collapse * pose.collapse * 20.0 * near else reach
+    }
+
+    private colorIn(Double collapse): Int {
+        var heat = whole(collapse * 60.0)
+        if (heat > Galaxy.FIRST_RED && redness < heat) { return 5 + index % 3 }
+        return if (whole(near * 4.0) == 0) 0 else 1 + index % 4
+    }
+}
+
+class GalaxyMap {
+    static final List<GalaxyPoint> POINTS = galaxyPoints()
+}
+
+List<GalaxyPoint> galaxyPoints() {
+    var points = listOf<GalaxyPoint>()
+    for (var index = 0; index < Galaxy.POINTS; index++) { points.add(GalaxyPoint(index)) }
+    return points
+}
+
+galaxyBroken(StoryStage stage) {
+    if (stage.now < 0.9) { stage.put(StoryArt.ICE_GONE, StoryFilm(0.0, 0.15, 6), StoryStage.CENTER, StoryStage.PLANET_Y) }
+    var pose = GalaxyPose(stage)
+    for (var point in GalaxyMap.POINTS) { point.show(stage, pose) }
+    if (stage.now > 1.0) { stage.put(StoryArt.CORE, whole(pose.collapse + 0.5), StoryStage.CENTER, Galaxy.CENTER_Y) }
+}

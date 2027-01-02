@@ -764,10 +764,11 @@ janela gráfica nesses outros alvos.
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Posições, contadores, movimentos e quadros dos meteoros. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limites, durações, intervalos e limite do sorteio inicial. |
 | [State.kf](../src/main/kof/sifuture/game/State.kf) | Estados da partida e da nave, e direções. |
-| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) e o resto de `screens/` | A tela aberta, as seleções e as passagens entre a abertura do Kof, os créditos, o menu, o hangar e a partida. |
+| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) e o resto de `screens/` | A tela aberta, as seleções e as passagens entre a abertura do Kof, a história, os créditos, o menu, o hangar e a partida. |
 | [Match.kf](../src/main/kof/sifuture/game/Match.kf) e [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf) | Um passo da partida e do resultado, e a ordem dos contatos. |
 | [Effects.kf](../src/main/kof/sifuture/game/Effects.kf) | Explosões, faíscas, tremor e clarão da partida. Nunca tocam uma regra nem o sorteio da partida. |
 | [Scenes.kf](../src/main/kof/sifuture/Scenes.kf) e os arquivos `*Scene.kf` | Decidem quais desenhos cada tela mostra e onde, como listas simples de [sprites](../src/main/kof/sifuture/Scene.kf) que os testes leem. |
+| [StoryScene.kf](../src/main/kof/sifuture/StoryScene.kf) e os arquivos `Story*.kf` | As cenas da história, desenhadas pelo relógio delas e nunca por uma partida. [Story.kf](../src/main/kof/sifuture/screens/Story.kf) conta os passos. |
 | [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Desenha uma cena no canvas. A parte fracionada de uma posição passa por `transform` porque `drawImage` com coordenadas `Double` quebra o compilador do Kof no alvo JVM. |
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) e [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Montam controles, foco e guia dentro do jogo. |
 | [DragArea.kf](../src/main/kof/sifuture/DragArea.kf) | Escuta os arrastos e mostra a dica. Seu fundo fixo leva a área de arrasto até o rodapé sem aumentar a página; uma altura mínima em `vh` causava rolagem porque o Android ignora nessa unidade a barra de endereço visível. |
@@ -917,6 +918,7 @@ node test/journeys/browser-stage.ts
 node test/journeys/browser-subchief.ts
 node test/journeys/browser-boss.ts
 node test/journeys/browser-opening.ts
+node test/journeys/browser-story.ts
 node test/journeys/browser-ranking.ts
 node test/journeys/browser-rival.ts
 ```
@@ -940,6 +942,7 @@ que aceitam `--kof CAMINHO` são `browser.ts`, `browser-controls.ts`,
 | `browser-subchief.ts` | Encontro, tiros, especial, explosão, pausa/retomada e repetição. |
 | `browser-boss.ts` | Entrada, níveis, tiros, contatos, explosão, resultado e repetição. |
 | `browser-opening.ts` | Abertura do Kof, créditos e links, toque em qualquer lugar que pula, imagens prontas antes da primeira. |
+| `browser-story.ts` | Cenas da história: passos, frases digitadas, layout em 352 × 440, 360 × 640 e 1200, toques, teclas seguradas e pular de qualquer cena. |
 | `browser-ranking.ts` | Tela Ranking, formulário e lista no resultado, links e respostas de um Worker local real. |
 | `browser-rival.ts` | Rival de pontos: perseguição, cor, ultrapassagem, perda, chefe, primeiro lugar, nome longo e sem ranking. |
 

@@ -57,7 +57,13 @@ export const TAKE_OFF_STEPS = 26;
 
 export async function skipToMenu(page: Page): Promise<void> {
   await button(page, 'Pular abertura');
-  await button(page, 'Pular créditos');
+  await button(page, 'Pular história');
+}
+
+export const STORY_SCENES = 6;
+
+export async function passStory(page: Page): Promise<void> {
+  for (let scene = 0; scene < STORY_SCENES; scene++) await button(page, 'Próxima cena');
 }
 
 export async function startMatch(page: Page, fighter = FIRST_FIGHTER): Promise<void> {

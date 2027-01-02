@@ -72,13 +72,13 @@ body {
 @keyframes rush-fades { to { opacity: 0; } }
 
 :focus:not(:focus-visible) { outline: none; }
-#game-action, #game-details, #ranking-send {
+#game-action, #game-details, #ranking-send, #story-next, #story-skip {
   background: var(--button);
   box-shadow: 0 -4px 0 var(--edge-left), 0 4px 0 var(--button-shade), -4px 0 0 var(--edge-right), 4px 0 0 var(--button-side);
   margin: 4px;
 }
 #game-details { margin: 0; }
-#game-action:active, #game-details:active, #ranking-send:active { transform: translateY(3px); filter: brightness(1.4); }
+#game-action:active, #game-details:active, #ranking-send:active, #story-next:active, #story-skip:active { transform: translateY(3px); filter: brightness(1.4); }
 #game-action:focus-visible, #game-special:focus-visible, div:has(> #game-keyboard:focus-visible), div:has(> div > button:focus-visible):has(> #game-keyboard) { outline: 2px solid var(--edge-top); outline-offset: -2px; }
 
 .kof-window, .kof-column { display: flex; flex-direction: column; gap: 8px; }
@@ -146,6 +146,15 @@ body {
 @keyframes rival-news { from { opacity: 0; transform: translateY(6px); } }
 @keyframes rival-lands { from { opacity: 0; transform: translate(60px, -26px); } }
 
+[id^='story-caption-'] { --strong: #7cc4ff; position: absolute; top: clamp(0px, 100cqh - 146px, 328px); left: 12px; width: 328px; font-size: 26px; line-height: 29px; text-align: center; text-shadow: 0 0 4px var(--space), 0 2px 0 var(--space); }
+#story-caption-gold { --strong: #ffe27a; }
+#story-caption-red { --strong: #ff6b5e; }
+[id^='story-caption-'] > .kof-label { display: inline; padding: 0; }
+[id^='story-caption-'] > .kof-label:nth-child(4n + 3) { color: var(--strong); }
+#story-buttons { position: absolute; top: calc(100cqh - 58px); left: 0; width: 352px; flex-wrap: nowrap; justify-content: center; gap: 14px; }
+@media (min-width: 704px) { #story-buttons { top: min(456px, 100cqh - 58px); } }
+#story-next, #story-skip { min-height: 44px; padding: 0 14px; border: 0; pointer-events: auto; white-space: nowrap; }
+
 #credits { position: absolute; inset: 0; overflow: hidden; color: #5fb0ff; font-size: 26px; }
 #credits-author, #credits-contact { position: absolute; left: 28px; gap: 0; }
 #credits-author { top: 106px; --side: -110%; }
@@ -179,7 +188,7 @@ body {
 #result-seal { align-items: center; gap: 6px; height: 48px; margin: 4px; padding: 0 8px; background: var(--panel); box-shadow: 0 -2px 0 var(--edge-top), 0 2px 0 var(--edge-bottom), -2px 0 0 var(--edge-left), 2px 0 0 var(--edge-right); color: var(--ink); font-size: 20px; text-decoration-color: var(--edge-top); text-underline-offset: 4px; white-space: nowrap; }
 #result-seal::before { content: ''; width: 28px; height: 25px; background: url('assets/kof-symbol.png') center / 32px 28px no-repeat; }
 #made-in-kof:hover { background: #1c1f52; }
-#made-in-kof:focus-visible, #result-seal:focus-visible, #credits-github:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+#made-in-kof:focus-visible, #result-seal:focus-visible, #credits-github:focus-visible, #story-next:focus-visible, #story-skip:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 #game-version { position: absolute; top: 158px; left: 292px; padding: 0; color: var(--dim); font-size: 20px; line-height: 20px; white-space: nowrap; text-shadow: 0 0 4px var(--space), 1px 1px 0 var(--space); }
 @keyframes version-lands { from { opacity: 0; transform: translateY(-6px); } }
 

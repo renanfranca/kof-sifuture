@@ -360,11 +360,11 @@ test "holding enter on the opening skips only the opening" {
     keys.keyDown("Enter", "game-keyboard")
     var repeatedClick = keys.overlayClicked()
 
-    assert(keys.flow.screen() == Screen.Credits && !firstClick && !repeatedClick)
+    assert(keys.flow.story.number() == 1 && !firstClick && !repeatedClick)
     keys.keyUp("Enter", "game-keyboard")
     keys.keyDown("Enter", "game-keyboard")
 
-    assert(keys.flow.screen() == Screen.Menu)
+    assert(keys.flow.story.number() == 2)
 }
 
 test "the click that follows enter is swallowed only once" {
@@ -372,7 +372,7 @@ test "the click that follows enter is swallowed only once" {
     keys.keyDown("Enter", "game-keyboard")
 
     assert(!keys.overlayClicked() && keys.overlayClicked())
-    assert(keys.flow.screen() == Screen.Menu)
+    assert(keys.flow.story.number() == 2)
 }
 
 test "space on the opening waits for its click and then skips the opening" {
@@ -390,7 +390,7 @@ test "a new touch on the surface forgets the click discarded for enter" {
 
     keys.surfacePointerDown()
 
-    assert(keys.overlayClicked() && keys.flow.screen() == Screen.Menu)
+    assert(keys.overlayClicked() && keys.flow.story.number() == 2)
 }
 
 test "enter and arrows on the special button drive the pause" {

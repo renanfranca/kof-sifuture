@@ -1,0 +1,96 @@
+package sifuture.screens
+
+import sifuture.game.Game
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
+import sifuture.screens.ScreenScenarios
+
+String storyPlace(ScreenFlow flow) { return flow.story.number() + ":" + flow.story.step }
+
+test "the story starts when the Kof opening ends" {
+    var flow = ScreenFlow(Game())
+
+    advanceScreens(flow, 80)
+
+    assert(flow.screen() == Screen.Credits && storyPlace(flow) == "1:0")
+}
+
+test "each scene of the story ends on its own step and the credits follow the sixth" {
+    assert(aroundTheEndOf(1, 167) == "1:166 2:0" && aroundTheEndOf(2, 167) == "2:166 3:0")
+    assert(aroundTheEndOf(3, 150) == "3:149 4:0" && aroundTheEndOf(4, 250) == "4:249 5:0")
+    assert(aroundTheEndOf(5, 183) == "5:182 6:0" && aroundTheEndOf(6, 150) == "6:149 7:0")
+}
+
+String aroundTheEndOf(Int scene, Int length) {
+    var flow = givenStoryScene(scene)
+    advanceScreens(flow, length - 1)
+    var last = storyPlace(flow)
+    flow.step()
+    return last + " " + storyPlace(flow)
+}
+
+test "the credits start to move one step after the last scene" {
+    var flow = givenStoryScene(6)
+
+    advanceScreens(flow, 150)
+    assert(flow.story.over() && flow.screen() == Screen.Credits && flow.credits.x == -262)
+    flow.step()
+
+    assert(flow.credits.x == -257)
+}
+
+test "the old credits stay still while the story plays" {
+    var flow = givenStoryScene(6)
+
+    advanceScreens(flow, 149)
+
+    assert(!flow.story.over() && flow.credits.x == -262)
+}
+
+test "passing a scene shows the first step of the next one" {
+    var flow = givenStoryScene(3)
+    advanceScreens(flow, 40)
+
+    flow.confirm()
+
+    assert(storyPlace(flow) == "4:0" && flow.screen() == Screen.Credits)
+}
+
+test "passing the sixth scene shows the credits and passing them shows the menu" {
+    var flow = givenStoryScene(6)
+
+    flow.confirm()
+    assert(flow.story.over() && flow.screen() == Screen.Credits)
+    flow.confirm()
+
+    assert(flow.screen() == Screen.Menu && flow.menuSelection == 0)
+}
+
+test "skipping the story shows the menu from any of its scenes" {
+    assert(menuAfterSkipping(1) && menuAfterSkipping(2) && menuAfterSkipping(3) && menuAfterSkipping(4))
+    assert(menuAfterSkipping(5) && menuAfterSkipping(6) && menuAfterSkipping(7))
+}
+
+Bool menuAfterSkipping(Int scene) {
+    var flow = givenStoryScene(scene)
+    flow.skipStory()
+    return flow.screen() == Screen.Menu && flow.menuEntrance.x == -30
+}
+
+test "only the story can be skipped" {
+    var opening = ScreenFlow(Game())
+    opening.skipStory()
+    var hangar = givenHangar()
+    hangar.skipStory()
+
+    assert(opening.screen() == Screen.Opening && hangar.screen() == Screen.Hangar)
+}
+
+test "the story does not play again when the player comes back to the menu" {
+    var flow = givenMenu()
+    launchFromMenu(flow, 1)
+    flow.pause()
+    flow.abandon()
+
+    assert(flow.screen() == Screen.Menu)
+}

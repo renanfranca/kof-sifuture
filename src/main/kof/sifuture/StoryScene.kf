@@ -1,0 +1,40 @@
+package sifuture
+
+import sifuture.Scene
+import sifuture.ShakeScene
+import sifuture.SkyScene
+import sifuture.StoryChaos
+import sifuture.StoryEarth
+import sifuture.StoryEffects
+import sifuture.StoryGalaxy
+import sifuture.StoryPlanets
+import sifuture.StoryStage
+import sifuture.game.Bounds
+import sifuture.screens.ScreenFlow
+
+Scene halfwayStory(ScreenFlow flow) {
+    var scene = Scene(flow.screen())
+    creditsScene(scene, flow, 0.5)
+    return scene
+}
+
+creditsScene(Scene scene, ScreenFlow flow, Double stepsBefore) {
+    skySprites(scene.world, flow.skySteps - stepsBefore, false)
+    if (flow.story.over()) { return }
+    scene.shakeX = shakeAcross(flow)
+    scene.shakeY = shakeDown(flow)
+    var now = within(storySeconds(flow.story) - stepsBefore * 0.03, 0.0, 10.0)
+    playStory(flow.story.number(), StoryStage(scene.world, now))
+    if (flow.story.number() == 6) { alarmInChaos(StoryStage(scene.top, now)) }
+}
+
+playStory(Int number, StoryStage stage) {
+    switch (number) {
+        case 1: earthWatched(stage)
+        case 2: earthConsumed(stage)
+        case 3: earthSold(stage)
+        case 4: planetsConsumed(stage)
+        case 5: galaxyBroken(stage)
+        default: earthInChaos(stage)
+    }
+}

@@ -62,25 +62,27 @@ test "a touch anywhere on the page counts in the opening, in the credits and whi
     var result = keysOn(Screen.Result).flow
     result.game.score = 5
 
-    assert(touchedAnywhere(keysOn(Screen.Opening).flow) && touchedAnywhere(keysOn(Screen.Credits).flow))
+    assert(touchedAnywhere(keysOn(Screen.Opening).flow) && touchedAnywhere(keysOn(Screen.Credits).flow) && touchedAnywhere(givenCredits()))
     assert(touchedAnywhere(result))
     result.game.displayedScore = 5
     assert(!touchedAnywhere(result))
-    assert(!touchedAnywhere(keysOn(Screen.Menu).flow) && !touchedAnywhere(keysOn(Screen.Play).flow))
+    assert(!storyLayout(keysOn(Screen.Menu).flow) && !touchedAnywhere(keysOn(Screen.Menu).flow) && !touchedAnywhere(keysOn(Screen.Play).flow))
 }
 
 test "the opening and the credits are skipped by touching the picture" {
     var opening = keysOn(Screen.Opening).flow
-    var credits = keysOn(Screen.Credits).flow
+    var story = keysOn(Screen.Credits).flow
+    var credits = givenCredits()
     var match = keysOn(Screen.Play).flow
 
     assert(surfaceName(opening) == "Pular abertura" && openingLayout(opening) && skippable(opening))
     assert(surfaceName(credits) == "Pular créditos" && !openingLayout(credits) && skippable(credits))
+    assert(surfaceName(story) == "Passar cena" && storyLayout(story) && !creditsLayout(story) && skippable(story))
     assert(surfaceName(match) == "Área do jogo" && !skippable(match))
 }
 
 test "only a match its result and the reading screens show the action button" {
-    assert(navigating(keysOn(Screen.Opening).flow) && navigating(keysOn(Screen.Credits).flow))
+    assert(navigating(keysOn(Screen.Opening).flow) && navigating(keysOn(Screen.Credits).flow) && navigating(givenCredits()))
     assert(navigating(keysOn(Screen.Menu).flow) && navigating(keysOn(Screen.Hangar).flow))
     assert(navigating(keysOn(Screen.Pause).flow) && !navigating(keysOn(Screen.Play).flow))
     assert(!navigating(keysOn(Screen.Result).flow) && !navigating(keysOn(Screen.Controls).flow))
@@ -139,9 +141,9 @@ tapOption(ControlKeys keys, MenuChoice choice) {
 }
 
 test "the credits screen uses the credits layout" {
-    var keys = keysOn(Screen.Credits)
+    var keys = ControlKeys(givenCredits(), ControlsGuide())
 
-    assert(creditsLayout(keys.flow) && !guideLayout(keys.flow))
+    assert(creditsLayout(keys.flow) && !storyLayout(keys.flow) && !guideLayout(keys.flow))
     assert(!matchLayout(keys.flow))
     assert(shownChoices(keys) == "")
 }

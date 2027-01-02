@@ -1,0 +1,38 @@
+package sifuture
+
+import sifuture.screens.Story
+
+record CaptionPiece(String typed, String coming)
+
+class Typing {
+    static final Int WAIT = 5
+    static final Int LETTERS = 18
+    static final Int STEPS = 25
+}
+
+List<CaptionPiece> storyCaption(Story story) {
+    var pieces = listOf<CaptionPiece>()
+    if (story.over()) { return pieces }
+    var letters = math.max(story.step - Typing.WAIT, 0) * Typing.LETTERS / Typing.STEPS
+    for (var text in storySentence(story.number()).split("*")) {
+        var typed = math.min(letters, text.length)
+        pieces.add(CaptionPiece(text.substring(0, typed), text.substring(typed, text.length)))
+        letters = letters - typed
+    }
+    return pieces
+}
+
+storySentence(Int scene): String = switch (scene) {
+    case 1 -> "Usando a *inteligência\nartificial* como desculpa,"
+    case 2 -> "todos os *recursos do planeta\nTerra* foram consumidos"
+    case 3 -> "para alimentar a *ganância*\ne o *lucro excessivo*."
+    case 4 -> "E não parou na Terra:\nos *planetas próximos*\ntambém foram explorados,"
+    case 5 -> "o que acabou causando\num *desequilíbrio na galáxia*."
+    default -> "Estamos em *completo caos*."
+}
+
+captionTone(Story story): String = switch (story.number()) {
+    case 3 -> "story-caption-gold"
+    case 6 -> "story-caption-red"
+    default -> "story-caption-blue"
+}

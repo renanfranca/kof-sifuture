@@ -12,9 +12,18 @@ import sifuture.screens.ScreenFlow
 ScreenFlow givenMenu() {
     var flow = ScreenFlow(Game())
     flow.confirm()
-    flow.confirm()
+    flow.skipStory()
     return flow
 }
+
+ScreenFlow givenStoryScene(Int scene) {
+    var flow = ScreenFlow(Game())
+    flow.confirm()
+    for (var passed = 1; passed < scene; passed++) { flow.confirm() }
+    return flow
+}
+
+ScreenFlow givenCredits() { return givenStoryScene(7) }
 
 ScreenFlow givenHangar() {
     var flow = givenMenu()

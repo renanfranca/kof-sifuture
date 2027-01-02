@@ -7,6 +7,7 @@ class ControlStyles {
     Style hidden = Style("display: none")
     Style option = Style("display: block; width: 256; height: 44; padding: 0; pointer-events: auto; border: 0; background: transparent; color: #a9acd6; font-size: 30; line-height: 44px; text-align: center; outline: none")
     Style selectedOption = Style("display: block; width: 256; height: 44; padding: 0; pointer-events: auto; border: 0; background: transparent; color: #ffffff; text-shadow: 2px 2px 0 #1c22d8; font-size: 30; line-height: 44px; text-align: center; outline: none")
+    Style storyCaption = Style("display: block; pointer-events: none")
     Style surfaceText = Style("display: flex; pointer-events: none")
     Style arrivingWithLogo = Style("display: flex; pointer-events: none; animation: version-lands 300ms steps(4) 1400ms both")
     Style surfaceLink = Style("display: flex; pointer-events: auto")

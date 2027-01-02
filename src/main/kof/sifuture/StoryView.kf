@@ -1,0 +1,68 @@
+package sifuture
+
+import sifuture.ControlStyles
+import sifuture.GameControls
+import sifuture.ScreenPresentation
+import sifuture.StoryCaption
+import sifuture.StoryKeys
+import sifuture.screens.ScreenFlow
+import kof.ui.*
+
+class StoryView {
+    private View caption = View(Style("padding: 0"))
+    private List<Label> typed = listOf<Label>()
+    private List<Label> coming = listOf<Label>()
+    private Row buttons
+    private StoryKeys keys
+    private ControlStyles styles
+    private Button surface
+
+    public constructor(GameControls controls) {
+        styles = controls.styles
+        surface = controls.overlay
+        keys = controls.keys.story
+        buttons = Row(listOf(storyButton(controls, StoryKeys.NEXT, "Próxima cena"), storyButton(controls, StoryKeys.SKIP, "Pular história")))
+        buttons.setId("story-buttons")
+        controls.surface.bind(caption)
+        controls.surface.bind(buttons)
+    }
+
+    private bindPiece() {
+        var letters = Label("")
+        var place = Label("")
+        place.setStyle(Style("visibility: hidden"))
+        typed.add(letters)
+        coming.add(place)
+        caption.bind(letters)
+        caption.bind(place)
+    }
+
+    show(ScreenFlow flow) {
+        var playing = storyLayout(flow)
+        caption.setStyle(if (playing) styles.storyCaption else styles.hidden)
+        buttons.setStyle(if (playing) styles.surfaceText else styles.hidden)
+        caption.setId(captionTone(flow.story))
+        write(storyCaption(flow.story))
+        if (keys.focusLost()) { surface.focus() }
+    }
+
+    private write(List<CaptionPiece> pieces) {
+        for (var label in typed) { label.text = "" }
+        for (var label in coming) { label.text = "" }
+        for (var place = 0; place < pieces.size; place++) {
+            if (place == typed.size) { bindPiece() }
+            typed[place].text = pieces[place].typed()
+            coming[place].text = pieces[place].coming()
+        }
+    }
+}
+
+private Button storyButton(GameControls controls, String id, String name) {
+    var keys = controls.keys.story
+    var button = Button(name, () -> { if (keys.clicked(id)) { controls.refresh() } })
+    button.setId(id)
+    button.on("pointerdown", (e: Event) -> { keys.pointerDown() })
+    button.on("focus", (e: Event) -> { keys.focusButton() })
+    button.on("blur", (e: Event) -> { keys.blurButton() })
+    return button
+}

@@ -15,7 +15,7 @@
 
 **[Play SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-1. The Kof opening and the credits end by themselves. A click or tap anywhere on the page skips one of them at a time; links stay links. With a keyboard, press Tab once and then Enter.
+1. The Kof opening, the story and the credits end by themselves. A click or tap anywhere on the page skips the opening, then passes one scene of the story at a time. **Pular história** (Skip story) goes straight to the menu, and so does Escape. Links stay links.
 2. In the menu, click or tap **“Novo Jogo” (New Game)**. With a keyboard, release Enter and press it again while New Game is selected. Up/Down changes the selection; the ship marks the current option.
 3. Choose a fighter: the first tap selects it and turns it around, a tap on the selected one takes off. The last fighter opens selected. The two differ only in looks.
 4. Move the ship with the keyboard arrows or drag a finger anywhere on the screen. The control used in the menu already has keyboard focus for play.
@@ -43,9 +43,11 @@ game.
 
 ## Credits and menus
 
-Credits appear once per application instance. You can wait for the animation
-or skip it with a tap anywhere on the page. Holding Enter skips only one screen; it does not start a game.
-Returning from Controls, pause, or results does not replay the credits.
+The story and the credits appear once per application instance. You can wait for the
+animation or pass one scene with a tap anywhere on the page, **Próxima cena** (Next
+scene), Enter, Space or the right arrow. **Pular história** (Skip story) and Escape go
+to the menu. Holding a key passes only one scene; it does not start a game.
+Returning from Controls, pause, or results does not replay the story.
 
 Up/Down selects one option per press and stops at the ends of the list. Enter
 activates the current selection. Click or tap an option's

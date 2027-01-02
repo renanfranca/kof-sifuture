@@ -1,0 +1,202 @@
+package sifuture
+
+import sifuture.ControlKeys
+import sifuture.ControlsGuide
+import sifuture.game.Game
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
+import sifuture.screens.ScreenScenarios
+
+ControlKeys keysOnStory(Int scene) { return ControlKeys(givenStoryScene(scene), ControlsGuide()) }
+
+Int sceneAfterHolding(String key, String target) {
+    var keys = keysOnStory(3)
+    keys.keyDown(key, target)
+    keys.keyDown(key, target)
+    keys.keyDown(key, target)
+    return keys.flow.story.number()
+}
+
+test "a held enter, space or right arrow passes one scene only" {
+    assert(sceneAfterHolding("Enter", "game-keyboard") == 4)
+    assert(sceneAfterHolding(" ", "game-keyboard") == 4)
+    assert(sceneAfterHolding("ArrowRight", "game-keyboard") == 4)
+}
+
+test "a new press of each key passes another scene" {
+    var keys = keysOnStory(1)
+    pressOn(keys, "Enter", "game-keyboard")
+    pressOn(keys, " ", "game-keyboard")
+    pressOn(keys, "ArrowRight", "game-keyboard")
+    pressOn(keys, "ArrowRight", "game-keyboard")
+
+    assert(keys.flow.story.number() == 5)
+}
+
+pressOn(ControlKeys keys, String key, String target) {
+    keys.keyDown(key, target)
+    keys.keyUp(key, target)
+}
+
+test "the other arrows do not touch the story" {
+    var keys = keysOnStory(2)
+    pressOn(keys, "ArrowLeft", "game-keyboard")
+    pressOn(keys, "ArrowUp", "game-keyboard")
+    pressOn(keys, "ArrowDown", "game-keyboard")
+
+    assert(keys.flow.story.number() == 2 && keys.flow.story.step == 0)
+}
+
+test "a right arrow held since the opening does not pass the first scene" {
+    var keys = ControlKeys(ScreenFlow(Game()), ControlsGuide())
+    keys.keyDown("ArrowRight", "game-keyboard")
+    keys.flow.confirm()
+    keys.keyDown("ArrowRight", "game-keyboard")
+
+    assert(keys.flow.story.number() == 1)
+    keys.keyUp("ArrowRight", "game-keyboard")
+    keys.keyDown("ArrowRight", "game-keyboard")
+    assert(keys.flow.story.number() == 2)
+}
+
+test "the right arrow asks for a new picture and does not steer the ship" {
+    var keys = keysOnStory(1)
+
+    var press = keys.keyDown("ArrowRight", "game-keyboard")
+
+    assert(press.render && press.update && !keys.flow.game.ship.right)
+}
+
+test "the click of space on the surface is not a second passage" {
+    var keys = keysOnStory(1)
+    pressOn(keys, " ", "game-keyboard")
+
+    assert(!keys.overlayClicked() && keys.flow.story.number() == 2)
+}
+
+test "a touch on the surface passes one scene" {
+    var keys = keysOnStory(1)
+    keys.surfacePointerDown()
+
+    assert(keys.overlayClicked() && keys.flow.story.number() == 2)
+}
+
+test "space on a link does not pass the scene" {
+    var keys = keysOnStory(1)
+    pressOn(keys, " ", "credits-github")
+    pressOn(keys, "Enter", "credits-github")
+
+    assert(keys.flow.story.number() == 1)
+}
+
+test "escape shows the menu from the story and from the credits" {
+    var story = keysOnStory(4)
+    var outcome = story.keyDown("Escape", "game-keyboard")
+    var credits = keysOnStory(7)
+    credits.keyDown("Escape", "game-keyboard")
+
+    assert(outcome.render && outcome.update && story.flow.screen() == Screen.Menu)
+    assert(credits.flow.screen() == Screen.Menu)
+}
+
+test "escape does nothing on the opening nor on the menu" {
+    var opening = ControlKeys(ScreenFlow(Game()), ControlsGuide())
+    var onOpening = opening.keyDown("Escape", "game-keyboard")
+    var menu = ControlKeys(givenMenu(), ControlsGuide())
+    var onMenu = menu.keyDown("Escape", "game-keyboard")
+
+    assert(!onOpening.render && opening.flow.screen() == Screen.Opening)
+    assert(!onMenu.render && menu.flow.screen() == Screen.Menu)
+}
+
+test "enter and space on next pass one scene and their click passes none" {
+    var enter = keysOnStory(1)
+    enter.keyDown("Enter", "story-next")
+    var enterClick = enter.story.clicked("story-next")
+    enter.keyDown("Enter", "story-next")
+    var repeatedClick = enter.story.clicked("story-next")
+    var space = keysOnStory(1)
+    pressOn(space, " ", "story-next")
+    var spaceClick = space.story.clicked("story-next")
+
+    assert(!enterClick && !repeatedClick && enter.flow.story.number() == 2)
+    assert(!spaceClick && space.flow.story.number() == 2)
+}
+
+test "enter and space on skip show the menu at once" {
+    var enter = keysOnStory(1)
+    var outcome = enter.keyDown("Enter", "story-skip")
+    var space = keysOnStory(6)
+    space.keyDown(" ", "story-skip")
+
+    assert(outcome.render && enter.flow.screen() == Screen.Menu && !enter.story.clicked("story-skip"))
+    assert(space.flow.screen() == Screen.Menu)
+}
+
+test "a touch on each button acts once, even after a key was pressed on it" {
+    var keys = keysOnStory(1)
+    keys.keyDown("Enter", "story-next")
+    keys.keyUp("Enter", "story-next")
+    keys.story.pointerDown()
+    var passed = keys.story.clicked("story-next")
+    var skipped = keys.story.clicked("story-skip")
+
+    assert(passed && skipped && keys.flow.screen() == Screen.Menu)
+}
+
+test "the buttons of the story do nothing after it" {
+    var keys = ControlKeys(givenMenu(), ControlsGuide())
+
+    assert(!keys.story.clicked("story-next") && !keys.story.clicked("story-skip"))
+    keys.keyDown("Enter", "story-next")
+    assert(keys.flow.screen() == Screen.Menu)
+}
+
+test "the right arrow on the credits shows the menu" {
+    var keys = keysOnStory(7)
+    keys.keyDown("ArrowRight", "game-keyboard")
+
+    assert(keys.flow.screen() == Screen.Menu)
+}
+
+test "the right arrow still steers the ship in a match" {
+    var keys = keysOnStory(1)
+    showScreen(keys.flow, Screen.Play)
+    keys.keyDown("ArrowRight", "game-keyboard")
+
+    assert(keys.flow.game.ship.right)
+}
+
+test "the first click on a button acts" {
+    assert(keysOnStory(1).story.clicked("story-next"))
+}
+
+test "only the click that follows the key is dropped" {
+    var keys = keysOnStory(1)
+    keys.keyDown("Enter", "story-next")
+
+    assert(!keys.story.clicked("story-next") && keys.story.clicked("story-next") && keys.flow.story.number() == 3)
+}
+
+test "a key outside the buttons does not drop their click" {
+    var keys = keysOnStory(1)
+    pressOn(keys, "Enter", "game-keyboard")
+
+    assert(keys.story.clicked("story-next") && keys.flow.story.number() == 3)
+}
+
+test "the focus of a button is lost only when the story ends" {
+    var keys = keysOnStory(6)
+    var unfocused = keys.story.focusLost()
+    keys.story.focusButton()
+    var playing = keys.story.focusLost()
+    keys.flow.confirm()
+    var ended = keys.story.focusLost()
+    keys.story.blurButton()
+
+    assert(!unfocused && !playing && ended && !keys.story.focusLost())
+}
+
+test "the first focus belongs to nobody after the story" {
+    assert(!keysOnStory(7).story.focusLost())
+}

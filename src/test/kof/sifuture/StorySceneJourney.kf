@@ -1,0 +1,214 @@
+package sifuture
+
+import sifuture.SceneLookup
+import sifuture.Sheet
+import sifuture.StoryArt
+import sifuture.StoryScene
+import sifuture.StoryStage
+
+List<Sprite> playing(Int scene, Double now, Int art) {
+    var stage = StoryStage(listOf<Sprite>(), now)
+    playStory(scene, stage)
+    return stage.sprites.filter((sprite: Sprite) -> sprite.art == art)
+}
+
+String watched(Double now, Int art) { return tracesOf(playing(1, now, art)) }
+
+String consumed(Double now, Int art) { return tracesOf(playing(2, now, art)) }
+
+List<Sprite> energy(Double now) { return playing(2, now, StoryArt.DOT) }
+
+String sold(Double now, Int art) { return tracesOf(playing(3, now, art)) }
+
+String explored(Double now, Int art) { return tracesOf(playing(4, now, art)) }
+
+List<Sprite> drained(Double now) { return playing(4, now, StoryArt.DOT) }
+
+String broken(Double now, Int art) { return tracesOf(playing(5, now, art)) }
+
+String chaos(Double now, Int art) { return tracesOf(playing(6, now, art)) }
+
+test "the Earth grows and then keeps turning" {
+    assert(watched(0.0, StoryArt.EARTH_BORN) == "0@52,68 ")
+    assert(watched(1.07, StoryArt.EARTH_BORN) == "17@52,68 ")
+    assert(watched(1.08, StoryArt.EARTH_BORN) == "")
+    assert(watched(1.08, StoryArt.EARTH) == "4@52,68 ")
+    assert(watched(4.99, StoryArt.EARTH) == "19@52,68 ")
+}
+
+test "the eye comes down over the Earth" {
+    assert(watched(0.9, StoryArt.EYE) == "")
+    assert(watched(0.91, StoryArt.EYE) == "0@58,-58 ")
+    assert(watched(1.3, StoryArt.EYE) == "0@58,-14 ")
+    assert(watched(1.7, StoryArt.EYE) == "0@58,-8 ")
+    assert(watched(4.6, StoryArt.ORBIT_NEAR) == "5@48,-18 ")
+    assert(watched(1.3, StoryArt.ORBIT_NEAR) == "0@48,-24 ")
+    assert(watched(1.3, StoryArt.ORBIT_FAR) == "5@48,-24 ")
+}
+
+test "the eye opens and then looks around and down at the Earth" {
+    assert(watched(1.49, StoryArt.IRIS) == "")
+    assert(watched(1.5, StoryArt.IRIS) == "0@74,7 ")
+    assert(watched(1.7, StoryArt.IRIS) == "1@74,8 ")
+    assert(watched(1.9, StoryArt.IRIS) == "10@74,8 ")
+    assert(watched(2.9, StoryArt.IRIS) == "5@74,8 ")
+    assert(watched(3.1, StoryArt.IRIS) == "9@74,8 ")
+    assert(watched(4.6, StoryArt.IRIS) == "18@74,8 ")
+}
+
+test "five signals open from the eye to the Earth" {
+    assert(watched(2.9, StoryArt.SIGNAL) == "")
+    assert(watched(3.0, StoryArt.SIGNAL) == "0@59,15 5@59,18 6@59,22 11@59,26 14@59,29 ")
+    assert(watched(4.4, StoryArt.SIGNAL) == "0@59,14 5@59,18 6@59,22 11@59,25 14@59,29 ")
+}
+
+test "eight miners leave the eye one after another and drill the Earth" {
+    assert(consumed(0.04, StoryArt.MINER) == "0@76,17 4@70,4 8@70,4 12@70,4 16@70,4 20@70,4 24@70,4 28@70,4 ")
+    assert(consumed(0.5, StoryArt.MINER) == "3@108,88 7@90,108 11@63,103 15@47,77 19@49,41 23@62,20 27@72,7 31@70,4 ")
+    assert(consumed(3.0, StoryArt.MINER) == "2@110,94 6@93,120 10@64,127 14@37,111 18@31,73 22@49,51 26@94,53 30@109,74 ")
+    assert(consumed(0.5, StoryArt.MINER_EYE) == "0@124,104 0@106,124 0@79,119 0@63,93 0@65,57 0@78,36 0@88,23 0@86,20 ")
+}
+
+test "the eye swells and turns gold while the Earth dries" {
+    assert(consumed(1.2, StoryArt.EYE) == "0@58,-8 ")
+    assert(consumed(4.0, StoryArt.EYE) == "2@58,-8 ")
+    assert(consumed(5.0, StoryArt.EYE) == "3@58,-8 ")
+    assert(consumed(3.2, StoryArt.IRIS) == "12@74,8 ")
+    assert(consumed(3.3, StoryArt.IRIS) == "19@74,8 ")
+    assert(consumed(5.0, StoryArt.IRIS) == "21@74,8 ")
+    assert(consumed(5.0, StoryArt.ORBIT_NEAR) == "8@48,-18 ")
+    assert(consumed(5.0, StoryArt.ORBIT_FAR) == "14@48,-18 ")
+    assert(consumed(3.1, StoryArt.EARTH_DRYING) == "12@52,68 ")
+}
+
+test "the energy of the Earth climbs to the eye" {
+    assert(energy(1.29).size == 0)
+    assert(tracesOf(energy(1.3)) == "16@89,102 ")
+    assert(tracesOf(energy(1.4)) == "16@89,102 4@101,113 18@86,103 20@83,96 16@92,74 4@83,102 18@90,104 ")
+    assert(energy(4.5).size == 90)
+    assert(tracesOf(energy(4.5)).substring(0, 96) == "16@98,103 4@91,77 18@93,98 20@78,86 16@103,94 4@80,88 18@90,109 20@81,102 16@103,88 4@93,102 18@")
+    assert(tracesOf(listOf(energy(4.5)[88], energy(4.5)[89])) == "16@90,108 4@85,79 ")
+}
+
+test "coins spiral from the dead Earth to the eye" {
+    assert(sold(0.0, StoryArt.COIN) == "0@188,129 1@3,146 2@121,90 1@105,153 0@20,93 1@171,119 2@8,123 1@128,82 0@88,133 1@40,79 2@153,107 1@18,101 0@129,73 1@77,112 2@58,66 1@135,92 0@31,81 1@125,64 2@71,90 1@72,54 0@118,76 1@46,62 2@117,54 1@70,68 0@81,43 1@103,59 2@62,46 1@105,42 0@74,47 1@86,33 2@91,39 1@77,31 0@91,29 1@83,27 ")
+    assert(sold(1.0, StoryArt.COIN) == "2@42,77 1@109,54 0@85,79 1@64,50 2@117,63 1@55,58 0@104,44 1@81,58 2@76,38 1@101,46 0@69,40 1@95,34 2@82,37 1@83,28 0@88,28 1@84,24 2@155,153 1@-10,116 0@173,108 1@34,145 2@85,82 1@133,137 0@8,97 1@163,99 2@32,122 1@97,72 0@114,119 1@28,80 2@149,88 1@36,100 0@104,63 1@99,100 2@46,64 1@134,76 ")
+    assert(sold(1.1, StoryArt.COIN) == "1@45,67 0@113,53 1@76,71 2@75,45 1@108,59 0@60,49 1@104,42 2@77,50 1@82,34 0@94,40 1@75,33 2@92,30 1@83,29 0@85,24 1@20,156 2@95,88 1@130,152 0@4,102 1@173,111 2@20,132 1@107,79 0@110,133 1@24,85 2@159,101 1@24,109 0@114,70 1@95,113 2@43,70 1@142,88 0@33,88 1@115,61 2@84,92 1@59,57 0@125,74 ")
+}
+
+test "the eye beats and grows with money" {
+    assert(sold(1.0, StoryArt.EYE) == "4@58,-4 ")
+    assert(sold(1.0, StoryArt.IRIS) == "23@74,12 ")
+    assert(sold(2.6, StoryArt.EYE) == "7@58,-4 ")
+    assert(sold(2.6, StoryArt.IRIS) == "26@74,12 ")
+    assert(sold(4.0, StoryArt.EYE) == "10@58,-4 ")
+    assert(sold(4.0, StoryArt.IRIS) == "29@74,12 ")
+    assert(sold(1.0, StoryArt.EARTH_DEAD) == "4@52,68 ")
+    assert(sold(4.3, StoryArt.ORBIT_NEAR) == "27@48,-14 ")
+    assert(sold(4.3, StoryArt.ORBIT_FAR) == "26@48,-14 ")
+}
+
+test "the miners keep drilling with amber eyes" {
+    assert(sold(1.0, StoryArt.MINER) == "2@111,91 6@95,118 10@64,127 14@36,108 18@32,70 22@49,51 26@92,51 30@108,71 ")
+    assert(sold(1.0, StoryArt.MINER_EYE) == "1@127,107 1@111,134 1@80,143 1@52,124 1@48,86 1@65,67 1@108,67 1@124,87 ")
+}
+
+test "the journey leaves the Earth and stops at each planet" {
+    assert(explored(0.0, StoryArt.EARTH_DEAD) == "0@52,68 ")
+    assert(explored(0.8, StoryArt.EARTH_DEAD) == "3@-49,68 ")
+    assert(explored(1.3, StoryArt.EARTH_DEAD) == "5@-98,68 ")
+    assert(explored(1.4, StoryArt.EARTH_DEAD) == "5@-98,68 ")
+    assert(explored(3.0, StoryArt.EARTH_DEAD) == "")
+    assert(explored(0.0, StoryArt.MARS) == "0@211,77 ")
+    assert(explored(0.4, StoryArt.MARS) == "1@177,77 ")
+    assert(explored(1.3, StoryArt.MARS) == "5@61,77 ")
+    assert(explored(3.2, StoryArt.MARS) == "12@-14,77 ")
+    assert(explored(4.0, StoryArt.MARS) == "14@-89,77 ")
+    assert(explored(1.2, StoryArt.RINGED) == "")
+    assert(explored(1.3, StoryArt.RINGED) == "0@197,63 ")
+    assert(explored(3.2, StoryArt.RINGED) == "2@122,63 ")
+    assert(explored(4.0, StoryArt.RINGED) == "6@47,63 ")
+    assert(explored(7.4, StoryArt.RINGED) == "13@-103,63 ")
+    assert(explored(3.6, StoryArt.ICE) == "")
+    assert(explored(3.7, StoryArt.ICE) == "0@207,73 ")
+    assert(explored(5.5, StoryArt.ICE) == "3@132,73 ")
+    assert(explored(7.4, StoryArt.ICE) == "10@57,73 ")
+}
+
+test "the eye leaves the picture at the start of the journey" {
+    assert(explored(0.0, StoryArt.EYE) == "9@58,-4 ")
+    assert(explored(0.4, StoryArt.EYE) == "9@58,-49 ")
+    assert(explored(0.4, StoryArt.IRIS) == "28@74,-33 ")
+    assert(explored(0.8, StoryArt.EYE) == "")
+}
+
+test "the miners sway only while they travel" {
+    assert(explored(0.0, StoryArt.MINER) == "0@110,91 4@93,119 8@61,125 12@36,107 16@32,72 20@47,53 24@90,51 28@108,73 ")
+    assert(explored(0.4, StoryArt.MINER) == "1@108,88 5@89,121 9@59,127 13@37,105 17@35,74 21@49,56 25@90,49 29@105,73 ")
+    assert(explored(1.3, StoryArt.MINER) == "2@109,92 6@92,120 10@61,125 14@37,108 18@32,74 22@47,53 26@91,52 30@108,74 ")
+    assert(explored(3.2, StoryArt.MINER) == "0@108,97 4@89,117 8@62,125 12@39,113 16@35,72 20@51,51 24@92,56 28@106,74 ")
+    assert(explored(0.4, StoryArt.MINER_EYE) == "1@124,104 1@105,137 1@75,143 1@53,121 1@51,90 1@65,72 1@106,65 1@121,89 ")
+}
+
+test "the energy of each planet goes to the miners while it dries" {
+    assert(drained(1.1).size == 0)
+    assert(drained(2.6).size == 0)
+    assert(drained(3.5).size == 0)
+    assert(drained(1.2).size == 26)
+    assert(drained(2.0).size == 26)
+    assert(tracesOf(drained(1.2)) == "22@103,93 20@66,107 22@83,98 20@99,106 22@67,103 20@109,111 22@113,67 20@131,91 22@130,108 20@108,137 22@93,132 20@57,124 22@68,90 20@75,83 22@95,93 20@116,93 22@88,108 20@96,118 22@84,116 20@85,99 22@75,90 20@77,92 22@86,103 20@101,89 22@90,101 20@81,114 ")
+    assert(tracesOf(drained(4.0)).substring(0, 50) == "24@83,93 20@115,139 24@87,145 20@49,125 24@67,90 2")
+    assert(tracesOf(drained(6.0)).substring(0, 50) == "26@87,116 20@117,138 26@80,143 20@59,122 26@49,93 ")
+}
+
+test "the galaxy opens its arms, loosens and reddens" {
+    assert(galaxyAt(0.55) == "3@88,102 0@86,102 6@87,102 8@89,102 8@87,102 2@86,102 1@88,102 6@89,103 8@90,102 8@90,102 7@90,102 0@86,102 2@88,102 8@87,102 ")
+    assert(galaxyAt(1.5) == "3@86,79 0@78,97 6@25,108 8@60,86 8@107,126 2@22,100 1@100,100 6@76,120 8@49,96 8@49,96 7@134,117 0@79,101 2@107,91 8@42,96 ")
+    assert(galaxyAt(3.04) == "3@130,77 0@99,95 6@27,99 8@103,81 8@64,131 2@40,90 1@97,104 6@39,117 8@78,87 8@78,87 7@93,126 0@89,98 2@126,97 8@72,86 ")
+    assert(galaxyAt(3.5) == "3@138,73 0@104,95 6@34,93 8@120,70 12@52,139 14@50,82 1@93,107 14@36,116 8@89,82 8@89,82 13@79,134 0@92,97 2@125,101 10@84,80 ")
+    assert(galaxyAt(5.2) == "3@145,136 0@103,115 6@94,93 10@158,141 12@-57,30 14@132,105 1@77,97 14@62,80 8@126,120 8@126,120 13@23,73 12@102,111 2@82,107 10@156,132 ")
+}
+
+String galaxyAt(Double now) {
+    var points = playing(5, now, StoryArt.DOT)
+    return tracesOf(listOf(0, 1, 2, 3, 7, 8, 17, 26, 27, 27, 34, 52, 124, 1299).map((index: Int) -> points[index]))
+}
+
+test "the galaxy has 1300 points and a core that breaks" {
+    assert(playing(5, 1.0, StoryArt.DOT).size == 1300 && broken(1.0, StoryArt.CORE) == "")
+    assert(broken(1.5, StoryArt.CORE) == "0@79,93 ")
+    assert(broken(5.2, StoryArt.CORE) == "1@79,93 ")
+}
+
+test "the last planet crumbles before the galaxy appears" {
+    assert(broken(0.0, StoryArt.ICE_GONE) == "0@57,73 ")
+    assert(broken(0.89, StoryArt.ICE_GONE) == "5@57,73 ")
+    assert(broken(0.9, StoryArt.ICE_GONE) == "")
+}
+
+test "the two halves of the Earth move apart" {
+    assert(chaos(0.0, StoryArt.EARTH_HALF) == "0@49,63 1@55,61 ")
+    assert(chaos(0.8, StoryArt.EARTH_HALF) == "0@42,65 1@62,59 ")
+    assert(chaos(4.0, StoryArt.EARTH_HALF) == "0@37,66 1@67,58 ")
+}
+
+test "pieces of the Earth fly away" {
+    assert(chaos(0.0, Art.CHUNK) == "0@92,89 1@96,104 2@91,89 3@81,91 4@90,89 5@79,94 6@98,97 7@96,93 8@92,89 9@97,95 10@88,88 11@82,90 12@91,107 13@97,94 14@95,105 15@93,90 0@92,107 1@97,102 2@97,95 3@91,107 4@87,88 5@96,104 ")
+    assert(chaos(2.0, Art.CHUNK) == "0@122,24 1@141,139 2@118,7 3@25,32 4@103,15 5@2,62 6@167,89 7@151,62 8@106,61 9@176,69 10@88,62 11@38,29 12@99,136 13@117,86 14@156,162 15@108,62 0@124,167 1@120,112 2@139,80 3@115,180 4@82,55 5@138,138 ")
+}
+
+test "meteors cross the picture again and again" {
+    assert(chaos(0.0, Art.METEOR) == "0@19,38 1@160,72 2@95,46 3@-8,101 4@133,65 5@64,111 0@52,101 1@73,72 2@172,23 ")
+    assert(chaos(2.0, Art.METEOR) == "4@22,37 5@-6,101 0@100,46 1@15,96 2@139,63 3@95,106 4@36,104 5@64,74 0@174,23 ")
+    assert(chaos(4.0, Art.METEOR) == "2@24,37 3@77,87 4@104,45 5@39,92 0@146,62 1@126,100 2@20,107 3@56,75 4@176,22 ")
+}
+
+test "blasts and sparks burn in their turns" {
+    assert(chaos(0.0, Art.BLAST) == "30@66,105 38@89,90 ")
+    assert(chaos(0.05, Art.BLAST) == "20@55,83 30@66,105 39@89,90 ")
+    assert(chaos(0.62, Art.BLAST) == "27@55,83 32@86,104 ")
+    assert(chaos(0.8, Art.BLAST) == "2@98,118 34@86,104 ")
+    assert(chaos(2.0, Art.BLAST) == "2@125,85 38@101,105 30@19,104 ")
+    assert(chaos(4.0, Art.BLAST) == "24@96,6 30@110,90 38@90,104 ")
+    assert(chaos(4.4, Art.BLAST) == "36@110,90 ")
+}

@@ -802,10 +802,11 @@ a graphical window on the other targets.
 | [Meteor.kf](../src/main/kof/sifuture/game/Meteor.kf) | Meteor positions, counters, movement, and frames. |
 | [Rules.kf](../src/main/kof/sifuture/game/Rules.kf) | Limits, durations, intervals, and initial random range. |
 | [State.kf](../src/main/kof/sifuture/game/State.kf) | Match phases, ship states, and directions. |
-| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) and the rest of `screens/` | The open screen, the selections, and the passages between the Kof opening, the credits, the menu, the hangar, and a match. |
+| [ScreenFlow.kf](../src/main/kof/sifuture/screens/ScreenFlow.kf) and the rest of `screens/` | The open screen, the selections, and the passages between the Kof opening, the story, the credits, the menu, the hangar, and a match. |
 | [Match.kf](../src/main/kof/sifuture/game/Match.kf) and [Encounters.kf](../src/main/kof/sifuture/game/Encounters.kf) | A step of a match and of its result, and the order of the contacts. |
 | [Effects.kf](../src/main/kof/sifuture/game/Effects.kf) | Explosions, sparks, shake and flash of a match. They never touch a rule nor the random sequence of the match. |
 | [Scenes.kf](../src/main/kof/sifuture/Scenes.kf) and the `*Scene.kf` files | Decide which pictures each screen shows and where, as plain lists of [sprites](../src/main/kof/sifuture/Scene.kf) that tests can read. |
+| [StoryScene.kf](../src/main/kof/sifuture/StoryScene.kf) and the `Story*.kf` files | The scenes of the story, drawn from their own clock and never from a match. [Story.kf](../src/main/kof/sifuture/screens/Story.kf) counts their steps. |
 | [GameView.kf](../src/main/kof/sifuture/GameView.kf) | Draws a scene on the canvas. The fractional part of a position goes through `transform` because `drawImage` with `Double` coordinates crashes the Kof compiler on the JVM target. |
 | [GameControls.kf](../src/main/kof/sifuture/GameControls.kf) and [ControlsGuide.kf](../src/main/kof/sifuture/ControlsGuide.kf) | Build controls, focus, and the in-game guide. |
 | [DragArea.kf](../src/main/kof/sifuture/DragArea.kf) | Listens to drags and shows the hint. Its fixed backdrop extends the drag area to the footer without adding page height; a minimum height in `vh` caused scrolling because Android ignores the visible address bar in that unit. |
@@ -962,6 +963,7 @@ node test/journeys/browser-stage.ts
 node test/journeys/browser-subchief.ts
 node test/journeys/browser-boss.ts
 node test/journeys/browser-opening.ts
+node test/journeys/browser-story.ts
 node test/journeys/browser-ranking.ts
 node test/journeys/browser-rival.ts
 ```
@@ -985,6 +987,7 @@ that accept `--kof CAMINHO` are `browser.ts`, `browser-controls.ts`,
 | `browser-subchief.ts` | Encounter, attacks, special, explosion, pause/resume, and repeat play. |
 | `browser-boss.ts` | Entry, levels, attacks, contacts, explosion, results, and repeat play. |
 | `browser-opening.ts` | Kof opening, credits and links, a touch anywhere that skips, the pictures ready before the first one. |
+| `browser-story.ts` | Story scenes: steps, typed sentences, layout at 352 × 440, 360 × 640 and 1200, touches, held keys, skipping from every scene. |
 | `browser-ranking.ts` | Ranking screen, form and list on the result, links, and answers of a real local Worker. |
 | `browser-rival.ts` | Points rival: chase, colour, pass, loss, boss, first place, long names, and no ranking. |
 

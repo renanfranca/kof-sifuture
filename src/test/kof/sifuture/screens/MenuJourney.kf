@@ -178,8 +178,7 @@ test "stepping the ranking screen does not advance another game screen" {
 }
 
 test "credits enter exactly at twelve wait six seconds and leave one empty frame" {
-    var flow = ScreenFlow(Game())
-    flow.confirm()
+    var flow = givenCredits()
     assert(flow.credits.x == -262)
     assert(flow.credits.firstY == 40)
     assert(flow.credits.secondY == 136)
@@ -233,8 +232,7 @@ test "credits enter exactly at twelve wait six seconds and leave one empty frame
 }
 
 test "confirmation on the credits skips only to menu once" {
-    var flow = ScreenFlow(Game())
-    flow.confirm()
+    var flow = givenCredits()
     assert(flow.screen() == Screen.Credits)
     flow.confirm()
     assert(flow.screen() == Screen.Menu)

@@ -27,9 +27,7 @@ import sifuture.screens.ScreenFlow
 import sifuture.screens.ScreenScenarios
 
 ControlKeys keysWithGame() {
-    var flow = ScreenFlow(Game())
-    flow.confirm()
-    return ControlKeys(flow, ControlsGuide())
+    return ControlKeys(givenCredits(), ControlsGuide())
 }
 
 ControlKeys keysInMatchWithCharge() {

@@ -1,0 +1,29 @@
+package sifuture
+
+import sifuture.StoryArt
+import sifuture.StoryStage
+
+class StoryIris {
+    static final Int CLOSED = -1
+    static final Int GAZES = 4
+    static final Int LOOKING_DOWN = 12
+    static final Int GOLD = 19
+    static final Int MONEY = 22
+}
+
+storyEye(StoryStage stage, Double y, Double radius, Int iris) {
+    var size = whole(radius) - 17
+    var orbit = math.min(size / 3, 3) * 8
+    stage.put(StoryArt.ORBIT_NEAR, orbit + whole(cycled(stage.now * 0.8) * 8.0), StoryStage.CENTER, y)
+    stage.put(StoryArt.ORBIT_FAR, orbit + whole(cycled(stage.now * 0.55) * 8.0), StoryStage.CENTER, y)
+    stage.put(StoryArt.EYE, size, StoryStage.CENTER, y)
+    if (iris != StoryIris.CLOSED) { stage.put(StoryArt.IRIS, iris, StoryStage.CENTER, y) }
+}
+
+Int wakingIris(Double now) {
+    if (now < 1.5) { return StoryIris.CLOSED }
+    if (now < 1.9) { return whole((now - 1.5) * 10.0) }
+    var across = whole(rounded(math.sin(now * 1.7) * 1.67))
+    var down = whole(rounded(within((now - 2.6) * 1.6, 0.0, 1.0) * 2.0))
+    return StoryIris.GAZES + (across + 2) * 3 + down
+}

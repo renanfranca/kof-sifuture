@@ -16,6 +16,7 @@ import sifuture.Scenes
 import sifuture.ScreenPresentation
 import sifuture.ScreenTexts
 import sifuture.SpecialButton
+import sifuture.StoryView
 import sifuture.UprightNotice
 import sifuture.screens.ScreenFlow
 import kof.ui.*
@@ -35,6 +36,7 @@ class GameControls {
     View surface
     View bitmap
     ScreenTexts texts
+    StoryView story
     Label controlsHeading
     Column gameColumn
     Row actionStrip
@@ -99,6 +101,7 @@ class GameControls {
         surface.bind(controlsHeading)
         surface.bind(overlay)
         texts = ScreenTexts(surface, styles)
+        story = StoryView(this)
         options = MenuOptions(this)
     }
 
@@ -130,13 +133,18 @@ class GameControls {
         action.show()
         drag.show(styles)
         sky.show(flow, session.connectionFromPause(flow))
-        overlay.setAccessibleName(surfaceName(flow))
-        texts.show(flow, session.failures, session.showRival())
+        showTexts()
         root.setStyle(if (matchLayout(flow)) styles.matchRoot else styles.root)
         if (guideLayout(flow)) { showGuideLayout() }
         else if (rankingLayout(flow)) { showRankingLayout() }
         else { showGameLayout() }
         ranking.update(flow)
+    }
+
+    private showTexts() {
+        overlay.setAccessibleName(surfaceName(flow))
+        texts.show(flow, session.failures, session.showRival())
+        story.show(flow)
     }
 
     private showGuideLayout() {

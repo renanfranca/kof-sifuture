@@ -1,0 +1,50 @@
+package sifuture
+
+import sifuture.StoryCaption
+import sifuture.game.Game
+import sifuture.screens.ScreenFlow
+import sifuture.screens.ScreenScenarios
+
+String captionAt(Int scene, Int step) {
+    var flow = givenStoryScene(scene)
+    advanceScreens(flow, step)
+    return typedOf(storyCaption(flow.story))
+}
+
+String typedOf(List<CaptionPiece> pieces) { return pieces.map((piece: CaptionPiece) -> piece.typed()).reduce((text: String, next: String) -> text + next, "") }
+
+test "each scene tells its sentence whole before its last fifty steps" {
+    assert(captionAt(1, 117) == "Usando a inteligência\nartificial como desculpa,")
+    assert(captionAt(2, 117) == "todos os recursos do planeta\nTerra foram consumidos")
+    assert(captionAt(3, 100) == "para alimentar a ganância\ne o lucro excessivo.")
+    assert(captionAt(4, 200) == "E não parou na Terra:\nos planetas próximos\ntambém foram explorados,")
+    assert(captionAt(5, 133) == "o que acabou causando\num desequilíbrio na galáxia.")
+    assert(captionAt(6, 100) == "Estamos em completo caos.")
+}
+
+test "a sentence is typed eighteen letters every twenty five steps after a short wait" {
+    assert(captionAt(1, 0) == "" && captionAt(1, 6) == "" && captionAt(1, 7) == "U")
+    assert(captionAt(1, 30) == "Usando a inteligên")
+    assert(captionAt(1, 55) == "Usando a inteligência\nartificial com")
+}
+
+test "the letters still to come keep their place" {
+    var flow = givenStoryScene(1)
+    advanceScreens(flow, 30)
+
+    var pieces = storyCaption(flow.story)
+
+    assert(pieces.size == 3 && pieces[0].typed() == "Usando a " && pieces[0].coming() == "")
+    assert(pieces[1].typed() == "inteligên" && pieces[1].coming() == "cia\nartificial")
+    assert(pieces[2].typed() == "" && pieces[2].coming() == " como desculpa,")
+}
+
+test "the strong words of each scene have the color of what they say" {
+    assert(captionTone(givenStoryScene(1).story) == "story-caption-blue" && captionTone(givenStoryScene(5).story) == "story-caption-blue")
+    assert(captionTone(givenStoryScene(3).story) == "story-caption-gold")
+    assert(captionTone(givenStoryScene(6).story) == "story-caption-red")
+}
+
+test "nothing is told after the story" {
+    assert(storyCaption(givenCredits().story).size == 0)
+}

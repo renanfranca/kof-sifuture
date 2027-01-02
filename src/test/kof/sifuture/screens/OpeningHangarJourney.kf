@@ -17,14 +17,12 @@ test "the Kof opening lasts eighty steps and gives way to the credits" {
     assert(flow.screen() == Screen.Credits && flow.credits.x == -262)
 }
 
-test "one confirmation on the opening shows the credits and a second one shows the menu" {
+test "one confirmation on the opening starts the story" {
     var flow = ScreenFlow(Game())
 
     flow.confirm()
-    assert(flow.screen() == Screen.Credits)
-    flow.confirm()
 
-    assert(flow.screen() == Screen.Menu)
+    assert(flow.screen() == Screen.Credits && flow.story.number() == 1)
 }
 
 test "new game opens the hangar on the heavy fighter and no match step runs" {

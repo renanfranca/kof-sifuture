@@ -35,10 +35,7 @@ Scene takeOffAt(Int steps) {
 }
 
 test "the credits leave only the moving stars on the picture" {
-    var flow = ScreenFlow(Game())
-    flow.confirm()
-
-    var scene = sceneOf(flow)
+    var scene = sceneOf(givenCredits())
 
     assert(withoutSky(scene) == "" && scene.world.size == 46 && !scene.headed)
 }

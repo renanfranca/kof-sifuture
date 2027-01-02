@@ -106,9 +106,9 @@ The galaxy and the credits keep their approved look inside the picture budget; t
 
 ### Milestone 2: scenes 1 to 6 (stage 1)
 
-- Add `scripts/art/story-machines.ts`, `story-planets.ts`, and `story-galaxy.ts`; list the pictures in `scripts/art/sheet.ts` and `Sheet.kf`; order them in `scripts/picture-pack.ts`.
+- Add `scripts/art/story-machines.ts` and `story-planets.ts`; list the pictures in `scripts/art/sheet.ts` and `StoryArt.kf`; order them in `scripts/picture-pack.ts`.
 - Add `screens/Story.kf`: the step counter, the current scene, and its step. `ScreenFlow` advances it on `Screen.Credits`.
-- Add `StoryScene.kf` to choose the scene, `StoryEarth.kf` for 1 to 3, `StoryPlanets.kf` for 4, and `StoryGalaxy.kf` for 5 and 6. Add `StoryTexts.kf` for the typed sentence and `StoryButtons.kf` for the two buttons, with styles in `web/page.css`. Route the right arrow, Enter, Space, and Escape in `KeyRouting.kf` and `ControlKeys.kf`. The full page button stays, but now passes a scene, and its accessible name changes.
+- Add `StoryScene.kf` to choose the scene, `StoryEarth.kf` for 1 to 3, `StoryPlanets.kf` for 4, `StoryGalaxy.kf` for 5, and `StoryChaos.kf` for 6. Add `StoryCaption.kf` for the typed sentence and `StoryView.kf` to show it with the two buttons, with styles in `web/page.css`. Route the right arrow, Enter, Space, and Escape in `StoryKeys.kf`, `KeyRouting.kf` and `ControlKeys.kf`. The full page button stays, but now passes a scene, and its accessible name changes.
 - After scene 6, this stage shows the credits exactly as they are today, so the branch always has a complete path to the menu. Passing scene 6 goes to those credits, and passing them goes to the menu.
 - Update the journeys that skip the whole credits with one touch: `hurriedPlayerSeesTheLogo`, `picturesComeOneByOneWithoutThePack`, and `touchAnywhereSkips` in `browser-opening.ts`, and `skipToMenu` in `fixture-page.ts`.
 - Cover A1 to A5 and A9 to A13 for these scenes.
@@ -195,7 +195,8 @@ To undo, revert the merge commit and publish again. There is no other step.
 - [x] Pull request "Keep only match rules in game/" merged (#91)
 - [x] New prototype with menu and "Sobre" approved; touch, keys, and times changed (2027-01-01)
 - [x] Milestone 1: picture budget met on the phone, looks approved (2027-01-01)
-- [ ] Maintainer's go ahead to start milestone 2
-- [ ] Milestone 2: scenes 1 to 6, phone link approved
+- [x] Maintainer's go ahead for milestone 2 (2027-01-01)
+- [x] Milestone 2: scenes 1 to 6 implemented and tested
+- [ ] Milestone 2: phone link approved, with one picture rate reading per scene (A12)
 - [ ] Milestone 3: scenes 7 to 11 and credits, phone link approved
 - [ ] Milestone 4: documentation, full validation, pull request

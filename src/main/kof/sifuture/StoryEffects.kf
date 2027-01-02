@@ -1,0 +1,29 @@
+package sifuture
+
+import sifuture.StoryStage
+import sifuture.screens.Story
+
+class StoryLight {
+    static final Double SHADES = 7.0
+}
+
+Double storySeconds(Story story) { return story.step * 0.03 }
+
+Double storyJolt(Story story) {
+    var now = storySeconds(story)
+    return switch (story.number()) {
+        case 2 -> progress(now, 1.2, 1.6) * 0.8
+        case 5 -> eased(progress(now, 1.8, 5.2)) * 1.6
+        case 6 -> 3.4 - now * 0.5
+        default -> 0.0
+    }
+}
+
+Int storyFlash(Story story) {
+    var now = storySeconds(story)
+    return switch (story.number()) {
+        case 5 -> whole(progress(now, 5.1, 5.3) * StoryLight.SHADES)
+        case 6 -> whole(progress(now, 0.4, 0.0) * StoryLight.SHADES)
+        default -> 0
+    }
+}

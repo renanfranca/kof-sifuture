@@ -1,0 +1,50 @@
+package sifuture
+
+import sifuture.ScreenPresentation
+import sifuture.screens.Screen
+import sifuture.screens.ScreenFlow
+
+class StoryKeys {
+    static final String NEXT = "story-next"
+    static final String SKIP = "story-skip"
+
+    ScreenFlow flow
+    Bool discardClick = false
+    private Bool rightHeld = false
+    private Bool focused = false
+
+    public constructor(ScreenFlow flow) { this.flow = flow }
+
+    rightArrow(Bool pressed) {
+        var fresh = pressed && !rightHeld
+        rightHeld = pressed
+        if (fresh && flow.screen() == Screen.Credits) { flow.confirm() }
+    }
+
+    press(String button): Bool {
+        if (!storyLayout(flow)) { return false }
+        switch (button) {
+            case StoryKeys.NEXT: flow.confirm(); return true
+            case StoryKeys.SKIP: flow.skipStory(); return true
+            default: return false
+        }
+    }
+
+    focusButton() { focused = true }
+
+    blurButton() { focused = false }
+
+    focusLost(): Bool = focused && !storyLayout(flow)
+
+    pointerDown() { discardClick = false }
+
+    clicked(String button): Bool {
+        if (discardClick) {
+            discardClick = false
+            return false
+        }
+        return press(button)
+    }
+}
+
+Bool onStoryButton(String id) { return id == StoryKeys.NEXT || id == StoryKeys.SKIP }

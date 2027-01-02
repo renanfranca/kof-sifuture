@@ -8,7 +8,9 @@ Bool guideLayout(ScreenFlow flow) { return flow.screen() == Screen.Controls }
 
 Bool rankingLayout(ScreenFlow flow) { return flow.screen() == Screen.Ranking }
 
-Bool creditsLayout(ScreenFlow flow) { return flow.screen() == Screen.Credits }
+Bool storyLayout(ScreenFlow flow) { return flow.screen() == Screen.Credits && !flow.story.over() }
+
+Bool creditsLayout(ScreenFlow flow) { return flow.screen() == Screen.Credits && flow.story.over() }
 
 Bool matchLayout(ScreenFlow flow) { return flow.screen() == Screen.Play }
 
@@ -36,7 +38,7 @@ String verdictPhrase(Game game) {
     return listOf("Deu ruim!", "Dá para melhorar!", "Mandou bem!", "Não acredito!")[game.resultIndex()]
 }
 
-Bool skippable(ScreenFlow flow) { return openingLayout(flow) || creditsLayout(flow) }
+Bool skippable(ScreenFlow flow) { return openingLayout(flow) || storyLayout(flow) || creditsLayout(flow) }
 
 Bool touchedAnywhere(ScreenFlow flow) { return skippable(flow) || counting(flow) }
 
@@ -63,6 +65,7 @@ String pageRush(ScreenFlow flow) {
 
 String surfaceName(ScreenFlow flow) {
     if (openingLayout(flow)) { return "Pular abertura" }
+    if (storyLayout(flow)) { return "Passar cena" }
     if (creditsLayout(flow)) { return "Pular créditos" }
     return "Área do jogo"
 }

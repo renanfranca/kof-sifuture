@@ -35,9 +35,9 @@ sendo um objetivo que precisa ser demonstrado em cada ambiente.
 
 **[Jogar SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-Toque em qualquer lugar para pular a abertura e os créditos, escolha **Novo
-Jogo** e o caça: o primeiro toque seleciona, o segundo decola. Pelo teclado, use
-Tab para obter foco e Enter para confirmar. Mova a nave com as setas ou arraste o
+Toque em qualquer lugar para pular a abertura e passar as cenas da história, ou
+toque em **Pular história**. Depois escolha **Novo Jogo** e o caça: o primeiro toque seleciona, o segundo decola. Pelo teclado, use
+Enter para confirmar e Escape para pular a história. Mova a nave com as setas ou arraste o
 dedo em qualquer lugar da tela. A opção **Controles** no menu explica teclado, toque e especial;
 o [guia de jogo](docs/jogar.pt_BR.md) acompanha o percurso completo.
 

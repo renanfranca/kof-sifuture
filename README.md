@@ -41,9 +41,10 @@ be demonstrated separately in each environment.
 
 **[Play SiFuture](https://renanfranca.github.io/kof-sifuture/)**
 
-Tap anywhere to skip the opening and the credits, choose **“Novo Jogo” (New
+Tap anywhere to skip the opening and pass the scenes of the story, or tap **“Pular
+história” (Skip story)**. Then choose **“Novo Jogo” (New
 Game)** and pick a fighter: the first tap selects it, the second takes off. With a
-keyboard, press Tab to focus the game and use Enter. Move the ship with
+keyboard, use Enter, and Escape to skip the story. Move the ship with
 the arrow keys or by dragging a finger anywhere on the screen. **Controles** (Controls)
 in the menu explains the keyboard, touch, and special attack; the [gameplay
 guide](docs/jogar.md) walks through the full session.
